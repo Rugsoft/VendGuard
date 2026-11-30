@@ -54,11 +54,12 @@ flowchart LR
 
 ### Fase 2 · Capa de Dominio y Motores Puros
 
-- [ ] **T-UWM-03 · Crear enums `#56`–`#61`, entidades inmutables (`MachineWearComponentRule`, `MachineUsageReading`, `MachineComponentWearState`, `PreventiveOrderWearItem`) y excepciones tipadas**
+- [x] **T-UWM-03 · Crear enums `#56`–`#61`, entidades inmutables (`MachineWearComponentRule`, `MachineUsageReading`, `MachineComponentWearState`, `PreventiveOrderWearItem`) y excepciones tipadas**
   - **Requisitos:** `RF-01.1`, `RF-08.1`, `D1`–`D6`, `QA-2`–`QA-4`, `Art. III.3`, `Art. V.4`.
   - **Ficheros:** `src/Core/Domain/Enum/UsageReadingSource.php`, `UsageReadingDeltaSource.php`, `WearAlertStage.php`, `UsageWearItemOutcome.php`, `WearResetSource.php`, `UsageReadingStatus.php`, `src/Core/Domain/Model/MachineWearComponentRule.php`, `MachineUsageReading.php`, `MachineComponentWearState.php`, `PreventiveOrderWearItem.php`, `src/Core/Domain/Exception/UsageWearValidationException.php`, `UsageWearConflictException.php`, `UsageWearForbiddenException.php`, `tests/unit/UsageWearDomainModelsTest.php` (crear).
   - **Notas técnicas:** Implementar `withVoid()` en `MachineUsageReading` y proyecciones cerradas por rol (omitiendo costes a `TECHNICIAN` y `RESTOCKER`, y garantizando mínimo privilegio en `toArray()`/`jsonSerialize()`).
   - **Verificación:** `php tests/unit/UsageWearDomainModelsTest.php`
+  - **Cierre (2026-11-30):** `UsageWearDomainModelsTest` **123/123** aserciones · `exit=0`; lint sintáctico de los 14 archivos · `OK`. Regresiones directas: `DexAuditDomainModelsTest` 59/59, `CashCollectionDomainModelsTest` 123/123, `InSituRestockVisitDomainModelsTest` 75/75, `ProductLoadingDomainModelsTest` 97/97 y `RestockerSatSynergyDomainModelsTest` 36/36, todas `exit=0`. Seis enums `#56`–`#61` alineados 1:1 con el motor; cuatro entidades inmutables con normalización M28, `withVoid()` exclusivo de `MANUAL_*`, coherencia de deltas (`UNAVAILABLE`, `RESET_FALLBACK`, `ESTIMATED_UNITS`, `OUT_OF_ORDER_IGNORED`), motivos Art. V.1 y proyecciones cerradas por rol con mínimo privilegio en `toArray()`/`jsonSerialize()`; excepciones tipadas `422`/`409`/`403` con códigos funcionales y contexto.
 
 - [ ] **T-UWM-04 · Crear `UsageCycleDeltaCalculator` y `WearStageEvaluator` con pruebas exhaustivas de jerarquía, anti-doble-conteo y anti-bucle**
   - **Requisitos:** `RF-03.1`–`RF-03.3`, `RF-04.1`, `Q1`–`Q3`, `QA-2`, `QA-3`, `Art. I.3`.
