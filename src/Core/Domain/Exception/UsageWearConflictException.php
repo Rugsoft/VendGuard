@@ -248,4 +248,20 @@ final class UsageWearConflictException extends DomainException
             'wear_item_id'
         );
     }
+
+    /**
+     * Una orden `USAGE_WEAR` no admite el checklist sanitario de M05 (Art. II).
+     */
+    public static function sanitaryChecklistNotApplicable(int $preventiveOrderId): self
+    {
+        return new self(
+            sprintf(
+                'La orden %d es USAGE_WEAR: el checklist higiénico-sanitario solo aplica al ciclo M05 (Art. II).',
+                $preventiveOrderId
+            ),
+            self::USAGE_WEAR_ORDER_INVALID_STATE,
+            ['preventive_order_id' => $preventiveOrderId, 'order_type' => 'USAGE_WEAR'],
+            'preventive_order_id'
+        );
+    }
 }

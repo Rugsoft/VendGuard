@@ -86,6 +86,20 @@ interface UsageWearGatewayInterface
     public function hasPreviousCompletedRestockVisit(int $restockVisitId): bool;
 
     /**
+     * Ítems de la visita COMPLETED inmediatamente anterior de la misma máquina,
+     * con el `unit_type` vigente de cada producto (RF-03.3, Q1, QA-3).
+     *
+     * @return array{visit_id:int, items:list<array{product_id:int, qty_after:int, unit_type:string}>}|null
+     */
+    public function findPreviousCompletedRestockVisitItems(int $restockVisitId): ?array;
+
+    /**
+     * `true` si la visita M34 ya tiene una lectura manual vinculada en el mismo
+     * acto; en ese caso no se genera el respaldo estimado (RF-03.3, QA-3).
+     */
+    public function hasManualUsageReadingForRestockVisit(int $restockVisitId): bool;
+
+    /**
      * Orden `USAGE_WEAR` abierta de la máquina. Incluye `EXPIRED` (admite
      * anexión y reclamo) y excluye `IN_INSPECTION`, `COMPLETED` y `CANCELLED`.
      */

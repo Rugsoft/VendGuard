@@ -1026,6 +1026,29 @@ assertCase('7.2 El camino de lectura no emite eventos de auditoría',
     $readOnlyDoubles['audit']->writeCalls === 0);
 
 // =============================================================================
+// BLOQUE 8: USAGE_WEAR sin semáforo ni certificado sanitario (QA-1)
+// =============================================================================
+echo "\n--- BLOQUE 8: USAGE_WEAR desacoplada del ciclo sanitario ---\n";
+
+[$serviceUsageWear] = buildService(orders: [20 => buildOrder([
+    'id' => 20,
+    'orderCode' => 'PREV-2026-0020',
+    'status' => 'IN_INSPECTION',
+    'orderType' => 'USAGE_WEAR',
+    'result' => null,
+    'temperatureMeasured' => null,
+    'completedAt' => null,
+])], certificate: $certificate);
+$usageWearBlocks = $serviceUsageWear->buildDetail(20, $now)->toArray();
+assertCase('8.1 USAGE_WEAR se identifica como desgaste por uso',
+    $usageWearBlocks['order']['order_type'] === 'USAGE_WEAR'
+    && $usageWearBlocks['order']['order_type_label'] === 'Desgaste por uso');
+assertCase('8.2 USAGE_WEAR no publica semáforo sanitario',
+    $usageWearBlocks['validity'] === []);
+assertCase('8.3 USAGE_WEAR no publica certificado sanitario y deja result NULL',
+    $usageWearBlocks['certificate'] === null && $usageWearBlocks['order']['result'] === null);
+
+// =============================================================================
 // Resultado final
 // =============================================================================
 echo "\n======================================================================\n";

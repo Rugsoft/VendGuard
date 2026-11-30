@@ -23,6 +23,7 @@ use VendGuard\Core\Domain\Repository\NotificationOutboxRepositoryInterface;
 use VendGuard\Core\Domain\Repository\PreventiveOrderRepositoryInterface;
 use VendGuard\Core\Domain\Repository\TransactionManagerInterface;
 use VendGuard\Core\Domain\Repository\UsageWearGatewayInterface;
+use VendGuard\Core\Domain\Repository\UsageWearMachineEvaluatorInterface;
 use VendGuard\Core\Domain\Repository\UsageWearRuleRepositoryInterface;
 use VendGuard\Core\Domain\ValueObject\NotificationChannel;
 use VendGuard\Core\Domain\ValueObject\NotificationPriority;
@@ -56,7 +57,7 @@ use VendGuard\Infrastructure\Database\PdoTransactionManager;
  * Dogma Vanilla: PHP 8.2+ puro, sin dependencias externas.
  * Dualismo Lingüístico: código en inglés, documentación y mensajes en castellano.
  */
-final class UsageWearEvaluationService
+final class UsageWearEvaluationService implements UsageWearMachineEvaluatorInterface
 {
     private const OPEN_ORDER_STATUSES = ['PENDING_ASSIGNMENT', 'SCHEDULED', 'EXPIRED'];
 

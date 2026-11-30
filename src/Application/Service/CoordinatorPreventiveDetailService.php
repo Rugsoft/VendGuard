@@ -66,6 +66,7 @@ final class CoordinatorPreventiveDetailService
         'ROUTINE' => 'Ordinaria',
         'REINSPECTION' => 'Reinspección',
         'MANUAL_EXTRA' => 'Extraordinaria',
+        'USAGE_WEAR' => 'Desgaste por uso',
     ];
 
     private const RESULT_LABELS = [
@@ -145,16 +146,19 @@ final class CoordinatorPreventiveDetailService
 
         $now = ($now ?? new DateTimeImmutable('now'))->setTimezone($this->madridTimezone());
         $machineBlock = $this->buildMachineBlock($order);
+        $isUsageWear = $order->getOrderType() === 'USAGE_WEAR';
 
         return new CoordinatorPreventiveOrderDetailDto(
             order: $this->buildOrderBlock($order),
             location: $this->buildLocationBlock($order),
             machine: $machineBlock,
             technician: $this->buildTechnicianBlock($order),
-            validity: $this->buildValidityBlock($order, $machineBlock, $now),
+            // QA-1: el semáforo sanitario no aplica a USAGE_WEAR; el dictamen
+            // mecánico vive en preventive_order_wear_items (result = NULL).
+            validity: $isUsageWear ? [] : $this->buildValidityBlock($order, $machineBlock, $now),
             checklist: $this->buildChecklistBlock($order),
             linkedIncident: $this->buildLinkedIncidentBlock($order),
-            certificate: $this->buildCertificateBlock($order),
+            certificate: $isUsageWear ? null : $this->buildCertificateBlock($order),
             auditTrail: $this->buildAuditTrailBlock($order)
         );
     }

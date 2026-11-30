@@ -23,6 +23,9 @@ use VendGuard\Core\Domain\Repository\PreventiveOrderRepositoryInterface;
 use VendGuard\Core\Domain\Repository\PreventiveSettingsRepositoryInterface;
 use VendGuard\Core\Domain\Repository\UserRepositoryInterface;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
+use VendGuard\Infrastructure\Database\ConnectionFactory;
+use VendGuard\Infrastructure\Repository\PdoUsageWearGateway;
+use VendGuard\Infrastructure\UsageWearIntegrationFactory;
 use VendGuard\Infrastructure\Repository\PdoIncidentRepository;
 use VendGuard\Infrastructure\Repository\PdoMachineRepository;
 use VendGuard\Infrastructure\Repository\PdoPreventiveItemRepository;
@@ -79,11 +82,17 @@ class CoordinatorPreventiveController
         $this->userRepo = $userRepo ?? new PdoUserRepository();
         $this->auditLogger = $auditLogger ?? new AuditLogger(new PdoAuditLogRepository());
 
+        $wearPdo = $schedulerService === null ? ConnectionFactory::getConnection() : null;
+        $wearGateway = $wearPdo !== null ? new PdoUsageWearGateway($wearPdo) : null;
         $this->schedulerService = $schedulerService ?? new PreventiveOrderSchedulerService(
             orderRepo: $this->orderRepo,
             settingsRepo: $this->settingsRepo,
             machineRepo: $this->machineRepo,
-            auditLogger: $this->auditLogger
+            auditLogger: $this->auditLogger,
+            usageWearEvaluator: $wearPdo !== null
+                ? UsageWearIntegrationFactory::evaluator($wearPdo, $wearGateway)
+                : null,
+            usageWearGateway: $wearGateway
         );
 
         $this->settingsService = $settingsService ?? new PreventiveSettingsService(

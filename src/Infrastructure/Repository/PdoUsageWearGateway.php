@@ -298,6 +298,73 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
         return $stmt->fetchColumn() !== false;
     }
 
+    public function findPreviousCompletedRestockVisitItems(int $restockVisitId): ?array
+    {
+        if ($restockVisitId <= 0) {
+            return null;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "SELECT previous_visit.id
+               FROM machine_restock_visits current_visit
+               JOIN machine_restock_visits previous_visit
+                 ON previous_visit.machine_id = current_visit.machine_id
+                AND previous_visit.status = 'COMPLETED'
+                AND previous_visit.id <> current_visit.id
+                AND (
+                    previous_visit.completed_at < current_visit.completed_at
+                    OR (previous_visit.completed_at = current_visit.completed_at
+                        AND previous_visit.id < current_visit.id)
+                )
+              WHERE current_visit.id = :id
+              ORDER BY previous_visit.completed_at DESC, previous_visit.id DESC
+              LIMIT 1"
+        );
+        $stmt->execute([':id' => $restockVisitId]);
+        $previousId = $stmt->fetchColumn();
+        if ($previousId === false) {
+            return null;
+        }
+
+        $itemsStmt = $this->pdo->prepare(
+            "SELECT i.product_id, i.qty_after, p.unit_type::text AS unit_type
+               FROM machine_restock_visit_items i
+               JOIN vending_products p ON p.id = i.product_id
+              WHERE i.visit_id = :visit_id
+              ORDER BY i.id ASC"
+        );
+        $itemsStmt->execute([':visit_id' => (int)$previousId]);
+
+        $items = [];
+        foreach ($itemsStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $items[] = [
+                'product_id' => (int)$row['product_id'],
+                'qty_after' => (int)$row['qty_after'],
+                'unit_type' => (string)$row['unit_type'],
+            ];
+        }
+
+        return ['visit_id' => (int)$previousId, 'items' => $items];
+    }
+
+    public function hasManualUsageReadingForRestockVisit(int $restockVisitId): bool
+    {
+        if ($restockVisitId <= 0) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "SELECT 1
+               FROM machine_usage_readings
+              WHERE restock_visit_id = :visit_id
+                AND source IN ('MANUAL_RESTOCKER', 'MANUAL_TECHNICIAN', 'MANUAL_COORDINATOR')
+              LIMIT 1"
+        );
+        $stmt->execute([':visit_id' => $restockVisitId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
     public function findActiveUsageWearOrder(int $machineId): ?PreventiveOrder
     {
         if ($machineId <= 0) {

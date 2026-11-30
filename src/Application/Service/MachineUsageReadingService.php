@@ -17,7 +17,9 @@ use VendGuard\Core\Domain\Model\MachineComponentWearState;
 use VendGuard\Core\Domain\Model\MachineUsageReading;
 use VendGuard\Core\Domain\Repository\MachineComponentWearRepositoryInterface;
 use VendGuard\Core\Domain\Repository\MachineUsageReadingRepositoryInterface;
+use VendGuard\Core\Domain\Repository\UsageReadingRecorderInterface;
 use VendGuard\Core\Domain\Repository\TransactionManagerInterface;
+use VendGuard\Core\Domain\Repository\UsageWearMachineEvaluatorInterface;
 use VendGuard\Core\Domain\Repository\UsageWearGatewayInterface;
 use VendGuard\Core\Service\UsageCycleDeltaCalculator;
 use VendGuard\Core\Service\UsageWearValidator;
@@ -51,7 +53,7 @@ use VendGuard\Infrastructure\Database\PdoTransactionManager;
  * Dogma Vanilla: PHP 8.2+ puro, sin dependencias externas.
  * Dualismo Lingüístico: código en inglés, documentación y mensajes en castellano.
  */
-final class MachineUsageReadingService
+final class MachineUsageReadingService implements UsageReadingRecorderInterface
 {
     private const CODE_RETRY_ATTEMPTS = 5;
 
@@ -69,6 +71,8 @@ final class MachineUsageReadingService
 
     private TransactionManagerInterface $transactionManager;
 
+    private ?UsageWearMachineEvaluatorInterface $wearEvaluator;
+
     public function __construct(
         MachineUsageReadingRepositoryInterface $readingRepository,
         MachineComponentWearRepositoryInterface $wearRepository,
@@ -76,7 +80,8 @@ final class MachineUsageReadingService
         UsageWearValidator $validator,
         UsageCycleDeltaCalculator $calculator,
         ?AuditLogger $auditLogger = null,
-        ?TransactionManagerInterface $transactionManager = null
+        ?TransactionManagerInterface $transactionManager = null,
+        ?UsageWearMachineEvaluatorInterface $wearEvaluator = null
     ) {
         $this->readingRepository = $readingRepository;
         $this->wearRepository = $wearRepository;
@@ -85,6 +90,7 @@ final class MachineUsageReadingService
         $this->calculator = $calculator;
         $this->auditLogger = $auditLogger ?? new AuditLogger();
         $this->transactionManager = $transactionManager ?? new PdoTransactionManager();
+        $this->wearEvaluator = $wearEvaluator;
     }
 
     /**
@@ -206,6 +212,8 @@ final class MachineUsageReadingService
             }
 
             $stateUpdates = $this->applyExactReading($created, $delta['should_update_state']);
+
+            $this->triggerWearEvaluation($created);
 
             $this->audit(
                 $created->getId() ?? 0,
@@ -330,6 +338,8 @@ final class MachineUsageReadingService
             }
 
             $stateUpdates = $this->applyExactReading($created, $delta['should_update_state']);
+
+            $this->triggerWearEvaluation($created);
 
             return [
                 'reading' => $created,
@@ -459,6 +469,8 @@ final class MachineUsageReadingService
                 }
             }
 
+            $this->triggerWearEvaluation($created);
+
             return [
                 'reading' => $created,
                 'idempotent_replay' => false,
@@ -552,6 +564,19 @@ final class MachineUsageReadingService
         }
 
         return $updates;
+    }
+
+    /**
+     * RF-04.2: toda lectura aplicada con delta positivo reevalúa el desgaste en
+     * la misma transacción. Las lecturas fuera de orden o sin delta no disparan.
+     */
+    private function triggerWearEvaluation(MachineUsageReading $reading): void
+    {
+        if ($this->wearEvaluator === null || $reading->isOutOfOrder() || $reading->getDeltaCycles() <= 0) {
+            return;
+        }
+
+        $this->wearEvaluator->evaluateMachine($reading->getMachineId());
     }
 
     private function adjustStatesAfterVoid(MachineUsageReading $reading): int

@@ -27,6 +27,7 @@ use VendGuard\Application\Service\PreventiveChecklistEvaluationService;
 use VendGuard\Core\Domain\Exception\ChecklistIncompleteException;
 use VendGuard\Core\Domain\Exception\InvalidTemperatureRangeException;
 use VendGuard\Core\Domain\Exception\PreventiveOrderNotInInspectionException;
+use VendGuard\Core\Domain\Exception\UsageWearConflictException;
 use VendGuard\Core\Domain\Model\AuditEvent;
 use VendGuard\Core\Domain\Model\PreventiveOrder;
 use VendGuard\Core\Domain\Model\PreventiveOrderItem;
@@ -422,6 +423,19 @@ $resCritical = $service->evaluateChecklist(104, 3, [
 assertCondition($resCritical['result'] === 'NO_CONFORME', "8.1 Dictamen NO_CONFORME por fallo en caldera");
 assertCondition($resCritical['is_quarantine_triggered'] === true, "8.2 Activa cuarentena sanitaria inmediata");
 assertCondition($resCritical['machine_sanitary_status'] === 'QUARANTINE', "8.3 Máquina de bebidas calientes queda en QUARANTINE");
+
+// --- 9. USAGE_WEAR no admite checklist sanitario (Art. II, QA-1) ---
+echo "\n--- 9. Guarda sanitaria sobre USAGE_WEAR (Art. II, QA-1) ---\n";
+$order105 = new PreventiveOrder(105, 'PREV-2026-0105', 1, 10, 3, 'IN_INSPECTION', 'USAGE_WEAR', date('Y-m-d'), date('Y-m-d'));
+$orderRepo->orders[105] = $order105;
+$usageWearBlocked = false;
+try {
+    $service->evaluateChecklist(105, 3, []);
+} catch (UsageWearConflictException $exception) {
+    $usageWearBlocked = $exception->getErrorCode() === UsageWearConflictException::USAGE_WEAR_ORDER_INVALID_STATE
+        && $exception->getHttpStatusCode() === 409;
+}
+assertCondition($usageWearBlocked, "9.1 Una orden USAGE_WEAR se rechaza con 409 sin evaluar checklist sanitario");
 
 echo "\n===================================================================================\n";
 echo " Total Aserciones: {$assertions}\n";

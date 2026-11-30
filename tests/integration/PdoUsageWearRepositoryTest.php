@@ -149,6 +149,7 @@ $cleanup = static function (PDO $pdo): void {
         $pdo->exec("DELETE FROM preventive_orders WHERE order_code LIKE 'UWM06-%'");
         $pdo->exec("DELETE FROM machine_wear_component_rules WHERE component_code LIKE 'UWM06_%'");
         $pdo->exec("DELETE FROM machine_dex_audits WHERE audit_code LIKE 'DEX-2026-96%'");
+        $pdo->exec("DELETE FROM machine_restock_visit_items WHERE visit_id IN (SELECT id FROM machine_restock_visits WHERE visit_code LIKE 'MRV-2026-96%')");
         $pdo->exec("DELETE FROM machine_restock_visits WHERE visit_code LIKE 'MRV-2026-96%'");
     });
 };
@@ -851,6 +852,63 @@ try {
             && $visitState['status'] === 'COMPLETED'
             && $visitState['machine_id'] === $machineId
     );
+
+    // La prueba crea producto/carril/visita previa dentro de una transacción y
+    // revierte todo: son fixtures efímeras para leer los ítems UNIT del respaldo
+    // M34 sin dejar residuo permanente en el motor (Art. III.1).
+    $pdo->beginTransaction();
+    try {
+        $visitProductId = (int)$pdo->query(
+            "INSERT INTO vending_products (sku, name, category, unit_type, unit_cost_eur, sale_price_eur)
+             VALUES ('UWM06_PROD_01', 'Producto UWM06', 'SNACK', 'UNIT', 1.00, 2.00)
+             RETURNING id"
+        )->fetchColumn();
+        $visitSlotId = (int)$pdo->query(
+            "INSERT INTO machine_planogram_slots (
+                machine_id, slot_code, product_id, max_capacity, current_estimated_qty, min_threshold
+             ) VALUES ({$machineId}, 'UWM06_A1', {$visitProductId}, 10, 8, 2)
+             RETURNING id"
+        )->fetchColumn();
+        $previousVisitId = (int)$pdo->query(
+            "INSERT INTO machine_restock_visits (
+                visit_code, machine_id, restocker_id, status, started_at, completed_at,
+                cabin_temp_celsius, hygiene_checklist_json, precautionary_seal_applied, client_mutation_id
+             ) VALUES (
+                'MRV-2026-9600', {$machineId}, {$restockerId}, 'COMPLETED',
+                '2026-11-29 06:00:00+00', '2026-11-29 06:30:00+00', 4.0, '{}', FALSE,
+                'uwm06-visit-0000'
+             ) RETURNING id"
+        )->fetchColumn();
+        $pdo->exec(
+            "INSERT INTO machine_restock_visit_items (
+                visit_id, slot_id, slot_code, product_id, qty_before,
+                qty_withdrawn_expired, qty_withdrawn_damaged, qty_added, qty_after,
+                unit_cost_snapshot_eur, commercial_spoilage_loss_eur
+             ) VALUES (
+                {$previousVisitId}, {$visitSlotId}, 'UWM06_A1', {$visitProductId},
+                10, 4, 0, 0, 6, 0.00, 0.00
+             )"
+        );
+        $previousItems = $gateway->findPreviousCompletedRestockVisitItems($restockVisitId);
+        $assert(
+            '4.9b La visita previa devuelve sus ítems UNIT para el respaldo M34',
+            $previousItems !== null
+                && $previousItems['visit_id'] === $previousVisitId
+                && $previousItems['items'] === [[
+                    'product_id' => $visitProductId,
+                    'qty_after' => 6,
+                    'unit_type' => 'UNIT',
+                ]]
+        );
+        $assert(
+            '4.9c Una visita sin lectura manual vinculada no se omite',
+            $gateway->hasManualUsageReadingForRestockVisit($restockVisitId) === false
+        );
+    } finally {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+    }
     $vanStockRow = $pdo->query(
         "SELECT spare_part_id, quantity_available
            FROM technician_van_stocks

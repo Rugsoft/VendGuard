@@ -83,6 +83,8 @@ final class MachineRestockVisitService
 
     private ?DexAuditLinker $dexAuditLinks;
 
+    private ?UsageWearReadingIntegrator $usageWearReadings;
+
     public function __construct(
         MachineRestockVisitRepositoryInterface $visits,
         MachinePlanogramRepositoryInterface $planograms,
@@ -94,7 +96,8 @@ final class MachineRestockVisitService
         ?CashCollectionRegistrarInterface $cashCollections = null,
         ?RestockRoutePlannerGatewayInterface $routeGateway = null,
         ?RestockRouteReadModelInterface $routeReadModel = null,
-        ?DexAuditLinker $dexAuditLinks = null
+        ?DexAuditLinker $dexAuditLinks = null,
+        ?UsageWearReadingIntegrator $usageWearReadings = null
     ) {
         $this->visits = $visits;
         $this->planograms = $planograms;
@@ -107,6 +110,7 @@ final class MachineRestockVisitService
         $this->routeGateway = $routeGateway;
         $this->routeReadModel = $routeReadModel;
         $this->dexAuditLinks = $dexAuditLinks;
+        $this->usageWearReadings = $usageWearReadings;
     }
 
     /**
@@ -282,6 +286,15 @@ final class MachineRestockVisitService
 
                     $this->applyCompletedLine($visitId, $restockerId, $line);
                 }
+
+                // RF-03.3/QA-3: respaldo UNIT de la visita recién completada,
+                // dentro de la misma transacción y sin doble conteo.
+                $this->usageWearReadings?->recordRestockEstimate(
+                    $visitId,
+                    $machineId,
+                    $dexAuditId,
+                    $lines
+                );
             }
 
             $routeOutcome = ['superseded_overrides_count' => 0, 'sanitary_status_restored' => false];

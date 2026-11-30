@@ -49,6 +49,7 @@ use VendGuard\Core\Service\SlaTargetCalculator;
 use VendGuard\Core\Service\UrgencyCalculator;
 use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Database\PdoTransactionManager;
+use VendGuard\Infrastructure\UsageWearIntegrationFactory;
 use VendGuard\Infrastructure\Notification\NotificationOutboxEnqueuerFactory;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
 use VendGuard\Infrastructure\Repository\PdoInSituRestockVisitGateway;
@@ -244,7 +245,8 @@ final class RestockerRouteController
             $this->cashCollections,
             $routeGateway,
             $routeReadModel,
-            $dexAuditLinks
+            $dexAuditLinks,
+            UsageWearIntegrationFactory::readingIntegrator($pdo)
         );
     }
 
@@ -1535,7 +1537,8 @@ final class RestockerRouteController
                 new DexAuditValidator(),
                 new PdoNotificationOutboxRepository($this->pdo),
                 new PdoTransactionManager($this->pdo),
-                new AuditLogger(new PdoAuditLogRepository($this->pdo))
+                new AuditLogger(new PdoAuditLogRepository($this->pdo)),
+                UsageWearIntegrationFactory::readingIntegrator($this->pdo)
             );
         }
 

@@ -44,6 +44,7 @@ use VendGuard\Core\Domain\Repository\MachineComponentWearRepositoryInterface;
 use VendGuard\Core\Domain\Repository\MachineUsageReadingRepositoryInterface;
 use VendGuard\Core\Domain\Repository\TransactionManagerInterface;
 use VendGuard\Core\Domain\Repository\UsageWearGatewayInterface;
+use VendGuard\Core\Domain\Repository\UsageWearMachineEvaluatorInterface;
 use VendGuard\Core\Domain\Repository\UsageWearRuleRepositoryInterface;
 use VendGuard\Core\Service\UsageCycleDeltaCalculator;
 use VendGuard\Core\Service\UsageWearValidator;
@@ -417,6 +418,16 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
         return $this->previousVisits[$restockVisitId] ?? false;
     }
 
+    public function findPreviousCompletedRestockVisitItems(int $restockVisitId): ?array
+    {
+        return null;
+    }
+
+    public function hasManualUsageReadingForRestockVisit(int $restockVisitId): bool
+    {
+        return false;
+    }
+
     public function findActiveUsageWearOrder(int $machineId): ?PreventiveOrder
     {
         return null;
@@ -470,6 +481,24 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
     public function cancelUsageWearOrder(int $orderId, string $reason): bool
     {
         return false;
+    }
+}
+
+final class RecordingWearEvaluator implements UsageWearMachineEvaluatorInterface
+{
+    /** @var list<int> */
+    public array $machineCalls = [];
+
+    public function evaluateMachine(int $machineId, ?DateTimeImmutable $now = null): array
+    {
+        $this->machineCalls[] = $machineId;
+
+        return ['action' => 'NONE'];
+    }
+
+    public function evaluateAll(?DateTimeImmutable $now = null): array
+    {
+        return ['evaluated' => 0, 'created' => 0, 'appended' => 0, 'skipped' => 0, 'errors' => []];
     }
 }
 
@@ -800,6 +829,7 @@ $ruleService = new WearComponentRuleService(
 );
 
 $readingRepo = new InMemoryMachineUsageReadingRepository();
+$wearEvaluator = new RecordingWearEvaluator();
 $readingService = new MachineUsageReadingService(
     $readingRepo,
     $wear,
@@ -807,7 +837,8 @@ $readingService = new MachineUsageReadingService(
     $validator,
     $calculator,
     $audit,
-    $transactions
+    $transactions,
+    $wearEvaluator
 );
 
 function auditCount(InMemoryAuditLogRepository $repo, string $action): int
@@ -1031,6 +1062,7 @@ assertCondition($secondReading['reading']->getDeltaCycles() === 50, 'La segunda 
 assertCondition($secondReading['reading']->getDeltaSource() === UsageReadingDeltaSource::PREVIOUS_READING, 'La fuente del delta es la lectura previa');
 $state1 = $wear->findByMachineAndRule(1, 1);
 assertCondition($state1 !== null && $state1->getExactCyclesSinceReset() === 50, 'El estado acumula los 50 ciclos exactos');
+assertCondition($wearEvaluator->machineCalls === [1], 'Toda lectura aplicada con delta positivo reevalúa el desgaste (RF-04.2)');
 
 $replay = $readingService->recordManualReading(
     [
