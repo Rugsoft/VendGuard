@@ -1,0 +1,150 @@
+# Plan de Tareas de Implementación (`tasks.md`): Mantenimiento Preventivo por Desgaste Real y Ciclos Manuales de Venta (`40-usage-based-preventive-maintenance`)
+
+**Módulo:** `40-usage-based-preventive-maintenance` (Feature 29 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))  
+**Versión:** 1.1 (Alineado con `spec.md` v1.1 y `plan.md` v1.1; incorpora `D1`–`D6`, `Q1`–`Q6` y `QA-1`–`QA-5`)  
+**Estado:** Pendiente de confirmación del Product Owner para iniciar ejecución en `T-UWM-01`  
+**Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema y Diseño  
+**Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
+
+---
+
+## Resumen de Fases y Grafo de Dependencias
+
+```mermaid
+flowchart LR
+    P1["Fase 1: Esquema PostgreSQL\n(T-UWM-01 y 02)"] --> P2["Fase 2: Dominio y Motores Puros\n(T-UWM-03 a 05)"]
+    P2 --> P3["Fase 3: Repositorios PDO\n(T-UWM-06)"]
+    P3 --> P4["Fase 4: Servicios e Integraciones\n(T-UWM-07 a 09)"]
+    P4 --> P5["Fase 5: API REST, RBAC y Concurrencia\n(T-UWM-10 y 11)"]
+    P5 --> P6["Fase 6: Frontend Vue 3 + Offline M24\n(T-UWM-12 a 14)"]
+    P6 --> P7["Fase 7: Batería Global y Cierre\n(T-UWM-15)"]
+```
+
+| Fase | Rango de Tareas | Descripción | Estimación |
+| :--- | :--- | :--- | :--- |
+| **Fase 1** | `T-UWM-01` .. `T-UWM-02` | Migración `036_usage_based_preventive_maintenance.sql` (extensiones de enums, **6 tipos `#56`–`#61`**, Tablas 55–58 con `VOIDED`, índice `USAGE_WEAR` incl. `'EXPIRED'`, triggers `prevent_hard_delete`, inmutabilidad por etapas, guarda `MANUAL_RESTOCKER` y `QUARANTINE`), convergencia `supabase_init.sql` (58 tablas / 61 enums), semillas, contratos técnicos, fixtures y `PostgresUsageWearSchemaTest.php` | ~70 min |
+| **Fase 2** | `T-UWM-03` .. `T-UWM-05` | Enums `#56`–`#61`, entidades inmutables con `withVoid()` y proyecciones Art. V.4, excepciones tipadas, `UsageCycleDeltaCalculator` (`UNAVAILABLE` `QA-3`), `WearStageEvaluator` y `UsageWearValidator` (deriva +5 min, motivos Art. V.1, guarda `RESTOCKER`) + suites unitarias | ~80 min |
+| **Fase 3** | `T-UWM-06` | Interfaces y repositorios PDO (`PdoUsageWearRuleRepository`, `PdoMachineUsageReadingRepository`, `PdoMachineComponentWearRepository`, `PdoUsageWearGateway`) + aislamiento sanitario/KPIs/Sede en `PdoPreventiveOrderRepository` (`QA-1`, `QA-5`) + suite PDO | ~65 min |
+| **Fase 4** | `T-UWM-07` .. `T-UWM-09` | `WearComponentRuleService` (reevaluación `QA-4`), `MachineUsageReadingService` (`VOIDED` `QA-2`, reintento `23505` `QA-5`), `UsageWearEvaluationService`, `UsageWearOrderService` (`claim`/`RESOLVED_EXTERNALLY`/cancelación/Outbox `STANDARD`), `UsageWearConsoleService` e integraciones M39/M34/M05 + suites | ~100 min |
+| **Fase 5** | `T-UWM-10` .. `T-UWM-11` | `CoordinatorUsageWearController` (12 rutas), extensión `TechnicianPreventiveController` / `TechnicianController` / `RestockerRouteController` / `AppRouter` + `UsageWearApiTest`, `UsageWearConstitutionalTest` y `UsageWearConcurrencyTest` | ~75 min |
+| **Fase 6** | `T-UWM-12` .. `T-UWM-14` | `UsageWearOfflineQueue.js` + `sw.js` (`v35`), integración móvil en `TechnicianPreventiveRouteTab.js` (`claim` + dictamen + badge M18) / `TechnicianRouteView.js` / `RestockerRouteView.js`, consola `CoordinatorUsageWearSubTab.js` (`VOIDED`, reseteo, emisión/cancelación) + tests `.mjs` + `UsageWearLayoutBrowserTest.php` (`360 × 800 px`) | ~100 min |
+| **Fase 7** | `T-UWM-15` | Batería global (`php tests/run_all.php`), canal `new_engine` (`php tests/run_new_engine.php`), `DocMetricsGuard`, `traceability-matrix.md`, `docs/features_pendientes.md` y `README.md` | ~35 min |
+
+---
+
+## Detalle de Tareas
+
+### Fase 1 · Esquema PostgreSQL y Contratos de Datos
+
+- [ ] **T-UWM-01 · Crear migración `036_usage_based_preventive_maintenance.sql`, converger `supabase_init.sql` y añadir semillas idempotentes en `supabase_seeds.sql` y `SeedRunner.php`**
+  - **Requisitos:** `RF-01.1`, `RF-01.2`, `RF-02.2`, `RNF-02`, `D1`–`D5`, `Q1`–`Q4`, `QA-1`–`QA-5`, `Art. II`, `Art. III.1`, `Art. III.3`, `Art. V.1`.
+  - **Ficheros:** `database/supabase_migrations/036_usage_based_preventive_maintenance.sql` (crear), `database/supabase_init.sql`, `database/supabase_seeds.sql`, `src/Infrastructure/Database/SeedRunner.php`.
+  - **Notas técnicas:** Ampliar `preventive_order_type` (`+'USAGE_WEAR'`), `audit_entity_type` (`+'WEAR_COMPONENT_RULE'`, `+'MACHINE_USAGE_READING'`, `+'MACHINE_COMPONENT_WEAR'`) y `notification_template` (`+'USAGE_WEAR_PREVENTIVE_TRIGGERED'`). Crear tipos `#56`–`#61` y Tablas 55–58 con `prevent_hard_delete()`, `enforce_usage_reading_immutability()`, `enforce_usage_reading_sanitary_guard()`, inmutabilidad post-dictamen en `preventive_order_wear_items`, índice `uq_preventive_orders_active_usage_wear` (incl. `'EXPIRED'`) y trigger `enforce_usage_wear_sanitary_guard()` (`SQLSTATE '45000'`). Sembrar reglas reales para *Necta Korinto*, *Saeco Cristallo*, *Fas Fast 900* y *Jofemar Vision* de forma idempotente.
+  - **Verificación:** `php tests/integration/SchemaConvergenceParityTest.php && php tests/integration/SeedRunnerSingleEngineTest.php`
+
+- [ ] **T-UWM-02 · Actualizar contratos de esquema (58 tablas, 61 tipos `ENUM`), `PostgresFixtureBuilder`, `TestDataCleaner`, `AuditEvent`, `NotificationTemplate`, `AuditActionLabels.js` y crear `PostgresUsageWearSchemaTest.php`**
+  - **Requisitos:** `RF-01.1`, `RF-01.2`, `RNF-02`, `QA-1`–`QA-5`, `Art. II.2`, `Art. III.1`, `Art. III.3`, `Art. V.1`.
+  - **Ficheros:** `specs/technical/database_schema.md`, `specs/technical/schema_correspondence_contract.md`, `tests/Support/PostgresFixtureBuilder.php`, `tests/Support/TestDataCleaner.php`, `src/Core/Domain/Model/AuditEvent.php`, `src/Core/Domain/ValueObject/NotificationTemplate.php`, `public/assets/js/utils/AuditActionLabels.js`, `tests/integration/PostgresUsageWearSchemaTest.php` (crear).
+  - **Notas técnicas:** Garantizar paridad exacta entre enumerados SQL, `AuditEvent`, `NotificationTemplate` (25 plantillas) y etiquetas JS; certificar triggers `prevent_hard_delete()`, `enforce_usage_reading_immutability()`, `enforce_usage_reading_sanitary_guard()`, `enforce_usage_wear_sanitary_guard()`, unicidad parcial `USAGE_WEAR` (incl. `'EXPIRED'`) y `CHECK` Art. V.1.
+  - **Verificación:** `php tests/integration/PostgresSchemaTest.php && php tests/integration/PostgresConstitutionalTest.php && php tests/integration/PostgresUsageWearSchemaTest.php`
+
+---
+
+### Fase 2 · Capa de Dominio y Motores Puros
+
+- [ ] **T-UWM-03 · Crear enums `#56`–`#61`, entidades inmutables (`MachineWearComponentRule`, `MachineUsageReading`, `MachineComponentWearState`, `PreventiveOrderWearItem`) y excepciones tipadas**
+  - **Requisitos:** `RF-01.1`, `RF-08.1`, `D1`–`D6`, `QA-2`–`QA-4`, `Art. III.3`, `Art. V.4`.
+  - **Ficheros:** `src/Core/Domain/Enum/UsageReadingSource.php`, `UsageReadingDeltaSource.php`, `WearAlertStage.php`, `UsageWearItemOutcome.php`, `WearResetSource.php`, `UsageReadingStatus.php`, `src/Core/Domain/Model/MachineWearComponentRule.php`, `MachineUsageReading.php`, `MachineComponentWearState.php`, `PreventiveOrderWearItem.php`, `src/Core/Domain/Exception/UsageWearValidationException.php`, `UsageWearConflictException.php`, `UsageWearForbiddenException.php`, `tests/unit/UsageWearDomainModelsTest.php` (crear).
+  - **Notas técnicas:** Implementar `withVoid()` en `MachineUsageReading` y proyecciones cerradas por rol (omitiendo costes a `TECHNICIAN` y `RESTOCKER`, y garantizando mínimo privilegio en `toArray()`/`jsonSerialize()`).
+  - **Verificación:** `php tests/unit/UsageWearDomainModelsTest.php`
+
+- [ ] **T-UWM-04 · Crear `UsageCycleDeltaCalculator` y `WearStageEvaluator` con pruebas exhaustivas de jerarquía, anti-doble-conteo y anti-bucle**
+  - **Requisitos:** `RF-03.1`–`RF-03.3`, `RF-04.1`, `Q1`–`Q3`, `QA-2`, `QA-3`, `Art. I.3`.
+  - **Ficheros:** `src/Core/Service/UsageCycleDeltaCalculator.php`, `src/Core/Service/WearStageEvaluator.php`, `tests/unit/UsageCycleAndStageEvaluatorTest.php` (crear).
+  - **Notas técnicas:** Cubrir `DEX_AUDIT` $\rightarrow$ `MANUAL_*` $\rightarrow$ `RESTOCK_ESTIMATED` solo `UNIT` (ignorando `GRAMS`/`SLEEVE` y primera visita = 0), absorción de `provisional_estimated_cycles` al consolidar lectura exacta, `RESET_FALLBACK` vs `'UNAVAILABLE'` (`.dex` sin `VA104`), `out_of_order`, exclusión de lecturas `VOIDED`, `WARNING_90`, `CRITICAL_100`, `CALENDAR_DUE`, `DEFERRED_WAIT_100`, `DEFERRED_MANUAL_ONLY` y `NO_CYCLE_SOURCE`.
+  - **Verificación:** `php tests/unit/UsageCycleAndStageEvaluatorTest.php`
+
+- [ ] **T-UWM-05 · Crear `UsageWearValidator` (reglas, retrocesos, deriva temporal, motivos Art. V.1, perímetros y neutralización CSV)**
+  - **Requisitos:** `RF-02.1`, `RF-03.2`, `RF-04.2`, `RF-05.2`, `RF-05.3`, `RF-07.2`, `Q2`, `QA-1`, `QA-2`, `Art. V.1`, `Art. V.4`.
+  - **Ficheros:** `src/Core/Service/UsageWearValidator.php`, `tests/unit/UsageWearValidatorTest.php` (crear).
+  - **Notas técnicas:** Normalización `machine_model_key` idéntica a M28, cota `captured_at <= NOW() + 5 min` (`422 FUTURE_CAPTURED_AT_NOT_ALLOWED`), validación de `20..500` caracteres reales y $\ge 3$ bloques alfanuméricos en `counter_reset_notes`, `void_reason`, `cancellation_reason`, `technician_notes` (`DEFERRED`) y `reset_reason`, perímetros Reponedor/Técnico, guarda sanitaria `RESTOCKER` (`409 SANITARY_USAGE_READING_BLOCKED`) y neutralización CSV de `= + - @ \t \r`.
+  - **Verificación:** `php tests/unit/UsageWearValidatorTest.php`
+
+---
+
+### Fase 3 · Capa de Infraestructura PDO
+
+- [ ] **T-UWM-06 · Implementar repositorios y gateway PDO (`PdoUsageWearRuleRepository`, `PdoMachineUsageReadingRepository`, `PdoMachineComponentWearRepository`, `PdoUsageWearGateway`) y aislar `PdoPreventiveOrderRepository`**
+  - **Requisitos:** `RF-01.2`, `RF-02`–`RF-08`, `RNF-01`, `D3`, `Q3`, `Q4`, `QA-1`–`QA-5`.
+  - **Ficheros:** `src/Core/Domain/Repository/UsageWearRuleRepositoryInterface.php`, `MachineUsageReadingRepositoryInterface.php`, `MachineComponentWearRepositoryInterface.php`, `UsageWearGatewayInterface.php`, `src/Infrastructure/Repository/PdoUsageWearRuleRepository.php`, `PdoMachineUsageReadingRepository.php`, `PdoMachineComponentWearRepository.php`, `PdoUsageWearGateway.php`, `src/Infrastructure/Repository/PdoPreventiveOrderRepository.php`, `tests/integration/PdoUsageWearRepositoryTest.php` (crear).
+  - **Notas técnicas:** Filtrar `order_type <> 'USAGE_WEAR'` en `hasActiveOrPendingOrder()`, en KPIs sanitarios (`getDashboardSummary()`, `expired_orders_count`, `due_soon_orders_count`) y en consultas externas Sede/QR/A4; implementar bloqueo `FOR UPDATE` sobre `machines`, idempotencia `(recorded_by, client_mutation_id)` / `dex_audit_id` / `restock_visit_id`, transición `ACTIVE → VOIDED` en `MANUAL_*`, exclusión de estados obsoletos por regla inactiva o cambio de modelo, detección de `source_dex_voided` y anexión de `preventive_order_wear_items`.
+  - **Verificación:** `php tests/integration/PdoUsageWearRepositoryTest.php`
+
+---
+
+### Fase 4 · Capa de Aplicación e Integraciones M05 / M14 / M34 / M39
+
+- [ ] **T-UWM-07 · Implementar `WearComponentRuleService` y `MachineUsageReadingService`**
+  - **Requisitos:** `RF-02.1`, `RF-02.2`, `RF-03.1`–`RF-03.3`, `RF-06.1`, `Q1`, `Q2`, `QA-1`–`QA-5`.
+  - **Ficheros:** `src/Application/Service/WearComponentRuleService.php`, `src/Application/Service/MachineUsageReadingService.php`, `tests/unit/UsageWearReadingAndRuleServiceTest.php` (crear).
+  - **Notas técnicas:** CRUD auditado de reglas con inicialización base y reevaluación inmediata al editar (`QA-4`); ingesta unificada exacta/manual/estimada sin doble conteo, `422 FUTURE_CAPTURED_AT_NOT_ALLOWED`, `422 COUNTER_REGRESSION_REQUIRES_RESET`, `409 SANITARY_USAGE_READING_BLOCKED`, anulación `VOIDED` en Coordinación con ajuste limpio de estado (`QA-2`), reintento acotado `23505` en códigos (`QA-5`) e idempotencia Offline M24.
+  - **Verificación:** `php tests/unit/UsageWearReadingAndRuleServiceTest.php`
+
+- [ ] **T-UWM-08 · Implementar `UsageWearEvaluationService`, `UsageWearOrderService` y `UsageWearConsoleService`**
+  - **Requisitos:** `RF-04.1`, `RF-04.2`, `RF-05.1`–`RF-05.3`, `RF-07.1`, `RF-07.2`, `Q3`–`Q6`, `QA-1`, `QA-4`, `QA-5`, `Art. II`, `Art. III.3`, `Art. V.1`, `Art. V.4`.
+  - **Ficheros:** `src/Application/Service/UsageWearEvaluationService.php`, `src/Application/Service/UsageWearOrderService.php`, `src/Application/Service/UsageWearConsoleService.php`, `tests/unit/UsageWearOrderAndConsoleServiceTest.php` (crear).
+  - **Notas técnicas:** Disparo dual y anexión en `PENDING_ASSIGNMENT`/`SCHEDULED`/`EXPIRED`; exclusión de `QUARANTINE`/pausa/baja; notificación `priority = 'STANDARD'` deduplicada en `notification_outbox` (`QA-1`); `claim` oportunista y bloqueo `409 SANITARY_QUARANTINE_BLOCKED` (`QA-5`); dictamen sobre ítems aún `PENDING` (`result = NULL` en `preventive_orders`); reseteo manual (`409` en `IN_INSPECTION`, `'RESOLVED_EXTERNALLY'` en no iniciada `QA-4`); emisión manual exclusiva sobre etapas de alerta (`422 NO_ALERT_COMPONENTS_TO_TRIGGER`); cancelación manual pasando a `DEFERRED_MANUAL_ONLY` (`QA-5`); KPIs, detalle y CSV UTF-8 BOM.
+  - **Verificación:** `php tests/unit/UsageWearOrderAndConsoleServiceTest.php`
+
+- [ ] **T-UWM-09 · Integrar lectura automática M39, respaldo `UNIT` M34, barrido/traslado/detalle M05 y guarda sanitaria en `PreventiveChecklistEvaluationService`**
+  - **Requisitos:** `RF-03.1`, `RF-03.3`, `RF-04.2`, `D3`, `Q1`, `Q4`, `QA-1`, `QA-3`, `Art. II`.
+  - **Ficheros:** `src/Application/Service/MachineDexAuditService.php`, `src/Application/Service/MachineRestockVisitService.php`, `src/Application/Service/PreventiveOrderSchedulerService.php`, `src/Application/Service/PreventiveChecklistEvaluationService.php`, `src/Application/Service/CoordinatorPreventiveDetailService.php`, `tests/unit/UsageWearIntegrationsTest.php` (crear).
+  - **Notas técnicas:** Cablear lectura `.dex` en M39, respaldo `UNIT` en M34 (omitido en primera visita o si hay `dex_audit_id` `QA-3`), barrido y traslado (`PENDING_ASSIGNMENT`/`SCHEDULED`/`EXPIRED`) en `PreventiveOrderSchedulerService`, bloqueo de checklist sanitario sobre `USAGE_WEAR`, y exclusión de certificado/semáforo sanitario en `CoordinatorPreventiveDetailService` (`QA-1`). Verificar regresiones M05/M34/M39.
+  - **Verificación:** `php tests/unit/UsageWearIntegrationsTest.php`
+
+---
+
+### Fase 5 · Capa HTTP REST, Blindaje Constitucional y Concurrencia
+
+- [ ] **T-UWM-10 · Crear `CoordinatorUsageWearController` y extender `TechnicianPreventiveController`, `TechnicianController`, `RestockerRouteController` y `AppRouter`**
+  - **Requisitos:** `RF-02`–`RF-08`, `RNF-01`–`RNF-04`, `QA-1`–`QA-5`, `Art. V.4`.
+  - **Ficheros:** `src/Presentation/Controller/CoordinatorUsageWearController.php` (crear), `src/Presentation/Controller/TechnicianPreventiveController.php`, `TechnicianController.php`, `RestockerRouteController.php`, `src/Presentation/Routing/AppRouter.php`, `tests/integration/UsageWearApiTest.php` (crear).
+  - **Notas técnicas:** Registrar las rutas estáticas (`export-csv`, `overview`, `generate-usage-wear`) antes que las dinámicas; incluir `POST /api/coordinator/usage-readings/{id}/void` y `POST /api/coordinator/usage-wear/orders/{id}/cancel` (`18` endpoints propios + compatibilidad `claim` oportunista M05); certificar RBAC cruzado, códigos `403`/`404`/`409`/`422` y CSV BOM.
+  - **Verificación:** `php tests/integration/UsageWearApiTest.php`
+
+- [ ] **T-UWM-11 · Crear y certificar `UsageWearConstitutionalTest.php` y `UsageWearConcurrencyTest.php`**
+  - **Requisitos:** `RF-01`–`RF-08`, `RNF-02`, `Q1`–`Q6`, `QA-1`–`QA-5`, `Art. II`, `Art. III.1`, `Art. III.3`, `Art. V.1`, `Art. V.4`.
+  - **Ficheros:** `tests/integration/UsageWearConstitutionalTest.php` (crear), `tests/integration/UsageWearConcurrencyTest.php` (crear), `tests/Support/UsageWearConcurrencyActor.php` (crear).
+  - **Notas técnicas:** Certificar opacidad absoluta en Sede/QR/A4 (filtro `order_type <> 'USAGE_WEAR'`), ocultación de costes a Técnico/Reponedor, exclusión de KPIs sanitarios M05 y `next_sanitary_inspection_due` intacto, bloqueo `QUARANTINE` en `claim`/start/complete (`409`), bloqueo `RESTOCKER` en `QUARANTINE`/`TEMPERATURE_COLD` (`409`), inmutabilidad por etapas `ACTIVE → VOIDED`, carrera real en creación simultánea `USAGE_WEAR`/códigos `23505` e idempotencia `client_mutation_id`.
+  - **Verificación:** `php tests/integration/UsageWearConstitutionalTest.php && php tests/integration/UsageWearConcurrencyTest.php`
+
+---
+
+### Fase 6 · Frontend Vue 3 ESM, Modo Offline PWA M24 y Layout Browser 360 px
+
+- [ ] **T-UWM-12 · Crear `UsageWearOfflineQueue.js`, actualizar `PreventiveLabels.js`, `api.js` y `public/sw.js` (`vendguard-app-shell-v35`)**
+  - **Requisitos:** `RF-06.1`, `RNF-03`, `Q5`, `Art. IV`.
+  - **Ficheros:** `public/assets/js/utils/UsageWearOfflineQueue.js` (crear), `public/assets/js/utils/PreventiveLabels.js`, `public/assets/js/api.js`, `public/sw.js`, `tests/unit/usage_wear_offline_queue.test.mjs` (crear).
+  - **Notas técnicas:** Cola `IndexedDB` por `user_id` para `RECORD_MANUAL_USAGE_READING`, `START_USAGE_WEAR_ORDER` y `COMPLETE_USAGE_WEAR_ORDER`; replay idempotente; aislamiento de conflictos (`SANITARY_QUARANTINE_BLOCKED`, `SANITARY_USAGE_READING_BLOCKED`, `COUNTER_REGRESSION_REQUIRES_RESET`) sin frenar M34/M35/M36/M05; precache en `sw.js` incluyendo `CoordinatorUsageWearSubTab.js`.
+  - **Verificación:** `node tests/unit/usage_wear_offline_queue.test.mjs && node tests/unit/OfflinePwaAssetsAndUiGuardTest.mjs`
+
+- [ ] **T-UWM-13 · Integrar flujo móvil `USAGE_WEAR` y captura manual en `TechnicianPreventiveRouteTab.js`, `TechnicianRouteView.js` y `RestockerRouteView.js`**
+  - **Requisitos:** `RF-03.2`, `RF-05.1`, `RF-05.2`, `RF-06.1`, `RF-08.1`, `RNF-03`, `QA-1`, `QA-4`, `QA-5`, `Art. II.2`, `Art. V.1`, `Art. V.4`.
+  - **Ficheros:** `public/assets/js/components/TechnicianPreventiveRouteTab.js`, `public/assets/js/views/TechnicianRouteView.js`, `public/assets/js/components/RestockerRouteView.js`, `tests/frontend/technician_usage_wear_ui.test.mjs` (crear), `tests/frontend/restocker_route_view.test.mjs`.
+  - **Notas técnicas:** Tarjetas `USAGE_WEAR` diferenciadas de `ROUTINE`, reclamo oportunista online `claim`, badge informativo de stock en furgoneta M18 (sin importes), dictamen obligatorio por componente aún `PENDING` (`SERVICED_OR_REPLACED`/`DEFERRED` $\ge 20$ chars, mostrando ítems `RESOLVED_EXTERNALLY` en solo lectura), captura manual opcional con manejo de reseteo y soporte Offline M24 en ambas vistas.
+  - **Verificación:** `node tests/frontend/technician_usage_wear_ui.test.mjs && node tests/frontend/restocker_route_view.test.mjs`
+
+- [ ] **T-UWM-14 · Crear `CoordinatorUsageWearSubTab.js`, montarla en `CoordinatorDashboardView.js` y certificar `UsageWearLayoutBrowserTest.php` en Chromium a `360 × 800 px` y `1440 × 900 px`**
+  - **Requisitos:** `RF-02.1`, `RF-04.2`, `RF-05.3`, `RF-07.1`, `RF-07.2`, `RNF-03`, `Q6`, `QA-2`, `QA-4`, `QA-5`, `Art. III.1`, `Art. V.1`, `Art. V.4`.
+  - **Ficheros:** `public/assets/js/components/CoordinatorUsageWearSubTab.js` (crear), `public/assets/js/views/CoordinatorDashboardView.js`, `tests/frontend/coordinator_usage_wear_tab.test.mjs` (crear), `tests/Support/UsageWearLayoutBrowserRunner.mjs` (crear), `tests/integration/UsageWearLayoutBrowserTest.php` (crear).
+  - **Notas técnicas:** Montaje bajo `activePreventiveSubTab === 'usage-wear'` (`data-testid="subtab-preventive-usage-wear"`); 5 KPIs, filtros, CRUD de reglas por modelo, ficha de máquina con historial de lecturas y acción «Anular (`VOIDED`)» sobre `MANUAL_*`, reseteo manual auditado, emisión manual (solo etapas de alerta) y cancelación lógica de `USAGE_WEAR`, más descarga CSV UTF-8 BOM, cumpliendo `docs/design.md` sin desbordamiento horizontal.
+  - **Verificación:** `node tests/frontend/coordinator_usage_wear_tab.test.mjs && php tests/integration/UsageWearLayoutBrowserTest.php`
+
+---
+
+### Fase 7 · Batería Global, Sincronización Documental y Cierre
+
+- [ ] **T-UWM-15 · Ejecutar batería global y canal `new_engine`, sincronizar `DocMetricsGuard`, redactar `traceability-matrix.md` y actualizar `docs/features_pendientes.md` y `README.md`**
+  - **Requisitos:** `DoD 1`–`DoD 4`.
+  - **Ficheros:** `specs/40-usage-based-preventive-maintenance/traceability-matrix.md` (crear), `docs/features_pendientes.md`, `README.md`.
+  - **Verificación:** `php tests/run_all.php && php tests/run_new_engine.php`
