@@ -69,7 +69,8 @@ const RESULT_BADGES = Object.freeze({
 const ORDER_TYPE_LABELS = Object.freeze({
   ROUTINE: 'Ordinaria',
   REINSPECTION: 'Reinspección',
-  MANUAL_EXTRA: 'Extraordinaria'
+  MANUAL_EXTRA: 'Extraordinaria',
+  USAGE_WEAR: 'Desgaste por uso'
 });
 
 const ITEM_STATUS_BADGES = Object.freeze({
@@ -85,6 +86,41 @@ const SANITARY_STATUS_BADGES = Object.freeze({
   EXPIRED: { label: 'Inspección vencida', bg: '#fee2e2', color: '#991b1b', icon: '🔴' },
   QUARANTINE: { label: 'Cuarentena sanitaria', bg: '#fee2e2', color: '#7f1d1d', icon: '🚫' },
   SEASONAL_PAUSE: { label: 'Pausa estacional', bg: '#f1f5f9', color: '#475569', icon: '🌙' }
+});
+
+/** Etapas de desgaste, espejo de `WearAlertStage` (Módulo 40, D4). */
+const WEAR_STAGE_BADGES = Object.freeze({
+  OK: { label: 'Sin alerta', bg: '#dcfce7', color: '#166534', icon: '✅' },
+  WARNING_90: { label: 'Aviso al 90 %', bg: '#fef3c7', color: '#854d0e', icon: '🟡' },
+  CRITICAL_100: { label: 'Crítico al 100 %', bg: '#fee2e2', color: '#991b1b', icon: '🔴' },
+  CALENDAR_DUE: { label: 'Vencimiento por calendario', bg: '#e0e7ff', color: '#3730a3', icon: '📅' },
+  DEFERRED_WAIT_100: { label: 'Diferido hasta el 100 %', bg: '#f1f5f9', color: '#475569', icon: '⏳' },
+  DEFERRED_MANUAL_ONLY: { label: 'Diferido a gestión manual', bg: '#fee2e2', color: '#7f1d1d', icon: '🛑' },
+  NO_CYCLE_SOURCE: { label: 'Sin fuente de ciclos', bg: '#f1f5f9', color: '#475569', icon: '❓' }
+});
+
+/** Dictámenes de los ítems `USAGE_WEAR`, espejo de `UsageWearItemOutcome`. */
+const WEAR_ITEM_OUTCOME_BADGES = Object.freeze({
+  PENDING: { label: 'Pendiente', bg: '#fef3c7', color: '#854d0e', icon: '⏳' },
+  SERVICED_OR_REPLACED: { label: 'Intervenido o sustituido', bg: '#dcfce7', color: '#166534', icon: '✅' },
+  DEFERRED: { label: 'Diferido', bg: '#fef3c7', color: '#854d0e', icon: '🕒' },
+  RESOLVED_EXTERNALLY: { label: 'Resuelto externamente', bg: '#e0e7ff', color: '#3730a3', icon: '📊' }
+});
+
+/** Puertas de entrada de una lectura, espejo de `UsageReadingSource`. */
+const USAGE_READING_SOURCE_BADGES = Object.freeze({
+  DEX_AUDIT: { label: 'Volcado .dex', bg: '#e0e7ff', color: '#3730a3', icon: '📄' },
+  MANUAL_RESTOCKER: { label: 'Lectura manual del Reponedor', bg: '#dcfce7', color: '#166534', icon: '📦' },
+  MANUAL_TECHNICIAN: { label: 'Lectura manual del Técnico', bg: '#dbeafe', color: '#1e40af', icon: '🔧' },
+  MANUAL_COORDINATOR: { label: 'Lectura manual de Coordinación', bg: '#e0e7ff', color: '#3730a3', icon: '📊' },
+  RESTOCK_ESTIMATED: { label: 'Estimación por reposición M34', bg: '#f1f5f9', color: '#475569', icon: '🧮' }
+});
+
+/** Origen del último reseteo, espejo de `WearResetSource`. */
+const WEAR_RESET_SOURCE_BADGES = Object.freeze({
+  USAGE_WEAR_ORDER: { label: 'Cierre de orden USAGE_WEAR', bg: '#dcfce7', color: '#166534', icon: '🛠️' },
+  COORDINATOR_MANUAL_RESET: { label: 'Reseteo manual de Coordinación', bg: '#fef3c7', color: '#854d0e', icon: '📊' },
+  INITIAL_BASELINE: { label: 'Línea base inicial', bg: '#f1f5f9', color: '#475569', icon: '🏁' }
 });
 
 const VALIDITY_BADGES = Object.freeze({
@@ -156,6 +192,26 @@ export function getCertificateStatusBadge(status) {
   return resolveBadge(CERTIFICATE_STATUS_BADGES, status);
 }
 
+/** Badge of a wear alert stage (`WARNING_90`, `CRITICAL_100`...). */
+export function getWearAlertStageBadge(stage) {
+  return resolveBadge(WEAR_STAGE_BADGES, stage);
+}
+
+/** Badge of a `USAGE_WEAR` item outcome. */
+export function getWearItemOutcomeBadge(outcome) {
+  return resolveBadge(WEAR_ITEM_OUTCOME_BADGES, outcome);
+}
+
+/** Badge of the source that produced a usage reading. */
+export function getUsageReadingSourceBadge(source) {
+  return resolveBadge(USAGE_READING_SOURCE_BADGES, source);
+}
+
+/** Badge of the origin of the last wear reset. */
+export function getWearResetSourceBadge(source) {
+  return resolveBadge(WEAR_RESET_SOURCE_BADGES, source);
+}
+
 export default {
   PREVENTIVE_ORDER_STATUSES,
   PREVENTIVE_RESULTS,
@@ -167,5 +223,9 @@ export default {
   getChecklistItemBadge,
   getSanitaryStatusBadge,
   getValidityBadge,
-  getCertificateStatusBadge
+  getCertificateStatusBadge,
+  getWearAlertStageBadge,
+  getWearItemOutcomeBadge,
+  getUsageReadingSourceBadge,
+  getWearResetSourceBadge
 };
