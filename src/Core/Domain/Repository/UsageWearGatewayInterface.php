@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VendGuard\Core\Domain\Repository;
+
+use VendGuard\Core\Domain\Model\PreventiveOrder;
+use VendGuard\Core\Domain\Model\PreventiveOrderWearItem;
+
+/**
+ * UsageWearGatewayInterface
+ *
+ * Puerta de enlace transaccional del mantenimiento por desgaste (Módulo 40,
+ * RNF-01, D3, Q3–Q5, QA-1, QA-4, QA-5, Art. II.2 y Art. III.3).
+ *
+ * `lockMachine()` abre la transacción corta del módulo: `SELECT ... FOR UPDATE
+ * OF m` sobre `machines` serializa dos ingestas simultáneas antes de calcular
+ * un delta o de crear/anexar una orden. El resto de métodos devuelve hechos
+ * ajenos ya resueltos —perímetro M17/M31/M37 del actor, avería térmica abierta
+ * `TEMPERATURE_COLD`, stock M18, estado del `.dex` M39 y de la visita M34— sin
+ * decidir reglas de negocio.
+ *
+ * La orden `USAGE_WEAR` se reutiliza de `preventive_orders`, pero nunca se
+ * mezcla con el ciclo sanitario: las búsquedas y escrituras de esta puerta
+ * excluyen explícitamente `ROUTINE`/`REINSPECTION`/`MANUAL_EXTRA`.
+ *
+ * Dogma Vanilla: PHP 8.2+ puro, contrato sin dependencias de infraestructura.
+ * Dualismo Lingüístico: código en inglés, documentación en castellano.
+ */
+interface UsageWearGatewayInterface
+{
+    /**
+     * Bloquea la fila de la máquina y devuelve su contexto operativo.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function lockMachine(int $machineId): ?array;
+
+    /**
+     * Perímetro del actor sobre la máquina: rol, nombre, cobertura vigente de
+     * Reponedor/Técnico y avería térmica abierta.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findActorPerimeter(int $userId, int $machineId): ?array;
+
+    /**
+     * Estado del volcado `.dex` enlazado, incluida la marca `is_voided`.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findDexAuditState(int $dexAuditId): ?array;
+
+    /**
+     * Estado de la visita M34 que respalda una estimación.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findRestockVisitState(int $restockVisitId): ?array;
+
+    /**
+     * Unidades disponibles del repuesto en la furgoneta del técnico (M18);
+     * `null` si no hay fila para la pareja.
+     */
+    public function findVanStockQuantity(int $technicianId, int $sparePartId): ?int;
+
+    /**
+     * Orden `USAGE_WEAR` abierta de la máquina. Incluye `EXPIRED` (admite
+     * anexión y reclamo) y excluye `IN_INSPECTION`, `COMPLETED` y `CANCELLED`.
+     */
+    public function findActiveUsageWearOrder(int $machineId): ?PreventiveOrder;
+
+    /**
+     * Anexa ítems a una orden `USAGE_WEAR` de forma idempotente por
+     * `(preventive_order_id, rule_id)`. Devuelve las filas realmente insertadas.
+     *
+     * @param list<PreventiveOrderWearItem> $items
+     */
+    public function appendWearItems(int $orderId, array $items): int;
+
+    /**
+     * Cierra la orden `USAGE_WEAR` con `result = NULL` y sella `completed_at`.
+     * El ciclo sanitario no se toca: una orden `ROUTINE` devuelve `false`.
+     */
+    public function completeUsageWearOrder(int $orderId, ?int $linkedIncidentId = null, ?string $notes = null): bool;
+
+    /**
+     * Cancelación lógica de una orden `USAGE_WEAR` no iniciada, con motivo
+     * real y `deleted_at`. Los ítems los ajusta el servicio de aplicación.
+     */
+    public function cancelUsageWearOrder(int $orderId, string $reason): bool;
+}

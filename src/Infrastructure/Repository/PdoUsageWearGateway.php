@@ -1,0 +1,438 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VendGuard\Infrastructure\Repository;
+
+use InvalidArgumentException;
+use PDO;
+use VendGuard\Core\Domain\Model\MachineWearComponentRule;
+use VendGuard\Core\Domain\Model\PreventiveOrder;
+use VendGuard\Core\Domain\Model\PreventiveOrderWearItem;
+use VendGuard\Core\Domain\Repository\PreventiveOrderRepositoryInterface;
+use VendGuard\Core\Domain\Repository\UsageWearGatewayInterface;
+use VendGuard\Infrastructure\Database\ConnectionFactory;
+
+/**
+ * PdoUsageWearGateway
+ *
+ * Puerta de enlace PDO del mantenimiento por desgaste (Módulo 40, RNF-01, D3,
+ * Q3–Q5, QA-1, QA-4, QA-5, Art. II.2 y Art. III.3).
+ *
+ * `lockMachine()` es el cerrojo de la transacción corta: `SELECT ... FOR UPDATE
+ * OF m` sobre `machines`, sin llamadas externas. Con la fila bloqueada, dos
+ * ingestas simultáneas no pueden anclar el mismo predecesor ni anexar dos veces
+ * el mismo componente.
+ *
+ * Las consultas de perímetro y hechos ajenos no deciden: devuelven la cobertura
+ * vigente del Reponedor/Técnico, la avería térmica abierta, el stock M18 y el
+ * estado del `.dex`/visita. Las escrituras de orden excluyen explícitamente los
+ * tres tipos sanitarios para que `USAGE_WEAR` no contamine el ciclo M05.
+ *
+ * Dogma Vanilla: PHP 8.2+ puro, PDO nativo, sin dependencias externas.
+ * Dualismo Lingüístico: código en inglés, documentación y mensajes en castellano.
+ */
+final class PdoUsageWearGateway implements UsageWearGatewayInterface
+{
+    private PDO $pdo;
+
+    private PreventiveOrderRepositoryInterface $orderRepository;
+
+    public function __construct(?PDO $pdo = null, ?PreventiveOrderRepositoryInterface $orderRepository = null)
+    {
+        $this->pdo = $pdo ?? ConnectionFactory::getConnection();
+        $this->orderRepository = $orderRepository ?? new PdoPreventiveOrderRepository($this->pdo);
+    }
+
+    public function lockMachine(int $machineId): ?array
+    {
+        return $this->machineContext($machineId, true);
+    }
+
+    public function findActorPerimeter(int $userId, int $machineId): ?array
+    {
+        if ($userId <= 0 || $machineId <= 0) {
+            return null;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "SELECT
+                u.id AS actor_id,
+                u.name AS actor_name,
+                u.role AS actor_role,
+                u.is_active AS actor_is_active,
+                m.id AS machine_id,
+                m.code AS machine_code,
+                m.location_id,
+                l.zone_id,
+                (
+                    EXISTS (
+                        SELECT 1
+                        FROM restocker_zone_assignments rza
+                        INNER JOIN operational_zones oz ON oz.id = rza.zone_id
+                        WHERE rza.restocker_id = u.id
+                          AND rza.zone_id = l.zone_id
+                          AND rza.removed_at IS NULL
+                          AND oz.is_active = TRUE
+                    )
+                    OR EXISTS (
+                        SELECT 1
+                        FROM restock_route_daily_overrides rrdo
+                        WHERE rrdo.machine_id = m.id
+                          AND rrdo.target_restocker_id = u.id
+                          AND rrdo.service_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Madrid')::date
+                          AND rrdo.override_type = 'REASSIGNED'
+                          AND rrdo.status = 'ACTIVE'
+                    )
+                ) AS is_covered_restocker,
+                (
+                    EXISTS (
+                        SELECT 1
+                        FROM technician_zone_assignments tza
+                        INNER JOIN operational_zones oz2 ON oz2.id = tza.zone_id
+                        WHERE tza.technician_id = u.id
+                          AND tza.zone_id = l.zone_id
+                          AND tza.removed_at IS NULL
+                          AND oz2.is_active = TRUE
+                    )
+                    OR EXISTS (
+                        SELECT 1
+                        FROM incidents i2
+                        WHERE i2.machine_id = m.id
+                          AND i2.assigned_technician_id = u.id
+                          AND i2.deleted_at IS NULL
+                          AND i2.status NOT IN ('RESOLVED', 'CLOSED', 'CANCELLED')
+                    )
+                ) AS is_covered_technician,
+                EXISTS (
+                    SELECT 1
+                    FROM incidents i
+                    WHERE i.machine_id = m.id
+                      AND i.deleted_at IS NULL
+                      AND i.status NOT IN ('RESOLVED', 'CLOSED', 'CANCELLED')
+                      AND i.category = 'TEMPERATURE_COLD'
+                ) AS has_open_thermal_breakdown
+            FROM users u
+            INNER JOIN machines m ON m.id = :machine_id
+            INNER JOIN locations l ON l.id = m.location_id
+            WHERE u.id = :user_id
+            LIMIT 1"
+        );
+        $stmt->execute([':machine_id' => $machineId, ':user_id' => $userId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return [
+            'actor_id' => (int)$row['actor_id'],
+            'actor_name' => (string)$row['actor_name'],
+            'actor_role' => (string)$row['actor_role'],
+            'actor_is_active' => (bool)$row['actor_is_active'],
+            'machine_id' => (int)$row['machine_id'],
+            'machine_code' => (string)$row['machine_code'],
+            'location_id' => (int)$row['location_id'],
+            'zone_id' => $row['zone_id'] !== null ? (int)$row['zone_id'] : null,
+            'is_covered_restocker' => (bool)$row['is_covered_restocker'],
+            'is_covered_technician' => (bool)$row['is_covered_technician'],
+            'has_open_thermal_breakdown' => (bool)$row['has_open_thermal_breakdown'],
+        ];
+    }
+
+    public function findDexAuditState(int $dexAuditId): ?array
+    {
+        if ($dexAuditId <= 0) {
+            return null;
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT id, machine_id, status, captured_at, va1_total_vend_units
+               FROM machine_dex_audits
+              WHERE id = :id
+              LIMIT 1'
+        );
+        $stmt->execute([':id' => $dexAuditId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return [
+            'id' => (int)$row['id'],
+            'machine_id' => (int)$row['machine_id'],
+            'status' => (string)$row['status'],
+            'is_voided' => (string)$row['status'] === 'VOIDED',
+            'captured_at' => $row['captured_at'] !== null ? (string)$row['captured_at'] : null,
+            'total_vend_units' => $row['va1_total_vend_units'] !== null ? (int)$row['va1_total_vend_units'] : null,
+        ];
+    }
+
+    public function findRestockVisitState(int $restockVisitId): ?array
+    {
+        if ($restockVisitId <= 0) {
+            return null;
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT id, machine_id, restocker_id, status, completed_at
+               FROM machine_restock_visits
+              WHERE id = :id
+              LIMIT 1'
+        );
+        $stmt->execute([':id' => $restockVisitId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return [
+            'id' => (int)$row['id'],
+            'machine_id' => (int)$row['machine_id'],
+            'restocker_id' => (int)$row['restocker_id'],
+            'status' => (string)$row['status'],
+            'completed_at' => $row['completed_at'] !== null ? (string)$row['completed_at'] : null,
+        ];
+    }
+
+    public function findVanStockQuantity(int $technicianId, int $sparePartId): ?int
+    {
+        if ($technicianId <= 0 || $sparePartId <= 0) {
+            return null;
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT quantity_available
+               FROM technician_van_stocks
+              WHERE technician_id = :technician_id
+                AND spare_part_id = :spare_part_id
+              LIMIT 1'
+        );
+        $stmt->execute([':technician_id' => $technicianId, ':spare_part_id' => $sparePartId]);
+        $quantity = $stmt->fetchColumn();
+
+        return $quantity === false ? null : (int)$quantity;
+    }
+
+    public function findActiveUsageWearOrder(int $machineId): ?PreventiveOrder
+    {
+        if ($machineId <= 0) {
+            return null;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "SELECT id
+               FROM preventive_orders
+              WHERE machine_id = :machine_id
+                AND deleted_at IS NULL
+                AND status IN ('PENDING_ASSIGNMENT', 'SCHEDULED', 'EXPIRED')
+                AND order_type NOT IN ('ROUTINE', 'REINSPECTION', 'MANUAL_EXTRA')
+              ORDER BY id DESC
+              LIMIT 1"
+        );
+        $stmt->execute([':machine_id' => $machineId]);
+        $id = $stmt->fetchColumn();
+
+        return $id === false ? null : $this->orderRepository->findById((int)$id);
+    }
+
+    public function appendWearItems(int $orderId, array $items): int
+    {
+        if ($orderId <= 0 || $items === []) {
+            return 0;
+        }
+
+        $orderType = $this->usageWearOrderType($orderId);
+        if ($orderType === null) {
+            throw new InvalidArgumentException(
+                sprintf('La orden %d no existe o no es una orden USAGE_WEAR abierta.', $orderId)
+            );
+        }
+
+        $sql = '
+            INSERT INTO preventive_order_wear_items (
+                preventive_order_id, machine_wear_state_id, rule_id,
+                component_code_snapshot, component_name_snapshot,
+                spare_part_id_snapshot, spare_part_code_snapshot, spare_part_name_snapshot,
+                cycle_limit_snapshot, warning_threshold_pct_snapshot, max_interval_days_snapshot,
+                cycles_at_trigger, days_since_reset_at_trigger, trigger_stage, outcome,
+                technician_notes, cycles_at_completion, reset_applied, completed_at
+            ) VALUES (
+                :preventive_order_id, :machine_wear_state_id, :rule_id,
+                :component_code_snapshot, :component_name_snapshot,
+                :spare_part_id_snapshot, :spare_part_code_snapshot, :spare_part_name_snapshot,
+                :cycle_limit_snapshot, :warning_threshold_pct_snapshot, :max_interval_days_snapshot,
+                :cycles_at_trigger, :days_since_reset_at_trigger, :trigger_stage, :outcome,
+                :technician_notes, :cycles_at_completion, :reset_applied, :completed_at
+            )
+            ON CONFLICT (preventive_order_id, rule_id) DO NOTHING
+        ';
+        $stmt = $this->pdo->prepare($sql);
+
+        $inserted = 0;
+        foreach ($items as $item) {
+            if (!$item instanceof PreventiveOrderWearItem) {
+                throw new InvalidArgumentException('La anexión solo admite ítems PreventiveOrderWearItem.');
+            }
+            if ($item->getPreventiveOrderId() !== $orderId) {
+                throw new InvalidArgumentException('Todos los ítems deben pertenecer a la orden que los anexa.');
+            }
+
+            $stmt->execute([
+                ':preventive_order_id' => $orderId,
+                ':machine_wear_state_id' => $item->getMachineWearStateId(),
+                ':rule_id' => $item->getRuleId(),
+                ':component_code_snapshot' => $item->getComponentCodeSnapshot(),
+                ':component_name_snapshot' => $item->getComponentNameSnapshot(),
+                ':spare_part_id_snapshot' => $item->getSparePartIdSnapshot(),
+                ':spare_part_code_snapshot' => $item->getSparePartCodeSnapshot(),
+                ':spare_part_name_snapshot' => $item->getSparePartNameSnapshot(),
+                ':cycle_limit_snapshot' => $item->getCycleLimitSnapshot(),
+                ':warning_threshold_pct_snapshot' => $item->getWarningThresholdPctSnapshot(),
+                ':max_interval_days_snapshot' => $item->getMaxIntervalDaysSnapshot(),
+                ':cycles_at_trigger' => $item->getCyclesAtTrigger(),
+                ':days_since_reset_at_trigger' => $item->getDaysSinceResetAtTrigger(),
+                ':trigger_stage' => $item->getTriggerStage()->value,
+                ':outcome' => $item->getOutcome()->value,
+                ':technician_notes' => $item->getTechnicianNotes(),
+                ':cycles_at_completion' => $item->getCyclesAtCompletion(),
+                ':reset_applied' => $item->isResetApplied() ? 1 : 0,
+                ':completed_at' => $item->getCompletedAt(),
+            ]);
+            $inserted += $stmt->rowCount();
+        }
+
+        return $inserted;
+    }
+
+    public function completeUsageWearOrder(int $orderId, ?int $linkedIncidentId = null, ?string $notes = null): bool
+    {
+        if ($orderId <= 0) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "UPDATE preventive_orders
+                SET status = 'COMPLETED',
+                    result = NULL,
+                    linked_incident_id = COALESCE(:linked_incident_id, linked_incident_id),
+                    notes = COALESCE(:notes, notes),
+                    completed_at = CURRENT_TIMESTAMP,
+                    updated_at = CURRENT_TIMESTAMP
+              WHERE id = :id
+                AND deleted_at IS NULL
+                AND status IN ('SCHEDULED', 'IN_INSPECTION', 'EXPIRED')
+                AND order_type NOT IN ('ROUTINE', 'REINSPECTION', 'MANUAL_EXTRA')"
+        );
+        $stmt->execute([
+            ':linked_incident_id' => $linkedIncidentId,
+            ':notes' => $notes,
+            ':id' => $orderId,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function cancelUsageWearOrder(int $orderId, string $reason): bool
+    {
+        if ($orderId <= 0) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "UPDATE preventive_orders
+                SET status = 'CANCELLED',
+                    cancellation_reason = :reason,
+                    deleted_at = CURRENT_TIMESTAMP,
+                    updated_at = CURRENT_TIMESTAMP
+              WHERE id = :id
+                AND deleted_at IS NULL
+                AND status IN ('PENDING_ASSIGNMENT', 'SCHEDULED', 'EXPIRED')
+                AND order_type NOT IN ('ROUTINE', 'REINSPECTION', 'MANUAL_EXTRA')"
+        );
+        $stmt->execute([
+            ':reason' => $reason,
+            ':id' => $orderId,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function machineContext(int $machineId, bool $forUpdate): ?array
+    {
+        if ($machineId <= 0) {
+            return null;
+        }
+
+        $sql = "SELECT
+                    m.id,
+                    m.code AS machine_code,
+                    m.model,
+                    m.machine_type,
+                    m.location_id,
+                    l.zone_id,
+                    m.sanitary_status,
+                    m.is_active,
+                    m.deleted_at,
+                    EXISTS (
+                        SELECT 1
+                        FROM incidents i
+                        WHERE i.machine_id = m.id
+                          AND i.deleted_at IS NULL
+                          AND i.status NOT IN ('RESOLVED', 'CLOSED', 'CANCELLED')
+                          AND i.category = 'TEMPERATURE_COLD'
+                    ) AS has_open_thermal_breakdown
+                FROM machines m
+                INNER JOIN locations l ON l.id = m.location_id
+                WHERE m.id = :machine_id";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE OF m';
+        }
+        $sql .= ' LIMIT 1';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([':machine_id' => $machineId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return [
+            'machine_id' => (int)$row['id'],
+            'machine_code' => (string)$row['machine_code'],
+            'machine_model' => (string)$row['model'],
+            'machine_model_key' => MachineWearComponentRule::normalizeModelKey((string)$row['model']),
+            'machine_type' => (string)$row['machine_type'],
+            'location_id' => (int)$row['location_id'],
+            'zone_id' => $row['zone_id'] !== null ? (int)$row['zone_id'] : null,
+            'sanitary_status' => (string)$row['sanitary_status'],
+            'is_active' => (bool)$row['is_active'],
+            'deleted_at' => $row['deleted_at'] !== null ? (string)$row['deleted_at'] : null,
+            'has_open_thermal_breakdown' => (bool)$row['has_open_thermal_breakdown'],
+        ];
+    }
+
+    /**
+     * Tipo de la orden si es una `USAGE_WEAR` viva; `null` en cualquier otro
+     * caso (orden sanitaria, inexistente o cancelada lógicamente).
+     */
+    private function usageWearOrderType(int $orderId): ?string
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT order_type
+               FROM preventive_orders
+              WHERE id = :id
+                AND deleted_at IS NULL
+              LIMIT 1'
+        );
+        $stmt->execute([':id' => $orderId]);
+        $orderType = $stmt->fetchColumn();
+        if ($orderType === false || in_array((string)$orderType, ['ROUTINE', 'REINSPECTION', 'MANUAL_EXTRA'], true)) {
+            return null;
+        }
+
+        return (string)$orderType;
+    }
+}
