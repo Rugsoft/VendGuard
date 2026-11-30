@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VendGuard\Presentation\Controller;
 
+use DomainException;
 use InvalidArgumentException;
 use PDO;
 use Throwable;
@@ -12,6 +13,7 @@ use VendGuard\Application\Service\DexAuditLinker;
 use VendGuard\Application\Service\MachinePlanogramService;
 use VendGuard\Application\Service\MachineCashCollectionService;
 use VendGuard\Application\Service\MachineDexAuditService;
+use VendGuard\Application\Service\MachineUsageReadingService;
 use VendGuard\Application\Service\MachineRestockVisitService;
 use VendGuard\Application\Service\ProductLoadingOrderService;
 use VendGuard\Application\Service\RestockRouteOverrideService;
@@ -34,9 +36,11 @@ use VendGuard\Core\Domain\Exception\DexAuditForbiddenException;
 use VendGuard\Core\Domain\Exception\DexAuditValidationException;
 use VendGuard\Core\Domain\Model\User;
 use VendGuard\Core\Domain\Repository\MachineRestockVisitRepositoryInterface;
+use VendGuard\Core\Domain\Repository\MachineUsageReadingRepositoryInterface;
 use VendGuard\Core\Domain\Repository\OperationalZoneRepositoryInterface;
 use VendGuard\Core\Domain\Repository\RouteSettingsRepositoryInterface;
 use VendGuard\Core\Domain\Repository\TechnicianLockRepositoryInterface;
+use VendGuard\Core\Domain\Repository\UsageWearGatewayInterface;
 use VendGuard\Core\Domain\Repository\UserRepositoryInterface;
 use VendGuard\Core\Domain\ValueObject\IncidentCategory;
 use VendGuard\Core\Domain\ValueObject\IncidentStatus;
@@ -63,6 +67,7 @@ use VendGuard\Infrastructure\Repository\PdoNotificationOutboxRepository;
 use VendGuard\Infrastructure\Repository\PdoMachinePlanogramRepository;
 use VendGuard\Infrastructure\Repository\PdoMachineRepository;
 use VendGuard\Infrastructure\Repository\PdoMachineRestockVisitRepository;
+use VendGuard\Infrastructure\Repository\PdoMachineUsageReadingRepository;
 use VendGuard\Infrastructure\Repository\PdoOperationalZoneRepository;
 use VendGuard\Infrastructure\Repository\PdoProductLoadingOrderRepository;
 use VendGuard\Infrastructure\Repository\PdoRefundRequestRepository;
@@ -75,6 +80,7 @@ use VendGuard\Infrastructure\Repository\PdoTechnicianSuggestionRepository;
 use VendGuard\Infrastructure\Repository\PdoRouteSettingsRepository;
 use VendGuard\Infrastructure\Repository\PdoTechnicianShiftLogRepository;
 use VendGuard\Infrastructure\Repository\PdoTechnicianShiftRepository;
+use VendGuard\Infrastructure\Repository\PdoUsageWearGateway;
 use VendGuard\Infrastructure\Repository\PdoUserRepository;
 use VendGuard\Infrastructure\Repository\PdoVendingProductRepository;
 use VendGuard\Infrastructure\Storage\LocalFileUploader;
@@ -134,6 +140,13 @@ final class RestockerRouteController
     /** Registro de auditoría inyectable (PR25-06). */
     private ?AuditLogger $auditLogger = null;
 
+    /** Libro mayor de lecturas de desgaste (Módulo 40), bajo demanda. */
+    private ?MachineUsageReadingService $usageWearReadingService;
+
+    private ?MachineUsageReadingRepositoryInterface $usageReadingRepository;
+
+    private ?UsageWearGatewayInterface $usageWearGateway;
+
     public function __construct(
         ?PDO $pdo = null,
         ?UserRepositoryInterface $userRepo = null,
@@ -150,7 +163,10 @@ final class RestockerRouteController
         ?RestockRouteOverrideService $routeOverrides = null,
         ?RouteSettingsRepositoryInterface $routeSettings = null,
         ?MachineDexAuditService $dexAuditService = null,
-        ?AuditLogger $auditLogger = null
+        ?AuditLogger $auditLogger = null,
+        ?MachineUsageReadingService $usageWearReadingService = null,
+        ?MachineUsageReadingRepositoryInterface $usageReadingRepository = null,
+        ?UsageWearGatewayInterface $usageWearGateway = null
     ) {
         $pdo ??= ConnectionFactory::getConnection();
         $this->pdo = $pdo;
@@ -230,6 +246,9 @@ final class RestockerRouteController
         $this->routeSettings = $routeSettings ?? new PdoRouteSettingsRepository($pdo);
         $this->dexAuditService = $dexAuditService;
         $this->auditLogger = $auditLogger;
+        $this->usageWearReadingService = $usageWearReadingService;
+        $this->usageReadingRepository = $usageReadingRepository;
+        $this->usageWearGateway = $usageWearGateway;
 
         $this->visitService = $visitService ?? new MachineRestockVisitService(
             $this->visitRepository,
@@ -1415,6 +1434,125 @@ final class RestockerRouteController
     /**
      * @return array{id: int, role: string, name: string}
      */
+    /** POST /api/restocker/machines/{machineId}/usage-readings */
+    public function recordUsageReading(Request $request): Response
+    {
+        return $this->runUsageWearOperation(function () use ($request): Response {
+            $machineId = $this->usageWearMachineId($request);
+            $actor = $this->actor($request);
+            $restockerId = (int)$actor['id'];
+            if ($restockerId <= 0) {
+                return Response::error('UNAUTHORIZED', 'No se pudo identificar al reponedor autenticado.', 401);
+            }
+            if ($this->usageWearGateway()->findMachine($machineId) === null) {
+                return Response::error('MACHINE_NOT_FOUND', 'La máquina solicitada no existe.', 404);
+            }
+
+            $payload = $request->getParsedBody();
+            $payload['machine_id'] = $machineId;
+            $result = $this->usageWearReading()->recordManualReading(
+                $payload,
+                $restockerId,
+                $actor['role'],
+                $actor['name']
+            );
+
+            return Response::json([
+                'reading' => $result['reading']->toRestockerArray(),
+                'idempotent_replay' => $result['idempotent_replay'],
+                'state_updates' => $result['state_updates'],
+            ], $result['idempotent_replay'] ? 200 : 201, 'Lectura manual de contador registrada.');
+        });
+    }
+
+    /** GET /api/restocker/machines/{machineId}/usage-readings */
+    public function latestUsageReading(Request $request): Response
+    {
+        return $this->runUsageWearOperation(function () use ($request): Response {
+            $machineId = $this->usageWearMachineId($request);
+            $actor = $this->actor($request);
+            $context = $this->usageWearGateway()->findMachine($machineId);
+            if ($context === null) {
+                return Response::error('MACHINE_NOT_FOUND', 'La máquina solicitada no existe.', 404);
+            }
+
+            $perimeter = $this->usageWearGateway()->findActorPerimeter((int)$actor['id'], $machineId);
+            if ($perimeter === null || !(bool)($perimeter['is_covered_restocker'] ?? false)) {
+                return Response::error(
+                    'MACHINE_OUTSIDE_RESTOCKER_ZONES',
+                    'La máquina no pertenece a las zonas operativas vigentes del reponedor.',
+                    403
+                );
+            }
+
+            $latest = $this->usageReadingRepository()->findLatestActiveByMachine($machineId);
+
+            return Response::json([
+                'machine_id' => $machineId,
+                'machine_code' => (string)($context['machine_code'] ?? ''),
+                'has_reading' => $latest !== null,
+                'counter_value' => $latest?->getCounterValue(),
+                'reading' => $latest?->toRestockerArray(),
+            ]);
+        });
+    }
+
+    private function usageWearReading(): MachineUsageReadingService
+    {
+        if ($this->usageWearReadingService === null) {
+            $this->usageWearReadingService = UsageWearIntegrationFactory::readingService($this->pdo);
+        }
+
+        return $this->usageWearReadingService;
+    }
+
+    private function usageReadingRepository(): MachineUsageReadingRepositoryInterface
+    {
+        return $this->usageReadingRepository ??= new PdoMachineUsageReadingRepository($this->pdo);
+    }
+
+    private function usageWearGateway(): UsageWearGatewayInterface
+    {
+        return $this->usageWearGateway ??= new PdoUsageWearGateway($this->pdo);
+    }
+
+    private function usageWearMachineId(Request $request): int
+    {
+        $raw = (string)($request->getRouteParam('machineId') ?? '');
+        if ($raw === '' || !ctype_digit($raw) || (int)$raw <= 0) {
+            throw new InvalidArgumentException('El identificador de máquina debe ser un número entero positivo.');
+        }
+
+        return (int)$raw;
+    }
+
+    private function runUsageWearOperation(callable $operation): Response
+    {
+        try {
+            return $operation();
+        } catch (DomainException $exception) {
+            $code = method_exists($exception, 'getErrorCode')
+                ? (string)$exception->getErrorCode()
+                : 'USAGE_WEAR_ERROR';
+            $status = method_exists($exception, 'getHttpStatusCode')
+                ? (int)$exception->getHttpStatusCode()
+                : 422;
+            $details = method_exists($exception, 'getDetails') ? $exception->getDetails() : null;
+
+            return Response::error($code, $exception->getMessage(), $status, $details);
+        } catch (InvalidArgumentException $exception) {
+            return Response::error('VALIDATION_ERROR', $exception->getMessage(), 422);
+        } catch (Throwable $exception) {
+            error_log('[vendguard] Fallo inesperado al operar con lecturas de desgaste: ' . $exception);
+
+            return Response::error(
+                'INTERNAL_SERVER_ERROR',
+                'No se pudo completar la operación de lectura de desgaste.',
+                500
+            );
+        }
+    }
+
     private function actor(Request $request): array
     {
         $user = $request->getAttribute('authenticated_user');

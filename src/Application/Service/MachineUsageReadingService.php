@@ -757,7 +757,9 @@ final class MachineUsageReadingService implements UsageReadingRecorderInterface
         $captured = (new DateTimeImmutable($capturedAt))->setTimezone($utc);
         $now = new DateTimeImmutable('now', $utc);
 
-        return ($now >= $captured ? $now : $captured)->format('Y-m-d H:i:sP');
+        // Microsegundos: la fila nace con la marca de la base y la anulación
+        // inmediata debe seguir siendo posterior a `created_at`.
+        return ($now >= $captured ? $now : $captured)->format('Y-m-d H:i:s.uP');
     }
 
     private function timestamp(string $value): int

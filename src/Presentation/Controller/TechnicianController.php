@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VendGuard\Presentation\Controller;
 
 use DateTimeImmutable;
+use DomainException;
 use InvalidArgumentException;
 use Throwable;
 use VendGuard\Application\DTO\IncidentPauseRequestDto;
@@ -13,6 +14,7 @@ use VendGuard\Application\DTO\TechnicianRefundInspectionDTO;
 use VendGuard\Application\DTO\TechnicianRefundViewDTO;
 use VendGuard\Application\Service\AuditLogger;
 use VendGuard\Application\Service\MachineDexAuditService;
+use VendGuard\Application\Service\MachineUsageReadingService;
 use VendGuard\Application\Service\IncidentCommentService;
 use VendGuard\Application\Service\IncidentPauseService;
 use VendGuard\Application\Service\NotificationOutboxEnqueuerService;
@@ -161,6 +163,9 @@ class TechnicianController
     /** Libro EVA-DTS del técnico (Módulo 39); se resuelve bajo demanda. */
     private ?MachineDexAuditService $dexAuditService = null;
 
+    /** Libro mayor de lecturas de desgaste (Módulo 40); se resuelve bajo demanda. */
+    private ?MachineUsageReadingService $usageWearReadingService = null;
+
     public function __construct(
         ?IncidentRepositoryInterface $incidentRepo = null,
         ?MachineRepositoryInterface $machineRepo = null,
@@ -182,7 +187,8 @@ class TechnicianController
         ?VanStockRepositoryInterface $vanStockRepo = null,
         ?OfflineSyncService $offlineSyncService = null,
         ?RootCauseRepositoryInterface $rootCauseRepo = null,
-        ?MachineDexAuditService $dexAuditService = null
+        ?MachineDexAuditService $dexAuditService = null,
+        ?MachineUsageReadingService $usageWearReadingService = null
     ) {
         $this->incidentRepo = $incidentRepo ?? new PdoIncidentRepository();
         $this->machineRepo  = $machineRepo ?? new PdoMachineRepository();
@@ -223,6 +229,7 @@ class TechnicianController
         $this->offlineSyncService = $offlineSyncService;
         $this->rootCauseRepo = $rootCauseRepo;
         $this->dexAuditService = $dexAuditService;
+        $this->usageWearReadingService = $usageWearReadingService;
     }
 
     private ?NotificationOutboxEnqueuerService $notificationEnqueuer = null;
@@ -268,6 +275,80 @@ class TechnicianController
     private function rootCauses(): RootCauseRepositoryInterface
     {
         return $this->rootCauseRepo ??= new PdoRootCauseRepository();
+    }
+
+    /**
+     * POST /api/technician/machines/{machineId}/usage-readings
+     *
+     * Captura manual de contador en unidades (online/offline M24). El técnico
+     * sale del token y solo alcanza máquinas de su perímetro; la idempotencia
+     * `client_mutation_id` la resuelve el servicio del Módulo 40.
+     */
+    public function recordUsageReading(Request $request): Response
+    {
+        return $this->runUsageWearOperation(function () use ($request): Response {
+            $machineId = $this->positiveDexMachineId($request);
+            $actor = $this->dexActor($request);
+            $technicianId = (int)($actor['id'] ?? 0);
+            if ($technicianId <= 0) {
+                return Response::error('UNAUTHORIZED', 'No se pudo identificar al técnico autenticado.', 401);
+            }
+            if ($this->machineRepo->findById($machineId, false) === null) {
+                return Response::error('MACHINE_NOT_FOUND', 'La máquina solicitada no existe.', 404);
+            }
+
+            $payload = $request->getParsedBody();
+            $payload['machine_id'] = $machineId;
+            $result = $this->usageWearReading()->recordManualReading(
+                $payload,
+                $technicianId,
+                $actor['role'],
+                $actor['name']
+            );
+
+            return Response::json([
+                'reading' => $result['reading']->toTechnicianArray(),
+                'idempotent_replay' => $result['idempotent_replay'],
+                'state_updates' => $result['state_updates'],
+            ], $result['idempotent_replay'] ? 200 : 201, 'Lectura manual de contador registrada.');
+        });
+    }
+
+    private function usageWearReading(): MachineUsageReadingService
+    {
+        if ($this->usageWearReadingService === null) {
+            $pdo = \VendGuard\Infrastructure\Database\ConnectionFactory::getConnection();
+            $this->usageWearReadingService = UsageWearIntegrationFactory::readingService($pdo);
+        }
+
+        return $this->usageWearReadingService;
+    }
+
+    private function runUsageWearOperation(callable $operation): Response
+    {
+        try {
+            return $operation();
+        } catch (DomainException $exception) {
+            $code = method_exists($exception, 'getErrorCode')
+                ? (string)$exception->getErrorCode()
+                : 'USAGE_WEAR_ERROR';
+            $status = method_exists($exception, 'getHttpStatusCode')
+                ? (int)$exception->getHttpStatusCode()
+                : 422;
+            $details = method_exists($exception, 'getDetails') ? $exception->getDetails() : null;
+
+            return Response::error($code, $exception->getMessage(), $status, $details);
+        } catch (InvalidArgumentException $exception) {
+            return Response::error('VALIDATION_ERROR', $exception->getMessage(), 422);
+        } catch (Throwable $exception) {
+            error_log('[vendguard] Fallo inesperado al registrar una lectura de desgaste: ' . $exception);
+
+            return Response::error(
+                'INTERNAL_SERVER_ERROR',
+                'No se pudo registrar la lectura manual de contador.',
+                500
+            );
+        }
     }
 
     /** POST /api/technician/machines/{machineId}/dex-audits */

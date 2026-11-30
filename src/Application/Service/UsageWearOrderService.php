@@ -193,7 +193,9 @@ final class UsageWearOrderService
         $this->assertTechnician($technicianRole);
         $reference = ($now ?? new DateTimeImmutable('now', new DateTimeZone(WearStageEvaluator::OPERATIONAL_TIMEZONE)))
             ->setTimezone(new DateTimeZone(WearStageEvaluator::OPERATIONAL_TIMEZONE));
-        $completedAt = $reference->format('Y-m-d H:i:sP');
+        // Microsegundos: el ítem se crea con la marca de la base y una
+        // anulación/cierre en el mismo segundo no puede quedar antes de su alta.
+        $completedAt = $reference->format('Y-m-d H:i:s.uP');
 
         return $this->transactionManager->runInTransaction(function () use (
             $orderId,
@@ -293,7 +295,7 @@ final class UsageWearOrderService
         }
         $reference = ($now ?? new DateTimeImmutable('now', new DateTimeZone(WearStageEvaluator::OPERATIONAL_TIMEZONE)))
             ->setTimezone(new DateTimeZone(WearStageEvaluator::OPERATIONAL_TIMEZONE));
-        $resetAt = $reference->format('Y-m-d H:i:sP');
+        $resetAt = $reference->format('Y-m-d H:i:s.uP');
 
         return $this->transactionManager->runInTransaction(function () use (
             $machineId,
@@ -433,7 +435,7 @@ final class UsageWearOrderService
         }
         $reference = ($now ?? new DateTimeImmutable('now', new DateTimeZone(WearStageEvaluator::OPERATIONAL_TIMEZONE)))
             ->setTimezone(new DateTimeZone(WearStageEvaluator::OPERATIONAL_TIMEZONE));
-        $cancelledAt = $reference->format('Y-m-d H:i:sP');
+        $cancelledAt = $reference->format('Y-m-d H:i:s.uP');
 
         return $this->transactionManager->runInTransaction(function () use (
             $orderId,

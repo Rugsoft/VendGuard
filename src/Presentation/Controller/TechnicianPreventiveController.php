@@ -14,6 +14,7 @@ use VendGuard\Application\Service\PreventiveChecklistEvaluationService;
 use VendGuard\Application\Service\PreventiveCoexistenceBridgeService;
 use VendGuard\Application\Service\SanitaryCertificateService;
 use VendGuard\Application\Service\SparePartTraceabilityService;
+use VendGuard\Application\Service\UsageWearOrderService;
 use VendGuard\Application\Service\VanStockService;
 use VendGuard\Core\Domain\Exception\CannotIssueNonConformCertificateException;
 use VendGuard\Core\Domain\Exception\ChecklistIncompleteException;
@@ -24,13 +25,16 @@ use VendGuard\Core\Domain\Exception\PreventiveOrderNotInInspectionException;
 use VendGuard\Core\Domain\Exception\ReinspectionTemperatureExceededException;
 use VendGuard\Core\Domain\Exception\SparePartNotFoundException;
 use VendGuard\Core\Domain\Model\PreventiveOrder;
+use VendGuard\Core\Domain\Model\PreventiveOrderWearItem;
 use VendGuard\Core\Domain\Model\OfflineSyncMutation;
 use VendGuard\Core\Domain\Model\User;
 use VendGuard\Core\Domain\Repository\LocationRepositoryInterface;
 use VendGuard\Core\Domain\Repository\MachineRepositoryInterface;
 use VendGuard\Core\Domain\Repository\PreventiveOrderRepositoryInterface;
 use VendGuard\Core\Domain\Repository\PreventiveSettingsRepositoryInterface;
+use VendGuard\Core\Domain\Repository\UsageWearGatewayInterface;
 use VendGuard\Core\Domain\Repository\UserRepositoryInterface;
+use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
 use VendGuard\Infrastructure\Repository\PdoIncidentReplacedPartRepository;
 use VendGuard\Infrastructure\Repository\PdoIncidentRepository;
@@ -45,7 +49,9 @@ use VendGuard\Infrastructure\Repository\PdoPreventiveSettingsRepository;
 use VendGuard\Infrastructure\Repository\PdoSanitaryCertificateRepository;
 use VendGuard\Infrastructure\Repository\PdoSparePartRepository;
 use VendGuard\Infrastructure\Repository\PdoSparePartRequestRepository;
+use VendGuard\Infrastructure\Repository\PdoUsageWearGateway;
 use VendGuard\Infrastructure\Repository\PdoUserRepository;
+use VendGuard\Infrastructure\UsageWearIntegrationFactory;
 use VendGuard\Presentation\Http\Request;
 use VendGuard\Presentation\Http\Response;
 
@@ -89,6 +95,12 @@ class TechnicianPreventiveController
     /** Orquestador de la sincronización sin conexión (Módulo 24); se resuelve bajo demanda. */
     private ?OfflineSyncService $offlineSyncService = null;
 
+    /** Ciclo de vida de las órdenes USAGE_WEAR (Módulo 40); se resuelve bajo demanda. */
+    private ?UsageWearOrderService $usageWearOrderService = null;
+
+    /** Gateway de perímetro y stock M18 para las órdenes USAGE_WEAR. */
+    private ?UsageWearGatewayInterface $usageWearGateway = null;
+
     public function __construct(
         ?PreventiveOrderRepositoryInterface $orderRepo = null,
         ?PreventiveSettingsRepositoryInterface $settingsRepo = null,
@@ -100,7 +112,8 @@ class TechnicianPreventiveController
         ?UserRepositoryInterface $userRepo = null,
         ?AuditLogger $auditLogger = null,
         ?SparePartTraceabilityService $traceabilityService = null,
-        ?OfflineSyncService $offlineSyncService = null
+        ?OfflineSyncService $offlineSyncService = null,
+        ?UsageWearOrderService $usageWearOrderService = null
     ) {
         $this->orderRepo = $orderRepo ?? new PdoPreventiveOrderRepository();
         $this->settingsRepo = $settingsRepo ?? new PdoPreventiveSettingsRepository();
@@ -150,6 +163,28 @@ class TechnicianPreventiveController
         );
 
         $this->offlineSyncService = $offlineSyncService;
+        $this->usageWearOrderService = $usageWearOrderService;
+    }
+
+    /**
+     * Ciclo de vida USAGE_WEAR, resuelto bajo demanda para que las suites
+     * unitarias sigan construyendo el controlador sin abrir PDO.
+     */
+    private function usageWearOrders(): UsageWearOrderService
+    {
+        if ($this->usageWearOrderService === null) {
+            $pdo = ConnectionFactory::getConnection();
+            $this->usageWearOrderService = UsageWearIntegrationFactory::orderService($pdo);
+        }
+
+        return $this->usageWearOrderService;
+    }
+
+    private function usageWearGateway(): UsageWearGatewayInterface
+    {
+        return $this->usageWearGateway ??= new PdoUsageWearGateway(
+            ConnectionFactory::getConnection()
+        );
     }
 
     // =========================================================================
@@ -179,8 +214,13 @@ class TechnicianPreventiveController
 
             $orders = $this->orderRepo->findForTechnicianRoute($technicianId, $locationId);
 
-            $formatted = array_map(function (PreventiveOrder $o): array {
-                return $o->toArray();
+            $formatted = array_map(function (PreventiveOrder $o) use ($technicianId): array {
+                $row = $o->toArray();
+                if ($o->getOrderType() === 'USAGE_WEAR') {
+                    $row['wear_items'] = $this->wearItemsForTechnician((int)$o->getId(), $technicianId);
+                }
+
+                return $row;
             }, $orders);
 
             return Response::json($formatted, 200);
@@ -207,6 +247,34 @@ class TechnicianPreventiveController
             $orderBefore = $this->orderRepo->findById($orderId);
             if ($orderBefore === null) {
                 return Response::error('ORDER_NOT_FOUND', "La orden de inspección preventiva especificada no existe.", 404);
+            }
+
+            // Compatibilidad M05 ↔ M40: una orden USAGE_WEAR no se reclama por el
+            // camino sanitario. El servicio de desgaste aplica el cerrojo de
+            // cuarentena, exige PENDING_ASSIGNMENT y audita la transición.
+            if ($orderBefore->getOrderType() === 'USAGE_WEAR') {
+                $claimed = $this->usageWearOrders()->claimOrder(
+                    $orderId,
+                    $technicianId,
+                    $actor['role'],
+                    $actor['name']
+                );
+                $machine = $this->machineRepo->findById($claimed->getMachineId());
+
+                return Response::json([
+                    'order_id' => $orderId,
+                    'order_code' => $claimed->getOrderCode(),
+                    'status' => $claimed->getStatus(),
+                    'assigned_technician_id' => $technicianId,
+                    'claimed_at' => date('c'),
+                    'machine' => [
+                        'code' => $machine?->getCode(),
+                        'model' => $machine?->getModel(),
+                        'floor_wing' => $machine?->getFloorWing(),
+                    ],
+                    'order' => $claimed->toArray(),
+                    'wear_items' => $this->wearItemsForTechnician($orderId, $technicianId),
+                ], 200, 'Orden USAGE_WEAR autoasignada con éxito.');
             }
 
             $this->orderRepo->claimOrderOpportunistically($orderId, $technicianId);
@@ -240,6 +308,160 @@ class TechnicianPreventiveController
                 ],
             ], 200, 'Orden preventiva autoasignada con éxito (Visita Oportunista).');
         });
+    }
+
+    // =========================================================================
+    // 2.b Órdenes USAGE_WEAR (Módulo 40, RF-05, QA-4, QA-5, Art. V.4)
+    // =========================================================================
+
+    /**
+     * GET /api/technician/usage-wear/orders/{id}
+     *
+     * Detalle sin costes de una orden USAGE_WEAR asignada o reclamable en la
+     * zona viva del técnico. Incluye el stock M18 en unidades por componente.
+     */
+    public function getUsageWearOrder(Request $request): Response
+    {
+        return $this->handleExecution(function () use ($request): Response {
+            $actor = $this->extractActor($request);
+            $orderId = $this->extractIdFromRoute($request);
+            $order = $this->orderRepo->findById($orderId);
+            if ($order === null || $order->getOrderType() !== 'USAGE_WEAR') {
+                return Response::error('USAGE_WEAR_ORDER_NOT_FOUND', 'La orden USAGE_WEAR solicitada no existe.', 404);
+            }
+
+            $technicianId = $actor['id'];
+            $assigned = $order->getAssignedTechnicianId() === $technicianId;
+            $canClaim = false;
+            if (!$assigned) {
+                if ($order->getStatus() !== 'PENDING_ASSIGNMENT') {
+                    return Response::error(
+                        'WEAR_ACCESS_FORBIDDEN',
+                        'La orden USAGE_WEAR no está disponible para este técnico.',
+                        403
+                    );
+                }
+
+                $perimeter = $this->usageWearGateway()->findActorPerimeter($technicianId, $order->getMachineId());
+                if ($perimeter === null || !(bool)($perimeter['is_covered_technician'] ?? false)) {
+                    return Response::error(
+                        'MACHINE_OUTSIDE_TECHNICIAN_SCOPE',
+                        'La máquina queda fuera del perímetro del técnico.',
+                        403
+                    );
+                }
+                $canClaim = true;
+            }
+
+            $status = $order->getStatus();
+
+            return Response::json([
+                'order' => $order->toArray(),
+                'wear_items' => $this->wearItemsForTechnician($orderId, $technicianId),
+                'permissions' => [
+                    'can_claim' => $canClaim,
+                    'can_start' => $assigned && in_array($status, ['SCHEDULED', 'EXPIRED'], true),
+                    'can_complete' => $assigned && $status === 'IN_INSPECTION',
+                    'can_edit' => $assigned && $status === 'IN_INSPECTION',
+                ],
+            ]);
+        });
+    }
+
+    /** POST /api/technician/usage-wear/orders/{id}/start */
+    public function startUsageWearOrder(Request $request): Response
+    {
+        return $this->handleExecution(function () use ($request): Response {
+            $actor = $this->extractActor($request);
+            $orderId = $this->extractIdFromRoute($request);
+            $order = $this->orderRepo->findById($orderId);
+            if ($order === null || $order->getOrderType() !== 'USAGE_WEAR') {
+                return Response::error('USAGE_WEAR_ORDER_NOT_FOUND', 'La orden USAGE_WEAR solicitada no existe.', 404);
+            }
+
+            $started = $this->usageWearOrders()->startOrder(
+                $orderId,
+                $actor['id'],
+                $actor['role'],
+                $actor['name']
+            );
+
+            return Response::json([
+                'order' => $started->toArray(),
+                'wear_items' => $this->wearItemsForTechnician($orderId, $actor['id']),
+            ], 200, 'Inspección USAGE_WEAR iniciada.');
+        });
+    }
+
+    /** POST /api/technician/usage-wear/orders/{id}/complete */
+    public function completeUsageWearOrder(Request $request): Response
+    {
+        return $this->handleExecution(function () use ($request): Response {
+            $actor = $this->extractActor($request);
+            $orderId = $this->extractIdFromRoute($request);
+            $order = $this->orderRepo->findById($orderId);
+            if ($order === null || $order->getOrderType() !== 'USAGE_WEAR') {
+                return Response::error('USAGE_WEAR_ORDER_NOT_FOUND', 'La orden USAGE_WEAR solicitada no existe.', 404);
+            }
+
+            $body = $request->getParsedBody();
+            $decisions = $body['items'] ?? $body['decisions'] ?? [];
+            if (!is_array($decisions)) {
+                throw new InvalidArgumentException('El campo items debe ser una lista de dictámenes.');
+            }
+
+            $linkedIncidentId = null;
+            $rawLinked = $body['linked_incident_id'] ?? null;
+            if ($rawLinked !== null && $rawLinked !== '') {
+                if (!is_numeric($rawLinked) || (int)$rawLinked <= 0) {
+                    throw new InvalidArgumentException('linked_incident_id debe ser un entero positivo.');
+                }
+                $linkedIncidentId = (int)$rawLinked;
+            }
+
+            $notes = $body['notes'] ?? null;
+            if ($notes !== null && !is_string($notes)) {
+                throw new InvalidArgumentException('El campo notes debe ser texto o nulo.');
+            }
+
+            $result = $this->usageWearOrders()->completeOrder(
+                $orderId,
+                $decisions,
+                $actor['id'],
+                $actor['role'],
+                $actor['name'],
+                $notes,
+                $linkedIncidentId
+            );
+
+            return Response::json([
+                'order' => $result['order']->toArray(),
+                'wear_items' => array_map(
+                    static fn (PreventiveOrderWearItem $item): array => $item->toTechnicianArray(),
+                    $result['items']
+                ),
+                'closed_items' => $result['closed_items'],
+            ], 200, 'Orden USAGE_WEAR cerrada con dictamen por componente.');
+        });
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function wearItemsForTechnician(int $orderId, int $technicianId): array
+    {
+        $gateway = $this->usageWearGateway();
+        $rows = [];
+        foreach ($gateway->findWearItemsByOrder($orderId) as $item) {
+            $row = $item->toTechnicianArray();
+            $sparePartId = $item->getSparePartIdSnapshot();
+            $row['van_stock_quantity'] = $sparePartId === null
+                ? null
+                : ($gateway->findVanStockQuantity($technicianId, $sparePartId) ?? 0);
+            $rows[] = $row;
+        }
+
+        return $rows;
     }
 
     // =========================================================================

@@ -115,11 +115,12 @@ flowchart LR
 
 ### Fase 5 · Capa HTTP REST, Blindaje Constitucional y Concurrencia
 
-- [ ] **T-UWM-10 · Crear `CoordinatorUsageWearController` y extender `TechnicianPreventiveController`, `TechnicianController`, `RestockerRouteController` y `AppRouter`**
+- [x] **T-UWM-10 · Crear `CoordinatorUsageWearController` y extender `TechnicianPreventiveController`, `TechnicianController`, `RestockerRouteController` y `AppRouter`**
   - **Requisitos:** `RF-02`–`RF-08`, `RNF-01`–`RNF-04`, `QA-1`–`QA-5`, `Art. V.4`.
   - **Ficheros:** `src/Presentation/Controller/CoordinatorUsageWearController.php` (crear), `src/Presentation/Controller/TechnicianPreventiveController.php`, `TechnicianController.php`, `RestockerRouteController.php`, `src/Presentation/Routing/AppRouter.php`, `tests/integration/UsageWearApiTest.php` (crear).
   - **Notas técnicas:** Registrar las rutas estáticas (`export-csv`, `overview`, `generate-usage-wear`) antes que las dinámicas; incluir `POST /api/coordinator/usage-readings/{id}/void` y `POST /api/coordinator/usage-wear/orders/{id}/cancel` (`18` endpoints propios + compatibilidad `claim` oportunista M05); certificar RBAC cruzado, códigos `403`/`404`/`409`/`422` y CSV BOM.
   - **Verificación:** `php tests/integration/UsageWearApiTest.php`
+  - **Cierre (2026-11-30):** `UsageWearApiTest` **61/61** aserciones · `exit=0`. Las 12 rutas de Coordinación, 3 de Técnico y 2 de Reponedor quedan registradas con las estáticas antes de los segmentos dinámicos; `claim` M05 delega en `UsageWearOrderService` para no saltarse el cerrojo sanitario y la ruta preventiva proyecta `wear_items`. Regresiones directas: `UsageWearOrderAndConsoleServiceTest` 63/63, `UsageWearReadingAndRuleServiceTest` 98/98, `UsageWearIntegrationsTest` 12/12, `TechnicianPreventiveControllerTest` 63/63, `TechnicianPreventiveApiTest` 42/42, `CoordinatorPreventiveApiTest` 58/58, `PdoUsageWearRepositoryTest` 67/67, `DexAuditApiTest` 83/83 e `InSituRestockVisitApiTest` 22/22, todas `exit=0`. Base canónica restaurada tras las suites que purgan el arnés: 55 carriles, 0 incidencias demo y 0 filas `UWM10`; sin residuo de fixtures.
 
 - [ ] **T-UWM-11 · Crear y certificar `UsageWearConstitutionalTest.php` y `UsageWearConcurrencyTest.php`**
   - **Requisitos:** `RF-01`–`RF-08`, `RNF-02`, `Q1`–`Q6`, `QA-1`–`QA-5`, `Art. II`, `Art. III.1`, `Art. III.3`, `Art. V.1`, `Art. V.4`.
