@@ -2846,8 +2846,9 @@ export class ApiClient {
     getUsageWearOrder: (orderId) => {
       return this.get(`/technician/usage-wear/orders/${encodeURIComponent(orderId)}`);
     },
-    startUsageWearOrder: (orderId) => {
-      return this.post(`/technician/usage-wear/orders/${encodeURIComponent(orderId)}/start`);
+    startUsageWearOrder: (orderId, payload = null) => {
+      const path = `/technician/usage-wear/orders/${encodeURIComponent(orderId)}/start`;
+      return payload === null ? this.post(path) : this.post(path, payload);
     },
     completeUsageWearOrder: (orderId, payload) => {
       return this.post(`/technician/usage-wear/orders/${encodeURIComponent(orderId)}/complete`, payload);

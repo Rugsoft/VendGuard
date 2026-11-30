@@ -405,7 +405,6 @@ export class UsageWearOfflineQueue {
           );
         }
       }
-      payload.client_mutation_id = clientMutationId;
     } else {
       if (role !== USAGE_WEAR_ROLES.TECHNICIAN) {
         throw new UsageWearOfflineQueueError(
@@ -420,9 +419,12 @@ export class UsageWearOfflineQueue {
         payload.completed_at = payload.completed_at === undefined || payload.completed_at === null
           ? new Date().toISOString()
           : validInstant(payload.completed_at, 'completed_at');
-        payload.client_mutation_id = clientMutationId;
       }
     }
+
+    // El servidor solo puede devolver `idempotent_replay` si recibe la misma
+    // clave en el inicio y en el cierre; no basta con guardarla en IndexedDB.
+    payload.client_mutation_id = clientMutationId;
 
     const existing = await this.get(clientMutationId);
     if (existing !== null) {

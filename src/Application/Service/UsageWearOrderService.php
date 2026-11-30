@@ -136,15 +136,54 @@ final class UsageWearOrderService
         string $technicianRole,
         string $technicianName
     ): PreventiveOrder {
+        return $this->startOrderWithReplay(
+            $orderId,
+            $technicianId,
+            $technicianRole,
+            $technicianName
+        )['order'];
+    }
+
+    /**
+     * Inicio de inspección con reconocimiento del `client_mutation_id` ya aplicado.
+     *
+     * Un replay puede llegar después de que la primera respuesta se perdiera y
+     * la orden ya esté `IN_INSPECTION` o incluso `COMPLETED`. En ese caso el
+     * rastro de auditoría de la primera aplicación devuelve la orden actual con
+     * `idempotent_replay = true`, en vez de convertir el replay en un `409`.
+     *
+     * @return array{order:PreventiveOrder, idempotent_replay:bool}
+     */
+    public function startOrderWithReplay(
+        int $orderId,
+        int $technicianId,
+        string $technicianRole,
+        string $technicianName,
+        ?string $clientMutationId = null
+    ): array {
         $this->assertTechnician($technicianRole);
+        $mutationId = $this->normalizeClientMutationId($clientMutationId);
 
         return $this->transactionManager->runInTransaction(function () use (
             $orderId,
             $technicianId,
             $technicianRole,
-            $technicianName
-        ): PreventiveOrder {
+            $technicianName,
+            $mutationId
+        ): array {
             $order = $this->loadWearOrder($orderId);
+            if ($this->findAppliedOrderMutation(
+                $orderId,
+                $technicianId,
+                'USAGE_WEAR_ORDER_STARTED',
+                $mutationId
+            ) !== null) {
+                return [
+                    'order' => $order,
+                    'idempotent_replay' => true,
+                ];
+            }
+
             if ($order->getAssignedTechnicianId() !== $technicianId
                 || !in_array($order->getStatus(), ['SCHEDULED', 'EXPIRED'], true)) {
                 throw UsageWearConflictException::usageWearOrderInvalidState($orderId, $order->getStatus());
@@ -153,7 +192,30 @@ final class UsageWearOrderService
             $context = $this->lockMachineOrFail($order->getMachineId());
             $this->assertNotQuarantined($context, $orderId);
 
-            $this->orderRepository->startInspection($orderId, $technicianId);
+            // La respuesta puede haberse perdido mientras otra petición del
+            // mismo cliente esperaba el cerrojo: se vuelve a comprobar dentro
+            // de la transacción antes de auditar o escribir.
+            if ($this->findAppliedOrderMutation(
+                $orderId,
+                $technicianId,
+                'USAGE_WEAR_ORDER_STARTED',
+                $mutationId
+            ) !== null) {
+                return [
+                    'order' => $this->loadWearOrder($orderId),
+                    'idempotent_replay' => true,
+                ];
+            }
+
+            $order = $this->loadWearOrder($orderId);
+            if ($order->getAssignedTechnicianId() !== $technicianId
+                || !in_array($order->getStatus(), ['SCHEDULED', 'EXPIRED'], true)) {
+                throw UsageWearConflictException::usageWearOrderInvalidState($orderId, $order->getStatus());
+            }
+
+            if (!$this->orderRepository->startInspection($orderId, $technicianId)) {
+                throw UsageWearConflictException::usageWearOrderInvalidState($orderId, $order->getStatus());
+            }
             $started = $this->loadWearOrder($orderId);
             if ($started->getStatus() !== 'IN_INSPECTION') {
                 throw UsageWearConflictException::usageWearOrderInvalidState($orderId, $started->getStatus());
@@ -166,10 +228,14 @@ final class UsageWearOrderService
                 $technicianRole,
                 $technicianName,
                 $this->orderSnapshot($order),
-                $this->orderSnapshot($started)
+                $this->orderSnapshot($started),
+                $this->mutationMetadata($mutationId)
             );
 
-            return $started;
+            return [
+                'order' => $started,
+                'idempotent_replay' => false,
+            ];
         });
     }
 
@@ -178,7 +244,7 @@ final class UsageWearOrderService
      *
      * @param list<array<string, mixed>> $decisions Cada entrada admite
      *        `item_id` o `rule_id`, `outcome` y `technician_notes`.
-     * @return array{order:PreventiveOrder, items:list<PreventiveOrderWearItem>, closed_items:int}
+     * @return array{order:PreventiveOrder, items:list<PreventiveOrderWearItem>, closed_items:int, idempotent_replay:bool}
      */
     public function completeOrder(
         int $orderId,
@@ -188,9 +254,11 @@ final class UsageWearOrderService
         string $technicianName,
         ?string $notes = null,
         ?int $linkedIncidentId = null,
-        ?DateTimeImmutable $now = null
+        ?DateTimeImmutable $now = null,
+        ?string $clientMutationId = null
     ): array {
         $this->assertTechnician($technicianRole);
+        $mutationId = $this->normalizeClientMutationId($clientMutationId);
         $reference = ($now ?? new DateTimeImmutable('now', new DateTimeZone(WearStageEvaluator::OPERATIONAL_TIMEZONE)))
             ->setTimezone(new DateTimeZone(WearStageEvaluator::OPERATIONAL_TIMEZONE));
         // Microsegundos: el ítem se crea con la marca de la base y una
@@ -205,9 +273,20 @@ final class UsageWearOrderService
             $technicianName,
             $notes,
             $linkedIncidentId,
-            $completedAt
+            $completedAt,
+            $mutationId
         ): array {
             $order = $this->loadWearOrder($orderId);
+            $applied = $this->findAppliedOrderMutation(
+                $orderId,
+                $technicianId,
+                'USAGE_WEAR_ORDER_COMPLETED',
+                $mutationId
+            );
+            if ($applied !== null) {
+                return $this->replayCompletedOrder($orderId, $applied);
+            }
+
             if ($order->getStatus() !== 'IN_INSPECTION'
                 || $order->getAssignedTechnicianId() !== $technicianId) {
                 throw UsageWearConflictException::usageWearOrderInvalidState($orderId, $order->getStatus());
@@ -215,6 +294,22 @@ final class UsageWearOrderService
 
             $context = $this->lockMachineOrFail($order->getMachineId());
             $this->assertNotQuarantined($context, $orderId);
+
+            $applied = $this->findAppliedOrderMutation(
+                $orderId,
+                $technicianId,
+                'USAGE_WEAR_ORDER_COMPLETED',
+                $mutationId
+            );
+            if ($applied !== null) {
+                return $this->replayCompletedOrder($orderId, $applied);
+            }
+
+            $order = $this->loadWearOrder($orderId);
+            if ($order->getStatus() !== 'IN_INSPECTION'
+                || $order->getAssignedTechnicianId() !== $technicianId) {
+                throw UsageWearConflictException::usageWearOrderInvalidState($orderId, $order->getStatus());
+            }
 
             $items = $this->gateway->findWearItemsByOrder($orderId);
             if ($items === []) {
@@ -259,13 +354,15 @@ final class UsageWearOrderService
                 $technicianRole,
                 $technicianName,
                 $this->orderSnapshot($order),
-                $this->orderSnapshot($completed) + ['result' => null, 'items_closed' => count($pendingIds)]
+                $this->orderSnapshot($completed) + ['result' => null, 'items_closed' => count($pendingIds)],
+                $this->mutationMetadata($mutationId)
             );
 
             return [
                 'order' => $completed,
                 'items' => $this->gateway->findWearItemsByOrder($orderId),
                 'closed_items' => count($pendingIds),
+                'idempotent_replay' => false,
             ];
         });
     }
@@ -711,6 +808,79 @@ final class UsageWearOrderService
     }
 
     /**
+     * Evento de la primera aplicación de una transición Offline, si existe.
+     */
+    private function findAppliedOrderMutation(
+        int $orderId,
+        int $technicianId,
+        string $action,
+        ?string $clientMutationId
+    ): ?AuditEvent {
+        if ($clientMutationId === null) {
+            return null;
+        }
+
+        return $this->auditLogger->findClientMutationEvent(
+            AuditEvent::ENTITY_PREVENTIVE_ORDER,
+            $orderId,
+            $action,
+            $technicianId,
+            $clientMutationId
+        );
+    }
+
+    /**
+     * Respuesta idempotente de un cierre ya aplicado, con el número de ítems
+     * que cerró la primera ejecución.
+     *
+     * @return array{order:PreventiveOrder, items:list<PreventiveOrderWearItem>, closed_items:int, idempotent_replay:bool}
+     */
+    private function replayCompletedOrder(int $orderId, AuditEvent $event): array
+    {
+        $state = $event->getNewState();
+
+        return [
+            'order' => $this->loadWearOrder($orderId),
+            'items' => $this->gateway->findWearItemsByOrder($orderId),
+            'closed_items' => (int)($state['items_closed'] ?? 0),
+            'idempotent_replay' => true,
+        ];
+    }
+
+    /**
+     * `metadata` mínimo para reconocer un replay sin duplicar la transición.
+     *
+     * @return array<string, string>|null
+     */
+    private function mutationMetadata(?string $clientMutationId): ?array
+    {
+        return $clientMutationId === null
+            ? null
+            : ['client_mutation_id' => $clientMutationId];
+    }
+
+    private function normalizeClientMutationId(?string $clientMutationId): ?string
+    {
+        if ($clientMutationId === null) {
+            return null;
+        }
+
+        $clean = trim($clientMutationId);
+        if ($clean === '') {
+            return null;
+        }
+
+        if (preg_match('/^[A-Za-z0-9_.:-]{8,64}$/', $clean) !== 1) {
+            throw UsageWearValidationException::invalidOrder(
+                'El client_mutation_id debe tener entre 8 y 64 caracteres de [A-Za-z0-9_.:-].',
+                ['client_mutation_id' => $clean]
+            );
+        }
+
+        return $clean;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function orderSnapshot(PreventiveOrder $order): array
@@ -741,7 +911,8 @@ final class UsageWearOrderService
         string $actorRole,
         string $actorName,
         ?array $previous,
-        array $current
+        array $current,
+        ?array $metadata = null
     ): void {
         $this->auditLogger->logEvent(new AuditEvent(
             null,
@@ -752,7 +923,8 @@ final class UsageWearOrderService
             $actorRole,
             $actorName,
             $previous,
-            $current
+            $current,
+            $metadata
         ));
     }
 

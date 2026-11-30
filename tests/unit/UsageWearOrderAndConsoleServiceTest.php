@@ -1061,8 +1061,29 @@ echo "\n[3] Reclamo, inicio y cierre con dictamen\n";
 
 $claimed = $ordersService->claimOrder(1, 7, 'TECHNICIAN', 'Tito Técnico');
 assertCondition($claimed->getStatus() === 'SCHEDULED' && $claimed->getAssignedTechnicianId() === 7, 'El Técnico reclama la orden libre');
-$started = $ordersService->startOrder(1, 7, 'TECHNICIAN', 'Tito Técnico');
+$startedResult = $ordersService->startOrderWithReplay(
+    1,
+    7,
+    'TECHNICIAN',
+    'Tito Técnico',
+    'uwm12_start_replay_001'
+);
+$started = $startedResult['order'];
 assertCondition($started->getStatus() === 'IN_INSPECTION', 'El inicio deja la orden en IN_INSPECTION');
+assertCondition($startedResult['idempotent_replay'] === false, 'El primer inicio no se marca como replay');
+
+$startedReplay = $ordersService->startOrderWithReplay(
+    1,
+    7,
+    'TECHNICIAN',
+    'Tito Técnico',
+    'uwm12_start_replay_001'
+);
+assertCondition(
+    $startedReplay['idempotent_replay'] === true
+        && $startedReplay['order']->getStatus() === 'IN_INSPECTION',
+    'El replay del inicio ya aplicado devuelve idempotent_replay sin conflicto'
+);
 
 $gateway->machines[1]['sanitary_status'] = 'QUARANTINE';
 assertThrows(
@@ -1084,10 +1105,69 @@ $decisions = [
     ['item_id' => $items[1]->getId(), 'outcome' => 'DEFERRED', 'technician_notes' => reason('Molinillo pendiente de repuesto')],
     ['rule_id' => 3, 'outcome' => 'SERVICED_OR_REPLACED', 'technician_notes' => 'Manguito sustituido en la visita'],
 ];
-$closed = $ordersService->completeOrder(1, $decisions, 7, 'TECHNICIAN', 'Tito Técnico', 'Cierre de orden por desgaste', null, $now);
+$closed = $ordersService->completeOrder(
+    1,
+    $decisions,
+    7,
+    'TECHNICIAN',
+    'Tito Técnico',
+    'Cierre de orden por desgaste',
+    null,
+    $now,
+    'uwm12_complete_replay_001'
+);
 assertCondition($closed['order']->getStatus() === 'COMPLETED', 'La orden se cierra con todos los dictámenes');
 assertCondition($closed['order']->getResult() === null, 'El cierre USAGE_WEAR no rellena el resultado sanitario');
 assertCondition($closed['closed_items'] === 3, 'Se cierran los tres ítems pendientes');
+assertCondition($closed['idempotent_replay'] === false, 'El primer cierre no se marca como replay');
+
+$closedReplay = $ordersService->completeOrder(
+    1,
+    $decisions,
+    7,
+    'TECHNICIAN',
+    'Tito Técnico',
+    'Cierre de orden por desgaste',
+    null,
+    $now,
+    'uwm12_complete_replay_001'
+);
+assertCondition(
+    $closedReplay['idempotent_replay'] === true
+        && $closedReplay['order']->getId() === $closed['order']->getId()
+        && $closedReplay['order']->getStatus() === 'COMPLETED'
+        && $closedReplay['closed_items'] === 3,
+    'El replay del cierre ya aplicado devuelve idempotent_replay sin conflicto'
+);
+
+$lateStartReplay = $ordersService->startOrderWithReplay(
+    1,
+    7,
+    'TECHNICIAN',
+    'Tito Técnico',
+    'uwm12_start_replay_001'
+);
+assertCondition(
+    $lateStartReplay['idempotent_replay'] === true
+        && $lateStartReplay['order']->getStatus() === 'COMPLETED',
+    'Un inicio respondido tarde sigue siendo replay aunque la orden ya esté cerrada'
+);
+
+assertThrows(
+    fn () => $ordersService->completeOrder(
+        1,
+        $decisions,
+        7,
+        'TECHNICIAN',
+        'Tito Técnico',
+        'Cierre de orden por desgaste',
+        null,
+        $now,
+        'uwm12_complete_otra_001'
+    ),
+    'USAGE_WEAR_ORDER_INVALID_STATE',
+    'Un client_mutation_id distinto sobre una orden cerrada sigue siendo conflicto real'
+);
 
 $coffeeState = $wear->findByMachineAndRule(1, 1);
 assertCondition($coffeeState?->getExactCyclesSinceReset() === 0, 'El componente servido reinicia sus contadores');

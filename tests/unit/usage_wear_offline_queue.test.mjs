@@ -167,6 +167,8 @@ assert(
   technicianQueue[0].actor_role === 'TECHNICIAN'
     && technicianQueue[0].order_id === 901
     && technicianQueue[0].status === USAGE_WEAR_PENDING
+    && technicianQueue[0].payload.client_mutation_id === 'uwm12_start_0001'
+    && technicianQueue[1].payload.client_mutation_id === 'uwm12_done_0001'
     && technicianQueue[1].payload.items[0].outcome === 'SERVICED_OR_REPLACED'
 );
 assert(
@@ -335,6 +337,55 @@ assert(
   (await replayQueue.list(71)).length === 0
 );
 
+const lostResponseQueue = new UsageWearOfflineQueue({ indexedDB: createFakeIndexedDb() });
+await lostResponseQueue.enqueue(startRecord('uwm12_loststart01', { sequence_order: 1 }));
+await lostResponseQueue.enqueue(completeRecord('uwm12_lostdone001', { sequence_order: 2 }));
+
+const appliedOnServer = { started: false, completed: false };
+const lostResponseDispatcher = async (item) => {
+  if (item.operation_type === 'START_USAGE_WEAR_ORDER') {
+    if (!appliedOnServer.started) {
+      appliedOnServer.started = true;
+      throw new Error('Se perdió la respuesta después de iniciar la orden.');
+    }
+    return { order: { status: 'IN_INSPECTION' }, idempotent_replay: true };
+  }
+
+  if (item.operation_type === 'COMPLETE_USAGE_WEAR_ORDER') {
+    if (!appliedOnServer.completed) {
+      appliedOnServer.completed = true;
+      throw new Error('Se perdió la respuesta después de cerrar la orden.');
+    }
+    return { order: { status: 'COMPLETED' }, idempotent_replay: true };
+  }
+
+  throw new Error('Operación inesperada en el replay.');
+};
+
+const firstLostReplay = await lostResponseQueue.replay(81, lostResponseDispatcher);
+const completedAfterFirstLostReplay = appliedOnServer.completed;
+const secondLostReplay = await lostResponseQueue.replay(81, lostResponseDispatcher);
+const thirdLostReplay = await lostResponseQueue.replay(81, lostResponseDispatcher);
+
+assert(
+  '3.7 Una respuesta perdida tras aplicar el inicio conserva la mutación PENDING',
+  firstLostReplay.interrupted !== null
+    && firstLostReplay.pending === 2
+    && appliedOnServer.started === true
+    && completedAfterFirstLostReplay === false
+);
+assert(
+  '3.8 El replay de inicio y cierre aplicados se resuelve como idempotente, sin conflictos',
+  secondLostReplay.replayed === 1
+    && secondLostReplay.pending === 1
+    && thirdLostReplay.replayed === 1
+    && thirdLostReplay.conflicts === 0
+    && thirdLostReplay.pending === 0
+    && thirdLostReplay.interrupted === null
+    && appliedOnServer.completed === true
+    && (await lostResponseQueue.list(81)).length === 0
+);
+
 // ───────────────────────────────────────────────────────────────────────────
 console.log('\n--- 4. API cliente del Módulo 40 (RF-06, RF-07) ---');
 
@@ -365,6 +416,7 @@ await apiClient.coordinator.generateUsageWearOrders();
 await apiClient.coordinator.exportUsageWearCsv({ zone_id: 3 });
 await apiClient.technician.getUsageWearOrder(901);
 await apiClient.technician.startUsageWearOrder(901);
+await apiClient.technician.startUsageWearOrder(901, { client_mutation_id: 'uwm12_api_start_001' });
 await apiClient.technician.completeUsageWearOrder(901, { items: [] });
 await apiClient.technician.recordUsageReading(501, { counter_value: 99 });
 await apiClient.restocker.getLatestUsageReading(501);
@@ -385,6 +437,7 @@ const expectedCalls = [
   ['download', '/coordinator/usage-wear/export-csv', 'usage-wear.csv', { zone_id: 3 }],
   ['get', '/technician/usage-wear/orders/901'],
   ['post', '/technician/usage-wear/orders/901/start'],
+  ['post', '/technician/usage-wear/orders/901/start', { client_mutation_id: 'uwm12_api_start_001' }],
   ['post', '/technician/usage-wear/orders/901/complete', { items: [] }],
   ['post', '/technician/machines/501/usage-readings', { counter_value: 99 }],
   ['get', '/restocker/machines/501/usage-readings'],
@@ -392,7 +445,7 @@ const expectedCalls = [
 ];
 
 assert(
-  '4.1 Las 18 rutas del Módulo 40 usan el verbo y la ruta canónicos',
+  '4.1 Las 18 rutas del Módulo 40 usan el verbo canónico y el inicio admite cuerpo idempotente',
   JSON.stringify(apiCalls) === JSON.stringify(expectedCalls),
   JSON.stringify(apiCalls)
 );

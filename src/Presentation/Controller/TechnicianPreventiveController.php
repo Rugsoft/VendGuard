@@ -379,16 +379,24 @@ class TechnicianPreventiveController
                 return Response::error('USAGE_WEAR_ORDER_NOT_FOUND', 'La orden USAGE_WEAR solicitada no existe.', 404);
             }
 
-            $started = $this->usageWearOrders()->startOrder(
+            $body = $request->getParsedBody();
+            $clientMutationId = $body['client_mutation_id'] ?? null;
+            if ($clientMutationId !== null && !is_string($clientMutationId)) {
+                throw new InvalidArgumentException('El campo client_mutation_id debe ser texto o nulo.');
+            }
+
+            $result = $this->usageWearOrders()->startOrderWithReplay(
                 $orderId,
                 $actor['id'],
                 $actor['role'],
-                $actor['name']
+                $actor['name'],
+                $clientMutationId
             );
 
             return Response::json([
-                'order' => $started->toArray(),
+                'order' => $result['order']->toArray(),
                 'wear_items' => $this->wearItemsForTechnician($orderId, $actor['id']),
+                'idempotent_replay' => $result['idempotent_replay'],
             ], 200, 'Inspección USAGE_WEAR iniciada.');
         });
     }
@@ -424,6 +432,11 @@ class TechnicianPreventiveController
                 throw new InvalidArgumentException('El campo notes debe ser texto o nulo.');
             }
 
+            $clientMutationId = $body['client_mutation_id'] ?? null;
+            if ($clientMutationId !== null && !is_string($clientMutationId)) {
+                throw new InvalidArgumentException('El campo client_mutation_id debe ser texto o nulo.');
+            }
+
             $result = $this->usageWearOrders()->completeOrder(
                 $orderId,
                 $decisions,
@@ -431,7 +444,9 @@ class TechnicianPreventiveController
                 $actor['role'],
                 $actor['name'],
                 $notes,
-                $linkedIncidentId
+                $linkedIncidentId,
+                null,
+                $clientMutationId
             );
 
             return Response::json([
@@ -441,6 +456,7 @@ class TechnicianPreventiveController
                     $result['items']
                 ),
                 'closed_items' => $result['closed_items'],
+                'idempotent_replay' => $result['idempotent_replay'],
             ], 200, 'Orden USAGE_WEAR cerrada con dictamen por componente.');
         });
     }
