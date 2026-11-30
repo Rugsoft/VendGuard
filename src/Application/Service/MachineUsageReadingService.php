@@ -17,6 +17,7 @@ use VendGuard\Core\Domain\Model\MachineComponentWearState;
 use VendGuard\Core\Domain\Model\MachineUsageReading;
 use VendGuard\Core\Domain\Repository\MachineComponentWearRepositoryInterface;
 use VendGuard\Core\Domain\Repository\MachineUsageReadingRepositoryInterface;
+use VendGuard\Core\Domain\Repository\SavepointTransactionManagerInterface;
 use VendGuard\Core\Domain\Repository\UsageReadingRecorderInterface;
 use VendGuard\Core\Domain\Repository\TransactionManagerInterface;
 use VendGuard\Core\Domain\Repository\UsageWearMachineEvaluatorInterface;
@@ -136,6 +137,18 @@ final class MachineUsageReadingService implements UsageReadingRecorderInterface
             $actorName
         ): array {
             $context = $this->lockActiveMachine($machineId);
+
+            // La pre-consulta de idempotencia ocurre antes de abrir la unidad de
+            // trabajo; otra conexión puede haber insertado la misma mutación
+            // mientras esta esperaba el cerrojo de la máquina. Revalidar aquí
+            // convierte la carrera en un replay y evita un 23505 innecesario.
+            if ($clientMutationId !== null) {
+                $existing = $this->readingRepository->findByClientMutationId($actorId, $clientMutationId);
+                if ($existing !== null) {
+                    return $this->replay($existing, $machineId);
+                }
+            }
+
             $perimeter = $this->gateway->findActorPerimeter($actorId, $machineId);
             if ($perimeter === null || !(bool)($perimeter['actor_is_active'] ?? false)) {
                 throw UsageWearValidationException::invalidReading(
@@ -687,7 +700,14 @@ final class MachineUsageReadingService implements UsageReadingRecorderInterface
             $reading = $factory($code);
 
             try {
-                return $this->readingRepository->create($reading);
+                $insert = fn (): MachineUsageReading => $this->readingRepository->create($reading);
+
+                // PostgreSQL aborta la transacción completa tras un 23505. El
+                // savepoint acota el intento fallido para poder resolver la
+                // idempotencia o reintentar con otro reading_code.
+                return $this->transactionManager instanceof SavepointTransactionManagerInterface
+                    ? $this->transactionManager->runInSavepoint($insert)
+                    : $insert();
             } catch (PDOException $exception) {
                 if ((string)$exception->getCode() !== '23505') {
                     throw $exception;

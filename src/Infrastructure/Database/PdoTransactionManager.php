@@ -6,6 +6,8 @@ namespace VendGuard\Infrastructure\Database;
 
 use PDO;
 use Throwable;
+use VendGuard\Core\Domain\Repository\SavepointTransactionManagerInterface;
+use VendGuard\Core\Domain\Repository\TransactionManagerInterface;
 
 /**
  * PdoTransactionManager
@@ -25,9 +27,11 @@ use Throwable;
  * transacción, que es donde el motor la respeta. En MariaDB la cota viaja por sesión
  * y esta frontera no interviene.
  */
-class PdoTransactionManager implements \VendGuard\Core\Domain\Repository\TransactionManagerInterface
+class PdoTransactionManager implements TransactionManagerInterface, SavepointTransactionManagerInterface
 {
     private ?PDO $pdo;
+
+    private int $savepointSequence = 0;
 
     public function __construct(?PDO $pdo = null)
     {
@@ -73,6 +77,36 @@ class PdoTransactionManager implements \VendGuard\Core\Domain\Repository\Transac
 
             throw $exception;
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * El nombre se genera con un contador local y nunca viaja desde fuera, de
+     * modo que no puede convertirse en SQL arbitrario. Si no hay transacción
+     * abierta no se crea un savepoint: se ejecuta la operación tal cual.
+     */
+    public function runInSavepoint(callable $operation): mixed
+    {
+        $pdo = $this->connection();
+        if (!$pdo->inTransaction()) {
+            return $operation();
+        }
+
+        $name = 'vendguard_sp_' . ++$this->savepointSequence;
+        $pdo->exec('SAVEPOINT ' . $name);
+
+        try {
+            $result = $operation();
+        } catch (Throwable $exception) {
+            $pdo->exec('ROLLBACK TO SAVEPOINT ' . $name);
+            $pdo->exec('RELEASE SAVEPOINT ' . $name);
+            throw $exception;
+        }
+
+        $pdo->exec('RELEASE SAVEPOINT ' . $name);
+
+        return $result;
     }
 
     /**

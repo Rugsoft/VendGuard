@@ -21,6 +21,7 @@ use VendGuard\Core\Domain\Model\PreventiveOrderWearItem;
 use VendGuard\Core\Domain\Repository\MachineComponentWearRepositoryInterface;
 use VendGuard\Core\Domain\Repository\NotificationOutboxRepositoryInterface;
 use VendGuard\Core\Domain\Repository\PreventiveOrderRepositoryInterface;
+use VendGuard\Core\Domain\Repository\SavepointTransactionManagerInterface;
 use VendGuard\Core\Domain\Repository\TransactionManagerInterface;
 use VendGuard\Core\Domain\Repository\UsageWearGatewayInterface;
 use VendGuard\Core\Domain\Repository\UsageWearMachineEvaluatorInterface;
@@ -363,7 +364,14 @@ final class UsageWearEvaluationService implements UsageWearMachineEvaluatorInter
         $lastException = null;
         for ($attempt = 1; $attempt <= self::ORDER_CODE_RETRY_ATTEMPTS; $attempt++) {
             try {
-                return $this->orderRepository->create($data);
+                $insert = fn (): PreventiveOrder => $this->orderRepository->create($data);
+
+                // Un choque de order_code deja la transacción PostgreSQL
+                // abortada; el savepoint permite reintentar con el siguiente
+                // código sin perder la unidad de trabajo que creó la orden.
+                return $this->transactionManager instanceof SavepointTransactionManagerInterface
+                    ? $this->transactionManager->runInSavepoint($insert)
+                    : $insert();
             } catch (PDOException $exception) {
                 if ((string)$exception->getCode() !== '23505') {
                     throw $exception;

@@ -31,11 +31,15 @@ class PdoPreventiveOrderRepository implements PreventiveOrderRepositoryInterface
     public function create(array $data): PreventiveOrder
     {
         $orderCode = $data['order_code'] ?? null;
-        if (empty($orderCode)) {
-            $stmtSeq = $this->pdo->query("SELECT COALESCE(MAX(id), 0) + 1 FROM preventive_orders");
-            $nextId = (int)$stmtSeq->fetchColumn();
-            $orderCode = sprintf('PREV-%s-%04d', date('Y'), $nextId);
-        }
+        $generatedCode = empty($orderCode);
+        // El código definitivo se deriva del id recién insertado. Calcularlo
+        // antes con MAX(id)+1 hacía que dos altas simultáneas compitieran por
+        // el mismo VARCHAR único; el perdedor quedaba con la transacción
+        // abortada por 23505. El código temporal solo vive dentro de esta
+        // transacción y se sustituye antes de devolver la orden.
+        $insertionCode = $generatedCode
+            ? 'TMP-' . bin2hex(random_bytes(10))
+            : (string)$orderCode;
 
         $sql = "
             INSERT INTO preventive_orders (
@@ -72,7 +76,7 @@ class PdoPreventiveOrderRepository implements PreventiveOrderRepositoryInterface
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
-            ':order_code' => $orderCode,
+            ':order_code' => $insertionCode,
             ':machine_id' => $data['machine_id'],
             ':location_id' => $data['location_id'],
             ':technician_id' => $data['assigned_technician_id'] ?? null,
@@ -84,6 +88,13 @@ class PdoPreventiveOrderRepository implements PreventiveOrderRepositoryInterface
         ]);
 
         $newId = (int)$this->pdo->lastInsertId();
+        if ($generatedCode) {
+            $orderCode = sprintf('PREV-%s-%04d', date('Y'), $newId);
+            $updateCode = $this->pdo->prepare(
+                'UPDATE preventive_orders SET order_code = :order_code WHERE id = :id'
+            );
+            $updateCode->execute([':order_code' => $orderCode, ':id' => $newId]);
+        }
         $order = $this->findById($newId, true);
         if (!$order) {
             throw new \RuntimeException("Error al recuperar la orden preventiva recién creada.");
