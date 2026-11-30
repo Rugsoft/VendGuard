@@ -165,6 +165,31 @@ final class UsageWearConflictException extends DomainException
         );
     }
 
+    /**
+     * La misma mutación Offline M24 ya se usó sobre otra máquina (RF-06.1).
+     */
+    public static function clientMutationIdAlreadyUsed(string $clientMutationId): self
+    {
+        return new self(
+            'El client_mutation_id ya se usó sobre otra máquina; no puede reutilizarse para un destino distinto.',
+            'CLIENT_MUTATION_ID_ALREADY_USED',
+            ['client_mutation_id' => $clientMutationId]
+        );
+    }
+
+    /**
+     * El generador de códigos no encontró hueco tras los reintentos acotados
+     * ante colisiones transitorias `23505` (QA-5).
+     */
+    public static function readingCodeExhausted(int $attempts): self
+    {
+        return new self(
+            sprintf('No se pudo reservar un reading_code libre tras %d intentos.', $attempts),
+            'READING_CODE_COLLISION',
+            ['attempts' => $attempts]
+        );
+    }
+
     public static function orderNotCancellable(int $preventiveOrderId, string $status): self
     {
         return new self(

@@ -213,6 +213,89 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
         return $quantity === false ? null : (int)$quantity;
     }
 
+    public function findActiveSparePart(int $sparePartId): ?array
+    {
+        if ($sparePartId <= 0) {
+            return null;
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT id, part_code, name, category, reference_cost
+               FROM spare_parts
+              WHERE id = :id
+                AND is_active = TRUE
+                AND deleted_at IS NULL
+              LIMIT 1'
+        );
+        $stmt->execute([':id' => $sparePartId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return [
+            'id' => (int)$row['id'],
+            'part_code' => (string)$row['part_code'],
+            'name' => (string)$row['name'],
+            'category' => (string)$row['category'],
+            'reference_cost' => (float)$row['reference_cost'],
+        ];
+    }
+
+    public function findActiveMachineIdsByModelKey(string $machineModelKey): array
+    {
+        $key = MachineWearComponentRule::normalizeModelKey($machineModelKey);
+        if ($key === '') {
+            return [];
+        }
+
+        $stmt = $this->pdo->query(
+            'SELECT id, model
+               FROM machines
+              WHERE is_active = TRUE
+                AND deleted_at IS NULL
+              ORDER BY id ASC'
+        );
+
+        $ids = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            if (MachineWearComponentRule::normalizeModelKey((string)$row['model']) === $key) {
+                $ids[] = (int)$row['id'];
+            }
+        }
+
+        return $ids;
+    }
+
+    public function hasPreviousCompletedRestockVisit(int $restockVisitId): bool
+    {
+        if ($restockVisitId <= 0) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "SELECT 1
+               FROM machine_restock_visits current_visit
+              WHERE current_visit.id = :id
+                AND EXISTS (
+                    SELECT 1
+                      FROM machine_restock_visits previous_visit
+                     WHERE previous_visit.machine_id = current_visit.machine_id
+                       AND previous_visit.status = 'COMPLETED'
+                       AND previous_visit.id <> current_visit.id
+                       AND (
+                           previous_visit.completed_at < current_visit.completed_at
+                           OR (previous_visit.completed_at = current_visit.completed_at
+                               AND previous_visit.id < current_visit.id)
+                       )
+                )
+              LIMIT 1"
+        );
+        $stmt->execute([':id' => $restockVisitId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
     public function findActiveUsageWearOrder(int $machineId): ?PreventiveOrder
     {
         if ($machineId <= 0) {

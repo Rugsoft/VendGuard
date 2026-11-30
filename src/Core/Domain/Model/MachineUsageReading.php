@@ -733,8 +733,8 @@ final class MachineUsageReading implements JsonSerializable
                 && !$outOfOrder,
             UsageReadingDeltaSource::OUT_OF_ORDER_IGNORED => $outOfOrder
                 && !$isCounterReset
-                && !$isEstimated
-                && $deltaCycles === 0,
+                && $deltaCycles === 0
+                && (!$isEstimated || $source->isEstimated()),
             UsageReadingDeltaSource::UNAVAILABLE => $source->isDexAudit()
                 && $previousReadingId !== null
                 && $isCounterReset

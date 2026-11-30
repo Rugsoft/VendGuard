@@ -90,11 +90,12 @@ flowchart LR
 
 ### Fase 4 · Capa de Aplicación e Integraciones M05 / M14 / M34 / M39
 
-- [ ] **T-UWM-07 · Implementar `WearComponentRuleService` y `MachineUsageReadingService`**
+- [x] **T-UWM-07 · Implementar `WearComponentRuleService` y `MachineUsageReadingService`**
   - **Requisitos:** `RF-02.1`, `RF-02.2`, `RF-03.1`–`RF-03.3`, `RF-06.1`, `Q1`, `Q2`, `QA-1`–`QA-5`.
   - **Ficheros:** `src/Application/Service/WearComponentRuleService.php`, `src/Application/Service/MachineUsageReadingService.php`, `tests/unit/UsageWearReadingAndRuleServiceTest.php` (crear).
   - **Notas técnicas:** CRUD auditado de reglas con inicialización base y reevaluación inmediata al editar (`QA-4`); ingesta unificada exacta/manual/estimada sin doble conteo, `422 FUTURE_CAPTURED_AT_NOT_ALLOWED`, `422 COUNTER_REGRESSION_REQUIRES_RESET`, `409 SANITARY_USAGE_READING_BLOCKED`, anulación `VOIDED` en Coordinación con ajuste limpio de estado (`QA-2`), reintento acotado `23505` en códigos (`QA-5`) e idempotencia Offline M24.
   - **Verificación:** `php tests/unit/UsageWearReadingAndRuleServiceTest.php`
+  - **Cierre (2026-11-30):** `UsageWearReadingAndRuleServiceTest` **97/97** aserciones · `exit=0` en dos pasadas consecutivas; lint de 7 archivos · `OK`; regresiones `UsageWearDomainModelsTest` 123/123, `UsageCycleAndStageEvaluatorTest` 57/57, `UsageWearValidatorTest` 70/70, `PdoUsageWearRepositoryTest` 65/65, `PreventiveOrderSchedulerServiceTest` 18/18, `PreventiveChecklistEvaluationServiceTest` 31/31, `CoordinatorPreventiveApiTest` 58/58, `TechnicianPreventiveApiTest` 42/42 y `CoordinatorPreventiveDetailApiTest` 39/39, todas `exit=0`. Se amplió `UsageWearGatewayInterface` con repuesto activo M06, máquinas activas por modelo y visita M34 previa, y se alineó `MachineUsageReading` con `RF-03.3.3` para persistir la estimación fuera de orden como `OUT_OF_ORDER_IGNORED`.
 
 - [ ] **T-UWM-08 · Implementar `UsageWearEvaluationService`, `UsageWearOrderService` y `UsageWearConsoleService`**
   - **Requisitos:** `RF-04.1`, `RF-04.2`, `RF-05.1`–`RF-05.3`, `RF-07.1`, `RF-07.2`, `Q3`–`Q6`, `QA-1`, `QA-4`, `QA-5`, `Art. II`, `Art. III.3`, `Art. V.1`, `Art. V.4`.

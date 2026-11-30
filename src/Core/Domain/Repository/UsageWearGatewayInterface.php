@@ -65,6 +65,27 @@ interface UsageWearGatewayInterface
     public function findVanStockQuantity(int $technicianId, int $sparePartId): ?int;
 
     /**
+     * Repuesto activo del catálogo M06 (`is_active = TRUE AND deleted_at IS
+     * NULL`), o `null` si no existe o está dado de baja.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findActiveSparePart(int $sparePartId): ?array;
+
+    /**
+     * Máquinas activas cuyo modelo normalizado coincide con la clave M28.
+     *
+     * @return list<int>
+     */
+    public function findActiveMachineIdsByModelKey(string $machineModelKey): array;
+
+    /**
+     * `true` si la visita M34 tiene una visita `COMPLETED` anterior de la misma
+     * máquina; la primera visita no genera estimación (QA-3).
+     */
+    public function hasPreviousCompletedRestockVisit(int $restockVisitId): bool;
+
+    /**
      * Orden `USAGE_WEAR` abierta de la máquina. Incluye `EXPIRED` (admite
      * anexión y reclamo) y excluye `IN_INSPECTION`, `COMPLETED` y `CANCELLED`.
      */
