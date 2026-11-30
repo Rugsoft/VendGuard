@@ -28,10 +28,12 @@ use VendGuard\Core\Domain\Enum\WearResetSource;
  * Coordinación exige autor y motivo real; un cierre de orden exige la orden
  * `USAGE_WEAR` asociada (Art. V.1, QA-4).
  *
- * **Diferimiento anti-bucle.** Solo `DEFERRED_WAIT_100` y
- * `DEFERRED_MANUAL_ONLY` pueden ocupar `deferred_at_stage`, siempre con fecha y
- * motivo real. El estado nunca borra el historial: la baja de la máquina o de
- * la regla lo excluye de KPIs sin eliminarlo (Art. III.1).
+ * **Diferimiento anti-bucle.** `deferred_at_stage` conserva la etapa de alerta
+ * en la que se difirió (`WARNING_90`, `CRITICAL_100` o `CALENDAR_DUE`), siempre
+ * con fecha y motivo real; el evaluador la traduce a `DEFERRED_WAIT_100` o
+ * `DEFERRED_MANUAL_ONLY` según corresponda. El estado nunca borra el historial:
+ * la baja de la máquina o de la regla lo excluye de KPIs sin eliminarlo
+ * (Art. III.1).
  *
  * **Proyecciones (Art. V.4).** Coordinación recibe la ficha completa; el
  * Técnico, los ciclos y la etapa necesarios para actuar, sin motivos ni
@@ -222,9 +224,9 @@ final class MachineComponentWearState implements JsonSerializable
                 );
             }
         } else {
-            if (!$deferredAtStage->isDeferred()) {
+            if (!$deferredAtStage->isAlert()) {
                 throw new InvalidArgumentException(
-                    'deferred_at_stage solo admite DEFERRED_WAIT_100 o DEFERRED_MANUAL_ONLY.'
+                    'deferred_at_stage solo admite WARNING_90, CRITICAL_100 o CALENDAR_DUE.'
                 );
             }
             if ($cleanDeferredAt === null || $cleanDeferredReason === null) {

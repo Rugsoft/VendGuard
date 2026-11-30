@@ -486,13 +486,13 @@ $orderReset = $baseState([
 $assert('Un reseteo por orden exige la orden de desgaste', $orderReset->getLastResetOrderId() === 900);
 
 $deferred = $baseState([
-    'deferredAtStage' => WearAlertStage::DEFERRED_WAIT_100,
+    'deferredAtStage' => WearAlertStage::WARNING_90,
     'deferredAt' => '2026-11-20T10:00:00+00:00',
     'deferredReason' => 'Componente diferido hasta alcanzar el 100 % de desgaste.',
     'deferredOrderId' => 900,
 ]);
-$assert('El diferimiento conserva etapa, fecha y motivo', $deferred->isDeferred()
-    && $deferred->getDeferredAtStage() === WearAlertStage::DEFERRED_WAIT_100
+$assert('El diferimiento conserva la etapa de alerta, fecha y motivo', $deferred->isDeferred()
+    && $deferred->getDeferredAtStage() === WearAlertStage::WARNING_90
     && $deferred->getDeferredOrderId() === 900);
 
 $expectFailure(static fn (): MachineComponentWearState => $baseState(['hasExactCycleSource' => true, 'lastExactReadingId' => null]), 'last_exact_reading', 'has_exact_cycle_source exige lectura exacta');
@@ -501,9 +501,9 @@ $expectFailure(static fn (): MachineComponentWearState => $baseState(['lastReset
 $expectFailure(static fn (): MachineComponentWearState => $baseState(['lastResetSource' => WearResetSource::COORDINATOR_MANUAL_RESET, 'lastResetBy' => 7, 'lastResetReason' => 'corto']), 'last_reset_reason', 'Reseteo manual con motivo corto se rechaza');
 $expectFailure(static fn (): MachineComponentWearState => $baseState(['lastResetSource' => WearResetSource::USAGE_WEAR_ORDER, 'lastResetBy' => 9, 'lastResetOrderId' => null]), 'last_reset_order_id', 'Reseteo por orden sin orden se rechaza');
 $expectFailure(static fn (): MachineComponentWearState => $baseState(['lastResetSource' => WearResetSource::INITIAL_BASELINE, 'lastResetBy' => 7]), 'INITIAL_BASELINE', 'INITIAL_BASELINE no admite autor de reseteo');
-$expectFailure(static fn (): MachineComponentWearState => $baseState(['deferredAtStage' => WearAlertStage::DEFERRED_WAIT_100]), 'deferred', 'Diferimiento sin fecha ni motivo se rechaza');
+$expectFailure(static fn (): MachineComponentWearState => $baseState(['deferredAtStage' => WearAlertStage::WARNING_90]), 'deferred', 'Diferimiento sin fecha ni motivo se rechaza');
 $expectFailure(static fn (): MachineComponentWearState => $baseState([
-    'deferredAtStage' => WearAlertStage::DEFERRED_WAIT_100,
+    'deferredAtStage' => WearAlertStage::WARNING_90,
     'deferredAt' => '2026-11-20T10:00:00+00:00',
     'deferredReason' => 'corto',
 ]), 'deferred_reason', 'Diferimiento con motivo corto se rechaza');
@@ -515,7 +515,7 @@ $assert('Coordinación recibe la auditoría del reseteo y del diferimiento', $ha
     && $hasKey($stateCoordinator, 'deferred_reason')
     && $stateCoordinator['effective_cycles'] === 525);
 $assert('El Técnico ve ciclos y etapa de diferimiento sin auditoría interna', $stateTechnician['effective_cycles'] === 525
-    && $stateTechnician['deferred_at_stage'] === 'DEFERRED_WAIT_100'
+    && $stateTechnician['deferred_at_stage'] === 'WARNING_90'
     && !$hasKey($stateTechnician, 'last_reset_reason')
     && !$hasKey($stateTechnician, 'last_reset_by')
     && !$hasKey($stateTechnician, 'deferred_reason')
