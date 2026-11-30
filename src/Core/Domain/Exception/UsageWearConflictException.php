@@ -33,8 +33,10 @@ final class UsageWearConflictException extends DomainException
     public const USAGE_WEAR_ORDER_IN_INSPECTION = 'USAGE_WEAR_ORDER_IN_INSPECTION';
     public const USAGE_READING_ALREADY_VOIDED = 'USAGE_READING_ALREADY_VOIDED';
     public const USAGE_READING_NOT_VOIDABLE = 'USAGE_READING_NOT_VOIDABLE';
-    public const USAGE_WEAR_ORDER_NOT_CANCELLABLE = 'USAGE_WEAR_ORDER_NOT_CANCELLABLE';
+    public const USAGE_WEAR_ORDER_CANNOT_CANCEL = 'USAGE_WEAR_ORDER_CANNOT_CANCEL';
     public const WEAR_ITEM_ALREADY_CLOSED = 'WEAR_ITEM_ALREADY_CLOSED';
+    public const USAGE_WEAR_ORDER_ALREADY_OPEN = 'USAGE_WEAR_ORDER_ALREADY_OPEN';
+    public const USAGE_WEAR_ORDER_INVALID_STATE = 'USAGE_WEAR_ORDER_INVALID_STATE';
 
     private string $errorCode;
 
@@ -128,6 +130,19 @@ final class UsageWearConflictException extends DomainException
         );
     }
 
+    public static function sanitaryWearMachineBlocked(int $machineId): self
+    {
+        return new self(
+            sprintf(
+                'La máquina %d está en cuarentena: no se puede emitir una orden USAGE_WEAR (Art. II.2).',
+                $machineId
+            ),
+            self::SANITARY_QUARANTINE_BLOCKED,
+            ['machine_id' => $machineId],
+            'machine_id'
+        );
+    }
+
     public static function orderInInspection(int $preventiveOrderId): self
     {
         return new self(
@@ -190,6 +205,26 @@ final class UsageWearConflictException extends DomainException
         );
     }
 
+    public static function usageWearOrderAlreadyOpen(int $preventiveOrderId): self
+    {
+        return new self(
+            sprintf('La máquina ya tiene una orden USAGE_WEAR abierta (%d).', $preventiveOrderId),
+            self::USAGE_WEAR_ORDER_ALREADY_OPEN,
+            ['preventive_order_id' => $preventiveOrderId],
+            'preventive_order_id'
+        );
+    }
+
+    public static function usageWearOrderInvalidState(int $preventiveOrderId, string $status): self
+    {
+        return new self(
+            sprintf('La orden USAGE_WEAR %d está en estado %s y no admite esta transición.', $preventiveOrderId, $status),
+            self::USAGE_WEAR_ORDER_INVALID_STATE,
+            ['preventive_order_id' => $preventiveOrderId, 'status' => $status],
+            'status'
+        );
+    }
+
     public static function orderNotCancellable(int $preventiveOrderId, string $status): self
     {
         return new self(
@@ -198,7 +233,7 @@ final class UsageWearConflictException extends DomainException
                 $preventiveOrderId,
                 $status
             ),
-            self::USAGE_WEAR_ORDER_NOT_CANCELLABLE,
+            self::USAGE_WEAR_ORDER_CANNOT_CANCEL,
             ['preventive_order_id' => $preventiveOrderId, 'status' => $status],
             'status'
         );

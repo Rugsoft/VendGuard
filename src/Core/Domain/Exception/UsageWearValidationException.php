@@ -36,9 +36,14 @@ final class UsageWearValidationException extends DomainException
     public const FUTURE_CAPTURED_AT_NOT_ALLOWED = 'FUTURE_CAPTURED_AT_NOT_ALLOWED';
     public const COUNTER_REGRESSION_REQUIRES_RESET = 'COUNTER_REGRESSION_REQUIRES_RESET';
     public const INVALID_REASON = 'INVALID_REASON';
+    public const DEFER_REASON_REQUIRED = 'DEFER_REASON_REQUIRED';
+    public const RESET_REASON_REQUIRED = 'RESET_REASON_REQUIRED';
+    public const CANCELLATION_REASON_REQUIRED = 'CANCELLATION_REASON_REQUIRED';
     public const NO_ALERT_COMPONENTS_TO_TRIGGER = 'NO_ALERT_COMPONENTS_TO_TRIGGER';
     public const INVALID_WEAR_ITEM_OUTCOME = 'INVALID_WEAR_ITEM_OUTCOME';
     public const INVALID_SPARE_PART = 'INVALID_SPARE_PART';
+    public const INVALID_USAGE_WEAR_ORDER = 'INVALID_USAGE_WEAR_ORDER';
+    public const WEAR_ITEMS_DECISION_INCOMPLETE = 'WEAR_ITEMS_DECISION_INCOMPLETE';
 
     private string $errorCode;
 
@@ -148,6 +153,36 @@ final class UsageWearValidationException extends DomainException
         );
     }
 
+    public static function deferReasonRequired(): self
+    {
+        return new self(
+            'El dictamen DEFERRED exige technician_notes de 20 a 500 caracteres reales con al menos tres bloques alfanuméricos (Art. V.1).',
+            self::DEFER_REASON_REQUIRED,
+            [],
+            'technician_notes'
+        );
+    }
+
+    public static function resetReasonRequired(): self
+    {
+        return new self(
+            'El reseteo manual exige reset_reason de 20 a 500 caracteres reales con al menos tres bloques alfanuméricos (Art. V.1).',
+            self::RESET_REASON_REQUIRED,
+            [],
+            'reset_reason'
+        );
+    }
+
+    public static function cancellationReasonRequired(): self
+    {
+        return new self(
+            'La cancelación manual exige cancellation_reason de 20 a 500 caracteres reales con al menos tres bloques alfanuméricos (Art. V.1).',
+            self::CANCELLATION_REASON_REQUIRED,
+            [],
+            'cancellation_reason'
+        );
+    }
+
     public static function noAlertComponentsToTrigger(): self
     {
         return new self(
@@ -170,6 +205,29 @@ final class UsageWearValidationException extends DomainException
             self::INVALID_SPARE_PART,
             ['spare_part_id' => $sparePartId],
             'spare_part_id'
+        );
+    }
+
+    public static function invalidOrder(string $message, array $details = []): self
+    {
+        return new self(
+            $message,
+            self::INVALID_USAGE_WEAR_ORDER,
+            $details,
+            'preventive_order_id'
+        );
+    }
+
+    /**
+     * @param list<int> $pendingItemIds
+     */
+    public static function wearItemsDecisionIncomplete(array $pendingItemIds): self
+    {
+        return new self(
+            'Todos los componentes PENDING deben recibir dictamen explícito antes de cerrar la orden USAGE_WEAR.',
+            self::WEAR_ITEMS_DECISION_INCOMPLETE,
+            ['pending_item_ids' => $pendingItemIds],
+            'items'
         );
     }
 }

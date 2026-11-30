@@ -92,6 +92,44 @@ interface UsageWearGatewayInterface
     public function findActiveUsageWearOrder(int $machineId): ?PreventiveOrder;
 
     /**
+     * Orden `USAGE_WEAR` viva de la máquina, incluyendo `IN_INSPECTION`.
+     */
+    public function findOpenUsageWearOrder(int $machineId): ?PreventiveOrder;
+
+    /**
+     * Orden `USAGE_WEAR` en `IN_INSPECTION`, si existe.
+     */
+    public function findUsageWearOrderInInspection(int $machineId): ?PreventiveOrder;
+
+    /**
+     * Ítems de una orden `USAGE_WEAR`, en orden de creación.
+     *
+     * @return list<PreventiveOrderWearItem>
+     */
+    public function findWearItemsByOrder(int $orderId): array;
+
+    public function findWearItemById(int $wearItemId): ?PreventiveOrderWearItem;
+
+    /**
+     * Persiste el dictamen único de un ítem que siga `PENDING`.
+     */
+    public function updateWearItem(PreventiveOrderWearItem $item): bool;
+
+    /**
+     * Contexto de máquina sin bloquear la fila, para lecturas de consola.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findMachine(int $machineId): ?array;
+
+    /**
+     * Máquinas activas con al menos un estado de desgaste.
+     *
+     * @return list<int>
+     */
+    public function findMachineIdsWithWearStates(): array;
+
+    /**
      * Anexa ítems a una orden `USAGE_WEAR` de forma idempotente por
      * `(preventive_order_id, rule_id)`. Devuelve las filas realmente insertadas.
      *

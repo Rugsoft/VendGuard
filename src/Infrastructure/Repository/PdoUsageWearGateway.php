@@ -6,6 +6,8 @@ namespace VendGuard\Infrastructure\Repository;
 
 use InvalidArgumentException;
 use PDO;
+use VendGuard\Core\Domain\Enum\UsageWearItemOutcome;
+use VendGuard\Core\Domain\Enum\WearAlertStage;
 use VendGuard\Core\Domain\Model\MachineWearComponentRule;
 use VendGuard\Core\Domain\Model\PreventiveOrder;
 use VendGuard\Core\Domain\Model\PreventiveOrderWearItem;
@@ -318,6 +320,100 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
         return $id === false ? null : $this->orderRepository->findById((int)$id);
     }
 
+    public function findOpenUsageWearOrder(int $machineId): ?PreventiveOrder
+    {
+        return $this->findUsageWearOrderByStatuses(
+            $machineId,
+            ['PENDING_ASSIGNMENT', 'SCHEDULED', 'EXPIRED', 'IN_INSPECTION']
+        );
+    }
+
+    public function findUsageWearOrderInInspection(int $machineId): ?PreventiveOrder
+    {
+        return $this->findUsageWearOrderByStatuses($machineId, ['IN_INSPECTION']);
+    }
+
+    public function findWearItemsByOrder(int $orderId): array
+    {
+        if ($orderId <= 0) {
+            return [];
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT * FROM preventive_order_wear_items
+              WHERE preventive_order_id = :order_id
+              ORDER BY id ASC'
+        );
+        $stmt->execute([':order_id' => $orderId]);
+
+        return array_map(
+            fn (array $row): PreventiveOrderWearItem => $this->hydrateWearItem($row),
+            $stmt->fetchAll(PDO::FETCH_ASSOC)
+        );
+    }
+
+    public function findWearItemById(int $wearItemId): ?PreventiveOrderWearItem
+    {
+        if ($wearItemId <= 0) {
+            return null;
+        }
+
+        $stmt = $this->pdo->prepare('SELECT * FROM preventive_order_wear_items WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $wearItemId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $this->hydrateWearItem($row) : null;
+    }
+
+    public function updateWearItem(PreventiveOrderWearItem $item): bool
+    {
+        $id = $item->getId();
+        if ($id === null || $id <= 0) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "UPDATE preventive_order_wear_items
+                SET outcome = :outcome,
+                    technician_notes = :technician_notes,
+                    cycles_at_completion = :cycles_at_completion,
+                    reset_applied = :reset_applied,
+                    completed_at = :completed_at,
+                    updated_at = CURRENT_TIMESTAMP
+              WHERE id = :id
+                AND outcome = 'PENDING'"
+        );
+        $stmt->execute([
+            ':outcome' => $item->getOutcome()->value,
+            ':technician_notes' => $item->getTechnicianNotes(),
+            ':cycles_at_completion' => $item->getCyclesAtCompletion(),
+            ':reset_applied' => $item->isResetApplied() ? 1 : 0,
+            ':completed_at' => $item->getCompletedAt(),
+            ':id' => $id,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function findMachine(int $machineId): ?array
+    {
+        return $this->machineContext($machineId, false);
+    }
+
+    public function findMachineIdsWithWearStates(): array
+    {
+        $stmt = $this->pdo->query(
+            "SELECT DISTINCT mcws.machine_id
+               FROM machine_component_wear_states mcws
+               INNER JOIN machines m ON m.id = mcws.machine_id
+              WHERE m.is_active = TRUE
+                AND m.deleted_at IS NULL
+              ORDER BY mcws.machine_id ASC"
+        );
+
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
     public function appendWearItems(int $orderId, array $items): int
     {
         if ($orderId <= 0 || $items === []) {
@@ -443,6 +539,60 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
     /**
      * @return array<string, mixed>|null
      */
+    private function findUsageWearOrderByStatuses(int $machineId, array $statuses): ?PreventiveOrder
+    {
+        if ($machineId <= 0 || $statuses === []) {
+            return null;
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($statuses), '?'));
+        $stmt = $this->pdo->prepare(
+            "SELECT id
+               FROM preventive_orders
+              WHERE machine_id = ?
+                AND deleted_at IS NULL
+                AND status IN ({$placeholders})
+                AND order_type NOT IN ('ROUTINE', 'REINSPECTION', 'MANUAL_EXTRA')
+              ORDER BY id DESC
+              LIMIT 1"
+        );
+        $stmt->execute(array_merge([$machineId], array_values($statuses)));
+        $id = $stmt->fetchColumn();
+
+        return $id === false ? null : $this->orderRepository->findById((int)$id);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function hydrateWearItem(array $row): PreventiveOrderWearItem
+    {
+        return new PreventiveOrderWearItem(
+            (int)$row['id'],
+            (int)$row['preventive_order_id'],
+            (int)$row['machine_wear_state_id'],
+            (int)$row['rule_id'],
+            (string)$row['component_code_snapshot'],
+            (string)$row['component_name_snapshot'],
+            (int)$row['cycle_limit_snapshot'],
+            (int)$row['warning_threshold_pct_snapshot'],
+            (int)$row['cycles_at_trigger'],
+            (int)$row['days_since_reset_at_trigger'],
+            WearAlertStage::from((string)$row['trigger_stage']),
+            UsageWearItemOutcome::from((string)$row['outcome']),
+            $row['spare_part_id_snapshot'] !== null ? (int)$row['spare_part_id_snapshot'] : null,
+            $row['spare_part_code_snapshot'] !== null ? (string)$row['spare_part_code_snapshot'] : null,
+            $row['spare_part_name_snapshot'] !== null ? (string)$row['spare_part_name_snapshot'] : null,
+            $row['max_interval_days_snapshot'] !== null ? (int)$row['max_interval_days_snapshot'] : null,
+            $row['technician_notes'] !== null ? (string)$row['technician_notes'] : null,
+            $row['cycles_at_completion'] !== null ? (int)$row['cycles_at_completion'] : null,
+            (bool)$row['reset_applied'],
+            $row['completed_at'] !== null ? (string)$row['completed_at'] : null,
+            $row['created_at'] !== null ? (string)$row['created_at'] : null,
+            $row['updated_at'] !== null ? (string)$row['updated_at'] : null
+        );
+    }
+
     private function machineContext(int $machineId, bool $forUpdate): ?array
     {
         if ($machineId <= 0) {
@@ -455,9 +605,12 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
                     m.model,
                     m.machine_type,
                     m.location_id,
+                    l.name AS location_name,
                     l.zone_id,
+                    oz.name AS zone_name,
                     m.sanitary_status,
                     m.is_active,
+                    m.is_seasonal_pause,
                     m.deleted_at,
                     EXISTS (
                         SELECT 1
@@ -469,6 +622,7 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
                     ) AS has_open_thermal_breakdown
                 FROM machines m
                 INNER JOIN locations l ON l.id = m.location_id
+                LEFT JOIN operational_zones oz ON oz.id = l.zone_id
                 WHERE m.id = :machine_id";
         if ($forUpdate) {
             $sql .= ' FOR UPDATE OF m';
@@ -489,9 +643,12 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
             'machine_model_key' => MachineWearComponentRule::normalizeModelKey((string)$row['model']),
             'machine_type' => (string)$row['machine_type'],
             'location_id' => (int)$row['location_id'],
+            'location_name' => (string)$row['location_name'],
             'zone_id' => $row['zone_id'] !== null ? (int)$row['zone_id'] : null,
+            'zone_name' => $row['zone_name'] !== null ? (string)$row['zone_name'] : null,
             'sanitary_status' => (string)$row['sanitary_status'],
             'is_active' => (bool)$row['is_active'],
+            'is_seasonal_pause' => (bool)$row['is_seasonal_pause'],
             'deleted_at' => $row['deleted_at'] !== null ? (string)$row['deleted_at'] : null,
             'has_open_thermal_breakdown' => (bool)$row['has_open_thermal_breakdown'],
         ];

@@ -422,6 +422,41 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
         return null;
     }
 
+    public function findOpenUsageWearOrder(int $machineId): ?PreventiveOrder
+    {
+        return null;
+    }
+
+    public function findUsageWearOrderInInspection(int $machineId): ?PreventiveOrder
+    {
+        return null;
+    }
+
+    public function findWearItemsByOrder(int $orderId): array
+    {
+        return [];
+    }
+
+    public function findWearItemById(int $wearItemId): ?\VendGuard\Core\Domain\Model\PreventiveOrderWearItem
+    {
+        return null;
+    }
+
+    public function updateWearItem(\VendGuard\Core\Domain\Model\PreventiveOrderWearItem $item): bool
+    {
+        return false;
+    }
+
+    public function findMachine(int $machineId): ?array
+    {
+        return $this->machines[$machineId] ?? null;
+    }
+
+    public function findMachineIdsWithWearStates(): array
+    {
+        return array_keys($this->machines);
+    }
+
     public function appendWearItems(int $orderId, array $items): int
     {
         return 0;
