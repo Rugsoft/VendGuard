@@ -142,7 +142,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 -- | 19| incident_status                   | ('REGISTERED','ASSIGNED','IN_PROGRESS','PENDING_PARTS',       | incidents.status                                                                 | Parte 1       |
 -- |   |                                   |  'PENDING_INFO','RESOLVED','REOPENED','CLOSED','CANCELLED')   |                                                                                  |               |
 -- | 20| comment_author_type               | ('REPORTER','TECHNICIAN','COORDINATOR','SYSTEM')              | incident_comments.author_type                                                    | Parte 1       |
--- | 21| preventive_order_type             | ('ROUTINE','REINSPECTION','MANUAL_EXTRA')                     | preventive_orders.order_type                                                     | Parte 1       |
+-- | 21| preventive_order_type             | ('ROUTINE','REINSPECTION','MANUAL_EXTRA','USAGE_WEAR')        | preventive_orders.order_type                                                     | Parte 1       |
 -- | 22| incident_category                 | ('TEMPERATURE_COLD','PAYMENT_SYSTEM','PRODUCT_JAM',           | incidents.category                                                               | Parte 1       |
 -- |   |                                   |  'ELECTRICAL_OFF','OTHER')                                    |                                                                                  |               |
 -- | 23| audit_entity_type                 | ('TICKET','MACHINE','LOCATION','USER','PREVENTIVE_ORDER',     | audit_log.entity_type                                                            | Parte 1       |
@@ -157,6 +157,10 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 --
 -- Reparto del trabajo: 13 conjuntos (15 columnas) se declaran en la Parte 1 y los
 -- 12 restantes en la Parte 2, y los 25 están materializados en este mismo fichero.
+--
+-- Módulo 40 · tipos nativos #56–#61: el catálogo completo asciende a 61 tipos. Se
+-- declaran en el bloque siguiente junto al resto de tipos del motor y sostienen
+-- las Tablas 55–58 (lecturas, etapas de desgaste, dictamen y reseteo).
 --
 -- -----------------------------------------------------------------------------
 -- MOTIVO DEL BLOQUE `DO`: PostgreSQL no tiene `CREATE TYPE IF NOT EXISTS`
@@ -370,6 +374,81 @@ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $do$;
 
+-- Módulo 40 · tipos nativos #56–#61 del mantenimiento por desgaste (RF-01.1).
+-- `usage_reading_delta_source` incorpora `'UNAVAILABLE'` (QA-3) para el retroceso
+-- `.dex` sin `va1_reset_vend_units` y `usage_wear_item_outcome` incorpora
+-- `'RESOLVED_EXTERNALLY'` (QA-4) para el componente que Coordinación reseteó
+-- antes de iniciar la orden. `usage_reading_status` sostiene la anulación lógica
+-- por etapas del Art. III.3 (QA-2).
+DO $do$
+BEGIN
+    CREATE TYPE usage_reading_source AS ENUM (
+        'DEX_AUDIT',
+        'MANUAL_RESTOCKER',
+        'MANUAL_TECHNICIAN',
+        'MANUAL_COORDINATOR',
+        'RESTOCK_ESTIMATED'
+    );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $do$;
+
+DO $do$
+BEGIN
+    CREATE TYPE usage_reading_delta_source AS ENUM (
+        'INITIAL_BASELINE',
+        'PREVIOUS_READING',
+        'RESET_FALLBACK',
+        'ESTIMATED_UNITS',
+        'OUT_OF_ORDER_IGNORED',
+        'UNAVAILABLE'
+    );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $do$;
+
+DO $do$
+BEGIN
+    CREATE TYPE wear_alert_stage AS ENUM (
+        'OK',
+        'WARNING_90',
+        'CRITICAL_100',
+        'CALENDAR_DUE',
+        'DEFERRED_WAIT_100',
+        'DEFERRED_MANUAL_ONLY',
+        'NO_CYCLE_SOURCE'
+    );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $do$;
+
+DO $do$
+BEGIN
+    CREATE TYPE usage_wear_item_outcome AS ENUM (
+        'PENDING',
+        'SERVICED_OR_REPLACED',
+        'DEFERRED',
+        'RESOLVED_EXTERNALLY'
+    );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $do$;
+
+DO $do$
+BEGIN
+    CREATE TYPE wear_reset_source AS ENUM (
+        'USAGE_WEAR_ORDER',
+        'COORDINATOR_MANUAL_RESET',
+        'INITIAL_BASELINE'
+    );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $do$;
+
+DO $do$
+BEGIN
+    CREATE TYPE usage_reading_status AS ENUM (
+        'ACTIVE',
+        'VOIDED'
+    );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $do$;
+
 -- Módulo 34 · tipo nativo #31 del estado final de la visita in situ (RF-01.2).
 -- Solo hay dos desenlaces posibles: la visita se completa con producto cargado o
 -- se aborta porque la cabina superó el techo sanitario del Art. II.
@@ -536,7 +615,11 @@ BEGIN
         -- Auditoría local EVA-DTS del Módulo 39 (Art. III.3): el alta, el enlace
         -- posterior y la anulación lógica del volcado se auditan contra esta
         -- entidad, no contra la máquina ni contra el reponedor.
-        'MACHINE_DEX_AUDIT'
+        'MACHINE_DEX_AUDIT',
+        -- Mantenimiento por desgaste del Módulo 40 (Art. III.3): la regla, la
+        -- lectura de ciclos y el reseteo/dictamen del componente se auditan con
+        -- entidad propia, nunca contra la máquina ni contra la orden preventiva.
+        'WEAR_COMPONENT_RULE', 'MACHINE_USAGE_READING', 'MACHINE_COMPONENT_WEAR'
     );
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $do$;
@@ -551,7 +634,9 @@ END $do$;
 
 DO $do$
 BEGIN
-    CREATE TYPE preventive_order_type AS ENUM ('ROUTINE', 'REINSPECTION', 'MANUAL_EXTRA');
+    -- Módulo 40 (D3): `USAGE_WEAR` convive con las órdenes sanitarias sin
+    -- compartir ciclo, KPIs ni certificado (Art. II).
+    CREATE TYPE preventive_order_type AS ENUM ('ROUTINE', 'REINSPECTION', 'MANUAL_EXTRA', 'USAGE_WEAR');
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $do$;
 
@@ -628,7 +713,11 @@ BEGIN
         -- térmico `EA1`/`EA2` nuevo o incrementado en una máquina de comida
         -- perecedera o combo; jamás se dirige a sede ni a canales públicos
         -- (D4, QA-4, Art. II, Art. V.4).
-        'DEX_THERMAL_EVENT_ALERT'
+        'DEX_THERMAL_EVENT_ALERT',
+        -- Módulo 40 · aviso interno de Coordinación al abrir una orden
+        -- `USAGE_WEAR`, con `priority = 'STANDARD'` y deduplicado por orden en
+        -- `notification_outbox` (QA-1, Art. V.4).
+        'USAGE_WEAR_PREVENTIVE_TRIGGERED'
     );
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $do$;
@@ -5718,9 +5807,639 @@ CREATE OR REPLACE TRIGGER trg_enforce_dex_audit_sanitary_guard
     FOR EACH ROW EXECUTE FUNCTION enforce_dex_audit_sanitary_guard();
 
 
+-- =============================================================================
+-- SECCIÓN 41 · Módulo 40 · Mantenimiento preventivo por desgaste real
+-- =============================================================================
+-- Tablas 55–58, índice único parcial de orden `USAGE_WEAR` viva y disparadores
+-- constitucionales. `preventive_orders` no gana ni una columna: solo el índice
+-- QA-1 y el cerrojo sanitario del Art. II.2. El índice y los guardas excluyen
+-- los tres tipos sanitarios en vez de nombrar `USAGE_WEAR`, la misma forma que
+-- usa la migración 036 para no consumir un valor de ENUM recién añadido dentro
+-- de su transacción. El catálogo de tipos de orden es cerrado (Art. IV).
+
+
+-- -----------------------------------------------------------------------------
+-- Tabla 55 · machine_wear_component_rules — reglas por modelo y componente
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS machine_wear_component_rules (
+    id                      BIGINT GENERATED ALWAYS AS IDENTITY,
+    machine_model           VARCHAR(100) NOT NULL,
+    machine_model_key       VARCHAR(100) NOT NULL,
+    component_code          VARCHAR(40) NOT NULL,
+    component_name          VARCHAR(120) NOT NULL,
+    cycle_limit             BIGINT NOT NULL,
+    warning_threshold_pct   SMALLINT NOT NULL DEFAULT 90,
+    max_interval_days       INT,
+    spare_part_id           BIGINT,
+    notes                   VARCHAR(500),
+    is_active               BOOLEAN NOT NULL DEFAULT TRUE,
+    created_by              BIGINT,
+    updated_by              BIGINT,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at              TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at              TIMESTAMPTZ,
+    CONSTRAINT pk_machine_wear_component_rules PRIMARY KEY (id),
+    CONSTRAINT fk_wear_rules_spare_part
+        FOREIGN KEY (spare_part_id) REFERENCES spare_parts (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_wear_rules_created_by
+        FOREIGN KEY (created_by) REFERENCES users (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_wear_rules_updated_by
+        FOREIGN KEY (updated_by) REFERENCES users (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT chk_wear_rules_model_not_empty
+        CHECK (
+            char_length(btrim(machine_model)) BETWEEN 1 AND 100
+            AND char_length(btrim(machine_model_key)) BETWEEN 1 AND 100
+        ),
+    CONSTRAINT chk_wear_rules_component_code
+        CHECK (component_code ~ '^[A-Z0-9_]{3,40}$'),
+    CONSTRAINT chk_wear_rules_component_name
+        CHECK (char_length(btrim(component_name)) BETWEEN 1 AND 120),
+    CONSTRAINT chk_wear_rules_cycle_limit
+        CHECK (cycle_limit BETWEEN 1 AND 999999999),
+    CONSTRAINT chk_wear_rules_warning_threshold
+        CHECK (warning_threshold_pct BETWEEN 50 AND 99),
+    CONSTRAINT chk_wear_rules_max_interval
+        CHECK (max_interval_days IS NULL OR max_interval_days BETWEEN 1 AND 1825),
+    CONSTRAINT chk_wear_rules_notes_len
+        CHECK (notes IS NULL OR char_length(btrim(notes)) BETWEEN 1 AND 500),
+    CONSTRAINT chk_wear_rules_lifecycle
+        CHECK (
+            (is_active = TRUE AND deleted_at IS NULL)
+            OR (is_active = FALSE AND deleted_at IS NOT NULL)
+        )
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_wear_rules_active_model_component
+    ON machine_wear_component_rules (machine_model_key, component_code)
+    WHERE is_active = TRUE AND deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_wear_rules_model_key
+    ON machine_wear_component_rules (machine_model_key, is_active);
+
+CREATE OR REPLACE TRIGGER trg_no_delete_machine_wear_component_rules
+    BEFORE DELETE ON machine_wear_component_rules
+    FOR EACH ROW EXECUTE FUNCTION prevent_hard_delete();
+
+CREATE OR REPLACE TRIGGER trg_touch_machine_wear_component_rules
+    BEFORE UPDATE ON machine_wear_component_rules
+    FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+
+
+-- -----------------------------------------------------------------------------
+-- Tabla 56 · machine_usage_readings — libro mayor inmutable de lecturas (QA-2)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS machine_usage_readings (
+    id                          BIGINT GENERATED ALWAYS AS IDENTITY,
+    reading_code                VARCHAR(24) NOT NULL,
+    machine_id                  BIGINT NOT NULL,
+    machine_code_snapshot       VARCHAR(32) NOT NULL,
+    source                      usage_reading_source NOT NULL,
+    status                      usage_reading_status NOT NULL DEFAULT 'ACTIVE',
+    counter_value               BIGINT,
+    previous_reading_id         BIGINT,
+    delta_cycles                BIGINT NOT NULL DEFAULT 0,
+    delta_source                usage_reading_delta_source NOT NULL,
+    is_counter_reset            BOOLEAN NOT NULL DEFAULT FALSE,
+    counter_reset_notes         VARCHAR(500),
+    out_of_order                BOOLEAN NOT NULL DEFAULT FALSE,
+    is_estimated                BOOLEAN NOT NULL DEFAULT FALSE,
+    dex_audit_id                BIGINT,
+    restock_visit_id            BIGINT,
+    cash_collection_id          BIGINT,
+    incident_id                 BIGINT,
+    preventive_order_id         BIGINT,
+    recorded_by                 BIGINT,
+    recorded_by_role_snapshot   user_role,
+    recorded_by_name_snapshot   VARCHAR(150),
+    notes                       VARCHAR(500),
+    client_mutation_id          VARCHAR(64),
+    captured_at                 TIMESTAMPTZ NOT NULL,
+    void_reason                 VARCHAR(500),
+    voided_by                   BIGINT,
+    voided_by_name_snapshot     VARCHAR(150),
+    voided_at                   TIMESTAMPTZ,
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_machine_usage_readings PRIMARY KEY (id),
+    CONSTRAINT uq_machine_usage_readings_code UNIQUE (reading_code),
+    CONSTRAINT fk_machine_usage_readings_machine
+        FOREIGN KEY (machine_id) REFERENCES machines (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_usage_readings_previous
+        FOREIGN KEY (previous_reading_id) REFERENCES machine_usage_readings (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_usage_readings_dex_audit
+        FOREIGN KEY (dex_audit_id) REFERENCES machine_dex_audits (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_usage_readings_restock_visit
+        FOREIGN KEY (restock_visit_id) REFERENCES machine_restock_visits (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_usage_readings_cash_collection
+        FOREIGN KEY (cash_collection_id) REFERENCES machine_cash_collections (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_usage_readings_incident
+        FOREIGN KEY (incident_id) REFERENCES incidents (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_usage_readings_preventive_order
+        FOREIGN KEY (preventive_order_id) REFERENCES preventive_orders (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_usage_readings_recorded_by
+        FOREIGN KEY (recorded_by) REFERENCES users (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_usage_readings_voided_by
+        FOREIGN KEY (voided_by) REFERENCES users (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT chk_machine_usage_readings_code_format
+        CHECK (reading_code ~ '^USR-[0-9]{4}-[0-9]{4,}$'),
+    CONSTRAINT chk_machine_usage_readings_snapshot_not_empty
+        CHECK (char_length(btrim(machine_code_snapshot)) BETWEEN 1 AND 32),
+    CONSTRAINT chk_machine_usage_readings_counter_range
+        CHECK (counter_value IS NULL OR counter_value BETWEEN 0 AND 999999999),
+    CONSTRAINT chk_machine_usage_readings_delta_range
+        CHECK (delta_cycles BETWEEN 0 AND 999999999),
+    CONSTRAINT chk_machine_usage_readings_estimated_coherence
+        CHECK ((source = 'RESTOCK_ESTIMATED') = is_estimated),
+    CONSTRAINT chk_machine_usage_readings_exact_counter
+        CHECK (is_estimated = TRUE OR counter_value IS NOT NULL),
+    CONSTRAINT chk_machine_usage_readings_dex_link
+        CHECK (source <> 'DEX_AUDIT' OR dex_audit_id IS NOT NULL),
+    CONSTRAINT chk_machine_usage_readings_estimate_link
+        CHECK (source <> 'RESTOCK_ESTIMATED' OR restock_visit_id IS NOT NULL),
+    CONSTRAINT chk_machine_usage_readings_counter_reset_notes
+        CHECK (
+            is_counter_reset = FALSE
+            OR source = 'DEX_AUDIT'
+            OR (
+                counter_reset_notes IS NOT NULL
+                AND char_length(btrim(counter_reset_notes)) BETWEEN 20 AND 500
+                AND btrim(counter_reset_notes) ~ '([[:alnum:]]+[^[:alnum:]]+){2,}[[:alnum:]]+'
+            )
+        ),
+    CONSTRAINT chk_machine_usage_readings_notes_len
+        CHECK (notes IS NULL OR char_length(btrim(notes)) BETWEEN 1 AND 500),
+    CONSTRAINT chk_machine_usage_readings_mutation_format
+        CHECK (
+            client_mutation_id IS NULL
+            OR (
+                char_length(btrim(client_mutation_id)) BETWEEN 8 AND 64
+                AND client_mutation_id ~ '^[A-Za-z0-9_.:-]+$'
+            )
+        ),
+    CONSTRAINT chk_machine_usage_readings_void_coherence
+        CHECK (
+            (
+                status = 'ACTIVE'
+                AND void_reason IS NULL
+                AND voided_by IS NULL
+                AND voided_by_name_snapshot IS NULL
+                AND voided_at IS NULL
+            )
+            OR (
+                status = 'VOIDED'
+                AND source IN ('MANUAL_RESTOCKER', 'MANUAL_TECHNICIAN', 'MANUAL_COORDINATOR')
+                AND void_reason IS NOT NULL
+                AND char_length(btrim(void_reason)) BETWEEN 20 AND 500
+                AND btrim(void_reason) ~ '([[:alnum:]]+[^[:alnum:]]+){2,}[[:alnum:]]+'
+                AND voided_by IS NOT NULL
+                AND voided_at IS NOT NULL
+                AND voided_at >= created_at
+                AND (
+                    voided_by_name_snapshot IS NULL
+                    OR char_length(btrim(voided_by_name_snapshot)) BETWEEN 1 AND 150
+                )
+            )
+        )
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_usage_readings_dex_audit
+    ON machine_usage_readings (dex_audit_id)
+    WHERE dex_audit_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_usage_readings_restock_est
+    ON machine_usage_readings (restock_visit_id)
+    WHERE restock_visit_id IS NOT NULL AND source = 'RESTOCK_ESTIMATED';
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_usage_readings_actor_mutation
+    ON machine_usage_readings (recorded_by, client_mutation_id)
+    WHERE recorded_by IS NOT NULL AND client_mutation_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_machine_usage_readings_machine_captured
+    ON machine_usage_readings (machine_id, captured_at DESC, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_machine_usage_readings_machine_status_source
+    ON machine_usage_readings (machine_id, status, source, captured_at DESC);
+
+CREATE OR REPLACE TRIGGER trg_no_delete_machine_usage_readings
+    BEFORE DELETE ON machine_usage_readings
+    FOR EACH ROW EXECUTE FUNCTION prevent_hard_delete();
+
+
+-- -----------------------------------------------------------------------------
+-- Tabla 57 · machine_component_wear_states — estado vivo sin doble conteo
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS machine_component_wear_states (
+    id                          BIGINT GENERATED ALWAYS AS IDENTITY,
+    machine_id                  BIGINT NOT NULL,
+    rule_id                     BIGINT NOT NULL,
+    exact_cycles_since_reset    BIGINT NOT NULL DEFAULT 0,
+    provisional_estimated_cycles BIGINT NOT NULL DEFAULT 0,
+    has_exact_cycle_source      BOOLEAN NOT NULL DEFAULT FALSE,
+    last_exact_reading_id       BIGINT,
+    last_exact_reading_at       TIMESTAMPTZ,
+    last_reading_id             BIGINT,
+    last_reading_at             TIMESTAMPTZ,
+    last_reset_at               TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_reset_source           wear_reset_source NOT NULL DEFAULT 'INITIAL_BASELINE',
+    last_reset_by               BIGINT,
+    last_reset_reason           VARCHAR(500),
+    last_reset_order_id         BIGINT,
+    deferred_at_stage           wear_alert_stage,
+    deferred_at                 TIMESTAMPTZ,
+    deferred_reason             VARCHAR(500),
+    deferred_order_id           BIGINT,
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at                  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_machine_component_wear_states PRIMARY KEY (id),
+    CONSTRAINT uq_machine_component_wear_pair UNIQUE (machine_id, rule_id),
+    CONSTRAINT fk_machine_component_wear_machine
+        FOREIGN KEY (machine_id) REFERENCES machines (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_component_wear_rule
+        FOREIGN KEY (rule_id) REFERENCES machine_wear_component_rules (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_component_wear_last_exact_reading
+        FOREIGN KEY (last_exact_reading_id) REFERENCES machine_usage_readings (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_component_wear_last_reading
+        FOREIGN KEY (last_reading_id) REFERENCES machine_usage_readings (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_component_wear_reset_by
+        FOREIGN KEY (last_reset_by) REFERENCES users (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_component_wear_reset_order
+        FOREIGN KEY (last_reset_order_id) REFERENCES preventive_orders (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_machine_component_wear_deferred_order
+        FOREIGN KEY (deferred_order_id) REFERENCES preventive_orders (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT chk_machine_component_wear_exact_range
+        CHECK (exact_cycles_since_reset BETWEEN 0 AND 999999999),
+    CONSTRAINT chk_machine_component_wear_provisional_range
+        CHECK (provisional_estimated_cycles BETWEEN 0 AND 999999999),
+    CONSTRAINT chk_machine_component_wear_exact_anchor
+        CHECK (
+            (last_exact_reading_id IS NULL AND last_exact_reading_at IS NULL)
+            OR (last_exact_reading_id IS NOT NULL AND last_exact_reading_at IS NOT NULL)
+        ),
+    CONSTRAINT chk_machine_component_wear_last_reading_anchor
+        CHECK (
+            (last_reading_id IS NULL AND last_reading_at IS NULL)
+            OR (last_reading_id IS NOT NULL AND last_reading_at IS NOT NULL)
+        ),
+    CONSTRAINT chk_machine_component_wear_manual_reset_reason
+        CHECK (
+            last_reset_source <> 'COORDINATOR_MANUAL_RESET'
+            OR (
+                last_reset_reason IS NOT NULL
+                AND char_length(btrim(last_reset_reason)) BETWEEN 20 AND 500
+                AND btrim(last_reset_reason) ~ '([[:alnum:]]+[^[:alnum:]]+){2,}[[:alnum:]]+'
+            )
+        ),
+    CONSTRAINT chk_machine_component_wear_reset_reason_len
+        CHECK (last_reset_reason IS NULL OR char_length(btrim(last_reset_reason)) BETWEEN 20 AND 500),
+    CONSTRAINT chk_machine_component_wear_deferred_reason_len
+        CHECK (deferred_reason IS NULL OR char_length(btrim(deferred_reason)) BETWEEN 20 AND 500)
+);
+
+CREATE INDEX IF NOT EXISTS idx_machine_component_wear_rule
+    ON machine_component_wear_states (rule_id);
+
+CREATE OR REPLACE TRIGGER trg_no_delete_machine_component_wear_states
+    BEFORE DELETE ON machine_component_wear_states
+    FOR EACH ROW EXECUTE FUNCTION prevent_hard_delete();
+
+CREATE OR REPLACE TRIGGER trg_touch_machine_component_wear_states
+    BEFORE UPDATE ON machine_component_wear_states
+    FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+
+
+-- -----------------------------------------------------------------------------
+-- Tabla 58 · preventive_order_wear_items — dictamen por componente (QA-4)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS preventive_order_wear_items (
+    id                          BIGINT GENERATED ALWAYS AS IDENTITY,
+    preventive_order_id         BIGINT NOT NULL,
+    machine_wear_state_id       BIGINT NOT NULL,
+    rule_id                     BIGINT NOT NULL,
+    component_code_snapshot     VARCHAR(40) NOT NULL,
+    component_name_snapshot     VARCHAR(120) NOT NULL,
+    spare_part_id_snapshot      BIGINT,
+    spare_part_code_snapshot    VARCHAR(50),
+    spare_part_name_snapshot    VARCHAR(150),
+    cycle_limit_snapshot        BIGINT NOT NULL,
+    warning_threshold_pct_snapshot SMALLINT NOT NULL,
+    max_interval_days_snapshot  INT,
+    cycles_at_trigger           BIGINT NOT NULL,
+    days_since_reset_at_trigger INT NOT NULL,
+    trigger_stage               wear_alert_stage NOT NULL,
+    outcome                     usage_wear_item_outcome NOT NULL DEFAULT 'PENDING',
+    technician_notes            VARCHAR(500),
+    cycles_at_completion        BIGINT,
+    reset_applied               BOOLEAN NOT NULL DEFAULT FALSE,
+    completed_at                TIMESTAMPTZ,
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at                  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_preventive_order_wear_items PRIMARY KEY (id),
+    CONSTRAINT uq_prev_order_wear_item_pair UNIQUE (preventive_order_id, rule_id),
+    CONSTRAINT fk_prev_order_wear_items_order
+        FOREIGN KEY (preventive_order_id) REFERENCES preventive_orders (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_prev_order_wear_items_state
+        FOREIGN KEY (machine_wear_state_id) REFERENCES machine_component_wear_states (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_prev_order_wear_items_rule
+        FOREIGN KEY (rule_id) REFERENCES machine_wear_component_rules (id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT chk_prev_order_wear_items_code
+        CHECK (component_code_snapshot ~ '^[A-Z0-9_]{3,40}$'),
+    CONSTRAINT chk_prev_order_wear_items_name
+        CHECK (char_length(btrim(component_name_snapshot)) BETWEEN 1 AND 120),
+    CONSTRAINT chk_prev_order_wear_items_spare_code
+        CHECK (
+            spare_part_code_snapshot IS NULL
+            OR char_length(btrim(spare_part_code_snapshot)) BETWEEN 1 AND 50
+        ),
+    CONSTRAINT chk_prev_order_wear_items_spare_name
+        CHECK (
+            spare_part_name_snapshot IS NULL
+            OR char_length(btrim(spare_part_name_snapshot)) BETWEEN 1 AND 150
+        ),
+    CONSTRAINT chk_prev_order_wear_items_cycle_limit
+        CHECK (cycle_limit_snapshot BETWEEN 1 AND 999999999),
+    CONSTRAINT chk_prev_order_wear_items_warning_threshold
+        CHECK (warning_threshold_pct_snapshot BETWEEN 50 AND 99),
+    CONSTRAINT chk_prev_order_wear_items_max_interval
+        CHECK (max_interval_days_snapshot IS NULL OR max_interval_days_snapshot BETWEEN 1 AND 1825),
+    CONSTRAINT chk_prev_order_wear_items_cycles
+        CHECK (cycles_at_trigger BETWEEN 0 AND 999999999),
+    CONSTRAINT chk_prev_order_wear_items_days
+        CHECK (days_since_reset_at_trigger >= 0),
+    CONSTRAINT chk_prev_order_wear_items_notes_coherence
+        CHECK (
+            outcome NOT IN ('DEFERRED', 'RESOLVED_EXTERNALLY')
+            OR (
+                technician_notes IS NOT NULL
+                AND char_length(btrim(technician_notes)) BETWEEN 20 AND 500
+                AND btrim(technician_notes) ~ '([[:alnum:]]+[^[:alnum:]]+){2,}[[:alnum:]]+'
+            )
+        ),
+    CONSTRAINT chk_prev_order_wear_items_serviced_notes_len
+        CHECK (technician_notes IS NULL OR char_length(btrim(technician_notes)) BETWEEN 1 AND 500),
+    CONSTRAINT chk_prev_order_wear_items_completion_coherence
+        CHECK (
+            (outcome = 'PENDING' AND completed_at IS NULL AND reset_applied = FALSE)
+            OR (
+                outcome IN ('SERVICED_OR_REPLACED', 'DEFERRED', 'RESOLVED_EXTERNALLY')
+                AND completed_at IS NOT NULL
+            )
+        ),
+    CONSTRAINT chk_prev_order_wear_items_reset_coherence
+        CHECK (
+            outcome = 'PENDING'
+            OR outcome = 'DEFERRED'
+            OR reset_applied = TRUE
+        )
+);
+
+CREATE INDEX IF NOT EXISTS idx_prev_order_wear_items_order
+    ON preventive_order_wear_items (preventive_order_id, outcome);
+
+CREATE INDEX IF NOT EXISTS idx_prev_order_wear_items_state
+    ON preventive_order_wear_items (machine_wear_state_id);
+
+CREATE OR REPLACE TRIGGER trg_no_delete_preventive_order_wear_items
+    BEFORE DELETE ON preventive_order_wear_items
+    FOR EACH ROW EXECUTE FUNCTION prevent_hard_delete();
+
+CREATE OR REPLACE TRIGGER trg_touch_preventive_order_wear_items
+    BEFORE UPDATE ON preventive_order_wear_items
+    FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+
+
+-- -----------------------------------------------------------------------------
+-- Art. III.3 / QA-2 · inmutabilidad por etapas de las lecturas
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION enforce_usage_reading_immutability()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF OLD.status = 'VOIDED' THEN
+        RAISE EXCEPTION 'ART_III_3_USAGE_READING_TERMINAL: La lectura % ya está anulada y no admite más escrituras.', OLD.reading_code
+            USING ERRCODE = '45000';
+    END IF;
+
+    IF NEW.status IS DISTINCT FROM OLD.status THEN
+        IF OLD.status <> 'ACTIVE' OR NEW.status <> 'VOIDED' THEN
+            RAISE EXCEPTION 'ART_III_3_USAGE_READING_INVALID_TRANSITION: La lectura % solo admite la transición ACTIVE -> VOIDED.', OLD.reading_code
+                USING ERRCODE = '45000';
+        END IF;
+
+        IF OLD.source NOT IN ('MANUAL_RESTOCKER', 'MANUAL_TECHNICIAN', 'MANUAL_COORDINATOR') THEN
+            RAISE EXCEPTION 'ART_III_3_USAGE_READING_NOT_VOIDABLE: La lectura % no es manual y no puede anularse.', OLD.reading_code
+                USING ERRCODE = '45000';
+        END IF;
+    END IF;
+
+    IF NEW.id IS DISTINCT FROM OLD.id
+       OR NEW.reading_code IS DISTINCT FROM OLD.reading_code
+       OR NEW.machine_id IS DISTINCT FROM OLD.machine_id
+       OR NEW.machine_code_snapshot IS DISTINCT FROM OLD.machine_code_snapshot
+       OR NEW.source IS DISTINCT FROM OLD.source
+       OR NEW.counter_value IS DISTINCT FROM OLD.counter_value
+       OR NEW.previous_reading_id IS DISTINCT FROM OLD.previous_reading_id
+       OR NEW.delta_cycles IS DISTINCT FROM OLD.delta_cycles
+       OR NEW.delta_source IS DISTINCT FROM OLD.delta_source
+       OR NEW.is_counter_reset IS DISTINCT FROM OLD.is_counter_reset
+       OR NEW.counter_reset_notes IS DISTINCT FROM OLD.counter_reset_notes
+       OR NEW.out_of_order IS DISTINCT FROM OLD.out_of_order
+       OR NEW.is_estimated IS DISTINCT FROM OLD.is_estimated
+       OR NEW.dex_audit_id IS DISTINCT FROM OLD.dex_audit_id
+       OR NEW.restock_visit_id IS DISTINCT FROM OLD.restock_visit_id
+       OR NEW.cash_collection_id IS DISTINCT FROM OLD.cash_collection_id
+       OR NEW.incident_id IS DISTINCT FROM OLD.incident_id
+       OR NEW.preventive_order_id IS DISTINCT FROM OLD.preventive_order_id
+       OR NEW.recorded_by IS DISTINCT FROM OLD.recorded_by
+       OR NEW.recorded_by_role_snapshot IS DISTINCT FROM OLD.recorded_by_role_snapshot
+       OR NEW.recorded_by_name_snapshot IS DISTINCT FROM OLD.recorded_by_name_snapshot
+       OR NEW.notes IS DISTINCT FROM OLD.notes
+       OR NEW.client_mutation_id IS DISTINCT FROM OLD.client_mutation_id
+       OR NEW.captured_at IS DISTINCT FROM OLD.captured_at
+       OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+        RAISE EXCEPTION 'ART_III_3_USAGE_READING_IMMUTABLE: Los datos de captura de la lectura % son inmutables tras el alta.', OLD.reading_code
+            USING ERRCODE = '45000';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trg_immutable_machine_usage_readings
+    BEFORE UPDATE ON machine_usage_readings
+    FOR EACH ROW EXECUTE FUNCTION enforce_usage_reading_immutability();
+
+
+-- -----------------------------------------------------------------------------
+-- Art. II.2 / QA-1 · cerrojo sanitario de la lectura manual del Reponedor
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION enforce_usage_reading_sanitary_guard()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_machine_code      VARCHAR(32);
+    v_sanitary_status   sanitary_status;
+    v_thermal_incident  BOOLEAN;
+BEGIN
+    IF NEW.source <> 'MANUAL_RESTOCKER' THEN
+        RETURN NEW;
+    END IF;
+
+    SELECT m.code, m.sanitary_status
+      INTO v_machine_code, v_sanitary_status
+      FROM machines m
+     WHERE m.id = NEW.machine_id;
+
+    IF v_sanitary_status = 'QUARANTINE' THEN
+        RAISE EXCEPTION 'ART_II_SANITARY_USAGE_READING_BLOCKED: La máquina % está en cuarentena sanitaria y no admite lecturas manuales del Reponedor.', v_machine_code
+            USING ERRCODE = '45000';
+    END IF;
+
+    SELECT EXISTS (
+        SELECT 1
+          FROM incidents i
+         WHERE i.machine_id = NEW.machine_id
+           AND i.category = 'TEMPERATURE_COLD'
+           AND i.status NOT IN ('RESOLVED', 'CLOSED', 'CANCELLED')
+    ) INTO v_thermal_incident;
+
+    IF v_thermal_incident THEN
+        RAISE EXCEPTION 'ART_II_SANITARY_USAGE_READING_BLOCKED: La máquina % tiene una avería térmica abierta y no admite lecturas manuales del Reponedor.', v_machine_code
+            USING ERRCODE = '45000';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trg_enforce_usage_reading_sanitary_guard
+    BEFORE INSERT ON machine_usage_readings
+    FOR EACH ROW EXECUTE FUNCTION enforce_usage_reading_sanitary_guard();
+
+
+-- -----------------------------------------------------------------------------
+-- Art. III.3 / QA-4 · ítems de desgaste: padre correcto e inmutabilidad
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION enforce_usage_wear_item_guard()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_order_type preventive_order_type;
+    v_order_code VARCHAR(30);
+BEGIN
+    -- `OLD` solo existe en un UPDATE: las ramas quedan anidadas para no
+    -- depender del orden de evaluación de un AND/OR de PL/pgSQL.
+    IF TG_OP = 'UPDATE' THEN
+        IF OLD.outcome <> 'PENDING' THEN
+            RAISE EXCEPTION 'ART_III_3_USAGE_WEAR_ITEM_IMMUTABLE: El ítem de la orden % ya tiene dictamen y no admite más escrituras.', OLD.preventive_order_id
+                USING ERRCODE = '45000';
+        END IF;
+
+        IF NEW.preventive_order_id IS NOT DISTINCT FROM OLD.preventive_order_id THEN
+            RETURN NEW;
+        END IF;
+    END IF;
+
+    SELECT po.order_type, po.order_code
+      INTO v_order_type, v_order_code
+      FROM preventive_orders po
+     WHERE po.id = NEW.preventive_order_id;
+
+    IF v_order_type IS NULL THEN
+        RAISE EXCEPTION 'ART_III_3_USAGE_WEAR_ITEM_PARENT: El ítem de desgaste no cuelga de una orden existente.'
+            USING ERRCODE = '45000';
+    END IF;
+
+            IF v_order_type IN ('ROUTINE', 'REINSPECTION', 'MANUAL_EXTRA') THEN
+            RAISE EXCEPTION 'ART_III_3_USAGE_WEAR_ITEM_PARENT: La orden % no es USAGE_WEAR y no admite ítems de desgaste.', v_order_code
+            USING ERRCODE = '45000';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trg_guard_preventive_order_wear_items
+    BEFORE INSERT OR UPDATE ON preventive_order_wear_items
+    FOR EACH ROW EXECUTE FUNCTION enforce_usage_wear_item_guard();
+
+
+-- -----------------------------------------------------------------------------
+-- Art. II.2 / QA-1 / QA-5 · primacía sanitaria de la orden USAGE_WEAR
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION enforce_usage_wear_sanitary_guard()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_machine_code      VARCHAR(32);
+    v_sanitary_status   sanitary_status;
+BEGIN
+    IF NEW.order_type IN ('ROUTINE', 'REINSPECTION', 'MANUAL_EXTRA') THEN
+        RETURN NEW;
+    END IF;
+
+    IF TG_OP = 'UPDATE' THEN
+        IF NEW.assigned_technician_id IS NOT DISTINCT FROM OLD.assigned_technician_id
+           AND NOT (
+               NEW.status IS DISTINCT FROM OLD.status
+               AND NEW.status IN ('IN_INSPECTION', 'COMPLETED')
+           ) THEN
+            RETURN NEW;
+        END IF;
+    END IF;
+
+    SELECT m.code, m.sanitary_status
+      INTO v_machine_code, v_sanitary_status
+      FROM machines m
+     WHERE m.id = NEW.machine_id;
+
+    IF v_sanitary_status = 'QUARANTINE' THEN
+        RAISE EXCEPTION 'ART_II_SANITARY_USAGE_WEAR_BLOCKED: La máquina % está en cuarentena sanitaria y no admite alta, reclamo, inicio ni cierre de una orden USAGE_WEAR.', v_machine_code
+            USING ERRCODE = '45000';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trg_enforce_usage_wear_sanitary_guard
+    BEFORE INSERT OR UPDATE ON preventive_orders
+    FOR EACH ROW EXECUTE FUNCTION enforce_usage_wear_sanitary_guard();
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_preventive_orders_active_usage_wear
+    ON preventive_orders (machine_id)
+    WHERE order_type NOT IN ('ROUTINE', 'REINSPECTION', 'MANUAL_EXTRA')
+      AND status IN ('PENDING_ASSIGNMENT', 'SCHEDULED', 'IN_INSPECTION', 'EXPIRED')
+      AND deleted_at IS NULL;
+
+
 -- RESULTADO DEL FICHERO COMPLETO
 -- =============================================================================
--- 54 tablas (las 54 del contrato de correspondencia) · 63 columnas `ENUM` · 22
+-- 58 tablas (las 58 del contrato de correspondencia) · 70 columnas `ENUM` · 22
 -- funciones de blindaje: `prevent_hard_delete()`,
 -- `touch_updated_at()`, `prevent_service_sheet_rewrite()`,
 -- `prevent_satisfaction_survey_rewrite()`, `prevent_service_sheet_update()`

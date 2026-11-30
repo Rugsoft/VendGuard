@@ -3871,6 +3871,93 @@ class SeedRunner
     }
 
     /**
+     * Reglas de desgaste por modelo y estados base por máquina (Módulo 40 · RF-02.2).
+     *
+     * Siembra las reglas reales de los cuatro modelos de referencia (Necta Korinto,
+     * Saeco Cristallo, Fas Fast 900 y Jofemar Vision) y deja en baseline inicial
+     * cada pareja (máquina activa, regla activa) que aún no exista. La regla solo
+     * entra si falta la pareja (machine_model_key, component_code), esté activa o
+     * dada de baja: una resemilla no resucita lo que Coordinación desactivó. Los
+     * estados se insertan con ON CONFLICT DO NOTHING y nunca reinician contadores
+     * con historia real.
+     *
+     * @return array{rules: int, states: int}
+     */
+    public function seedUsageWearRules(): array
+    {
+        $ruleInsert = $this->pdo->prepare(sprintf(
+            'INSERT INTO machine_wear_component_rules (
+                machine_model, machine_model_key, component_code, component_name,
+                cycle_limit, warning_threshold_pct, max_interval_days, notes, is_active
+            )
+            SELECT :machine_model, :machine_model_key, :component_code, :component_name,
+                   :cycle_limit, :warning_threshold_pct, :max_interval_days, :notes, %s
+            WHERE NOT EXISTS (
+                SELECT 1
+                  FROM machine_wear_component_rules existing
+                 WHERE existing.machine_model_key = :machine_model_key_exists
+                   AND existing.component_code = :component_code_exists
+            )',
+            $this->dialect->booleanLiteral(true)
+        ));
+
+        foreach (self::canonicalUsageWearRuleRows() as $rule) {
+            $ruleInsert->bindValue(':machine_model', $rule['machine_model'], PDO::PARAM_STR);
+            $ruleInsert->bindValue(':machine_model_key', $rule['machine_model_key'], PDO::PARAM_STR);
+            $ruleInsert->bindValue(':component_code', $rule['component_code'], PDO::PARAM_STR);
+            $ruleInsert->bindValue(':component_name', $rule['component_name'], PDO::PARAM_STR);
+            $ruleInsert->bindValue(':cycle_limit', $rule['cycle_limit'], PDO::PARAM_INT);
+            $ruleInsert->bindValue(':warning_threshold_pct', $rule['warning_threshold_pct'], PDO::PARAM_INT);
+            $ruleInsert->bindValue(
+                ':max_interval_days',
+                $rule['max_interval_days'],
+                $rule['max_interval_days'] === null ? PDO::PARAM_NULL : PDO::PARAM_INT
+            );
+            $ruleInsert->bindValue(':notes', $rule['notes'], PDO::PARAM_STR);
+            $ruleInsert->bindValue(':machine_model_key_exists', $rule['machine_model_key'], PDO::PARAM_STR);
+            $ruleInsert->bindValue(':component_code_exists', $rule['component_code'], PDO::PARAM_STR);
+            $ruleInsert->execute();
+        }
+
+        $stateInsert = $this->pdo->prepare(sprintf(
+            'INSERT INTO machine_component_wear_states (machine_id, rule_id)
+             SELECT m.id, r.id
+               FROM machines m
+               INNER JOIN machine_wear_component_rules r
+                 ON r.machine_model_key = UPPER(btrim(regexp_replace(m.model, \'\s+\', \' \', \'g\')))
+                AND r.is_active = TRUE
+                AND r.deleted_at IS NULL
+              WHERE m.deleted_at IS NULL
+                AND m.is_active = TRUE
+             %s',
+            $this->dialect->upsertDoNothing(['machine_id', 'rule_id'])
+        ));
+        $stateInsert->execute();
+
+        $verify = $this->pdo->prepare(
+            'SELECT COUNT(*) FROM machine_wear_component_rules
+              WHERE machine_model_key = :machine_model_key AND component_code = :component_code'
+        );
+        $rules = 0;
+        foreach (self::canonicalUsageWearRuleRows() as $rule) {
+            $verify->execute([
+                ':machine_model_key' => $rule['machine_model_key'],
+                ':component_code' => $rule['component_code'],
+            ]);
+            $rules += (int)$verify->fetchColumn();
+        }
+
+        $states = (int)$this->pdo->query(
+            'SELECT COUNT(*)
+               FROM machine_component_wear_states s
+               INNER JOIN machine_wear_component_rules r ON r.id = s.rule_id
+              WHERE r.is_active = TRUE AND r.deleted_at IS NULL'
+        )->fetchColumn();
+
+        return ['rules' => $rules, 'states' => $states];
+    }
+
+    /**
      * Stock de producto por lote en las furgonetas de reposición (Módulo 33 · D2, D4).
      *
      * El saldo se identifica por `(restocker_id, product_id, batch_code)`: dos lotes
@@ -4743,6 +4830,11 @@ class SeedRunner
             // código de la zona.
             $zoneRestockerCount = $this->seedRestockerZoneAssignments();
             $this->seedTerritorialInheritance();
+            // Reglas de desgaste y estados base del Módulo 40: entran cuando las
+            // máquinas ya existen y antes de cualquier orden preventiva. No crean
+            // lecturas ni inventan ciclos: solo dejan cada componente en el
+            // baseline inicial (RF-02.2.1).
+            $usageWear = $this->seedUsageWearRules();
             $prevCount = $this->seedPreventiveSettings();
             // El catálogo de taxonomía (Módulo 25) no depende de otras maestras: se
             // siembra antes de las órdenes preventivas para que cualquier suite que
@@ -4839,6 +4931,8 @@ class SeedRunner
                 'machine_restock_visits' => $restockVisitCount,
                 'machine_cash_collections' => $cashCollectionCount,
                 'machine_dex_audits' => $dexAuditCount,
+                'wear_component_rules' => $usageWear['rules'],
+                'machine_component_wear_states' => $usageWear['states'],
                 'machine_restock_schedules' => $restockScheduleCount,
                 'restock_route_daily_overrides' => $restockOverrideCount,
                 'troubleshooting_guides' => $troubleshootingGuideCount,
@@ -5351,6 +5445,142 @@ class SeedRunner
             'locations' => ['site_code' => array_column(self::canonicalLocationRows(), 'site_code')],
             'machines' => ['code' => array_column(self::canonicalMachineRows(), 'code')],
             'users' => ['email' => array_column(self::canonicalUserRows(), 'email')],
+        ];
+    }
+
+    /**
+     * Reglas canónicas de desgaste de los cuatro modelos de referencia (Módulo 40).
+     *
+     * Los límites son cotas de fatiga mecánica del fabricante y el umbral de aviso
+     * es el 90 % por defecto; los filtros de agua llevan además su techo temporal.
+     * La clave normalizada replica la de M28: mayúsculas, sin espacios de borde y
+     * con los espacios internos colapsados a uno.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function canonicalUsageWearRuleRows(): array
+    {
+        return [
+            [
+                'machine_model' => 'Necta Korinto',
+                'machine_model_key' => 'NECTA KORINTO',
+                'component_code' => 'BREW_UNIT',
+                'component_name' => 'Grupo de infusión de café',
+                'cycle_limit' => 30000,
+                'warning_threshold_pct' => 90,
+                'max_interval_days' => null,
+                'notes' => 'Sustitución preventiva del grupo al superar la fatiga de levas del modelo Korinto.',
+            ],
+            [
+                'machine_model' => 'Necta Korinto',
+                'machine_model_key' => 'NECTA KORINTO',
+                'component_code' => 'WATER_FILTER',
+                'component_name' => 'Cartucho de filtración antical',
+                'cycle_limit' => 15000,
+                'warning_threshold_pct' => 90,
+                'max_interval_days' => 180,
+                'notes' => 'Filtro de agua con techo temporal de seis meses aunque no se alcancen los ciclos.',
+            ],
+            [
+                'machine_model' => 'Necta Korinto',
+                'machine_model_key' => 'NECTA KORINTO',
+                'component_code' => 'MILK_PUMP',
+                'component_name' => 'Bomba peristáltica de leche',
+                'cycle_limit' => 40000,
+                'warning_threshold_pct' => 90,
+                'max_interval_days' => null,
+                'notes' => 'Sustitución de la bomba dosificadora de leche soluble y fresca del grupo.',
+            ],
+            [
+                'machine_model' => 'Saeco Cristallo',
+                'machine_model_key' => 'SAECO CRISTALLO',
+                'component_code' => 'BREW_GROUP',
+                'component_name' => 'Grupo cafetero extraíble',
+                'cycle_limit' => 25000,
+                'warning_threshold_pct' => 90,
+                'max_interval_days' => null,
+                'notes' => 'Mantenimiento del grupo cafetero extraíble por ciclos reales de erogación.',
+            ],
+            [
+                'machine_model' => 'Saeco Cristallo',
+                'machine_model_key' => 'SAECO CRISTALLO',
+                'component_code' => 'STEAM_VALVE',
+                'component_name' => 'Electroválvula de vapor',
+                'cycle_limit' => 60000,
+                'warning_threshold_pct' => 90,
+                'max_interval_days' => null,
+                'notes' => 'Revisión de la electroválvula de vapor y sus juntas de estanqueidad.',
+            ],
+            [
+                'machine_model' => 'Saeco Cristallo',
+                'machine_model_key' => 'SAECO CRISTALLO',
+                'component_code' => 'WATER_FILTER',
+                'component_name' => 'Filtro descalcificador',
+                'cycle_limit' => 12000,
+                'warning_threshold_pct' => 90,
+                'max_interval_days' => 120,
+                'notes' => 'Filtro descalcificador con techo temporal de cuatro meses en agua dura.',
+            ],
+            [
+                'machine_model' => 'Fas Fast 900',
+                'machine_model_key' => 'FAS FAST 900',
+                'component_code' => 'ELEVATOR_BELT',
+                'component_name' => 'Correa del elevador de entrega',
+                'cycle_limit' => 90000,
+                'warning_threshold_pct' => 90,
+                'max_interval_days' => null,
+                'notes' => 'Sustitución de la correa del elevador por desgaste y pérdida de tensión.',
+            ],
+            [
+                'machine_model' => 'Fas Fast 900',
+                'machine_model_key' => 'FAS FAST 900',
+                'component_code' => 'PRODUCT_MOTOR',
+                'component_name' => 'Motor de espiral de producto',
+                'cycle_limit' => 120000,
+                'warning_threshold_pct' => 90,
+                'max_interval_days' => null,
+                'notes' => 'Motor de espiral sometido a un giro por cada unidad dispensada.',
+            ],
+            [
+                'machine_model' => 'Fas Fast 900',
+                'machine_model_key' => 'FAS FAST 900',
+                'component_code' => 'DELIVERY_SENSOR',
+                'component_name' => 'Fotocélula de detección de caída',
+                'cycle_limit' => 200000,
+                'warning_threshold_pct' => 90,
+                'max_interval_days' => null,
+                'notes' => 'Barrera óptica de validación de entrega; limpieza o sustitución al agotarse.',
+            ],
+            [
+                'machine_model' => 'Jofemar Vision',
+                'machine_model_key' => 'JOFEMAR VISION',
+                'component_code' => 'SPIRAL_MOTOR',
+                'component_name' => 'Motor de espiral de producto',
+                'cycle_limit' => 150000,
+                'warning_threshold_pct' => 90,
+                'max_interval_days' => null,
+                'notes' => 'Motor de espiral del módulo de snacks, un giro por unidad dispensada.',
+            ],
+            [
+                'machine_model' => 'Jofemar Vision',
+                'machine_model_key' => 'JOFEMAR VISION',
+                'component_code' => 'PRODUCT_SENSOR',
+                'component_name' => 'Sensor de producto entregado',
+                'cycle_limit' => 200000,
+                'warning_threshold_pct' => 90,
+                'max_interval_days' => null,
+                'notes' => 'Sensor de confirmación de entrega de la bandeja de recogida.',
+            ],
+            [
+                'machine_model' => 'Jofemar Vision',
+                'machine_model_key' => 'JOFEMAR VISION',
+                'component_code' => 'DOOR_LOCK',
+                'component_name' => 'Cerrojo electromecánico de puerta',
+                'cycle_limit' => 80000,
+                'warning_threshold_pct' => 90,
+                'max_interval_days' => 365,
+                'notes' => 'Cerrojo de puerta con revisión anual aunque el parque rote poco.',
+            ],
         ];
     }
 

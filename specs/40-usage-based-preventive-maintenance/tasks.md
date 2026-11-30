@@ -36,11 +36,12 @@ flowchart LR
 
 ### Fase 1 · Esquema PostgreSQL y Contratos de Datos
 
-- [ ] **T-UWM-01 · Crear migración `036_usage_based_preventive_maintenance.sql`, converger `supabase_init.sql` y añadir semillas idempotentes en `supabase_seeds.sql` y `SeedRunner.php`**
+- [x] **T-UWM-01 · Crear migración `036_usage_based_preventive_maintenance.sql`, converger `supabase_init.sql` y añadir semillas idempotentes en `supabase_seeds.sql` y `SeedRunner.php`**
   - **Requisitos:** `RF-01.1`, `RF-01.2`, `RF-02.2`, `RNF-02`, `D1`–`D5`, `Q1`–`Q4`, `QA-1`–`QA-5`, `Art. II`, `Art. III.1`, `Art. III.3`, `Art. V.1`.
   - **Ficheros:** `database/supabase_migrations/036_usage_based_preventive_maintenance.sql` (crear), `database/supabase_init.sql`, `database/supabase_seeds.sql`, `src/Infrastructure/Database/SeedRunner.php`.
   - **Notas técnicas:** Ampliar `preventive_order_type` (`+'USAGE_WEAR'`), `audit_entity_type` (`+'WEAR_COMPONENT_RULE'`, `+'MACHINE_USAGE_READING'`, `+'MACHINE_COMPONENT_WEAR'`) y `notification_template` (`+'USAGE_WEAR_PREVENTIVE_TRIGGERED'`). Crear tipos `#56`–`#61` y Tablas 55–58 con `prevent_hard_delete()`, `enforce_usage_reading_immutability()`, `enforce_usage_reading_sanitary_guard()`, inmutabilidad post-dictamen en `preventive_order_wear_items`, índice `uq_preventive_orders_active_usage_wear` (incl. `'EXPIRED'`) y trigger `enforce_usage_wear_sanitary_guard()` (`SQLSTATE '45000'`). Sembrar reglas reales para *Necta Korinto*, *Saeco Cristallo*, *Fas Fast 900* y *Jofemar Vision* de forma idempotente.
   - **Verificación:** `php tests/integration/SchemaConvergenceParityTest.php && php tests/integration/SeedRunnerSingleEngineTest.php`
+  - **Cierre (2026-11-30):** `SchemaConvergenceParityTest` 42/42 aserciones · `exit=0`; `SeedRunnerSingleEngineTest` 26/26 aserciones · `exit=0`. Esquema convergido a 58 tablas y 61 tipos `ENUM`; semillas idempotentes de 12 reglas (Necta Korinto, Saeco Cristallo, Fas Fast 900, Jofemar Vision) y 3 estados base. Sonda SQL adicional: `ALTER TYPE` + índice en la misma transacción, inmutabilidad/anulación de lectura, guarda de padre `USAGE_WEAR`, inmutabilidad del dictamen y guardas sanitarias → `PROBE_ALL_OK`.
 
 - [ ] **T-UWM-02 · Actualizar contratos de esquema (58 tablas, 61 tipos `ENUM`), `PostgresFixtureBuilder`, `TestDataCleaner`, `AuditEvent`, `NotificationTemplate`, `AuditActionLabels.js` y crear `PostgresUsageWearSchemaTest.php`**
   - **Requisitos:** `RF-01.1`, `RF-01.2`, `RNF-02`, `QA-1`–`QA-5`, `Art. II.2`, `Art. III.1`, `Art. III.3`, `Art. V.1`.
