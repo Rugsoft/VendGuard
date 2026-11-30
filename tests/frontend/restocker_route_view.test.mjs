@@ -38,6 +38,10 @@ import {
   RESTOCKER_INCIDENT_CONFLICT,
   RESTOCKER_INCIDENT_OPERATIONS
 } from '../../public/assets/js/utils/RestockerIncidentOfflineQueue.js';
+import {
+  UsageWearOfflineQueue,
+  USAGE_WEAR_PENDING
+} from '../../public/assets/js/utils/UsageWearOfflineQueue.js';
 import { createFakeIndexedDb } from '../Support/FakeIndexedDb.mjs';
 
 console.log('======================================================================');
@@ -2425,6 +2429,150 @@ assert(
   tabPrevented === true && firstDexControlFocused === true
 );
 dexVm.showDexModal = false;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 17. Lectura manual USAGE_WEAR y Offline M24 (Módulo 40, T-UWM-13)
+// ─────────────────────────────────────────────────────────────────────────────
+assert(
+  'La tarjeta ofrece captura de contador en unidades (T-UWM-13)',
+  viewSource.includes('data-testid="btn-usage-reading"')
+    && viewSource.includes('data-testid="modal-restocker-usage-reading"')
+    && viewSource.includes('data-testid="input-usage-counter"')
+    && viewSource.includes('data-testid="input-usage-reset-notes"')
+    && viewSource.includes('data-testid="btn-submit-usage-reading"')
+    && viewSource.includes('sin importes')
+);
+
+const originalLatestUsageReading = api.restocker.getLatestUsageReading;
+const originalRecordUsageReading = api.restocker.recordUsageReading;
+const usageMachine = {
+  id: 7,
+  code: 'VEND-0701',
+  model: 'Necta Korinto',
+  location_name: 'Hospital del Mar',
+  zone_name: 'Zona A'
+};
+let latestReadingMachineId = null;
+api.restocker.getLatestUsageReading = async (machineId) => {
+  latestReadingMachineId = machineId;
+  return {
+    data: {
+      machine_id: machineId,
+      machine_code: 'VEND-0701',
+      has_reading: true,
+      counter_value: 1480,
+      reading: { id: 9, counter_value: 1480, captured_at: '2026-11-29T09:00:00+00:00' }
+    }
+  };
+};
+const usageVm = buildVm({ restocker: { id: 12, role: 'RESTOCKER' }, navigatorOnline: true });
+await usageVm.openUsageReading(usageMachine);
+assert(
+  'El modal carga el último contador de la máquina',
+  latestReadingMachineId === 7
+    && usageVm.showUsageReadingModal === true
+    && usageVm.usageReadingLatest?.counter_value === 1480
+    && usageVm.usageReadingForm.counter_value === ''
+);
+
+let recordedUsage = null;
+api.restocker.recordUsageReading = async (machineId, payload) => {
+  recordedUsage = { machineId, payload };
+  return {
+    data: {
+      reading: { id: 10, counter_value: payload.counter_value },
+      idempotent_replay: false,
+      state_updates: 1
+    }
+  };
+};
+usageVm.usageReadingForm.counter_value = '1502';
+await usageVm.submitUsageReading();
+assert(
+  'La lectura online envía unidades y mutación idempotente',
+  recordedUsage?.machineId === 7
+    && recordedUsage?.payload.counter_value === 1502
+    && recordedUsage?.payload.is_counter_reset === false
+    && /^[A-Za-z0-9_.:-]{8,64}$/.test(recordedUsage?.payload.client_mutation_id || '')
+);
+
+usageVm.usageReadingForm.counter_value = '12';
+usageVm.usageReadingForm.is_counter_reset = true;
+usageVm.usageReadingForm.counter_reset_notes = 'corto';
+recordedUsage = null;
+await usageVm.submitUsageReading();
+assert(
+  'Un reseteo sin motivo de 20 caracteres no se envía',
+  recordedUsage === null && usageVm.usageReadingError.includes('20')
+);
+
+const restockerUsageQueue = new UsageWearOfflineQueue({ indexedDB: createFakeIndexedDb() });
+const offlineUsageVm = buildVm({
+  restocker: { id: 12, role: 'RESTOCKER' },
+  usageWearQueue: restockerUsageQueue
+});
+Object.defineProperty(offlineUsageVm, 'navigatorOnline', {
+  value: false,
+  writable: true,
+  configurable: true
+});
+await offlineUsageVm.openUsageReading(usageMachine);
+offlineUsageVm.usageReadingForm.counter_value = '1510';
+offlineUsageVm.usageReadingForm.is_counter_reset = true;
+offlineUsageVm.usageReadingForm.counter_reset_notes = 'Contador sustituido tras avería del display';
+await offlineUsageVm.submitUsageReading();
+const queuedUsage = await restockerUsageQueue.list(12, [USAGE_WEAR_PENDING]);
+assert(
+  'Sin cobertura la lectura y su reseteo quedan en la cola del reponedor',
+  queuedUsage.length === 1
+    && queuedUsage[0].operation_type === 'RECORD_MANUAL_USAGE_READING'
+    && queuedUsage[0].actor_role === 'RESTOCKER'
+    && queuedUsage[0].machine_id === 7
+    && queuedUsage[0].payload.is_counter_reset === true
+);
+
+let replayedUsage = null;
+api.restocker.recordUsageReading = async (machineId, payload) => {
+  replayedUsage = { machineId, payload };
+  return { data: { reading: { id: 11 }, idempotent_replay: false } };
+};
+offlineUsageVm.navigatorOnline = true;
+offlineUsageVm.loadMyRoute = async () => {};
+await offlineUsageVm.syncPendingUsageWear();
+assert(
+  'El replay FIFO reenvía el contador y vacía la cola',
+  replayedUsage?.machineId === 7
+    && replayedUsage?.payload.client_mutation_id === queuedUsage[0].client_mutation_id
+    && (await restockerUsageQueue.list(12)).length === 0
+);
+
+await restockerUsageQueue.enqueue({
+  client_mutation_id: 'uwm13-restocker-logout-0001',
+  user_id: 12,
+  actor_role: 'RESTOCKER',
+  operation_type: 'RECORD_MANUAL_USAGE_READING',
+  machine_id: 7,
+  payload: {
+    counter_value: 1511,
+    captured_at: new Date().toISOString(),
+    client_mutation_id: 'uwm13-restocker-logout-0001'
+  },
+  sequence_order: 1
+});
+store.state.user = { id: 12, name: 'Lucía Gómez', role: 'RESTOCKER' };
+store.state.token = 'token-test';
+offlineUsageVm.restocker = { id: 12, role: 'RESTOCKER' };
+offlineUsageVm.loadMyRoute = async () => {};
+await offlineUsageVm.handleLogout();
+assert(
+  'El logout del reponedor se bloquea con lecturas de desgaste pendientes',
+  store.state.user?.id === 12
+    && offlineUsageVm.loadingActionError.includes('desgaste')
+    && (await restockerUsageQueue.list(12, [USAGE_WEAR_PENDING])).length === 1
+);
+
+api.restocker.getLatestUsageReading = originalLatestUsageReading;
+api.restocker.recordUsageReading = originalRecordUsageReading;
 
 api.restocker.dumpDexAuditConflict = originalDexDump;
 api.restocker.importDexAudit = originalDexImport;

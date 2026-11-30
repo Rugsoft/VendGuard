@@ -57,6 +57,10 @@ import {
   DEX_AUDIT_CONFLICT,
   DEX_AUDIT_PENDING
 } from '../utils/DexAuditOfflineQueue.js';
+import {
+  UsageWearOfflineQueue,
+  USAGE_WEAR_PENDING
+} from '../utils/UsageWearOfflineQueue.js';
 import { previewDexFile, readDexFileText, DEX_PREVIEW_ROLES } from '../utils/EvaDtsClientPreview.js';
 import { formatDateTime } from '../utils/DateTimeFormat.js';
 
@@ -180,6 +184,12 @@ const blankRouteSkipForm = () => ({
   client_mutation_id: ''
 });
 
+const blankUsageReadingForm = () => ({
+  counter_value: '',
+  is_counter_reset: false,
+  counter_reset_notes: ''
+});
+
 const routeTodayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
 
 const createClientMutationId = () => {
@@ -295,6 +305,22 @@ export const RestockerRouteView = {
       dexSyncError: '',
       pendingDexPrefillByMachine: {},
       cashSalesCounterTouched: false,
+
+      // Lectura manual de ciclos USAGE_WEAR (Módulo 40, T-UWM-13).
+      usageWearQueue: null,
+      pendingUsageWearMutations: [],
+      usageWearQueueSequence: 0,
+      isSyncingUsageWear: false,
+      usageWearSyncMessage: '',
+      usageWearSyncError: '',
+      showUsageReadingModal: false,
+      usageReadingMachine: null,
+      usageReadingLatest: null,
+      usageReadingLoading: false,
+      usageReadingSubmitting: false,
+      usageReadingError: '',
+      usageReadingSuccess: '',
+      usageReadingForm: blankUsageReadingForm(),
 
       // Consulta de solo lectura del planograma (T-PLN-13, D2, QA 2, Art. V.4)
       showPlanogramModal: false,
@@ -714,6 +740,7 @@ export const RestockerRouteView = {
       this.loadPendingCashQueue();
       this.loadPendingIncidentQueue();
       this.loadPendingDexQueue();
+      this.loadPendingUsageWearQueue();
     }
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       this.visitOnlineHandler = () => {
@@ -724,6 +751,7 @@ export const RestockerRouteView = {
         this.syncPendingCashCollections();
         this.syncPendingIncidentMutations();
         this.syncPendingDexAudits();
+        this.syncPendingUsageWear();
       };
       window.addEventListener('online', this.visitOnlineHandler);
     }
@@ -3550,6 +3578,212 @@ export const RestockerRouteView = {
       return this.dexQueue;
     },
 
+    ensureUsageWearQueue() {
+      if (!this.usageWearQueue) {
+        this.usageWearQueue = new UsageWearOfflineQueue();
+      }
+      return this.usageWearQueue;
+    },
+
+    async loadPendingUsageWearQueue() {
+      const restockerId = Number(this.visitRestockerId || 0);
+      if (!(restockerId > 0)) {
+        this.pendingUsageWearMutations = [];
+        return;
+      }
+      try {
+        this.pendingUsageWearMutations = await this.ensureUsageWearQueue().list(restockerId);
+      } catch (error) {
+        this.pendingUsageWearMutations = [];
+        this.usageWearSyncError = error?.message || 'No se pudo leer la cola offline de contadores.';
+      }
+    },
+
+    usageWearMachinePending(machine) {
+      const machineId = Number(machine?.id ?? machine?.machine_id ?? 0);
+      if (!(machineId > 0)) return false;
+      return (this.pendingUsageWearMutations || []).some(
+        (item) => item.operation_type === 'RECORD_MANUAL_USAGE_READING'
+          && Number(item.machine_id) === machineId
+          && item.status === USAGE_WEAR_PENDING
+      );
+    },
+
+    async enqueueUsageWearReading(payload) {
+      const restockerId = Number(this.visitRestockerId || 0);
+      if (!(restockerId > 0) || !this.usageReadingMachine?.id) {
+        throw new Error('Inicia sesión como reponedor para guardar la lectura del contador.');
+      }
+      const sequence = Date.now() * 1000 + (Number(this.usageWearQueueSequence || 0) % 1000);
+      this.usageWearQueueSequence = (Number(this.usageWearQueueSequence || 0) + 1) % 1000;
+
+      return this.ensureUsageWearQueue().enqueue({
+        client_mutation_id: payload.client_mutation_id,
+        user_id: restockerId,
+        actor_role: 'RESTOCKER',
+        operation_type: 'RECORD_MANUAL_USAGE_READING',
+        machine_id: this.usageReadingMachine.id,
+        payload,
+        created_at: new Date().toISOString(),
+        sequence_order: sequence
+      });
+    },
+
+    async syncPendingUsageWear() {
+      const restockerId = Number(this.visitRestockerId || 0);
+      if (!(restockerId > 0) || this.isSyncingUsageWear) return;
+      if (!this.navigatorOnline) {
+        this.usageWearSyncError = 'Sin conexión. Las lecturas de contador seguirán guardadas en la cola offline.';
+        return;
+      }
+
+      this.isSyncingUsageWear = true;
+      this.usageWearSyncError = '';
+      try {
+        const summary = await this.ensureUsageWearQueue().replay(
+          restockerId,
+          (item) => {
+            if (item.operation_type !== 'RECORD_MANUAL_USAGE_READING') {
+              return Promise.reject(new Error('Operación de desgaste no permitida en la cola del reponedor.'));
+            }
+            return api.restocker.recordUsageReading(item.machine_id, item.payload);
+          },
+          {
+            onConflict: (conflicted) => {
+              this.usageWearSyncError = conflicted?.conflict?.message
+                || 'Una lectura de contador ha quedado en conflicto.';
+            }
+          }
+        );
+        this.pendingUsageWearMutations = await this.ensureUsageWearQueue().list(restockerId);
+        if (summary.applied + summary.replayed > 0) {
+          this.usageWearSyncMessage = `Contadores sincronizados: ${summary.applied} aplicado(s) y `
+            + `${summary.replayed} replay(s) idempotente(s).`;
+          await this.loadMyRoute();
+        }
+        if (summary.interrupted) {
+          this.usageWearSyncError = summary.interrupted.message
+            || 'Sin conexión: las lecturas de contador siguen en la cola.';
+        }
+      } catch (error) {
+        this.usageWearSyncError = error?.message || 'No se pudo sincronizar la cola de contadores.';
+      } finally {
+        this.isSyncingUsageWear = false;
+      }
+    },
+
+    openUsageReading(machine) {
+      if (!machine?.id) return;
+      this.usageReadingMachine = machine;
+      this.usageReadingLatest = null;
+      this.usageReadingForm = blankUsageReadingForm();
+      this.usageReadingError = '';
+      this.usageReadingSuccess = '';
+      this.showUsageReadingModal = true;
+      return this.loadLatestUsageReading(machine);
+    },
+
+    async loadLatestUsageReading(machine) {
+      if (!this.navigatorOnline || !machine?.id) return;
+      this.usageReadingLoading = true;
+      try {
+        const response = await api.restocker.getLatestUsageReading(machine.id);
+        const data = response?.data && typeof response.data === 'object' ? response.data : (response || {});
+        this.usageReadingLatest = data?.has_reading === true || data?.reading
+          ? data
+          : null;
+      } catch (error) {
+        this.usageReadingError = error?.message || 'No se pudo leer el último contador de la máquina.';
+      } finally {
+        this.usageReadingLoading = false;
+      }
+    },
+
+    closeUsageReading() {
+      this.showUsageReadingModal = false;
+      this.usageReadingMachine = null;
+      this.usageReadingLatest = null;
+      this.usageReadingForm = blankUsageReadingForm();
+      this.usageReadingError = '';
+      this.usageReadingSuccess = '';
+    },
+
+    validateUsageReading() {
+      const raw = this.usageReadingForm?.counter_value;
+      if (raw === '' || raw === null || raw === undefined) {
+        return { error: 'Introduce el contador global en unidades.' };
+      }
+      const counter = Number(raw);
+      if (!Number.isInteger(counter) || counter < 0 || counter > 999999999) {
+        return { error: 'El contador debe ser un número entero entre 0 y 999999999 unidades.' };
+      }
+      const isReset = this.usageReadingForm?.is_counter_reset === true;
+      const notes = String(this.usageReadingForm?.counter_reset_notes || '').trim();
+      if (isReset && notes.length < 20) {
+        return { error: 'El motivo del reseteo debe tener al menos 20 caracteres.' };
+      }
+
+      return {
+        payload: {
+          counter_value: counter,
+          is_counter_reset: isReset,
+          counter_reset_notes: notes === '' ? null : notes,
+          captured_at: new Date().toISOString(),
+          client_mutation_id: createClientMutationId()
+        }
+      };
+    },
+
+    async submitUsageReading() {
+      if (!this.usageReadingMachine?.id) return;
+      this.usageReadingError = '';
+      this.usageReadingSuccess = '';
+      const validation = this.validateUsageReading();
+      if (validation.error) {
+        this.usageReadingError = validation.error;
+        return;
+      }
+
+      this.usageReadingSubmitting = true;
+      try {
+        if (!this.navigatorOnline) {
+          await this.enqueueUsageWearReading(validation.payload);
+          await this.loadPendingUsageWearQueue();
+          this.usageReadingForm = blankUsageReadingForm();
+          this.usageReadingSuccess = 'Lectura de contador guardada en la cola offline. Se enviará al recuperar cobertura.';
+          return;
+        }
+
+        let response;
+        try {
+          response = await api.restocker.recordUsageReading(
+            this.usageReadingMachine.id,
+            validation.payload
+          );
+        } catch (error) {
+          if (!this.isNetworkFailure(error)) throw error;
+          await this.enqueueUsageWearReading(validation.payload);
+          await this.loadPendingUsageWearQueue();
+          this.usageReadingForm = blankUsageReadingForm();
+          this.usageReadingSuccess = 'Lectura de contador guardada en la cola offline. Se enviará al recuperar cobertura.';
+          return;
+        }
+
+        const data = response?.data && typeof response.data === 'object' ? response.data : (response || {});
+        this.usageReadingLatest = data?.reading
+          ? { has_reading: true, counter_value: data.reading.counter_value, reading: data.reading }
+          : this.usageReadingLatest;
+        this.usageReadingForm = blankUsageReadingForm();
+        this.usageReadingSuccess = data?.idempotent_replay === true
+          ? 'Lectura ya registrada: replay idempotente confirmado.'
+          : 'Lectura manual de contador registrada en unidades.';
+      } catch (error) {
+        this.usageReadingError = error?.message || 'No se pudo registrar la lectura del contador.';
+      } finally {
+        this.usageReadingSubmitting = false;
+      }
+    },
+
     async loadPendingDexQueue() {
       const restockerId = Number(this.visitRestockerId || 0);
       if (!(restockerId > 0)) {
@@ -3792,6 +4026,17 @@ export const RestockerRouteView = {
             + '.dex sin sincronizar. Sincronízalas antes de salir.';
           return;
         }
+        let pendingUsageWear = [];
+        try {
+          pendingUsageWear = await this.ensureUsageWearQueue().list(restockerId, [USAGE_WEAR_PENDING]);
+        } catch (error) {
+          // La cola de contadores tampoco puede impedir certificar el cierre.
+        }
+        if (pendingUsageWear.length > 0) {
+          this.loadingActionError = `No puedes cerrar sesión: ${pendingUsageWear.length} lectura(s) `
+            + 'de desgaste sin sincronizar. Envíalas antes de salir.';
+          return;
+        }
         try {
           const queue = this.ensureRouteOverrideQueue();
           const remaining = await queue.list(restockerId);
@@ -3823,6 +4068,10 @@ export const RestockerRouteView = {
           this.pendingDexMutations = [];
           this.dexSyncMessage = '';
           this.dexSyncError = '';
+          await this.ensureUsageWearQueue().clear(restockerId);
+          this.pendingUsageWearMutations = [];
+          this.usageWearSyncMessage = '';
+          this.usageWearSyncError = '';
         } catch (error) {
           // La sesión se cierra igualmente.
         }
@@ -4594,6 +4843,11 @@ export const RestockerRouteView = {
                   style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); color: var(--color-warning-text);"
                 >📥 Visita pendiente</span>
                 <span
+                  v-if="machine.pending_usage_reading_sync || usageWearMachinePending(machine)"
+                  data-testid="restocker-machine-pending-usage"
+                  style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);"
+                >🔢 Contador pendiente</span>
+                <span
                   v-if="machinePendingRefundsCount(machine) > 0"
                   data-testid="restocker-machine-pending-refunds"
                   :data-pending-refunds-count="machinePendingRefundsCount(machine)"
@@ -4641,6 +4895,15 @@ export const RestockerRouteView = {
                   @click="openDexModal(machine)"
                 >
                   📄 Importar .dex
+                </button>
+                <button
+                  type="button"
+                  class="vg-btn vg-btn-secondary vg-btn-sm"
+                  data-testid="btn-usage-reading"
+                  :data-machine-id="machine.id"
+                  @click="openUsageReading(machine)"
+                >
+                  🔢 Contador (uds)
                 </button>
               </div>
               <div
@@ -6154,6 +6417,102 @@ export const RestockerRouteView = {
           </div>
           <p v-if="dexSyncMessage" style="font-size: 11px; color: var(--color-success-text); margin-top: 8px;">{{ dexSyncMessage }}</p>
           <p v-if="dexSyncError" style="font-size: 11px; color: var(--color-error-text); margin-top: 8px;">{{ dexSyncError }}</p>
+        </div>
+      </div>
+
+      <!-- Lectura manual del contador global (Módulo 40, RF-06, T-UWM-13) -->
+      <div
+        v-if="showUsageReadingModal"
+        data-testid="modal-restocker-usage-reading"
+        style="position: fixed; inset: 0; z-index: 75; display: flex; align-items: flex-end; justify-content: center; padding: 0; background-color: color-mix(in srgb, var(--color-slate) 45%, transparent);"
+        @click.self="closeUsageReading"
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="restocker-usage-reading-title"
+          style="width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; box-sizing: border-box; padding: 16px; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-top-left-radius: var(--radius-card); border-top-right-radius: var(--radius-card);"
+        >
+          <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+            <div style="min-width: 0;">
+              <h2 id="restocker-usage-reading-title" style="margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 500; color: var(--color-ink);">
+                🔢 Contador de uso
+              </h2>
+              <p style="margin: 2px 0 0 0; font-size: 12px; color: var(--color-ink-muted);">
+                {{ usageReadingMachine?.code || 'Máquina' }} · {{ usageReadingMachine?.model }}<template v-if="usageReadingMachine?.location_name"> · {{ usageReadingMachine.location_name }}</template>
+              </p>
+            </div>
+            <button
+              type="button"
+              class="vg-btn vg-btn-ghost vg-btn-sm"
+              style="min-height: 44px;"
+              data-testid="btn-close-usage-reading"
+              @click="closeUsageReading"
+            >Cerrar</button>
+          </div>
+
+          <p style="margin: 10px 0 0 0; padding: 7px 9px; font-size: 11px; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);">
+            Captura opcional del contador global en unidades, sin importes. La lectura exacta prevalece sobre la estimación de la visita.
+          </p>
+
+          <div data-testid="restocker-usage-reading-last" style="margin-top: 10px; padding: 9px 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); font-size: 12px; color: var(--color-slate);">
+            <div v-if="usageReadingLoading">Consultando el último contador…</div>
+            <div v-else-if="usageReadingLatest?.has_reading">
+              Último contador: <strong>{{ usageReadingLatest.counter_value }} unidades</strong>
+              <span v-if="usageReadingLatest.reading?.captured_at" style="color: var(--color-ink-muted);"> · {{ formatDateTime(usageReadingLatest.reading.captured_at) }}</span>
+            </div>
+            <div v-else>Sin lectura previa en esta máquina.</div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px;">
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; color: var(--color-slate);">
+              Contador global (unidades)
+              <input
+                v-model="usageReadingForm.counter_value"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                max="999999999"
+                step="1"
+                data-testid="input-usage-counter"
+                style="min-height: 44px; width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline); background-color: var(--color-surface-card); color: var(--color-slate); font-family: var(--font-body); font-size: 13px;"
+              />
+            </label>
+
+            <label style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 12px; color: var(--color-slate);">
+              <input v-model="usageReadingForm.is_counter_reset" type="checkbox" />
+              El contador se ha reiniciado
+            </label>
+
+            <label
+              v-if="usageReadingForm.is_counter_reset"
+              style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; color: var(--color-slate);"
+            >
+              Motivo del reseteo (20–500 caracteres)
+              <textarea
+                v-model="usageReadingForm.counter_reset_notes"
+                rows="2"
+                maxlength="500"
+                data-testid="input-usage-reset-notes"
+                style="min-height: 44px; width: 100%; box-sizing: border-box; resize: vertical; padding: 8px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline); background-color: var(--color-surface-card); color: var(--color-slate); font-family: var(--font-body); font-size: 12px;"
+              ></textarea>
+            </label>
+
+            <p v-if="usageReadingError" data-testid="restocker-usage-reading-error" style="margin: 0; font-size: 12px; color: var(--color-error-text);">{{ usageReadingError }}</p>
+            <p v-if="usageReadingSuccess" data-testid="restocker-usage-reading-success" style="margin: 0; font-size: 12px; color: var(--color-success-text);">{{ usageReadingSuccess }}</p>
+
+            <button
+              type="button"
+              class="vg-btn vg-btn-primary"
+              style="width: 100%; min-height: 44px; font-size: 14px; font-weight: 700; border-radius: var(--radius-interactive);"
+              data-testid="btn-submit-usage-reading"
+              :disabled="usageReadingSubmitting"
+              @click="submitUsageReading"
+            >{{ usageReadingSubmitting ? '⏳ Guardando…' : 'Guardar lectura de contador' }}</button>
+
+            <p v-if="usageWearSyncMessage" style="margin: 0; font-size: 11px; color: var(--color-success-text);">{{ usageWearSyncMessage }}</p>
+            <p v-if="usageWearSyncError" style="margin: 0; font-size: 11px; color: var(--color-error-text);">{{ usageWearSyncError }}</p>
+          </div>
         </div>
       </div>
 
