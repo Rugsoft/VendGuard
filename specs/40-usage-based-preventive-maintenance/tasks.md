@@ -69,12 +69,12 @@ flowchart LR
   - **Cierre (2026-11-30):** `UsageCycleAndStageEvaluatorTest` **57/57** aserciones · `exit=0`; lint de los 3 archivos · `OK`. Regresiones: `UsageWearDomainModelsTest` 123/123, `DexAuditDomainModelsTest` 59/59, `CashCollectionDomainModelsTest` 123/123, `InSituRestockVisitDomainModelsTest` 75/75, `ProductLoadingDomainModelsTest` 97/97 y `RestockerSatSynergyDomainModelsTest` 36/36, todas `exit=0`. La calculadora cubre jerarquía exacta (`.dex`/manual), exclusión de `VOIDED`/estimadas/`out_of_order`, `RESET_FALLBACK` frente a `UNAVAILABLE`, respaldo M34 solo `UNIT`, primera visita = 0 y absorción del tramo provisional sin doble conteo. El evaluador cubre «lo primero que venza», `WARNING_90`/`CRITICAL_100`/`CALENDAR_DUE`, `NO_CYCLE_SOURCE` y el escalonamiento `DEFERRED_WAIT_100`/`DEFERRED_MANUAL_ONLY`. Se corrigió `deferred_at_stage` en `MachineComponentWearState` para conservar la etapa de alerta en la que se difirió (`WARNING_90`, `CRITICAL_100` o `CALENDAR_DUE`), conforme a `RF-04.1`, con la aserción de T-UWM-03 actualizada.
 
 
-- [ ] **T-UWM-05 · Crear `UsageWearValidator` (reglas, retrocesos, deriva temporal, motivos Art. V.1, perímetros y neutralización CSV)**
+- [x] **T-UWM-05 · Crear `UsageWearValidator` (reglas, retrocesos, deriva temporal, motivos Art. V.1, perímetros y neutralización CSV)**
   - **Requisitos:** `RF-02.1`, `RF-03.2`, `RF-04.2`, `RF-05.2`, `RF-05.3`, `RF-07.2`, `Q2`, `QA-1`, `QA-2`, `Art. V.1`, `Art. V.4`.
   - **Ficheros:** `src/Core/Service/UsageWearValidator.php`, `tests/unit/UsageWearValidatorTest.php` (crear).
   - **Notas técnicas:** Normalización `machine_model_key` idéntica a M28, cota `captured_at <= NOW() + 5 min` (`422 FUTURE_CAPTURED_AT_NOT_ALLOWED`), validación de `20..500` caracteres reales y $\ge 3$ bloques alfanuméricos en `counter_reset_notes`, `void_reason`, `cancellation_reason`, `technician_notes` (`DEFERRED`) y `reset_reason`, perímetros Reponedor/Técnico, guarda sanitaria `RESTOCKER` (`409 SANITARY_USAGE_READING_BLOCKED`) y neutralización CSV de `= + - @ \t \r`.
   - **Verificación:** `php tests/unit/UsageWearValidatorTest.php`
-
+  - **Cierre (2026-11-30):** `UsageWearValidatorTest` **70/70** aserciones · `exit=0`; lint de los 2 archivos · `OK`. Regresiones: `UsageWearDomainModelsTest` 123/123, `UsageCycleAndStageEvaluatorTest` 57/57 y `DexSelectionMatcherAndValidatorTest` 49/49, todas `exit=0`. El validador cubre normalización de modelo idéntica a M28, cotas y duplicado activo de reglas, deriva `captured_at <= NOW() + 5 min` con borde exacto, motivos Art. V.1 en los cinco campos, retrocesos con reseteo declarado, perímetros de Reponedor/Técnico con acceso forense de Coordinación, bloqueo sanitario `RESTOCKER` y neutralización CSV de `= + - @ \t \r`.
 ---
 
 ### Fase 3 · Capa de Infraestructura PDO
