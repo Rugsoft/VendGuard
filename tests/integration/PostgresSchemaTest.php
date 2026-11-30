@@ -11,7 +11,7 @@ declare(strict_types=1);
  * certificación. Es la sustitución del nombre engañoso `PostgresParityTest`: aquí **no** se
  * compara con el motor local —eso es la correspondencia declarada de T-HYBRID-24, que exige los
  * dos motores a la vez— sino que se demuestra que el motor nuevo **hace** las cuatro operaciones
- * sobre las 54 tablas del contrato.
+ * sobre las 58 tablas del contrato.
  *
  * QUÉ SE CERTIFICA, Y POR QUÉ ASÍ
  *
@@ -19,7 +19,7 @@ declare(strict_types=1);
  *      DDL base y la migración del motor aplicada por el ejecutor canónico. Si el DDL dejara de
  *      compilar o la migración dejara de aplicar, no habría dónde certificar nada.
  *
- *   2. **Alta mínima en las 54 tablas respetando el grafo de claves foráneas.** La fixture no se
+ *   2. **Alta mínima en las 58 tablas respetando el grafo de claves foráneas.** La fixture no se
  *      escribe a mano tabla por tabla: se deriva del catálogo vivo (`information_schema` y
  *      `pg_constraint`), de modo que una columna obligatoria nueva entra sola y una referencia
  *      nueva reordena el alta. Un ciclo en el grafo, o un tipo que el arnés no sepa sintetizar,
@@ -60,7 +60,7 @@ use VendGuard\Infrastructure\Database\PostgresMigrationRunner;
 /** Marca de categoría: `run_all.php` la lee para no confundir esta suite con la batería hermética. */
 const VENDGUARD_TEST_CATEGORY = 'new_engine';
 
-/** Las 54 tablas del contrato de correspondencia (§2.1, Módulos 14 a 39). */
+/** Las 58 tablas del contrato de correspondencia (§2.1, Módulos 14 a 40). */
 const CONTRACT_TABLES = [
     'locations', 'machines', 'users', 'incidents', 'incident_history', 'incident_comments',
     'incident_replaced_parts', 'refund_requests', 'unclaimed_cash_findings', 'spare_parts',
@@ -97,6 +97,9 @@ const CONTRACT_TABLES = [
     'machine_restock_schedules', 'restock_route_daily_overrides',
     // Módulo 39 · volcado `.dex` inmutable con su desglose de selecciones y eventos.
     'machine_dex_audits', 'machine_dex_selection_lines', 'machine_dex_event_lines',
+    // Módulo 40 · reglas de desgaste, libro de lecturas, estado vivo e ítems.
+    'machine_wear_component_rules', 'machine_usage_readings',
+    'machine_component_wear_states', 'preventive_order_wear_items',
 ];
 
 /**
@@ -131,6 +134,11 @@ const APPEND_ONLY_TABLES = [
     // (`prevent_dex_line_rewrite()`), también con 45000 (Art. III.3).
     'machine_dex_selection_lines',
     'machine_dex_event_lines',
+    // El libro de lecturas del Módulo 40 es append-only: la captura queda
+    // congelada desde el `INSERT` y solo admite la anulación lógica de una
+    // lectura manual, que tiene su propia sonda en `PostgresUsageWearSchemaTest`
+    // (Art. III.3, QA-2).
+    'machine_usage_readings',
 ];
 
 $projectRoot = dirname(__DIR__, 2);

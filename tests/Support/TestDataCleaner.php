@@ -129,6 +129,16 @@ final class TestDataCleaner
         'machine_dex_selection_lines',
         'machine_dex_event_lines',
         'machine_dex_audits',
+        // Desgaste por uso (Módulo 40): los ítems cuelgan de la orden preventiva,
+        // ya purgada, pero el libro de lecturas, el estado vivo y las reglas solo
+        // cuelgan de máquinas y usuarios (protegidas), de modo que el grafo desde
+        // `incidents` no los alcanza. Entran como raíz propia, con los hijos antes
+        // que sus padres por las FK RESTRICT; el borrado pasa por la ventana de
+        // purga del arnés (Art. III.1).
+        'preventive_order_wear_items',
+        'machine_component_wear_states',
+        'machine_usage_readings',
+        'machine_wear_component_rules',
     ];
 
     /**
@@ -182,6 +192,12 @@ final class TestDataCleaner
         'spare_part_requests',
         'unclaimed_cash_findings',
         'preventive_order_items',
+        // Ítems de desgaste del Módulo 40: cuelgan de la orden, del estado y de la
+        // regla; su purga no arrastra ninguna maestra.
+        'preventive_order_wear_items',
+        'machine_component_wear_states',
+        'machine_usage_readings',
+        'machine_wear_component_rules',
         'sanitary_certificates',
         'sanitary_sweep_contentions',
         'spare_part_compatibilities',

@@ -111,7 +111,13 @@ export const AUDIT_ENTITY_LABELS = Object.freeze({
   // Entidad del Módulo 39: el alta del volcado `.dex`, su vinculación y su
   // anulación se auditan con tipo propio; sin etiqueta el filtro del visor
   // perdería las filas del contrato inmutable (`Art. III.3`).
-  MACHINE_DEX_AUDIT: 'Volcado EVA-DTS (.dex)'
+  MACHINE_DEX_AUDIT: 'Volcado EVA-DTS (.dex)',
+  // Entidades del Módulo 40: la regla, la lectura y el estado de desgaste
+  // tienen espacio de identificadores propio; sin etiqueta el filtro del visor
+  // perdería esas filas del historial preventivo (`Art. III.3`).
+  WEAR_COMPONENT_RULE: 'Regla de Desgaste por Componente',
+  MACHINE_USAGE_READING: 'Lectura de Ciclos',
+  MACHINE_COMPONENT_WEAR: 'Estado de Desgaste del Componente'
 });
 
 /**
