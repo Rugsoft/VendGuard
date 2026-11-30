@@ -11,8 +11,8 @@
  *     de la cola y conserva el ítem ante fallos transitorios de red.
  *  3. `api.js` expone las rutas reales del Módulo 40 para Coordinación,
  *     Técnico y Reponedor, y `PreventiveLabels.js` centraliza sus etiquetas.
- *  4. `sw.js` sube a `vendguard-app-shell-v35`, precachea la cola y anuncia la
- *     consola de desgaste sin romper la guarda de recursos existentes.
+ *  4. `sw.js` sube a `vendguard-app-shell-v35`, precachea la cola y, desde
+ *     T-UWM-14, incorpora la consola de desgaste al shell cerrado.
  *
  * Node.js native ESM, zero external dependencies, zero network.
  */
@@ -497,8 +497,9 @@ assert(
     && swSource.includes("'/assets/js/utils/UsageWearOfflineQueue.js'")
 );
 assert(
-  '6.2 La consola de desgaste se anuncia para precachearse en cuanto exista',
-  /const OPTIONAL_APP_SHELL_ASSETS = \[[\s\S]*?CoordinatorUsageWearSubTab\.js[\s\S]*?\];/.test(swSource)
+  '6.2 La consola de desgaste ya existe y forma parte del shell cerrado',
+  /const APP_SHELL_ASSETS = \[[\s\S]*?CoordinatorUsageWearSubTab\.js[\s\S]*?\n\];/.test(swSource)
+    && !/const OPTIONAL_APP_SHELL_ASSETS = \[[\s\S]*?CoordinatorUsageWearSubTab\.js[\s\S]*?\];/.test(swSource)
 );
 assert(
   '6.3 El precache conserva la incorporación tolerante a fallos',

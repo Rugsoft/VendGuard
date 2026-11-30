@@ -99,6 +99,7 @@ const APP_SHELL_ASSETS = [
   '/assets/js/components/CoordinatorProductLoadingTab.js',
   '/assets/js/components/CoordinatorDexAuditsSubTab.js',
   '/assets/js/components/CoordinatorRestockRoutePlannerSubTab.js',
+  '/assets/js/components/CoordinatorUsageWearSubTab.js',
   '/assets/js/components/CoordinatorIncidentDetailModal.js?v=26',
   '/assets/js/components/CoordinatorNotificationCenterModal.js',
   '/assets/js/components/CoordinatorPreventiveDashboard.js',
@@ -168,7 +169,8 @@ const APP_SHELL_ASSETS = [
  * ni bloquear la instalación si el recurso todavía no está publicado.
  */
 const OPTIONAL_APP_SHELL_ASSETS = [
-  '/assets/js/components/CoordinatorUsageWearSubTab.js'
+  // Reservado para módulos anunciados antes de su publicación. La consola de
+  // desgaste ya existe y forma parte del shell cerrado desde T-UWM-14.
 ];
 
 /**
