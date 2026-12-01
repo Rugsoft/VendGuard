@@ -6445,7 +6445,6 @@ export const RestockerRouteView = {
             <button
               type="button"
               class="vg-btn vg-btn-ghost vg-btn-sm"
-              style="min-height: 44px;"
               data-testid="btn-close-usage-reading"
               @click="closeUsageReading"
             >Cerrar</button>
@@ -6503,8 +6502,7 @@ export const RestockerRouteView = {
 
             <button
               type="button"
-              class="vg-btn vg-btn-primary"
-              style="width: 100%; min-height: 44px; font-size: 14px; font-weight: 700; border-radius: var(--radius-interactive);"
+              class="vg-btn vg-btn-primary vg-btn-lg"
               data-testid="btn-submit-usage-reading"
               :disabled="usageReadingSubmitting"
               @click="submitUsageReading"

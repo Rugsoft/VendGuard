@@ -573,7 +573,7 @@ try {
         "INSERT INTO sanitary_sweep_contentions
             (incident_id, machine_id, first_detected_at, last_detected_at,
              consecutive_passes, total_passes, escalated_at, resolved_at)
-         VALUES (:incident_id, :machine_id, NOW() - INTERVAL '30 minutes', NOW() - INTERVAL '5 minutes', 4, 4, NOW() - INTERVAL '20 minutes', NULL)"
+         VALUES (:incident_id, :machine_id, NOW() - INTERVAL '40 minutes', NOW() - INTERVAL '5 minutes', 4, 4, NOW() - INTERVAL '20 minutes', NULL)"
     )->execute([
         ':incident_id' => (int)$youngerTicket->getId(),
         ':machine_id'  => (int)$youngerTicket->getMachineId(),

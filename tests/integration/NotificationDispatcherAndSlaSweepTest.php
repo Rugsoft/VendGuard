@@ -546,7 +546,14 @@ $emailTransport->scriptOutcomes(
 );
 
 $forceReady = function (int $id, ?int $attempts = null) use ($pdo): void {
-    $sql = "UPDATE notification_outbox SET next_attempt_at = CURRENT_TIMESTAMP - INTERVAL '1 second'";
+    // La curva se mide con `runPass(1)`: cualquier otro aviso listo competiría
+    // por el único hueco de la pasada y el retardo medido sería el de otra fila.
+    $pdo->prepare(
+        "UPDATE notification_outbox
+            SET next_attempt_at = CURRENT_TIMESTAMP + INTERVAL '1 day'
+          WHERE id <> :id AND status IN ('PENDING', 'PENDING_RETRY')"
+    )->execute([':id' => $id]);
+    $sql = "UPDATE notification_outbox SET next_attempt_at = CURRENT_TIMESTAMP - INTERVAL '10 seconds'";
     if ($attempts !== null) {
         $sql .= ', attempts = :attempts';
     }

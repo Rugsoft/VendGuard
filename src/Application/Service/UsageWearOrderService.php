@@ -562,7 +562,7 @@ final class UsageWearOrderService
                     $cleanReason,
                     null,
                     false,
-                    $cancelledAt
+                    $this->notBeforeCreation($cancelledAt, $item->getCreatedAt())
                 );
                 if (!$this->gateway->updateWearItem($deferred)) {
                     throw UsageWearConflictException::itemAlreadyClosed((int)$item->getId());
@@ -626,6 +626,21 @@ final class UsageWearOrderService
     /**
      * @param array<string, mixed> $decision
      */
+    /**
+     * Eleva un instante al alta de la fila cuando el reloj de la base lo adelanta
+     * unos segundos (deriva de contenedor) y el cierre inmediato quedaría antes.
+     */
+    private function notBeforeCreation(string $instant, ?string $createdAt): string
+    {
+        if ($createdAt === null || trim($createdAt) === '') {
+            return $instant;
+        }
+
+        return (new DateTimeImmutable(trim($createdAt))) > (new DateTimeImmutable($instant))
+            ? trim($createdAt)
+            : $instant;
+    }
+
     private function closeItem(
         PreventiveOrderWearItem $item,
         array $decision,
@@ -674,7 +689,10 @@ final class UsageWearOrderService
 
         $effective = $state->getEffectiveCycles();
         $resetApplied = $outcome === UsageWearItemOutcome::SERVICED_OR_REPLACED;
-        $closed = $item->withOutcome($outcome, $notes, $effective, $resetApplied, $completedAt);
+        // El reloj del contenedor puede adelantar unos segundos al de PHP: un
+        // cierre inmediato no puede quedar antes del alta de la fila.
+        $closedAt = $this->notBeforeCreation($completedAt, $item->getCreatedAt());
+        $closed = $item->withOutcome($outcome, $notes, $effective, $resetApplied, $closedAt);
         if (!$this->gateway->updateWearItem($closed)) {
             throw UsageWearConflictException::itemAlreadyClosed((int)$item->getId());
         }

@@ -569,8 +569,8 @@ try {
 
     $tables = PostgresFixtureBuilder::tables($pgPdo);
     $assert(
-        'El Módulo 39 no añade tablas ajenas al dominio: el esquema declara hoy 54 tablas (Art. IV)',
-        count($tables) === 54,
+        'El Módulo 40 añade sus cuatro tablas y el esquema declara hoy 58 tablas (Art. IV)',
+        count($tables) === 58,
         'tablas: ' . count($tables)
     );
 

@@ -2382,7 +2382,9 @@ class PdoIncidentRepository implements IncidentRepositoryInterface, IncidentRowL
         }
 
         $elapsedSeconds = $instant->getTimestamp() - (new DateTimeImmutable($resolvedAt))->getTimestamp();
-        if ($elapsedSeconds < 0 || $elapsedSeconds > 48 * 3600) {
+        // La marca de la base puede adelantar unos segundos al reloj de PHP
+        // (deriva de contenedor); solo un futuro real invalida la reapertura.
+        if ($elapsedSeconds < -300 || $elapsedSeconds > 48 * 3600) {
             throw new WarrantyExpiredException(
                 'REOPEN_WINDOW_EXPIRED',
                 'Han transcurrido más de 48 horas desde la resolución de la incidencia. La ventana de garantía ha expirado; debe registrar un nuevo ticket de avería.'

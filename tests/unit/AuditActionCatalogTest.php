@@ -71,7 +71,25 @@ const KNOWN_DYNAMIC_ACTION_SITES = [
     // con un ternario. Las dos ramas son literales y la guarda las enumera; el
     // sitio se declara porque la expresión no es un literal plano.
     'src/Application/Service/MachineRestockVisitService.php::logMachineRestockVisitEvent',
+    // Módulo 40: el ciclo de vida de la orden `USAGE_WEAR` firma sus transiciones
+    // desde un helper único (`auditOrder`) que recibe la acción ya calculada. Las
+    // acciones reales se enumeran en cada llamada del servicio y la guarda las
+    // extrae de allí; el sitio se declara porque la expresión no es literal.
+    'src/Application/Service/UsageWearOrderService.php::auditOrder',
+    // Mismo helper, rama de diferimiento: la acción llega en una variable
+    // (`$action = 'WEAR_STATE_RESET_BY_ORDER'`) y la guarda no puede enumerarla.
+    'src/Application/Service/UsageWearOrderService.php::auditWearState',
 ];
+
+/**
+ * Desenlaces de la evaluación de desgaste (Módulo 40) que NO llegan a `audit_log`.
+ *
+ * `UsageWearEvaluationService` devuelve `['action' => 'CREATED'|'SKIPPED'|'NO_ALERTS']`
+ * como contrato de retorno de `evaluateMachine()`, no como acción a persistir. El
+ * extractor los confundiría con acciones escritas y el visor ofrecería filtros que
+ * nunca devuelven filas; se excluyen por nombre y solo esos tres desenlaces.
+ */
+const NON_AUDIT_OUTCOME_LITERALS = ['CREATED', 'NO_ALERTS', 'SKIPPED'];
 
 /** AuditLogger writers whose second argument (or `action:` named argument) is the action. */
 const AUDIT_WRITER_METHODS = [
@@ -113,6 +131,39 @@ const AUDIT_WRITER_METHODS = [
     // `CASH_COLLECTION_DELIVERED_TO_VAULT` y `CASH_COLLECTION_RECONCILED` se escribían
     // en `audit_log` sin etiqueta ni filtro en la consola de auditoría.
     'logCashCollectionEvent',
+];
+
+/**
+ * Escritores acotados a su fichero, con la posición de la acción cuando no es la segunda.
+ *
+ * El Módulo 40 firma su auditoría desde helpers privados (`audit`, `auditOrder`,
+ * `auditWearState`) que reciben la acción ya calculada. Declararlos por nombre suelto
+ * haría que cualquier método `audit()` de otro servicio entrase en el vocabulario y
+ * abriría un censo ajeno al módulo; por eso se declaran con su ruta exacta. Sin estas
+ * firmas, las diecisiete acciones de desgaste quedaban fuera del vocabulario extraído
+ * y el visor las ofrecía como códigos crudos en lugar de etiquetas filtrables
+ * (Art. III.3). `auditWearState(before, after, action, …)` recibe la acción en tercera
+ * posición; el resto la llevan en segunda.
+ */
+/**
+ * Acciones que el backend escribe desde una rama `if/else` y la guarda no puede enumerar.
+ *
+ * `UsageWearOrderService` decide el estado de desgaste del cierre con dos ramas que
+ * construyen objetos distintos y asignan la acción a una variable; el extractor solo
+ * resuelve literales, constantes y ternarios planos. Se declaran aquí para que el
+ * visor las catalogue y no aparezcan como códigos crudos en `audit_log` (Art. III.3).
+ */
+const KNOWN_DYNAMIC_ACTIONS = [
+    'WEAR_STATE_RESET_BY_ORDER',
+    'WEAR_STATE_DEFERRED_BY_ORDER',
+];
+
+const AUDIT_WRITER_METHOD_SITES = [
+    'src/Application/Service/WearComponentRuleService.php::audit' => 1,
+    'src/Application/Service/MachineUsageReadingService.php::audit' => 1,
+    'src/Application/Service/UsageWearEvaluationService.php::audit' => 1,
+    'src/Application/Service/UsageWearOrderService.php::auditOrder' => 1,
+    'src/Application/Service/UsageWearOrderService.php::auditWearState' => 2,
 ];
 
 /**
@@ -271,7 +322,12 @@ function extractAuditActions(string $source, string $relativePath): array
 
     for ($i = 0; $i < $count; $i++) {
         $token = $tokens[$i];
-        if (!is_array($token) || $token[0] !== T_STRING || !in_array($token[1], AUDIT_WRITER_METHODS, true)) {
+        if (!is_array($token) || $token[0] !== T_STRING) {
+            continue;
+        }
+
+        $scopedPosition = AUDIT_WRITER_METHOD_SITES[$relativePath . '::' . $token[1]] ?? null;
+        if ($scopedPosition === null && !in_array($token[1], AUDIT_WRITER_METHODS, true)) {
             continue;
         }
 
@@ -293,7 +349,7 @@ function extractAuditActions(string $source, string $relativePath): array
         }
 
         $site = $relativePath . '::' . $token[1];
-        $expression = resolveActionArgument(splitCallArguments($tokens, $cursor), 1);
+        $expression = resolveActionArgument(splitCallArguments($tokens, $cursor), $scopedPosition ?? 1);
         if ($expression === null) {
             $dynamic[$site] = '(no action argument found)';
             continue;
@@ -567,7 +623,10 @@ function parseAuditCatalogue(string $source): array
 }
 
 $writer = extractAuditActionsFromTree($baseDir, ['src', 'database']);
-$backendActions = $writer['literals'];
+$backendActions = array_diff_key($writer['literals'], array_flip(NON_AUDIT_OUTCOME_LITERALS));
+foreach (KNOWN_DYNAMIC_ACTIONS as $declaredDynamicAction) {
+    $backendActions[$declaredDynamicAction] = $backendActions[$declaredDynamicAction] ?? 'declarada (rama if/else)';
+}
 
 $cataloguePath = '/public/assets/js/utils/AuditActionLabels.js';
 $catalogueSource = is_file($baseDir . $cataloguePath) ? (string)file_get_contents($baseDir . $cataloguePath) : '';

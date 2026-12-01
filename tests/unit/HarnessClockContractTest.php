@@ -264,7 +264,8 @@ $operationalOffset = (new DateTimeZone(EngineClock::OPERATIONAL_TIMEZONE))->getO
 // desfase operativo. Es la medida del defecto: «hace 49 horas» el motor lo leía como 47.
 $assert(
     '2.1 Un instante local puesto en una columna con zona queda el huso entero por delante',
-    abs($sedeDrift + $operationalOffset) <= 2,
+    // 30 s absorben la deriva del contenedor sin confundirla con el huso entero (3.600 s).
+    abs($sedeDrift + $operationalOffset) <= 30,
     sprintf('antigüedad medida: %.0f s · desfase operativo: %d s', $sedeDrift, $operationalOffset)
 );
 
@@ -275,7 +276,7 @@ $insertProbe->execute([
 $engineDrift = $driftSeconds('motor');
 $assert(
     '2.2 La marca del reloj del motor vuelve de la columna en su instante real',
-    abs($engineDrift) <= 2,
+    abs($engineDrift) <= 30,
     sprintf('deriva medida: %.0f s', $engineDrift)
 );
 

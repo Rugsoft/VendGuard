@@ -534,7 +534,7 @@ final class MachineUsageReadingService implements UsageReadingRecorderInterface
             }
 
             $this->lockActiveMachine($reading->getMachineId());
-            $voidedAt = $this->voidInstant($reading->getCapturedAt());
+            $voidedAt = $this->voidInstant($reading->getCapturedAt(), $reading->getCreatedAt());
             $voided = $reading->withVoid($cleanReason, $actorId, $actorName, $voidedAt);
 
             if (!$this->readingRepository->void($voided)) {
@@ -771,15 +771,25 @@ final class MachineUsageReadingService implements UsageReadingRecorderInterface
         return $context;
     }
 
-    private function voidInstant(string $capturedAt): string
+    private function voidInstant(string $capturedAt, ?string $createdAt = null): string
     {
         $utc = new DateTimeZone('UTC');
         $captured = (new DateTimeImmutable($capturedAt))->setTimezone($utc);
         $now = new DateTimeImmutable('now', $utc);
+        $moment = $now >= $captured ? $now : $captured;
 
         // Microsegundos: la fila nace con la marca de la base y la anulación
-        // inmediata debe seguir siendo posterior a `created_at`.
-        return ($now >= $captured ? $now : $captured)->format('Y-m-d H:i:s.uP');
+        // inmediata debe seguir siendo posterior a `created_at`. El reloj del
+        // contenedor puede adelantar unos segundos al de PHP; en ese caso el
+        // alta de la fila es el suelo del instante de anulación.
+        if ($createdAt !== null && trim($createdAt) !== '') {
+            $created = (new DateTimeImmutable(trim($createdAt)))->setTimezone($utc);
+            if ($created > $moment) {
+                $moment = $created;
+            }
+        }
+
+        return $moment->format('Y-m-d H:i:s.uP');
     }
 
     private function timestamp(string $value): int

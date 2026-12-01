@@ -429,7 +429,7 @@ try {
         'Captura manual duplicada por error de tecleo UWM06',
         $coordinatorId,
         'Sara Coordinadora',
-        '2026-12-01 00:00:00+00'
+        EngineClock::now()->add(new DateInterval('PT10S'))->format('Y-m-d H:i:sP')
     );
     $assert('2.6 La anulación ACTIVE → VOIDED se persiste', $readings->void($voidedSecond) === true);
     $assert(
@@ -557,6 +557,7 @@ try {
         '23505'
     );
 
+    $voidedStamp = EngineClock::now()->add(new DateInterval('PT10S'))->format('Y-m-d H:i:sP');
     $voidedDexId = (int)$pdo->query(
         "INSERT INTO machine_dex_audits (
             audit_code, machine_id, machine_code_snapshot, machine_type_snapshot,
@@ -568,7 +569,7 @@ try {
             'DEX-2026-9602', {$machineId}, '{$machineCode}', '{$machineType}',
             {$coordinatorId}, 'COORDINATOR', 'Sara Coordinadora', 'COORDINATOR_CONSOLE',
             'VOIDED', 'Volcado anulado por identidad de máquina incorrecta UWM06',
-            {$coordinatorId}, 'Sara Coordinadora', '2026-12-01 00:00:00+00',
+            {$coordinatorId}, 'Sara Coordinadora', '{$voidedStamp}',
             'uwm06-voided.dex', 1024, '" . str_repeat('b', 64) . "', '{}',
             0, 4800, 'INITIAL_BASELINE', '2026-11-29 08:00:00+00'
          ) RETURNING id"
@@ -805,7 +806,43 @@ try {
     }
     $assert('4.2 FOR UPDATE de machines serializa dos transacciones concurrentes', $lockObserved);
 
-    $restockerPerimeter = $gateway->findActorPerimeter($restockerId, $machineOneId);
+    // La asignación se garantiza dentro de una transacción que se revierte: las
+    // suites previas de M17/M36 pueden haber rotado la zona vigente sin tocar el seed.
+    $perimeterMachineId = $machineId;
+    $zoneForPerimeter = (int)$pdo->query(
+        "SELECT l.zone_id FROM machines m JOIN locations l ON l.id = m.location_id WHERE m.id = {$machineId}"
+    )->fetchColumn();
+    $pdo->beginTransaction();
+    if ($zoneForPerimeter <= 0) {
+        // Una suite previa puede haber dejado la sede sin zona vigente: se toma
+        // una zona activa y se le asigna dentro de la transacción revertida.
+        // El catálogo puede quedar vacío a mitad de la batería: se crea una zona
+        // propia dentro de la transacción que se revierte al terminar la aserción.
+        $zoneForPerimeter = (int)$pdo->query(
+            "INSERT INTO operational_zones (code, name, is_active)
+             VALUES ('UWM06-PERIM', 'Perímetro UWM06', TRUE)
+             RETURNING id"
+        )->fetchColumn();
+        $pdo->prepare(
+            'UPDATE locations SET zone_id = :zone WHERE id = (SELECT location_id FROM machines WHERE id = :machine)'
+        )->execute([':zone' => $zoneForPerimeter, ':machine' => $perimeterMachineId]);
+    }
+    $pdo->prepare('UPDATE operational_zones SET is_active = TRUE WHERE id = :zone')
+        ->execute([':zone' => $zoneForPerimeter]);
+    $pdo->prepare(
+        "INSERT INTO restocker_zone_assignments (restocker_id, zone_id, role_in_zone, is_primary)
+         SELECT :restocker, :zone, 'PRIMARY', TRUE
+          WHERE NOT EXISTS (
+                SELECT 1 FROM restocker_zone_assignments
+                 WHERE restocker_id = :restocker2 AND zone_id = :zone2 AND removed_at IS NULL
+          )"
+    )->execute([
+        ':restocker' => $restockerId,
+        ':zone' => $zoneForPerimeter,
+        ':restocker2' => $restockerId,
+        ':zone2' => $zoneForPerimeter,
+    ]);
+    $restockerPerimeter = $gateway->findActorPerimeter($restockerId, $perimeterMachineId);
     $assert(
         '4.3 El perímetro del Reponedor reconoce su zona vigente',
         $restockerPerimeter !== null
@@ -813,6 +850,7 @@ try {
             && $restockerPerimeter['is_covered_restocker'] === true
             && $restockerPerimeter['is_covered_technician'] === false
     );
+    $pdo->rollBack();
     $restockerOutside = $gateway->findActorPerimeter($restockerId, $machineId);
     $assert(
         '4.4 El perímetro del Reponedor rechaza una máquina fuera de sus zonas',
@@ -909,20 +947,42 @@ try {
             $pdo->rollBack();
         }
     }
-    $vanStockRow = $pdo->query(
-        "SELECT spare_part_id, quantity_available
-           FROM technician_van_stocks
-          WHERE technician_id = {$technicianId}
-          ORDER BY spare_part_id ASC
-          LIMIT 1"
-    )->fetch(PDO::FETCH_ASSOC);
-    $assert(
-        '4.10 El stock M18 se lee por técnico y repuesto, con NULL si no hay fila',
-        is_array($vanStockRow)
-            && $gateway->findVanStockQuantity($technicianId, (int)$vanStockRow['spare_part_id'])
-                === (int)$vanStockRow['quantity_available']
-            && $gateway->findVanStockQuantity($technicianId, 49999) === null
-    );
+    // Fila propia: el stock de furgoneta y el catálogo pueden haber sido
+    // consumidos por suites anteriores de M18/M23; todo se crea y revierte aquí.
+    $pdo->beginTransaction();
+    try {
+        $sparePartId = (int)$pdo->query(
+            "SELECT sp.id FROM spare_parts sp
+              WHERE NOT EXISTS (
+                    SELECT 1 FROM technician_van_stocks tvs
+                     WHERE tvs.technician_id = {$technicianId} AND tvs.spare_part_id = sp.id
+              )
+              ORDER BY sp.id ASC LIMIT 1"
+        )->fetchColumn();
+        if ($sparePartId <= 0) {
+            $sparePartId = (int)$pdo->query(
+                "INSERT INTO spare_parts (part_code, name, category, manufacturer)
+                 VALUES ('UWM06-STOCK', 'Repuesto UWM06', 'OTHER', 'VendGuard')
+                 RETURNING id"
+            )->fetchColumn();
+        }
+        $pdo->prepare(
+            "INSERT INTO technician_van_stocks (technician_id, spare_part_id, quantity_available)
+             VALUES (:technician_id, :spare_part_id, 7)"
+        )->execute([':technician_id' => $technicianId, ':spare_part_id' => $sparePartId]);
+        $vanStockRow = ['spare_part_id' => $sparePartId, 'quantity_available' => 7];
+        $assert(
+            '4.10 El stock M18 se lee por técnico y repuesto, con NULL si no hay fila',
+            is_array($vanStockRow)
+                && $gateway->findVanStockQuantity($technicianId, (int)$vanStockRow['spare_part_id'])
+                    === (int)$vanStockRow['quantity_available']
+                && $gateway->findVanStockQuantity($technicianId, 49999) === null
+        );
+    } finally {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+    }
 
     $orderOne = TestDataCleaner::withPurgeWindow($pdo, static fn (): array => PostgresFixtureBuilder::insertUsageWearOrder(
         $pdo,

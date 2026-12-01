@@ -566,6 +566,43 @@ final class NotificationMessageRenderer
                 warning: 'Aviso sanitario preventivo. La máquina no se bloquea de forma desatendida (Art. II).',
                 warningTone: 'critical',
             ),
+
+            NotificationTemplate::RESTOCK_FEFO_STOP_SKIPPED_ALERT => $this->draft(
+                subject: '🚚 Parada de reposición omitida con FEFO viva' . $ticketSuffix,
+                eyebrow: 'REPOSICIÓN · PARADA OMITIDA',
+                title: 'Se ha omitido una parada con lotes próximos a caducar',
+                intro: 'El planificador ha omitido una parada de reposición mientras la máquina conservaba lotes FEFO vivos. '
+                    . 'Revise la cobertura del punto y reprograme la visita si la caducidad más próxima no admite espera.',
+                details: $this->mergeRows(
+                    $this->dossierRows($payload, false),
+                    [
+                        $this->row('Parada omitida', $this->text($payload, 'stop_code')),
+                        $this->row('Máquina', $this->text($payload, 'machine_code')),
+                        $this->row('Lotes con FEFO viva', $this->countText($payload, 'live_batches_count')),
+                        $this->row('Caducidad más próxima', $this->dateText($payload, 'earliest_expiration_date')),
+                    ]
+                ),
+                warning: 'El control FEFO sigue vigente: la omisión no relaja la cadena de frío ni abre cuarentena por sí sola (Art. II).',
+                warningTone: 'warning',
+            ),
+
+            NotificationTemplate::USAGE_WEAR_PREVENTIVE_TRIGGERED => $this->draft(
+                subject: '🔧 Orden preventiva abierta por desgaste real' . $ticketSuffix,
+                eyebrow: 'MANTENIMIENTO · DESGASTE',
+                title: 'Componentes en alerta tras superar su umbral de ciclos',
+                intro: 'La evaluación de ciclos ha abierto (o ampliado) una orden de desgaste real para esta máquina. '
+                    . 'La orden viaja desacoplada del ciclo sanitario y no modifica la fecha de inspección higiénico-sanitaria.',
+                details: $this->mergeRows(
+                    $this->dossierRows($payload, false),
+                    [
+                        $this->row('Orden de desgaste', $this->text($payload, 'order_code')),
+                        $this->row('Componentes en alerta', $this->countText($payload, 'alert_components_count')),
+                        $this->row('Etapa de desgaste', $this->text($payload, 'wear_alert_stage_label')),
+                        $this->row('Fecha prevista', $this->dateText($payload, 'scheduled_date')),
+                    ]
+                ),
+                note: 'Aviso ordinario (STANDARD) para Coordinación; la orden no emite certificado sanitario (Art. II).',
+            ),
         };
 
         $audience = $this->trackingLinks->audienceFor($template);

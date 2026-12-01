@@ -6,7 +6,7 @@ declare(strict_types=1);
  * NotificationMessageRendererTest
  *
  * Suite unitaria del renderizador del Centro de Notificaciones (T-NOTIF-05):
- *   1. Las 22 plantillas del catálogo generan asunto (≤ 255), texto y HTML.
+ *   1. Las 25 plantillas del catálogo generan asunto (≤ 255), texto y HTML.
  *   2. El aviso destacado de RF-03.2 aparece en asunto y encabezado cuando no
  *      hay técnico de guardia ni técnico asignado, y sólo entonces.
  *   3. Blindaje Art. V.4: la Sede nunca recibe diagnósticos, acciones, costes,
@@ -128,11 +128,11 @@ $secretMarkers = [
 ];
 
 // ---------------------------------------------------------------------
-// 1. Cobertura de las 23 plantillas
+// 1. Cobertura de las 25 plantillas
 // ---------------------------------------------------------------------
-echo "--- 1. Las 23 plantillas del catálogo ---\n";
+echo "--- 1. Las 25 plantillas del catálogo ---\n";
 
-$assert('El catálogo cerrado declara 23 plantillas', count(NotificationTemplate::cases()) === 23);
+$assert('El catálogo cerrado declara 25 plantillas', count(NotificationTemplate::cases()) === 25);
 
 $subjects = [];
 $allRendered = [];
@@ -160,7 +160,7 @@ foreach (NotificationTemplate::cases() as $template) {
     );
 }
 
-$assert('Los 23 asuntos son distintos entre sí', count(array_unique($subjects)) === 23);
+$assert('Los 25 asuntos son distintos entre sí', count(array_unique($subjects)) === 25);
 $assert('El renderizador acepta el nombre de plantilla como cadena', $renderer->render('INCIDENT_OPENED_SITE', $payload)->template === NotificationTemplate::INCIDENT_OPENED_SITE);
 
 $handoverMessage = $allRendered['TELEGRAM_INCIDENT_ASSIGNMENT'];
