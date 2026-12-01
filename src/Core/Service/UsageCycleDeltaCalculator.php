@@ -206,9 +206,9 @@ final class UsageCycleDeltaCalculator
 
         $cleanNotes = $this->normalizeText($counterResetNotes);
         if ($cleanNotes === null) {
-            throw UsageWearValidationException::reasonRequired('counter_reset_notes');
+            throw UsageWearValidationException::counterResetNotesRequired();
         }
-        $this->assertReason($cleanNotes, 'counter_reset_notes');
+        $this->assertCounterResetNotes($cleanNotes);
 
         return [
             'delta_cycles' => $counterValue,
@@ -420,15 +420,15 @@ final class UsageCycleDeltaCalculator
         $this->parseInstant($readingAt, 'reading_at');
     }
 
-    private function assertReason(string $reason, string $field): void
+    private function assertCounterResetNotes(string $reason): void
     {
         $length = mb_strlen($reason, 'UTF-8');
         if ($length < self::MIN_REASON_LENGTH || $length > self::MAX_REASON_LENGTH) {
-            throw UsageWearValidationException::reasonRequired($field, self::MIN_REASON_LENGTH, self::MAX_REASON_LENGTH);
+            throw UsageWearValidationException::counterResetNotesRequired();
         }
 
         if (preg_match('/([[:alnum:]]+[^[:alnum:]]+){2,}[[:alnum:]]+/u', $reason) !== 1) {
-            throw UsageWearValidationException::reasonRequired($field, self::MIN_REASON_LENGTH, self::MAX_REASON_LENGTH);
+            throw UsageWearValidationException::counterResetNotesRequired();
         }
     }
 

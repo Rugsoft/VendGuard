@@ -363,16 +363,16 @@ $expectException(
     static fn (): string => $validator->validateReason('counter_reset_notes', 'Uno dos tres cuatro'),
     UsageWearValidationException::class,
     422,
-    UsageWearValidationException::INVALID_REASON,
-    'Un motivo de 19 caracteres devuelve 422',
+    UsageWearValidationException::COUNTER_RESET_NOTES_REQUIRED,
+    'Un motivo de 19 caracteres devuelve 422 COUNTER_RESET_NOTES_REQUIRED',
     'counter_reset_notes'
 );
 $expectException(
     static fn (): string => $validator->validateReason('void_reason', str_repeat('a', 501)),
     UsageWearValidationException::class,
     422,
-    UsageWearValidationException::INVALID_REASON,
-    'Un motivo de 501 caracteres devuelve 422',
+    UsageWearValidationException::VOID_REASON_REQUIRED,
+    'Un motivo de 501 caracteres devuelve 422 VOID_REASON_REQUIRED',
     'void_reason'
 );
 $expectException(
@@ -446,7 +446,7 @@ $expectException(
     static fn (): ?string => $validator->validateCounterReset(900, 20, true, 'Motivo corto'),
     UsageWearValidationException::class,
     422,
-    UsageWearValidationException::INVALID_REASON,
+    UsageWearValidationException::COUNTER_RESET_NOTES_REQUIRED,
     'Un retroceso con reseteo y motivo corto devuelve 422',
     'counter_reset_notes'
 );
@@ -454,7 +454,7 @@ $expectException(
     static fn (): ?string => $validator->validateCounterReset(900, 20, true, null),
     UsageWearValidationException::class,
     422,
-    UsageWearValidationException::INVALID_REASON,
+    UsageWearValidationException::COUNTER_RESET_NOTES_REQUIRED,
     'Un retroceso con reseteo y sin motivo devuelve 422',
     'counter_reset_notes'
 );

@@ -35,6 +35,8 @@ final class UsageWearValidationException extends DomainException
     public const INVALID_USAGE_READING = 'INVALID_USAGE_READING';
     public const FUTURE_CAPTURED_AT_NOT_ALLOWED = 'FUTURE_CAPTURED_AT_NOT_ALLOWED';
     public const COUNTER_REGRESSION_REQUIRES_RESET = 'COUNTER_REGRESSION_REQUIRES_RESET';
+    public const COUNTER_RESET_NOTES_REQUIRED = 'COUNTER_RESET_NOTES_REQUIRED';
+    public const VOID_REASON_REQUIRED = 'VOID_REASON_REQUIRED';
     public const INVALID_REASON = 'INVALID_REASON';
     public const DEFER_REASON_REQUIRED = 'DEFER_REASON_REQUIRED';
     public const RESET_REASON_REQUIRED = 'RESET_REASON_REQUIRED';
@@ -150,6 +152,26 @@ final class UsageWearValidationException extends DomainException
             self::INVALID_REASON,
             ['field' => $field, 'min_length' => $minLength, 'max_length' => $maxLength],
             $field
+        );
+    }
+
+    public static function counterResetNotesRequired(): self
+    {
+        return new self(
+            'El reseteo manual exige counter_reset_notes de 20 a 500 caracteres reales con al menos tres bloques alfanuméricos (Art. V.1).',
+            self::COUNTER_RESET_NOTES_REQUIRED,
+            [],
+            'counter_reset_notes'
+        );
+    }
+
+    public static function voidReasonRequired(): self
+    {
+        return new self(
+            'La anulación de una lectura manual exige void_reason de 20 a 500 caracteres reales con al menos tres bloques alfanuméricos (Art. V.1).',
+            self::VOID_REASON_REQUIRED,
+            [],
+            'void_reason'
         );
     }
 

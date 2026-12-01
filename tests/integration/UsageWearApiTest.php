@@ -365,17 +365,39 @@ try {
             && ($res->getDecodedBody()['error']['code'] ?? '') === 'COUNTER_REGRESSION_REQUIRES_RESET'
     );
 
+    $res = $dispatch('POST', "/api/coordinator/machines/{$machineId}/usage-readings", [], [
+        'counter_value' => $baseCounter + 5,
+        'captured_at' => $capturedAt,
+        'is_counter_reset' => true,
+        'counter_reset_notes' => 'corto',
+        'client_mutation_id' => 'uwm10-coord-' . bin2hex(random_bytes(4)),
+    ], $coordToken, ['machineId' => (string)$machineId]);
+    $assert(
+        '3.6 Reseteo declarado con motivo corto => 422 COUNTER_RESET_NOTES_REQUIRED',
+        $res->getStatusCode() === 422
+            && ($res->getDecodedBody()['error']['code'] ?? '') === 'COUNTER_RESET_NOTES_REQUIRED'
+    );
+
     $res = $dispatch('POST', '/api/coordinator/machines/999999999/usage-readings', [], [
         'counter_value' => 1,
         'captured_at' => $capturedAt,
     ], $coordToken, ['machineId' => '999999999']);
-    $assert('3.6 Lectura sobre máquina inexistente => 404', $res->getStatusCode() === 404);
+    $assert('3.7 Lectura sobre máquina inexistente => 404', $res->getStatusCode() === 404);
+
+    $res = $dispatch('POST', "/api/coordinator/usage-readings/{$secondReadingId}/void", [], [
+        'void_reason' => 'corto',
+    ], $coordToken, ['id' => (string)$secondReadingId]);
+    $assert(
+        '3.8 Anulación con motivo corto => 422 VOID_REASON_REQUIRED',
+        $res->getStatusCode() === 422
+            && ($res->getDecodedBody()['error']['code'] ?? '') === 'VOID_REASON_REQUIRED'
+    );
 
     $res = $dispatch('POST', "/api/coordinator/usage-readings/{$secondReadingId}/void", [], [
         'void_reason' => 'Error de tecleo detectado al revisar la captura del contador.',
     ], $coordToken, ['id' => (string)$secondReadingId]);
     $assert(
-        '3.7 Anulación de lectura => 200 VOIDED',
+        '3.9 Anulación de lectura => 200 VOIDED',
         $res->getStatusCode() === 200
             && ($res->getDecodedBody()['data']['reading']['status'] ?? '') === 'VOIDED',
         (string)$res->getBody()
@@ -385,7 +407,7 @@ try {
         'void_reason' => 'Segundo intento de anulación sobre la misma lectura manual.',
     ], $coordToken, ['id' => (string)$secondReadingId]);
     $assert(
-        '3.8 Reanulación => 409 USAGE_READING_ALREADY_VOIDED',
+        '3.10 Reanulación => 409 USAGE_READING_ALREADY_VOIDED',
         $res->getStatusCode() === 409
             && ($res->getDecodedBody()['error']['code'] ?? '') === 'USAGE_READING_ALREADY_VOIDED',
         (string)$res->getBody()
@@ -394,7 +416,7 @@ try {
     $res = $dispatch('POST', '/api/coordinator/usage-readings/999999999/void', [], [
         'void_reason' => 'Lectura inexistente usada para certificar el 404 canónico.',
     ], $coordToken, ['id' => '999999999']);
-    $assert('3.9 Anulación de lectura inexistente => 404', $res->getStatusCode() === 404);
+    $assert('3.11 Anulación de lectura inexistente => 404', $res->getStatusCode() === 404);
 
     // =================================================================
     // 4. Consola, ficha y CSV

@@ -329,20 +329,12 @@ final class UsageWearValidator
         $length = mb_strlen($clean, 'UTF-8');
 
         if ($length < self::MIN_REASON_LENGTH || $length > self::MAX_REASON_LENGTH) {
-            throw UsageWearValidationException::reasonRequired(
-                $cleanField,
-                self::MIN_REASON_LENGTH,
-                self::MAX_REASON_LENGTH
-            );
+            throw $this->reasonFailure($cleanField);
         }
 
         preg_match_all('/[\p{L}\p{N}]+/u', $clean, $blocks);
         if (count($blocks[0]) < self::MIN_ALNUM_BLOCKS) {
-            throw UsageWearValidationException::reasonRequired(
-                $cleanField,
-                self::MIN_REASON_LENGTH,
-                self::MAX_REASON_LENGTH
-            );
+            throw $this->reasonFailure($cleanField);
         }
 
         return $clean;
@@ -357,7 +349,7 @@ final class UsageWearValidator
      * @return string|null Motivo normalizado, o `null` si no hay reseteo.
      *
      * @throws UsageWearValidationException `422 COUNTER_REGRESSION_REQUIRES_RESET`,
-     *         `422 INVALID_REASON` o `422 INVALID_USAGE_READING`.
+     *         `422 COUNTER_RESET_NOTES_REQUIRED` o `422 INVALID_USAGE_READING`.
      */
     public function validateCounterReset(
         ?int $previousCounter,
@@ -559,6 +551,24 @@ final class UsageWearValidator
         }
 
         return $this->integerValue($value, $field);
+    }
+
+    /**
+     * Código canónico del motivo rechazado: la spec distingue los dos campos
+     * con contrato HTTP propio (RF-03.2.2 y RF-03.2.4) del resto de motivos
+     * Art. V.1, que conservan `INVALID_REASON`.
+     */
+    private function reasonFailure(string $field): UsageWearValidationException
+    {
+        return match ($field) {
+            'counter_reset_notes' => UsageWearValidationException::counterResetNotesRequired(),
+            'void_reason' => UsageWearValidationException::voidReasonRequired(),
+            default => UsageWearValidationException::reasonRequired(
+                $field,
+                self::MIN_REASON_LENGTH,
+                self::MAX_REASON_LENGTH
+            ),
+        };
     }
 
     /**

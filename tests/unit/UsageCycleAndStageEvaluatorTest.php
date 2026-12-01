@@ -279,7 +279,7 @@ $expectValidation(static fn (): array => $calculator->calculateExactDelta(
     null,
     true,
     'corto'
-), 422, UsageWearValidationException::INVALID_REASON, 'Un reseteo manual con motivo corto devuelve 422');
+), 422, UsageWearValidationException::COUNTER_RESET_NOTES_REQUIRED, 'Un reseteo manual con motivo corto devuelve 422 COUNTER_RESET_NOTES_REQUIRED');
 $expectValidation(static fn (): array => $calculator->calculateExactDelta(
     UsageReadingSource::MANUAL_RESTOCKER,
     80,
@@ -288,7 +288,7 @@ $expectValidation(static fn (): array => $calculator->calculateExactDelta(
     null,
     true,
     null
-), 422, UsageWearValidationException::INVALID_REASON, 'Un reseteo manual sin motivo devuelve 422');
+), 422, UsageWearValidationException::COUNTER_RESET_NOTES_REQUIRED, 'Un reseteo manual sin motivo devuelve 422 COUNTER_RESET_NOTES_REQUIRED');
 
 $dexFallback = $calculator->calculateExactDelta(
     UsageReadingSource::DEX_AUDIT,

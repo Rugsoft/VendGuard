@@ -1326,8 +1326,8 @@ assertThrows(
         'COORDINATOR',
         'Carla Coordinadora'
     ),
-    'INVALID_REASON',
-    'Un motivo de anulación irreal se rechaza con 422'
+    'VOID_REASON_REQUIRED',
+    'Un motivo de anulación irreal se rechaza con 422 VOID_REASON_REQUIRED'
 );
 
 assertThrows(
