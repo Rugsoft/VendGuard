@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VendGuard · Layout de tablas compartidas · DEX, carga y planificador</title>
+  <link rel="stylesheet" href="/assets/css/design-tokens.css">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100%; scrollbar-width: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    body { background: var(--color-canvas, #f9fafb); font-family: var(--font-body, Inter, sans-serif); color: var(--color-slate, #2c333f); }
+    /*
+     * Reproduce el ancho útil de la consola: 1233 px a 1280 (15 px de barra de
+     * scroll y 16 px por lado) y 343 px a 390. El documento conserva el viewport
+     * completo para que cualquier fuga horizontal se pueda detectar.
+     */
+    #app { width: min(1233px, calc(100vw - 47px)); margin: 0 auto; padding: 16px 0; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import * as Vue from '/assets/js/vendor/vue.esm-browser.prod.js';
+    window.Vue = Vue;
+    const { api } = await import('/assets/js/api.js');
+    const { CoordinatorProductLoadingTab } = await import('/assets/js/components/CoordinatorProductLoadingTab.js');
+
+    const restocker = { id: 7, name: 'Marta Reponedora', operator_code: 'OP-07', is_active: true };
+
+    const order = {
+      id: 101,
+      order_code: 'PLO-2026-0101',
+      restocker_id: 7,
+      restocker_name: 'Marta Reponedora',
+      restocker_is_active: true,
+      restocker_currently_absent: false,
+      status: 'PENDING_PICKING',
+      status_label: 'En preparación (Picking)',
+      demand_mode: 'ALERTS_ONLY',
+      demand_mode_label: 'Solo alertas',
+      safety_buffer_pct: 10,
+      active_items_count: 2,
+      total_requested_qty: 15,
+      total_dispatched_qty: 0,
+      created_at: '2026-12-02 07:15:00+00'
+    };
+
+    const stock = {
+      id: 1,
+      restocker_id: 7,
+      restocker_name: 'Marta Reponedora',
+      restocker_operator_code: 'OP-07',
+      product_id: 1,
+      product_sku: 'SAND-MIXTO-01',
+      product_name: 'Sándwich mixto de jamón y queso en pan de molde',
+      product_category: 'PERISHABLE_FOOD',
+      product_category_label: 'Alimento perecedero',
+      product_unit_type: 'UNIT',
+      requires_cold_chain: true,
+      batch_code: 'LOTE-SW-2026-1202',
+      expiration_date: '2026-12-04',
+      quantity_available: 10,
+      usable_quantity: 10,
+      expiry_status: 'EXPIRING_SOON',
+      expiry_status_label: 'Caducidad próxima ≤ 48 h',
+      expiry_status_icon: '🟡',
+      is_expired: false
+    };
+
+    const visit = {
+      id: 501,
+      visit_code: 'MRV-2026-0501',
+      machine_id: 1,
+      machine_code: 'VEND-RVF10-01',
+      machine_model: 'RVF 10 Food',
+      machine_type: 'PERISHABLE_FOOD',
+      location_name: 'Hospital Universitario Central · Ala Este · Cuarto de máquinas',
+      restocker_id: 7,
+      restocker_name: 'Marta Reponedora',
+      status: 'COMPLETED',
+      status_label: 'Completada',
+      status_icon: '✅',
+      started_at: '2026-12-02 08:10:00+00',
+      completed_at: '2026-12-02 08:42:00+00',
+      cabin_temp_celsius: 3.4,
+      triggered_incident_id: null,
+      triggered_ticket_code: null,
+      units_added: 13,
+      units_withdrawn: 2,
+      commercial_spoilage_loss_eur: 2.5,
+      created_at: '2026-12-02 08:10:00+00'
+    };
+
+    const cashCollection = {
+      id: 9001,
+      collection_code: 'MCC-2026-9001',
+      restock_visit_id: 501,
+      machine_id: 1,
+      machine_code_snapshot: 'VEND-RVF10-01',
+      restocker_id: 7,
+      restocker_name_snapshot: 'Marta Reponedora',
+      restocker_code_snapshot: 'OP-07',
+      bag_seal_code: 'BAG-2026-009101',
+      change_tubes_loaded_eur: 10,
+      sales_counter_reading: 1350,
+      previous_sales_counter_reading: 1200,
+      expected_cashbox_eur: 150,
+      reception_cash_delivered_eur: 0,
+      receptionist_name: null,
+      linked_refund_request_id: null,
+      status: 'SEALED_IN_ROUTE',
+      status_label: 'Sellada en ruta',
+      collected_at: '2026-12-02 08:42:00+00',
+      delivered_to_vault_at: null,
+      vault_counted_eur: null,
+      discrepancy_eur: null,
+      vault_reconciled_by_name_snapshot: null,
+      vault_reconciled_at: null,
+      discrepancy_justification: null,
+      is_terminal: false,
+      location_code: 'HOSP-CENTRAL',
+      location_name: 'Hospital Universitario Central · Ala Este'
+    };
+
+    const dexAudit = {
+      id: 31,
+      audit_code: 'DEX-2026-0031',
+      machine_id: 1,
+      machine_code_snapshot: 'VEND-MAD-0001',
+      location_name: 'Hospital Universitario Central · Ala Este · Cuarto de máquinas junto a la farmacia',
+      location_code: 'MAD-HUC-01',
+      captured_at: '2026-12-02 09:30:00+00',
+      import_source: 'RESTOCKER_ROUTE',
+      import_source_label: 'Ruta del Reponedor',
+      status: 'ACTIVE',
+      status_label: 'Vigente',
+      va1_total_sales_eur: 125.5,
+      va1_total_vend_units: 42,
+      ca3_cashbox_eur: 120.25,
+      delta_sales_eur: 12.75,
+      delta_vend_units: 5,
+      effective_delta_sales_eur: 12.75,
+      effective_delta_vend_units: 5,
+      identity_mismatch_warning: true,
+      counter_reset_detected: false,
+      out_of_order_sync: false,
+      has_thermal_alert: true,
+      previous_audit_voided: false
+    };
+
+    const plannerDay = {
+      service_date: '2026-12-02',
+      is_future_projection: false,
+      kpis: {
+        scheduled_machines_count: 1,
+        injected_fefo_count: 1,
+        injected_demand_count: 0,
+        completed_count: 0,
+        skipped_count: 0,
+        blocked_count: 0,
+        uncovered_count: 1
+      },
+      uncovered_stops: [
+        {
+          machine_id: 9,
+          machine_code: 'VEND-MAD-0009',
+          location_name: 'Hospital Universitario Central · Ala Este',
+          zone_name: 'Barcelona Litoral y Norte · Sector 12',
+          priority_block: 'FEFO_SANITARY',
+          priority_label: 'Bloque 1 · Riesgo sanitario FEFO',
+          triggers: ['FEFO_ALERT', 'SCHEDULED'],
+          earliest_fefo_expiration_date: '2026-12-02'
+        }
+      ],
+      restocker_routes: [],
+      active_overrides: [],
+      blocked_stops: [],
+      completed_stops: [],
+      skipped_stops: []
+    };
+
+    const plannerSchedules = {
+      total: 1,
+      limit: 100,
+      offset: 0,
+      items: [
+        {
+          machine_id: 1,
+          machine_code: 'VEND-MAD-0001',
+          machine_type: 'PERISHABLE_FOOD',
+          location_name: 'Hospital Universitario Central · Ala Este · Cuarto de máquinas junto a la farmacia',
+          zone_name: 'Barcelona Litoral y Norte · Sector 12',
+          has_schedule: true,
+          next_scheduled_date: '2026-12-03',
+          schedule: {
+            id: 10,
+            machine_id: 1,
+            cadence_type: 'DAILY',
+            cadence_label: 'Diaria',
+            day_of_week: null,
+            anchor_date: null,
+            preferred_time_window: 'MORNING',
+            preferred_time_window_label: 'Mañana',
+            include_weekends: true,
+            notes: 'Acceso por muelle antes de las 11:30.',
+            is_active: true
+          }
+        }
+      ]
+    };
+
+    api.coordinator.getUsers = async () => ({ data: [restocker] });
+    api.coordinator.getProductLoadingOrders = async () => ({
+      data: {
+        kpis: { pending_picking_count: 1, dispatched_count: 0, confirmed_in_route_count: 0, reconciled_today_count: 0 },
+        orders: [order]
+      }
+    });
+    api.coordinator.getRestockerVanStocks = async () => ({
+      data: {
+        kpis: { total_lots: 1, total_units: 10, usable_units: 10, expired_lots: 0, expiring_soon_lots: 1 },
+        stocks: [stock]
+      }
+    });
+    api.coordinator.getRestockVisits = async () => ({
+      data: {
+        kpis: {
+          completed_visits_count: 1,
+          aborted_thermal_visits_count: 0,
+          total_units_added: 13,
+          total_units_withdrawn: 2,
+          total_commercial_spoilage_loss_eur: 2.5
+        },
+        visits: [visit]
+      }
+    });
+    api.coordinator.getCashCollections = async () => ({
+      data: {
+        kpis: {
+          pending_vault_bags_count: 1,
+          reconciled_ok_count: 0,
+          discrepancy_flagged_count: 0,
+          total_vault_counted_eur: 0,
+          net_discrepancy_eur: 0,
+          total_route_cash_deployed_eur: 10
+        },
+        cash_collections: [cashCollection]
+      }
+    });
+    api.coordinator.getDexAudits = async () => ({
+      data: {
+        audits: [dexAudit],
+        total: 1,
+        limit: 100,
+        offset: 0,
+        export_limit: 500,
+        kpis: { total_active: 1, thermal_alert_count: 1, warning_count: 1, cash_deviation_count: 0, voided_count: 0 }
+      }
+    });
+    api.coordinator.getMachines = async () => ({
+      data: {
+        machines: [
+          { id: 1, machine_code: 'VEND-MAD-0001', location_name: 'Hospital Universitario Central', site_code: 'MAD-HUC-01', is_active: true }
+        ]
+      }
+    });
+    api.coordinator.getZones = async () => ({ data: { zones: [] } });
+    api.coordinator.getLocations = async () => ({ data: [] });
+    api.coordinator.getRestockRouteDay = async () => ({ data: plannerDay });
+    api.coordinator.getRestockSchedules = async () => ({ data: plannerSchedules });
+
+    const app = Vue.createApp(CoordinatorProductLoadingTab);
+    const vm = app.mount('#app');
+
+    async function settle() {
+      await vm.$nextTick();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+
+    async function waitFor(selector, timeoutMs = 8000) {
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        if (document.querySelector(selector) !== null) return true;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return false;
+    }
+
+    while (Date.now() < 10000 && (vm.isLoadingOrders || vm.isLoadingStock || vm.isLoadingVisits || vm.isLoadingCash || vm.isLoadingRestockers)) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    await document.fonts.ready;
+    await settle();
+
+    window.__vm = vm;
+    window.__harness = {
+      async setSection(name) {
+        vm.activeSection = name;
+        await settle();
+        if (name === 'dex') {
+          await waitFor('[data-testid="dex-audits-table"] tbody tr');
+        }
+        if (name === 'route-planner') {
+          await waitFor('[data-testid="route-planner-schedule-table"] tbody tr');
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        await settle();
+      }
+    };
+    window.__harnessState = {
+      orders: vm.orders.length,
+      stocks: vm.vanStocks.length,
+      visits: vm.visits.length,
+      cash: vm.cashCollections.length,
+      error: vm.orderError || vm.stockError || vm.visitError || vm.cashError
+    };
+    window.__harnessReady = true;
+  </script>
+</body>
+</html>
