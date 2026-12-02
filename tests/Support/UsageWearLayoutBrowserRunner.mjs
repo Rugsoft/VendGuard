@@ -840,11 +840,36 @@ try {
     JSON.stringify({ desktopTable, desktopWrapper })
   );
 
+  const desktopTableStyle = await desktop.evaluate(`(() => {
+    const wrapper = document.querySelector('[data-testid="usage-wear-machines-wrapper"]');
+    const table = document.querySelector('[data-testid="usage-wear-machines-table"]');
+    const cell = table?.querySelector('th, td');
+    if (!wrapper || !table || !cell) return { found: false };
+    const cellStyle = getComputedStyle(cell);
+    return {
+      found: true,
+      tableWidth: Number(table.getBoundingClientRect().width.toFixed(1)),
+      wrapperClientWidth: wrapper.clientWidth,
+      cellPaddingTop: cellStyle.paddingTop,
+      cellPaddingLeft: cellStyle.paddingLeft,
+      cellPaddingRight: cellStyle.paddingRight
+    };
+  })()`);
+  assert(
+    '5.5 La tabla ocupa el ancho disponible y las celdas tienen padding real',
+    desktopTableStyle.found === true
+      && desktopTableStyle.tableWidth >= desktopTableStyle.wrapperClientWidth - 1
+      && desktopTableStyle.cellPaddingTop !== '0px'
+      && desktopTableStyle.cellPaddingLeft !== '0px'
+      && desktopTableStyle.cellPaddingRight !== '0px',
+    JSON.stringify(desktopTableStyle)
+  );
+
   await desktop.evaluate('window.__harness.openDetail()');
   await waitForSelector(desktop, '[data-testid="usage-wear-detail-body"]');
   const desktopDialog = await measureDialog(desktop);
   assert(
-    '5.5 La ficha de escritorio se limita a 720 px y no desborda',
+    '5.6 La ficha de escritorio se limita a 720 px y no desborda',
     desktopDialog.found === true
       && desktopDialog.dialog !== null
       && desktopDialog.dialog.width <= 720
@@ -859,7 +884,7 @@ try {
   await waitForSelector(desktop, '[data-testid="usage-wear-rule-form"]');
   const desktopRuleDialog = await measureDialog(desktop);
   assert(
-    '5.6 El formulario de regla se limita a 560 px y no desborda',
+    '5.7 El formulario de regla se limita a 560 px y no desborda',
     desktopRuleDialog.found === true
       && desktopRuleDialog.dialog !== null
       && desktopRuleDialog.dialog.width <= 560

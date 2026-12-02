@@ -19,9 +19,9 @@
 
 | Orden | ID | Prioridad | Hallazgo | Requisito / artefacto | Estado |
 |---:|---|---|---|---|---|
-| 1 | **H-40-UI-01** | **P2 · Media** | Las celdas de las tablas del M40 no tienen padding y los valores de columnas distintas se leen pegados | `RF-07.1`, `RNF-03` | **Abierto** |
-| 2 | **H-40-UI-02** | **P2 · Media** | El componente de prueba `E2E_UWM` aparece activo en el catálogo, en el recuento de la máquina y en la ficha | `Q6`, Art. III.1 | **Abierto (dato local)** |
-| 3 | **H-40-UI-03** | **P2 · Media** | El buscador no filtra al escribir: exige `Enter` o perder el foco, sin indicarlo | `RF-07.1` | **Abierto** |
+| 1 | **H-40-UI-01** | **P2 · Media** | Las celdas de las tablas del M40 no tienen padding y los valores de columnas distintas se leen pegados | `RF-07.1`, `RNF-03` | **Cerrado (2026-12-02)** |
+| 2 | **H-40-UI-02** | **P2 · Media** | El componente de prueba `E2E_UWM` aparece activo en el catálogo, en el recuento de la máquina y en la ficha | `Q6`, Art. III.1 | **Cerrado (2026-12-02)** |
+| 3 | **H-40-UI-03** | **P2 · Media** | El buscador no filtra al escribir: exige `Enter` o perder el foco, sin indicarlo | `RF-07.1` | **Cerrado (2026-12-02)** |
 | 4 | **H-40-UI-04** | **P3 · Baja-media** | La tabla de componentes de la ficha queda cortada en escritorio y oculta la columna de acción | `RF-07.1`, `RNF-03` | **Abierto** |
 | 5 | **H-40-UI-05** | **P3 · Baja** | En móvil, el andamiaje de demo ocupa la primera pantalla y la consola M40 exige scroll horizontal interno | `RNF-03` | **Abierto** |
 | 6 | **H-40-UI-06** | **P4 · Externo** | El chat de n8n falla en cada carga y deja un elemento interactivo roto | Transversal; no es código del M40 | **Abierto (externo)** |
@@ -44,7 +44,7 @@
 
 ## 3. Hallazgos detallados
 
-### H-40-UI-01 · P2 · Abierto · Celdas sin padding: los valores de la tabla se leen pegados
+### H-40-UI-01 · P2 · Cerrado (2026-12-02) · Celdas sin padding: los valores de la tabla se leen pegados
 
 **Qué ocurre.** En la tabla principal de «Desgaste y Ciclos», los valores de columnas contiguas aparecen sin separación visual:
 
@@ -93,11 +93,15 @@ La tabla conserva `min-width: 1000px`, pero no declara `width: 100%`; el espacio
 - `public/assets/js/components/CoordinatorUsageWearSubTab.js:1019-1020` (tabla de componentes de la ficha).
 - Hoja de estilos global / `vg-table` (la regla de celda no está aplicada).
 
-**Estado:** Abierto.
+**Corrección aplicada (2026-12-02).** Se añadió la regla compartida `.vg-table` en `public/assets/css/styles.css`: `width: 100%`, `border-collapse: collapse`, padding `10px 12px` en `th`/`td`, alineación izquierda, borde inferior y cabecera con el token `--color-primary-subtle`. Las cuatro tablas del M40 (máquinas, reglas, componentes e historial) comparten ahora el mismo tratamiento sin duplicar estilos en el componente y conservan su `min-width` dentro del scroller.
+
+**Evidencia.** La suite frontend comprueba la regla CSS (aserción 6.6) y el arnés de layout real mide la tabla a 1440 px: ocupa el ancho del contenedor y las celdas tienen padding distinto de cero (aserción 5.5). `UsageWearLayoutBrowserTest` termina con 34/34 aserciones en verde, sin scroll horizontal del documento. En la app local a 1280 px, la tabla mide 1231 px dentro de un wrapper de 1231 px y `getComputedStyle(td).padding` devuelve `10px 12px`.
+
+**Estado:** Cerrado (2026-12-02).
 
 ---
 
-### H-40-UI-02 · P2 · Abierto (dato local) · El componente de prueba `E2E_UWM` se muestra como componente real
+### H-40-UI-02 · P2 · Cerrado (2026-12-02) · El componente de prueba `E2E_UWM` se mostraba como componente real
 
 **Qué ocurre.** El catálogo «Catálogo de reglas por modelo» muestra una regla activa:
 
@@ -140,11 +144,15 @@ No es un defecto del código de producción ni de los seeds: es higiene de la ba
 - Base local `vendguard_battery` (residuo).
 - Arnés E2E del M40 y sus fixtures.
 
-**Estado:** Abierto (dato local; no requiere cambio de código de producción).
+**Corrección aplicada (2026-12-02).** Se limpió el residuo con la ventana de purga del arnés (`TestDataCleaner::withPurgeWindow`) y borrado dirigido, sin tocar las tablas maestras ni el historial ajeno: 2 ítems de desgaste (172 y 175), la orden 19714 que quedó vacía, el estado 8123 y la regla 21496. La orden 19717 se conservó con sus otros dos ítems (reglas 21489 y 21490); las entradas de auditoría permanecen como rastro inmutable. `VEND-0501` volvió a sus tres componentes sembrados.
+
+**Evidencia.** La comprobación posterior devuelve 0 reglas `E2E%`, 0 estados con la regla 21496 y 3 componentes activos en `VEND-0501`; la consola real a 1280 px muestra la fila de `VEND-0501` con 3 componentes y sin `E2E_UWM`. La regresión de semillas añade una guarda para que el catálogo sembrado no publique reglas `E2E%`; la suite termina con 22/22 aserciones en verde. La lectura `USR-2026-9608` se conservó porque el banco la documenta como lectura real compartida, no como parte de la regla ficticia.
+
+**Estado:** Cerrado (2026-12-02).
 
 ---
 
-### H-40-UI-03 · P2 · Abierto · El buscador no filtra mientras se escribe
+### H-40-UI-03 · P2 · Cerrado (2026-12-02) · El buscador no filtraba mientras se escribía
 
 **Qué ocurre.** El campo «Buscar» solo aplica el filtro al pulsar `Enter` o al perder el foco. Mientras se escribe, la tabla sigue mostrando el resultado anterior.
 
@@ -177,7 +185,11 @@ No es un defecto del código de producción ni de los seeds: es higiene de la ba
 
 - `public/assets/js/components/CoordinatorUsageWearSubTab.js:860` y `loadOverview()`.
 
-**Estado:** Abierto.
+**Corrección aplicada (2026-12-02).** El input escucha `@input` y programa `loadOverview()` con un debounce de 300 ms; `Enter` y `change` siguen aplicando el filtro de inmediato y cancelan el temporizador pendiente. Cada `loadOverview()` incrementa `requestSequence`, de modo que una respuesta antigua no pisa el resultado de la búsqueda vigente, y el temporizador se cancela al desmontar el componente.
+
+**Evidencia.** La suite frontend simula la escritura de `zzzz`, espera el debounce y comprueba que se envía `q=zzzz` sin `Enter` (aserción 1.9); también verifica el cableado de `@input`/`@keyup.enter`/`@change` (aserción 6.7). Total: 42/42 aserciones en verde. En la app local, escribir `zzzz` dispara `GET /api/coordinator/usage-wear/overview?q=zzzz` y muestra el estado vacío sin pulsar `Enter`.
+
+**Estado:** Cerrado (2026-12-02).
 
 ---
 
@@ -341,4 +353,4 @@ La burbuja rosa sigue visible en la esquina inferior derecha, pero la integraci�
 
 Este acta se actualizará cuando cada hallazgo se corrija: el estado pasará de **Abierto** a **Cerrado (fecha)** y se añadirá la evidencia focalizada que lo demuestre, incluida la suite o la comprobación manual reproducible. No se declarará cerrado un hallazgo P2 sin una comprobación que reproduzca el caso original y pase en verde.
 
-**Estado del árbol:** rama `feat/usage-based-preventive-maintenance`, HEAD `007e7fc0`. La corrida no cambió código ni datos; este documento queda sin commit y no se hizo push.
+**Estado del árbol:** rama `feat/usage-based-preventive-maintenance`, base de la corrección `a633dc3c`. Los tres P2 se corrigieron con cambios de CSS, componente, pruebas y este acta; no se hizo push.

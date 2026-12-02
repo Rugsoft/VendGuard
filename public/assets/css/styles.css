@@ -2093,6 +2093,43 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 }
 
 /*
+ * M40 · Tabla compartida de la consola de desgaste.
+ *
+ * Las cuatro tablas del módulo usan `.vg-table` con un `min-width` inline
+ * dentro de un contenedor con scroll propio. Sin una regla de celda, el reset
+ * global dejaba `padding: 0` y la tabla no ocupaba el ancho disponible: los
+ * valores de columnas contiguas se leían pegados (H-40-UI-01). La regla vive
+ * aquí, en la hoja global, para que la ficha y el catálogo compartan el mismo
+ * espaciado sin duplicar estilos en el componente.
+ */
+.vg-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.vg-table th,
+.vg-table td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.vg-table thead th {
+  background-color: var(--color-primary-subtle);
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-caption);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.vg-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/*
  * Coordinator triage table (H-04).
  *
  * The table used to widen the document at 1280x720 and its action column could

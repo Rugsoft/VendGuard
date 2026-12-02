@@ -314,6 +314,21 @@ async function run() {
       && vm.machineHighestStage({ components: [{ stage: 'WARNING_90' }, { stage: 'DEFERRED_MANUAL_ONLY' }] }) === 'DEFERRED_MANUAL_ONLY'
   );
 
+  const searchCallsBefore = calls.filter((call) => call.method === 'getUsageWearOverview').length;
+  vm.filters.q = 'zzzz';
+  vm.searchDebounceMs = 5;
+  vm.scheduleSearch();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const reactiveSearchCall = calls.filter((call) => call.method === 'getUsageWearOverview').at(-1);
+  assert(
+    '1.9 Escribir en el buscador dispara el filtro sin Enter ni cambio de foco',
+    calls.filter((call) => call.method === 'getUsageWearOverview').length === searchCallsBefore + 1
+      && reactiveSearchCall?.params?.q === 'zzzz'
+  );
+  vm.filters.q = '';
+  vm.searchDebounceMs = 300;
+  vm.cancelScheduledSearch();
+
   // ─────────────────────────────────────────────────────────────────────
   // 2. Reglas por modelo
   // ─────────────────────────────────────────────────────────────────────
@@ -620,6 +635,24 @@ async function run() {
       && CoordinatorUsageWearSubTab.template.includes('data-testid="usage-wear-cancel"')
       && CoordinatorUsageWearSubTab.template.includes('data-testid="usage-wear-reason-confirm"')
       && CoordinatorUsageWearSubTab.template.includes("data-testid=\"'usage-wear-void-' + reading.id\"")
+  );
+
+  const stylesSource = readFileSync(
+    fileURLToPath(new URL('../../public/assets/css/styles.css', import.meta.url)),
+    'utf8'
+  );
+  const tableRule = stylesSource.match(/\.vg-table\s*\{([^}]*)\}/);
+  const tableCellRule = stylesSource.match(/\.vg-table th,\s*\.vg-table td\s*\{([^}]*)\}/);
+  assert(
+    '6.6 La tabla compartida ocupa el ancho y sus celdas tienen padding',
+    /width:\s*100%/.test(tableRule?.[1] || '')
+      && /padding:\s*10px 12px/.test(tableCellRule?.[1] || '')
+  );
+  assert(
+    '6.7 El buscador escucha la escritura y mantiene Enter/change como aplicación inmediata',
+    source.includes('@input="scheduleSearch"')
+      && source.includes('@keyup.enter="applySearch"')
+      && source.includes('@change="applySearch"')
   );
 
   console.log('\n======================================================================');

@@ -145,6 +145,15 @@ try {
         'contadas ' . count($seedRows)
     );
 
+    $fixtureRules = $pgPdo->query(
+        "SELECT component_code FROM machine_wear_component_rules WHERE component_code LIKE 'E2E%'"
+    )->fetchAll(PDO::FETCH_COLUMN);
+    $assert(
+        'Las semillas no publican reglas de prueba E2E en el catálogo',
+        $fixtureRules === [],
+        implode(', ', $fixtureRules)
+    );
+
     $mismatched = [];
     $uppercase = [];
     foreach ($seedRows as $row) {

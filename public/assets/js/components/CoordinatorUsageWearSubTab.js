@@ -166,6 +166,8 @@ export const CoordinatorUsageWearSubTab = {
       loadError: '',
       successMessage: '',
       requestSequence: 0,
+      searchDebounceMs: 300,
+      searchTimer: null,
 
       rules: [],
       rulesTotal: 0,
@@ -316,6 +318,9 @@ export const CoordinatorUsageWearSubTab = {
     this.loadCatalogs();
     this.loadRules();
   },
+  beforeUnmount() {
+    this.cancelScheduledSearch();
+  },
   methods: {
     formatDateTime,
     integer,
@@ -402,7 +407,26 @@ export const CoordinatorUsageWearSubTab = {
       }
       return params;
     },
+    cancelScheduledSearch() {
+      if (this.searchTimer !== null) {
+        clearTimeout(this.searchTimer);
+        this.searchTimer = null;
+      }
+    },
+    scheduleSearch() {
+      this.cancelScheduledSearch();
+      this.searchTimer = setTimeout(() => {
+        this.searchTimer = null;
+        this.loadOverview();
+      }, this.searchDebounceMs);
+    },
+    applySearch() {
+      if (this.searchTimer !== null) {
+        this.loadOverview();
+      }
+    },
     async loadOverview() {
+      this.cancelScheduledSearch();
       const sequence = ++this.requestSequence;
       this.isLoading = true;
       this.loadError = '';
@@ -857,7 +881,7 @@ export const CoordinatorUsageWearSubTab = {
           </div>
           <div>
             <label class="vg-label" for="usage-wear-filter-q">Buscar</label>
-            <input id="usage-wear-filter-q" v-model="filters.q" class="vg-input" type="search" placeholder="Código o componente" data-testid="usage-wear-filter-q" @keyup.enter="loadOverview" @change="loadOverview">
+            <input id="usage-wear-filter-q" v-model="filters.q" class="vg-input" type="search" placeholder="Código o componente" data-testid="usage-wear-filter-q" @input="scheduleSearch" @keyup.enter="applySearch" @change="applySearch">
           </div>
           <label class="vg-label" style="display: flex; align-items: center; gap: 8px; padding-top: 18px; text-transform: none;">
             <input v-model="filters.no_cycle_source" type="checkbox" data-testid="usage-wear-filter-no-source" @change="loadOverview">
