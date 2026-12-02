@@ -2612,6 +2612,11 @@ WHERE NOT EXISTS (
 -- son cotas de fatiga mecánica documentadas por el fabricante y el umbral de
 -- aviso es el 90 % por defecto; los filtros de agua añaden su techo temporal.
 --
+-- NORMALIZACIÓN: `machine_model_key` se siembra ya plegada a minúsculas, que
+-- es la forma que aplica el runtime (`MachineWearComponentRule::normalizeModelKey`).
+-- Una clave en mayúsculas existiría en la tabla pero sería invisible para las
+-- consultas de reglas, estados y consola: la pareja se compara carácter a carácter.
+--
 -- IDEMPOTENCIA: la regla solo entra si no existe ya la pareja
 -- (machine_model_key, component_code), esté activa o dada de baja. Una
 -- resemilla no resucita una regla que Coordinación desactivó ni pisa sus
@@ -2625,40 +2630,40 @@ INSERT INTO machine_wear_component_rules (
 SELECT v.machine_model, v.machine_model_key, v.component_code, v.component_name,
        v.cycle_limit, v.warning_threshold_pct, v.max_interval_days, v.notes, TRUE
 FROM (VALUES
-    ('Necta Korinto', 'NECTA KORINTO', 'BREW_UNIT', 'Grupo de infusión de café',
+    ('Necta Korinto', 'necta korinto', 'BREW_UNIT', 'Grupo de infusión de café',
      30000::BIGINT, 90::SMALLINT, NULL::INTEGER,
      'Sustitución preventiva del grupo al superar la fatiga de levas del modelo Korinto.'),
-    ('Necta Korinto', 'NECTA KORINTO', 'WATER_FILTER', 'Cartucho de filtración antical',
+    ('Necta Korinto', 'necta korinto', 'WATER_FILTER', 'Cartucho de filtración antical',
      15000::BIGINT, 90::SMALLINT, 180::INTEGER,
      'Filtro de agua con techo temporal de seis meses aunque no se alcancen los ciclos.'),
-    ('Necta Korinto', 'NECTA KORINTO', 'MILK_PUMP', 'Bomba peristáltica de leche',
+    ('Necta Korinto', 'necta korinto', 'MILK_PUMP', 'Bomba peristáltica de leche',
      40000::BIGINT, 90::SMALLINT, NULL::INTEGER,
      'Sustitución de la bomba dosificadora de leche soluble y fresca del grupo.'),
-    ('Saeco Cristallo', 'SAECO CRISTALLO', 'BREW_GROUP', 'Grupo cafetero extraíble',
+    ('Saeco Cristallo', 'saeco cristallo', 'BREW_GROUP', 'Grupo cafetero extraíble',
      25000::BIGINT, 90::SMALLINT, NULL::INTEGER,
      'Mantenimiento del grupo cafetero extraíble por ciclos reales de erogación.'),
-    ('Saeco Cristallo', 'SAECO CRISTALLO', 'STEAM_VALVE', 'Electroválvula de vapor',
+    ('Saeco Cristallo', 'saeco cristallo', 'STEAM_VALVE', 'Electroválvula de vapor',
      60000::BIGINT, 90::SMALLINT, NULL::INTEGER,
      'Revisión de la electroválvula de vapor y sus juntas de estanqueidad.'),
-    ('Saeco Cristallo', 'SAECO CRISTALLO', 'WATER_FILTER', 'Filtro descalcificador',
+    ('Saeco Cristallo', 'saeco cristallo', 'WATER_FILTER', 'Filtro descalcificador',
      12000::BIGINT, 90::SMALLINT, 120::INTEGER,
      'Filtro descalcificador con techo temporal de cuatro meses en agua dura.'),
-    ('Fas Fast 900', 'FAS FAST 900', 'ELEVATOR_BELT', 'Correa del elevador de entrega',
+    ('Fas Fast 900', 'fas fast 900', 'ELEVATOR_BELT', 'Correa del elevador de entrega',
      90000::BIGINT, 90::SMALLINT, NULL::INTEGER,
      'Sustitución de la correa del elevador por desgaste y pérdida de tensión.'),
-    ('Fas Fast 900', 'FAS FAST 900', 'PRODUCT_MOTOR', 'Motor de espiral de producto',
+    ('Fas Fast 900', 'fas fast 900', 'PRODUCT_MOTOR', 'Motor de espiral de producto',
      120000::BIGINT, 90::SMALLINT, NULL::INTEGER,
      'Motor de espiral sometido a un giro por cada unidad dispensada.'),
-    ('Fas Fast 900', 'FAS FAST 900', 'DELIVERY_SENSOR', 'Fotocélula de detección de caída',
+    ('Fas Fast 900', 'fas fast 900', 'DELIVERY_SENSOR', 'Fotocélula de detección de caída',
      200000::BIGINT, 90::SMALLINT, NULL::INTEGER,
      'Barrera óptica de validación de entrega; limpieza o sustitución al agotarse.'),
-    ('Jofemar Vision', 'JOFEMAR VISION', 'SPIRAL_MOTOR', 'Motor de espiral de producto',
+    ('Jofemar Vision', 'jofemar vision', 'SPIRAL_MOTOR', 'Motor de espiral de producto',
      150000::BIGINT, 90::SMALLINT, NULL::INTEGER,
      'Motor de espiral del módulo de snacks, un giro por unidad dispensada.'),
-    ('Jofemar Vision', 'JOFEMAR VISION', 'PRODUCT_SENSOR', 'Sensor de producto entregado',
+    ('Jofemar Vision', 'jofemar vision', 'PRODUCT_SENSOR', 'Sensor de producto entregado',
      200000::BIGINT, 90::SMALLINT, NULL::INTEGER,
      'Sensor de confirmación de entrega de la bandeja de recogida.'),
-    ('Jofemar Vision', 'JOFEMAR VISION', 'DOOR_LOCK', 'Cerrojo electromecánico de puerta',
+    ('Jofemar Vision', 'jofemar vision', 'DOOR_LOCK', 'Cerrojo electromecánico de puerta',
      80000::BIGINT, 90::SMALLINT, 365::INTEGER,
      'Cerrojo de puerta con revisión anual aunque el parque rote poco.')
 ) AS v(machine_model, machine_model_key, component_code, component_name,
@@ -2677,7 +2682,7 @@ INSERT INTO machine_component_wear_states (machine_id, rule_id)
 SELECT m.id, r.id
 FROM machines m
 INNER JOIN machine_wear_component_rules r
-    ON r.machine_model_key = UPPER(btrim(regexp_replace(m.model, '\s+', ' ', 'g')))
+    ON r.machine_model_key = lower(btrim(regexp_replace(m.model, '\s+', ' ', 'g')))
    AND r.is_active = TRUE
    AND r.deleted_at IS NULL
 WHERE m.deleted_at IS NULL

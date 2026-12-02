@@ -3924,7 +3924,7 @@ class SeedRunner
              SELECT m.id, r.id
                FROM machines m
                INNER JOIN machine_wear_component_rules r
-                 ON r.machine_model_key = UPPER(btrim(regexp_replace(m.model, \'\s+\', \' \', \'g\')))
+                 ON r.machine_model_key = lower(btrim(regexp_replace(m.model, \'\s+\', \' \', \'g\')))
                 AND r.is_active = TRUE
                 AND r.deleted_at IS NULL
               WHERE m.deleted_at IS NULL
@@ -5453,7 +5453,7 @@ class SeedRunner
      *
      * Los límites son cotas de fatiga mecánica del fabricante y el umbral de aviso
      * es el 90 % por defecto; los filtros de agua llevan además su techo temporal.
-     * La clave normalizada replica la de M28: mayúsculas, sin espacios de borde y
+     * La clave normalizada replica la de M28: minúsculas, sin espacios de borde y
      * con los espacios internos colapsados a uno.
      *
      * @return list<array<string, mixed>>
@@ -5463,7 +5463,7 @@ class SeedRunner
         return [
             [
                 'machine_model' => 'Necta Korinto',
-                'machine_model_key' => 'NECTA KORINTO',
+                'machine_model_key' => 'necta korinto',
                 'component_code' => 'BREW_UNIT',
                 'component_name' => 'Grupo de infusión de café',
                 'cycle_limit' => 30000,
@@ -5473,7 +5473,7 @@ class SeedRunner
             ],
             [
                 'machine_model' => 'Necta Korinto',
-                'machine_model_key' => 'NECTA KORINTO',
+                'machine_model_key' => 'necta korinto',
                 'component_code' => 'WATER_FILTER',
                 'component_name' => 'Cartucho de filtración antical',
                 'cycle_limit' => 15000,
@@ -5483,7 +5483,7 @@ class SeedRunner
             ],
             [
                 'machine_model' => 'Necta Korinto',
-                'machine_model_key' => 'NECTA KORINTO',
+                'machine_model_key' => 'necta korinto',
                 'component_code' => 'MILK_PUMP',
                 'component_name' => 'Bomba peristáltica de leche',
                 'cycle_limit' => 40000,
@@ -5493,7 +5493,7 @@ class SeedRunner
             ],
             [
                 'machine_model' => 'Saeco Cristallo',
-                'machine_model_key' => 'SAECO CRISTALLO',
+                'machine_model_key' => 'saeco cristallo',
                 'component_code' => 'BREW_GROUP',
                 'component_name' => 'Grupo cafetero extraíble',
                 'cycle_limit' => 25000,
@@ -5503,7 +5503,7 @@ class SeedRunner
             ],
             [
                 'machine_model' => 'Saeco Cristallo',
-                'machine_model_key' => 'SAECO CRISTALLO',
+                'machine_model_key' => 'saeco cristallo',
                 'component_code' => 'STEAM_VALVE',
                 'component_name' => 'Electroválvula de vapor',
                 'cycle_limit' => 60000,
@@ -5513,7 +5513,7 @@ class SeedRunner
             ],
             [
                 'machine_model' => 'Saeco Cristallo',
-                'machine_model_key' => 'SAECO CRISTALLO',
+                'machine_model_key' => 'saeco cristallo',
                 'component_code' => 'WATER_FILTER',
                 'component_name' => 'Filtro descalcificador',
                 'cycle_limit' => 12000,
@@ -5523,7 +5523,7 @@ class SeedRunner
             ],
             [
                 'machine_model' => 'Fas Fast 900',
-                'machine_model_key' => 'FAS FAST 900',
+                'machine_model_key' => 'fas fast 900',
                 'component_code' => 'ELEVATOR_BELT',
                 'component_name' => 'Correa del elevador de entrega',
                 'cycle_limit' => 90000,
@@ -5533,7 +5533,7 @@ class SeedRunner
             ],
             [
                 'machine_model' => 'Fas Fast 900',
-                'machine_model_key' => 'FAS FAST 900',
+                'machine_model_key' => 'fas fast 900',
                 'component_code' => 'PRODUCT_MOTOR',
                 'component_name' => 'Motor de espiral de producto',
                 'cycle_limit' => 120000,
@@ -5543,7 +5543,7 @@ class SeedRunner
             ],
             [
                 'machine_model' => 'Fas Fast 900',
-                'machine_model_key' => 'FAS FAST 900',
+                'machine_model_key' => 'fas fast 900',
                 'component_code' => 'DELIVERY_SENSOR',
                 'component_name' => 'Fotocélula de detección de caída',
                 'cycle_limit' => 200000,
@@ -5553,7 +5553,7 @@ class SeedRunner
             ],
             [
                 'machine_model' => 'Jofemar Vision',
-                'machine_model_key' => 'JOFEMAR VISION',
+                'machine_model_key' => 'jofemar vision',
                 'component_code' => 'SPIRAL_MOTOR',
                 'component_name' => 'Motor de espiral de producto',
                 'cycle_limit' => 150000,
@@ -5563,7 +5563,7 @@ class SeedRunner
             ],
             [
                 'machine_model' => 'Jofemar Vision',
-                'machine_model_key' => 'JOFEMAR VISION',
+                'machine_model_key' => 'jofemar vision',
                 'component_code' => 'PRODUCT_SENSOR',
                 'component_name' => 'Sensor de producto entregado',
                 'cycle_limit' => 200000,
@@ -5573,7 +5573,7 @@ class SeedRunner
             ],
             [
                 'machine_model' => 'Jofemar Vision',
-                'machine_model_key' => 'JOFEMAR VISION',
+                'machine_model_key' => 'jofemar vision',
                 'component_code' => 'DOOR_LOCK',
                 'component_name' => 'Cerrojo electromecánico de puerta',
                 'cycle_limit' => 80000,

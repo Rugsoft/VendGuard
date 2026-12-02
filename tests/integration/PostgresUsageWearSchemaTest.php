@@ -146,7 +146,7 @@ try {
     $convergence = (new PostgresMigrationRunner($pgPdo))->convergenceReport();
 
     $assert(
-        'El DDL base compila y las 36 migraciones aplican, incluida la 036 del Módulo 40',
+        'El DDL base compila y las 37 migraciones aplican, incluidas la 036 y la 037 del Módulo 40',
         $schemaReport['statements'] > 100
             && in_array('036_usage_based_preventive_maintenance.sql', $schemaReport['migrations'], true)
             && $convergence['converged'] === true

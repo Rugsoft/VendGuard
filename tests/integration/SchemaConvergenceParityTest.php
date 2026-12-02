@@ -358,6 +358,7 @@ try {
             '034_restock_schedule_cadence_guard.sql',
             '035_eva_dts_dex_audit.sql',
             '036_usage_based_preventive_maintenance.sql',
+            '037_normalize_wear_rule_model_keys.sql',
         ],
         'aplicadas: ' . $listSample($applied)
     );
@@ -408,6 +409,7 @@ try {
         '034_restock_schedule_cadence_guard.sql',
         '035_eva_dts_dex_audit.sql',
         '036_usage_based_preventive_maintenance.sql',
+        '037_normalize_wear_rule_model_keys.sql',
     ];
     $ledgerFiles = array_map(static fn (array $row): string => (string)$row['filename'], $ledgerRows);
     $ledgerChecksumsOk = true;
@@ -415,7 +417,7 @@ try {
         $ledgerChecksumsOk = $ledgerChecksumsOk && strlen((string)$ledgerRow['checksum']) === 64;
     }
     $assert(
-        'El libro registra las 36 migraciones, en orden, con su huella de 64 caracteres',
+        'El libro registra las 37 migraciones, en orden, con su huella de 64 caracteres',
         $ledgerFiles === $expectedLedgerFiles && $ledgerChecksumsOk,
         'registradas: ' . count($ledgerRows)
     );

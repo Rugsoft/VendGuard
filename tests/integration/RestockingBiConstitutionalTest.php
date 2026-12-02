@@ -18,7 +18,7 @@ declare(strict_types=1);
  *      append-only (`trg_no_delete_audit_log`) y la exportación deja su evento
  *      global con `entity_id = 0`.
  *   3. **Art. IV — cero DDL y cero dependencias.** El esquema conserva 54
- *      tablas, 61 tipos `ENUM`, 71 columnas `ENUM` y 36 migraciones; las fuentes
+ *      tablas, 61 tipos `ENUM`, 71 columnas `ENUM` y 37 migraciones; las fuentes
  *      del módulo no contienen DDL ni imports fuera de `VendGuard\` y de las
  *      clases nativas permitidas.
  *   4. **Art. V.4 — perímetro y opacidad.** Coordinación es el único rol que
@@ -54,7 +54,7 @@ use VendGuard\Presentation\Routing\AppRouter;
 const RBI05_EXPECTED_TABLES = 58;
 const RBI05_EXPECTED_ENUMS = 61;
 const RBI05_EXPECTED_ENUM_COLUMNS = 71;
-const RBI05_EXPECTED_MIGRATIONS = 36;
+const RBI05_EXPECTED_MIGRATIONS = 37;
 const RBI05_AUDIT_ACTION = 'EXPORT_RESTOCKING_BI_CSV';
 
 /** Huellas normalizadas (LF) de los ficheros que el Art. VI declara intactos. */
@@ -563,7 +563,7 @@ try {
     $migrations = glob($projectRoot . '/database/supabase_migrations/*.sql') ?: [];
     $assert(
         count($migrations) === RBI05_EXPECTED_MIGRATIONS,
-        'El repositorio conserva 36 migraciones',
+        'El repositorio conserva 37 migraciones',
         'contadas ' . count($migrations)
     );
 
