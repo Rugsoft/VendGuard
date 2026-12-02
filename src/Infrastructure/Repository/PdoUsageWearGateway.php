@@ -481,6 +481,86 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
         return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    public function findMachinesByIds(array $machineIds): array
+    {
+        $ids = $this->normalizedIds($machineIds);
+        if ($ids === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->pdo->prepare(
+            "SELECT
+                m.id,
+                m.code AS machine_code,
+                m.model,
+                m.machine_type,
+                m.location_id,
+                l.name AS location_name,
+                l.zone_id,
+                oz.name AS zone_name,
+                m.sanitary_status,
+                m.is_active,
+                m.is_seasonal_pause,
+                m.deleted_at,
+                EXISTS (
+                    SELECT 1
+                    FROM incidents i
+                    WHERE i.machine_id = m.id
+                      AND i.deleted_at IS NULL
+                      AND i.status NOT IN ('RESOLVED', 'CLOSED', 'CANCELLED')
+                      AND i.category = 'TEMPERATURE_COLD'
+                ) AS has_open_thermal_breakdown
+              FROM machines m
+              INNER JOIN locations l ON l.id = m.location_id
+              LEFT JOIN operational_zones oz ON oz.id = l.zone_id
+             WHERE m.id IN ({$placeholders})"
+        );
+        $stmt->execute($ids);
+
+        $contexts = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $context = $this->mapMachineContext($row);
+            $contexts[(int)$context['machine_id']] = $context;
+        }
+
+        return $contexts;
+    }
+
+    public function findOpenUsageWearOrdersByMachineIds(array $machineIds): array
+    {
+        $ids = $this->normalizedIds($machineIds);
+        if ($ids === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->pdo->prepare(
+            "SELECT id, machine_id
+               FROM preventive_orders
+              WHERE machine_id IN ({$placeholders})
+                AND deleted_at IS NULL
+                AND status IN ('PENDING_ASSIGNMENT', 'SCHEDULED', 'EXPIRED', 'IN_INSPECTION')
+                AND order_type NOT IN ('ROUTINE', 'REINSPECTION', 'MANUAL_EXTRA')
+              ORDER BY machine_id ASC, id DESC"
+        );
+        $stmt->execute($ids);
+
+        $orders = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $machineId = (int)$row['machine_id'];
+            if (isset($orders[$machineId])) {
+                continue;
+            }
+            $order = $this->orderRepository->findById((int)$row['id']);
+            if ($order !== null) {
+                $orders[$machineId] = $order;
+            }
+        }
+
+        return $orders;
+    }
+
     public function appendWearItems(int $orderId, array $items): int
     {
         if ($orderId <= 0 || $items === []) {
@@ -699,10 +779,16 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([':machine_id' => $machineId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!is_array($row)) {
-            return null;
-        }
 
+        return is_array($row) ? $this->mapMachineContext($row) : null;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private function mapMachineContext(array $row): array
+    {
         return [
             'machine_id' => (int)$row['id'],
             'machine_code' => (string)$row['machine_code'],
@@ -719,6 +805,23 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
             'deleted_at' => $row['deleted_at'] !== null ? (string)$row['deleted_at'] : null,
             'has_open_thermal_breakdown' => (bool)$row['has_open_thermal_breakdown'],
         ];
+    }
+
+    /**
+     * @param list<int> $ids
+     * @return list<int>
+     */
+    private function normalizedIds(array $ids): array
+    {
+        $normalized = [];
+        foreach ($ids as $id) {
+            $value = (int)$id;
+            if ($value > 0) {
+                $normalized[$value] = $value;
+            }
+        }
+
+        return array_values($normalized);
     }
 
     /**

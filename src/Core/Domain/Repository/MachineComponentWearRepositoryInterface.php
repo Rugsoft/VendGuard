@@ -45,6 +45,15 @@ interface MachineComponentWearRepositoryInterface
     public function findActiveForMachine(int $machineId): array;
 
     /**
+     * Estados vigentes de varias máquinas, agrupados por `machine_id`.
+     * Una sola consulta acotada para la consola.
+     *
+     * @param list<int> $machineIds
+     * @return array<int, list<MachineComponentWearState>>
+     */
+    public function findActiveForMachineIds(array $machineIds): array;
+
+    /**
      * Estados excluidos de la evaluación por regla inactiva o cambio de modelo.
      *
      * @return list<MachineComponentWearState>

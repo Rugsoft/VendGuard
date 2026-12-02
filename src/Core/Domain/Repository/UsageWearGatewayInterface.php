@@ -144,6 +144,24 @@ interface UsageWearGatewayInterface
     public function findMachineIdsWithWearStates(): array;
 
     /**
+     * Contextos operativos de varias máquinas, indexados por `machine_id`.
+     * Una sola consulta acotada para la consola; no bloquea filas.
+     *
+     * @param list<int> $machineIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function findMachinesByIds(array $machineIds): array;
+
+    /**
+     * Órdenes `USAGE_WEAR` abiertas de varias máquinas, indexadas por
+     * `machine_id`. Incluye `IN_INSPECTION` y excluye las canceladas.
+     *
+     * @param list<int> $machineIds
+     * @return array<int, PreventiveOrder>
+     */
+    public function findOpenUsageWearOrdersByMachineIds(array $machineIds): array;
+
+    /**
      * Anexa ítems a una orden `USAGE_WEAR` de forma idempotente por
      * `(preventive_order_id, rule_id)`. Devuelve las filas realmente insertadas.
      *

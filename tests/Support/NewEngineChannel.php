@@ -19,7 +19,8 @@ declare(strict_types=1);
  *
  * También resuelve el contrato de entorno **propio** de una suite
  * (`VENDGUARD_TEST_ENV_CONTRACT`): así la medición contra el agrupador remoto
- * recibe su `DATABASE_URL` y su CA sin que el resto del canal —que mide contra
+ * recibe su `DATABASE_URL` y su CA, o la suite de rendimiento recibe el
+ * `PG_TEST_DSN` del motor nativo, sin que el resto del canal —que mide contra
  * el banco del arnés— herede un destinatario distinto.
  *
  * Dogma Vanilla: PHP 8.2+ puro, sin dependencias.

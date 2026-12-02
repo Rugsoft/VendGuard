@@ -171,6 +171,16 @@ final class IntegrationUsageWearGateway implements UsageWearGatewayInterface
         return [];
     }
 
+    public function findMachinesByIds(array $machineIds): array
+    {
+        return [];
+    }
+
+    public function findOpenUsageWearOrdersByMachineIds(array $machineIds): array
+    {
+        return [];
+    }
+
     public function appendWearItems(int $orderId, array $items): int
     {
         return 0;

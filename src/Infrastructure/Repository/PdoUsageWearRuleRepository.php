@@ -50,6 +50,36 @@ final class PdoUsageWearRuleRepository implements UsageWearRuleRepositoryInterfa
         return is_array($row) ? $this->hydrate($row) : null;
     }
 
+    public function findByIds(array $ids): array
+    {
+        $normalized = [];
+        foreach ($ids as $id) {
+            $value = (int)$id;
+            if ($value > 0) {
+                $normalized[$value] = $value;
+            }
+        }
+        if ($normalized === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($normalized), '?'));
+        $stmt = $this->pdo->prepare(
+            "SELECT * FROM machine_wear_component_rules
+              WHERE id IN ({$placeholders})
+              ORDER BY id ASC"
+        );
+        $stmt->execute(array_values($normalized));
+
+        $rules = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $rule = $this->hydrate($row);
+            $rules[(int)$rule->getId()] = $rule;
+        }
+
+        return $rules;
+    }
+
     public function findActiveByModelKey(string $machineModelKey): array
     {
         $key = MachineWearComponentRule::normalizeModelKey($machineModelKey);

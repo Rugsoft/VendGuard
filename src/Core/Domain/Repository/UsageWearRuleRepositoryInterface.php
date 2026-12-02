@@ -27,6 +27,14 @@ interface UsageWearRuleRepositoryInterface
     public function findById(int $id): ?MachineWearComponentRule;
 
     /**
+     * Reglas por identificador, indexadas por `id`; una sola consulta.
+     *
+     * @param list<int> $ids
+     * @return array<int, MachineWearComponentRule>
+     */
+    public function findByIds(array $ids): array;
+
+    /**
      * Reglas vivas del modelo, ordenadas por código de componente.
      *
      * @return list<MachineWearComponentRule>

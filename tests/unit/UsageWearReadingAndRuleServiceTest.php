@@ -94,6 +94,19 @@ final class InMemoryUsageWearRuleRepository implements UsageWearRuleRepositoryIn
         return $this->rules[$id] ?? null;
     }
 
+    public function findByIds(array $ids): array
+    {
+        $found = [];
+        foreach ($ids as $id) {
+            $rule = $this->findById((int)$id);
+            if ($rule !== null) {
+                $found[(int)$id] = $rule;
+            }
+        }
+
+        return $found;
+    }
+
     public function findActiveByModelKey(string $machineModelKey): array
     {
         $key = MachineWearComponentRule::normalizeModelKey($machineModelKey);
@@ -281,6 +294,16 @@ final class InMemoryMachineComponentWearRepository implements MachineComponentWe
         ));
     }
 
+    public function findActiveForMachineIds(array $machineIds): array
+    {
+        $found = [];
+        foreach ($machineIds as $machineId) {
+            $found[(int)$machineId] = $this->findActiveForMachine((int)$machineId);
+        }
+
+        return $found;
+    }
+
     public function findObsoleteForMachine(int $machineId): array
     {
         return array_values(array_filter(
@@ -466,6 +489,32 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
     public function findMachineIdsWithWearStates(): array
     {
         return array_keys($this->machines);
+    }
+
+    public function findMachinesByIds(array $machineIds): array
+    {
+        $found = [];
+        foreach ($machineIds as $machineId) {
+            $machine = $this->findMachine((int)$machineId);
+            if ($machine !== null) {
+                $found[(int)$machineId] = $machine;
+            }
+        }
+
+        return $found;
+    }
+
+    public function findOpenUsageWearOrdersByMachineIds(array $machineIds): array
+    {
+        $found = [];
+        foreach ($machineIds as $machineId) {
+            $order = $this->findOpenUsageWearOrder((int)$machineId);
+            if ($order !== null) {
+                $found[(int)$machineId] = $order;
+            }
+        }
+
+        return $found;
     }
 
     public function appendWearItems(int $orderId, array $items): int

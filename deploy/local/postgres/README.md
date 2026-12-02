@@ -303,7 +303,7 @@ leen `PG_TEST_DSN` y no la forma en que el motor se aprovisionó.
 Con el contrato cargado, el canal completo se ejecuta con un solo comando (hallazgo H-4):
 
 ```bash
-php tests/run_new_engine.php            # las 89 suites de la categoría
+php tests/run_new_engine.php            # las 90 suites de la categoría
 php tests/run_new_engine.php Zone       # sólo las que casan con el filtro
 ```
 
@@ -322,7 +322,16 @@ la certificación del canal se lee en el resumen agregado. `PoolerLatencyMeasure
 runner lo resuelve solo para ese proceso hijo: inyecta `DATABASE_URL` y `DB_SSL_ROOT_CERT` sin publicar
 sus valores, de modo que la medición remota y el banco del arnés conviven en la misma corrida. Si el
 fichero falta, la suite sale con código `2` y el runner la lista como **no ejecutable** con su motivo,
-sin contarla como fallo y sin omitirla en silencio.
+sin contarla como fallo y sin omitirla en silencio; si no queda ninguna suite ejecutable, el canal
+también sale con `2`.
+
+`DexAuditPerformanceTest` declara su propio contrato (`deploy/local/postgres/.env.local`) para medir
+la importación contra el PostgreSQL nativo local. El proxy de usuario de Docker añade latencia
+variable al payload de 1 MB y al COPY de 500 líneas (~100 ms por importación en este equipo), ajena
+al camino de importación; el resto del canal sigue midiendo contra el banco TLS del arnés y el umbral
+de `RNF-01` (p95 < 250 ms) no cambia. La suite carga ese fichero por sí misma y, si falta o no
+declara `PG_TEST_DSN`, sale con código 2 antes de conectar: no reutiliza el `PG_TEST_DSN` TLS
+heredado del canal.
 
 Sin `PG_TEST_DSN` —o con el motor inalcanzable— las suites de la categoría se declaran **no
 ejecutables** con código de salida `2` en lugar de omitirse en silencio. El **informe** agregado

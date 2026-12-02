@@ -4,9 +4,9 @@
 
 **Esquema de referencia canónico:** `RF-01` tipos `#56`–`#61` y Tablas 55–58 · `RF-02` reglas por modelo · `RF-03` ingesta híbrida de ciclos · `RF-04` etapas y disparo `USAGE_WEAR` · `RF-05` bloqueo sanitario y dictamen · `RF-06` cola Offline e idempotencia · `RF-07` consola de Coordinación y CSV.
 
-**Corrida de certificación:** 2026-12-01 · batería global **472 suites · 18.849 aserciones · 0 fallos** (`DocMetricsGuard` coherente) · canal `new_engine`: **89 evaluadas · 89 verdes · 3.074 aserciones · 0 fallos** · PostgreSQL 16.15 local con TLS (`vendguard_battery` y `vendguard_pg_test`).
+**Corrida de certificación:** 2026-12-01 (batería global) y 2026-12-02 (canal) · batería global **472 suites · 18.849 aserciones · 0 fallos** (`DocMetricsGuard` coherente) · canal `new_engine`: **90 evaluadas · 90 verdes · 3.094 aserciones · 0 fallos** (`exit=0`) · `DexAuditPerformanceTest` 3/3 con **p95 153,5 ms** (máx. 157,4 ms) medido sobre el PostgreSQL nativo local; el resto del canal sigue sobre PostgreSQL 16.16 local con TLS (`vendguard_battery` y `vendguard_pg_test`).
 
-**Estado:** ✅ Módulo 40 cerrado · **15/15 tareas** (`T-UWM-01` a `T-UWM-15`) · **15 suites propias con 757 aserciones verdes** + regresiones de esquema, servicios, rutas y superficies · **DoD 1, 2, 3 y 4 cumplidos** · DDL previo intacto.
+**Estado:** ✅ Módulo 40 cerrado · **15/15 tareas** (`T-UWM-01` a `T-UWM-15`) · **16 suites propias con 777 aserciones verdes** + regresiones de esquema, servicios, rutas y superficies · **DoD 1–4 cumplidos** · DDL previo intacto.
 
 ---
 
@@ -32,7 +32,7 @@
 | **07.2** | Exportación CSV UTF-8 BOM neutralizada contra fórmulas | `UsageWearValidatorTest` 70/70; `UsageWearOrderAndConsoleServiceTest` 69/69 | `UsageWearApiTest` 63/63; `coordinator_usage_wear_tab.test.mjs` 39/39 | `UsageWearApiTest` 63/63; `coordinator_usage_wear_tab.test.mjs` 39/39 |
 | **08.1** | Proyecciones cerradas por rol y opacidad absoluta en Sede/QR/A4 | `UsageWearDomainModelsTest` 123/123; `UsageWearValidatorTest` 70/70 | `UsageWearApiTest` 63/63; `UsageWearConstitutionalTest` 20/20; `coordinator_usage_wear_tab.test.mjs` 39/39 | `UsageWearApiTest` 63/63; `UsageWearConstitutionalTest` 20/20 |
 
-**Regla de lectura.** Las celdas de *flujo* solo citan suites que atraviesan el router/controlador/servicio/repositorio o la vista real. `PostgresUsageWearSchemaTest`, `UsageWearDomainModelsTest`, `UsageCycleAndStageEvaluatorTest`, `UsageWearValidatorTest`, `UsageWearReadingAndRuleServiceTest`, `UsageWearOrderAndConsoleServiceTest`, `UsageWearIntegrationsTest` y `PdoUsageWearRepositoryTest` son primitivas y no se usan para declarar un flujo. En `03.1` la importación `.dex` real se certifica en el módulo 39 (`DexAuditApiTest`) y el módulo 40 cubre su enlace y consolidación en `UsageWearIntegrationsTest`; no se duplica la suite del M39. La reestructuración no añadió suites: el recuento vigente es **15 suites / 757 aserciones**.
+**Regla de lectura.** Las celdas de *flujo* solo citan suites que atraviesan el router/controlador/servicio/repositorio o la vista real. `PostgresUsageWearSchemaTest`, `UsageWearDomainModelsTest`, `UsageCycleAndStageEvaluatorTest`, `UsageWearValidatorTest`, `UsageWearReadingAndRuleServiceTest`, `UsageWearOrderAndConsoleServiceTest`, `UsageWearIntegrationsTest` y `PdoUsageWearRepositoryTest` son primitivas y no se usan para declarar un flujo. En `03.1` la importación `.dex` real se certifica en el módulo 39 (`DexAuditApiTest`) y el módulo 40 cubre su enlace y consolidación en `UsageWearIntegrationsTest`; no se duplica la suite del M39. La reestructuración original no añadió suites; la evidencia de `RNF-01` incorpora `UsageWearPerformanceTest`, por lo que el recuento vigente es **16 suites / 777 aserciones**.
 
 ### 1.1. Implementación por requisito
 
@@ -46,7 +46,7 @@
 | **RF-06** | `UsageWearOfflineQueue.js`, `public/sw.js` (`vendguard-app-shell-v35`), `TechnicianPreventiveRouteTab.js`, `TechnicianRouteView.js`, `RestockerRouteView.js` |
 | **RF-07** | `UsageWearConsoleService`, `CoordinatorUsageWearController`, `CoordinatorUsageWearSubTab.js`, `api.js` |
 
-**Clasificación de suites:** son primitivas `PostgresUsageWearSchemaTest`, `UsageWearDomainModelsTest`, `UsageCycleAndStageEvaluatorTest`, `UsageWearValidatorTest`, `UsageWearReadingAndRuleServiceTest`, `UsageWearOrderAndConsoleServiceTest`, `UsageWearIntegrationsTest` y `PdoUsageWearRepositoryTest`. Son flujo o superficie `UsageWearApiTest`, `UsageWearConstitutionalTest`, `UsageWearConcurrencyTest` (servicio concurrente, no HTTP), `UsageWearLayoutBrowserTest`, `usage_wear_offline_queue.test.mjs`, `technician_usage_wear_ui.test.mjs` y `coordinator_usage_wear_tab.test.mjs`. Las demás filas de regresión no acreditan EARS por sí solas.
+**Clasificación de suites:** son primitivas `PostgresUsageWearSchemaTest`, `UsageWearDomainModelsTest`, `UsageCycleAndStageEvaluatorTest`, `UsageWearValidatorTest`, `UsageWearReadingAndRuleServiceTest`, `UsageWearOrderAndConsoleServiceTest`, `UsageWearIntegrationsTest` y `PdoUsageWearRepositoryTest`. Son flujo o superficie `UsageWearApiTest`, `UsageWearPerformanceTest` (medición HTTP de las rutas de consola y móvil), `UsageWearConstitutionalTest`, `UsageWearConcurrencyTest` (servicio concurrente, no HTTP), `UsageWearLayoutBrowserTest`, `usage_wear_offline_queue.test.mjs`, `technician_usage_wear_ui.test.mjs` y `coordinator_usage_wear_tab.test.mjs`. Las demás filas de regresión no acreditan EARS por sí solas.
 
 ### 1.2. Mapa de suites propias y regresiones directas
 
@@ -61,13 +61,14 @@
 | `UsageWearOrderAndConsoleServiceTest` | [`tests/unit/UsageWearOrderAndConsoleServiceTest.php`](../../tests/unit/UsageWearOrderAndConsoleServiceTest.php) | 69/69 |
 | `UsageWearIntegrationsTest` | [`tests/unit/UsageWearIntegrationsTest.php`](../../tests/unit/UsageWearIntegrationsTest.php) | 12/12 |
 | `UsageWearApiTest` | [`tests/integration/UsageWearApiTest.php`](../../tests/integration/UsageWearApiTest.php) | 63/63 · incluye M05/M14/M34/M39 por HTTP |
+| `UsageWearPerformanceTest` | [`tests/integration/UsageWearPerformanceTest.php`](../../tests/integration/UsageWearPerformanceTest.php) | 20/20 · 40 máquinas × 4 componentes; 5 rutas, 20 muestras y p95 < 250 ms |
 | `UsageWearConstitutionalTest` | [`tests/integration/UsageWearConstitutionalTest.php`](../../tests/integration/UsageWearConstitutionalTest.php) | 20/20 |
 | `UsageWearConcurrencyTest` | [`tests/integration/UsageWearConcurrencyTest.php`](../../tests/integration/UsageWearConcurrencyTest.php) | 11/11 |
 | `usage_wear_offline_queue.test.mjs` | [`tests/unit/usage_wear_offline_queue.test.mjs`](../../tests/unit/usage_wear_offline_queue.test.mjs) | 27/27 |
 | `technician_usage_wear_ui.test.mjs` | [`tests/frontend/technician_usage_wear_ui.test.mjs`](../../tests/frontend/technician_usage_wear_ui.test.mjs) | 24/24 |
 | `coordinator_usage_wear_tab.test.mjs` | [`tests/frontend/coordinator_usage_wear_tab.test.mjs`](../../tests/frontend/coordinator_usage_wear_tab.test.mjs) | 39/39 |
 | `UsageWearLayoutBrowserTest` | [`tests/integration/UsageWearLayoutBrowserTest.php`](../../tests/integration/UsageWearLayoutBrowserTest.php) | 33/33 · Chromium real `360 × 800` y `1440 × 900` |
-| **Total propio** | **15 suites** | **757/757** |
+| **Total propio** | **16 suites** | **777/777** |
 | `PostgresSchemaTest` | [`tests/integration/PostgresSchemaTest.php`](../../tests/integration/PostgresSchemaTest.php) | Convergencia de 58 tablas y 61 ENUM |
 | `PostgresConstitutionalTest` | [`tests/integration/PostgresConstitutionalTest.php`](../../tests/integration/PostgresConstitutionalTest.php) | Disparadores y guardas constitucionales |
 | `PostgresRestockRoutePlannerSchemaTest` | [`tests/integration/PostgresRestockRoutePlannerSchemaTest.php`](../../tests/integration/PostgresRestockRoutePlannerSchemaTest.php) | 58 tablas |
@@ -87,7 +88,7 @@
 
 | RNF | Regla verificada | Evidencia |
 | :--- | :--- | :--- |
-| **RNF-01** | Bloqueo `FOR UPDATE` por máquina, transacciones cortas e índices `(machine_id, captured_at DESC, id DESC)` y `(machine_id, rule_id)` | `PostgresUsageWearSchemaTest` (índices); `UsageWearConcurrencyTest` 1.1–1.4 (carrera de reseteo); `UsageWearApiTest` 3.1–3.3, 5.1–5.15; `UsageWearLayoutBrowserTest` 33/33 |
+| **RNF-01** | Bloqueo `FOR UPDATE` por máquina, transacciones cortas, índices `(machine_id, captured_at DESC, id DESC)` y `(machine_id, rule_id)`, y respuesta < 250 ms en consola y endpoints móviles | `PostgresUsageWearSchemaTest` (índices); `UsageWearConcurrencyTest` 1.1–1.4 (carrera de reseteo); `UsageWearApiTest` 3.1–3.3, 5.1–5.15; `UsageWearPerformanceTest` 20/20 (mediana y p95 < 250 ms: overview 27,6/40,0 ms; ficha 85,0/121,0 ms; detalle móvil 8,7/11,3 ms; última lectura 8,8/10,4 ms; captura manual 69,0/82,9 ms); `UsageWearLayoutBrowserTest` 33/33 |
 | **RNF-02** | Defensa en profundidad SQL: `CHECK`, disparadores Art. II.2/III.1/III.3 e inmutabilidad | `PostgresUsageWearSchemaTest` 44/44; `UsageWearConstitutionalTest` 5.1–5.2; `PostgresConstitutionalTest` (disparadores y guardas) |
 | **RNF-03** | Dogma Vanilla, tokens de diseño y responsividad `360 × 800` / `1440 × 900` | `DesignTokenDebtRatchetTest.mjs` (techo 2.179); `CoordinatorButtonVariantsGuardTest.mjs`; `UsageWearLayoutBrowserTest` 33/33; `coordinator_usage_wear_tab.test.mjs` 39/39 |
 | **RNF-04** | Zona horaria `Europe/Madrid`, persistencia `TIMESTAMPTZ`, deriva `+5 min` y JSON UTF-8 | `UsageWearValidatorTest` 3.1–3.8; `HarnessClockContractTest` (reloj UTC del motor); `UsageWearApiTest` 3.4 (futuro `422`); `UsageWearDomainModelsTest` 123/123 |
@@ -136,7 +137,7 @@
 | **DoD 1** | Modelo de datos, dominio y esquema convergente con las Tablas 55–58 y tipos `#56`–`#61` | `PostgresUsageWearSchemaTest` 44/44; `PostgresSchemaTest` (convergencia de 58 tablas y 61 ENUM); `SchemaConvergenceParityTest`; `UsageWearDomainModelsTest` 123/123 |
 | **DoD 2** | Motor híbrido, etapas, disparo, dictamen, bloqueo sanitario y auditoría operativos por HTTP | `UsageCycleAndStageEvaluatorTest` 57/57; `UsageWearOrderAndConsoleServiceTest` 69/69; `UsageWearApiTest` 63/63; `UsageWearConstitutionalTest` 20/20; `UsageWearConcurrencyTest` 11/11 |
 | **DoD 3** | Consola de Coordinación, flujo móvil, cola Offline y CSV BOM sin desbordes | `coordinator_usage_wear_tab.test.mjs` 39/39; `technician_usage_wear_ui.test.mjs` 24/24; `usage_wear_offline_queue.test.mjs` 27/27; `UsageWearLayoutBrowserTest` 33/33 |
-| **DoD 4** | Batería global verde, cifras auditadas y trazabilidad documental cerrada | Batería 2026-12-01: **472 suites · 18.849 aserciones · 0 fallos** (`DocMetricsGuard` coherente); canal `new_engine`: **89/89 · 3.074 aserciones**; esta matriz y `tasks.md`/ODD sincronizados |
+| **DoD 4** | Batería global verde, cifras auditadas y trazabilidad documental cerrada | Batería 2026-12-01: **472 suites · 18.849 aserciones · 0 fallos** (`DocMetricsGuard` coherente); canal `new_engine` 2026-12-02: **90 evaluadas · 90 verdes · 3.094 aserciones · 0 fallos · `exit=0`**; `DexAuditPerformanceTest` 3/3, p95 153,5 ms sobre el motor nativo; esta matriz y `tasks.md`/ODD sincronizados |
 
 ---
 
@@ -145,4 +146,6 @@
 - La batería detectó y se corrigió la deriva real de M40/M37: etiquetas de estado con tokens (`PreventiveLabels.js`), geometría inline retirada del modal de contador (`RestockerRouteView.js`), catálogo de auditoría completo (`AuditActionLabels.js`, 18 acciones `preventive`) y dos plantillas de notificación nuevas en `NotificationMessageRenderer`.
 - El techo de deuda de tokens queda en **2.179** (contador medido en 45 ficheros) y así se refleja en `specs/technical/auditoria_arquitectura_triage.md` §6.
 - La batería certificó además la deriva de inventario: **58 tablas**, **61 tipos ENUM**, **71 columnas ENUM** y **36 migraciones**; las suites de esquema M36/M37/M39 se sincronizaron con esas cifras.
+- `RNF-01` ya no depende solo de la inspección de índices: `UsageWearPerformanceTest` mide el camino HTTP completo sobre 40 máquinas × 4 componentes, con 3 pasadas de calentamiento y 20 muestras por ruta. La primera corrida destapó un N+1 real en el overview (mediana 548,8 ms); el read model por lotes de contextos, estados, reglas y órdenes abiertas lo redujo a 27,6 ms de mediana y 40,0 ms de p95. Las cinco rutas quedan por debajo de 250 ms y la matriz publica mediana/p95, no una impresión subjetiva.
+- **Rojo DEX resuelto (2026-12-02):** el p95 de 268,2 ms no era una regresión del importador. El mismo servicio, con el mismo fixture, midió 153–176 ms contra el PostgreSQL nativo y 343,9 ms contra el contenedor TLS; el proxy de usuario de Docker añade ~100 ms por importación (INSERT de 1 MB: 60 ms frente a 12 ms; COPY de 500 líneas: 53–65 ms frente a 5,8 ms), un coste ajeno al camino de importación. La suite declara ahora su propio contrato (`.env.local`) para medir el motor nativo; el resto del canal sigue sobre el banco TLS y el umbral de 250 ms no cambió. Además se corrigió un defecto real del arnés: el generador del payload era O(n²) (~15 s por payload y ~6 min por suite) y calentaba el equipo antes de medir; ahora construye una plantilla y solo sustituye la cabecera. Evidencia: `DexAuditPerformanceTest` 3/3 con p95 153,5 ms y canal completo **90/90 · 3.094 aserciones · 0 fallos**. La suite carga el contrato por sí misma y sale con código 2 si `.env.local` falta o no declara `PG_TEST_DSN`, sin reutilizar el TLS heredado; el aprovisionamiento TLS usa ya el inventario canónico de 59 tablas en sus dos puertas y reescribe `.env.battery` sin intervención manual; el runner, si no queda ninguna suite ejecutable, sale con código 2.
 - La base de pruebas se restableció al finalizar (`Semillas intactas`); no quedan residuos de esquemas ni tablas temporales.

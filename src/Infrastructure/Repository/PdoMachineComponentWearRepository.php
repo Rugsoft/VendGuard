@@ -112,6 +112,46 @@ final class PdoMachineComponentWearRepository implements MachineComponentWearRep
         return $this->hydrateAll($stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
+    public function findActiveForMachineIds(array $machineIds): array
+    {
+        $ids = [];
+        foreach ($machineIds as $machineId) {
+            $value = (int)$machineId;
+            if ($value > 0) {
+                $ids[$value] = $value;
+            }
+        }
+        if ($ids === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->pdo->prepare(
+            "SELECT s.*, m.model AS current_machine_model, r.machine_model_key AS current_rule_model_key
+               FROM machine_component_wear_states s
+               INNER JOIN machine_wear_component_rules r ON r.id = s.rule_id
+               INNER JOIN machines m ON m.id = s.machine_id
+              WHERE s.machine_id IN ({$placeholders})
+                AND m.deleted_at IS NULL
+                AND r.is_active = TRUE
+                AND r.deleted_at IS NULL
+              ORDER BY s.machine_id ASC, r.component_code ASC"
+        );
+        $stmt->execute(array_values($ids));
+
+        $grouped = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $currentModelKey = MachineWearComponentRule::normalizeModelKey((string)$row['current_machine_model']);
+            if ((string)$row['current_rule_model_key'] !== $currentModelKey) {
+                continue;
+            }
+            $state = $this->hydrate($row);
+            $grouped[$state->getMachineId()][] = $state;
+        }
+
+        return $grouped;
+    }
+
     public function findObsoleteForMachine(int $machineId): array
     {
         $modelKey = $this->machineModelKey($machineId);

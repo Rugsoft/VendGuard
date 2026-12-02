@@ -251,12 +251,60 @@ final class UsageWearConsoleService
      */
     private function buildMachines(DateTimeImmutable $now): array
     {
-        $machines = [];
-        foreach ($this->gateway->findMachineIdsWithWearStates() as $machineId) {
-            $machine = $this->buildMachine($machineId, $now);
-            if ($machine !== null) {
-                $machines[] = $machine;
+        $machineIds = $this->gateway->findMachineIdsWithWearStates();
+        if ($machineIds === []) {
+            return [];
+        }
+
+        // Read model por lotes: la consola no puede pagar 8 consultas por
+        // máquina (RNF-01). Contextos, estados, reglas y órdenes abiertas se
+        // resuelven en cuatro consultas acotadas, más las órdenes concretas
+        // que el repositorio hidrata.
+        $contexts = $this->gateway->findMachinesByIds($machineIds);
+        $statesByMachine = $this->wearRepository->findActiveForMachineIds($machineIds);
+
+        $ruleIds = [];
+        foreach ($statesByMachine as $states) {
+            foreach ($states as $state) {
+                $ruleIds[$state->getRuleId()] = $state->getRuleId();
             }
+        }
+        $rules = $this->ruleRepository->findByIds(array_values($ruleIds));
+        $openOrders = $this->gateway->findOpenUsageWearOrdersByMachineIds($machineIds);
+
+        $machines = [];
+        foreach ($machineIds as $machineId) {
+            $context = $contexts[$machineId] ?? null;
+            if ($context === null || !(bool)$context['is_active'] || $context['deleted_at'] !== null) {
+                continue;
+            }
+
+            $components = [];
+            foreach ($statesByMachine[$machineId] ?? [] as $state) {
+                $rule = $rules[$state->getRuleId()] ?? null;
+                if ($rule === null || !$rule->isActive()) {
+                    continue;
+                }
+
+                $evaluation = $this->evaluator->evaluate($rule, $state, $now);
+                $components[] = [
+                    'rule' => $rule,
+                    'state' => $state,
+                    'stage' => $evaluation['stage'],
+                    'effective_cycles' => $evaluation['effective_cycles'],
+                    'warning_cycles' => $evaluation['warning_cycles'],
+                    'wear_pct' => $evaluation['wear_pct'],
+                    'days_since_reset' => $evaluation['days_since_reset'],
+                    'calendar_due' => $evaluation['calendar_due'],
+                    'deferred_at_stage' => $evaluation['deferred_at_stage'],
+                ];
+            }
+
+            $machines[] = [
+                'context' => $context,
+                'components' => $components,
+                'open_order' => $openOrders[$machineId] ?? null,
+            ];
         }
 
         return $machines;
