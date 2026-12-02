@@ -36,7 +36,7 @@ declare(strict_types=1);
  *
  * AISLAMIENTO: la suite usa la máquina 4 (`VEND-0301`, modelo *Sanden Vendo
  * G-Drink*), la 1 y la 3; crea sus propias reglas `fixture uwm06%`, lecturas
- * `USR-2026-96NN`, volcados `DEX-2026-96NN`, visitas `MRV-2026-96NN` y órdenes
+ * `USR-2026-99NN`, volcados `DEX-2026-96NN`, visitas `MRV-2026-96NN` y órdenes
  * `UWM06-%`, y las purga en el `finally` con la ventana de purga del arnés.
  * No modifica ninguna fila maestra ni las reglas sembradas del Módulo 40.
  */
@@ -142,10 +142,22 @@ $cleanup = static function (PDO $pdo): void {
             DELETE FROM machine_component_wear_states
             WHERE machine_id = 4
                OR rule_id IN (
-                   SELECT id FROM machine_wear_component_rules WHERE machine_model_key LIKE 'fixture uwm06%'
+                   SELECT id FROM machine_wear_component_rules
+                    WHERE machine_model_key LIKE 'fixture uwm06%'
+                       OR component_code LIKE 'UWM06_%'
                )
         ");
-        $pdo->exec("DELETE FROM machine_usage_readings WHERE reading_code LIKE 'USR-2026-96%'");
+        // Los restos de ejecuciones anteriores en el bloque histórico 96NN se purgan
+        // por código exacto: `USR-2026-9608` puede ser una lectura real del banco
+        // compartido y no debe borrarse.
+        $pdo->exec(
+            "DELETE FROM machine_usage_readings
+              WHERE reading_code IN (
+                  'USR-2026-9601', 'USR-2026-9602', 'USR-2026-9603', 'USR-2026-9604',
+                  'USR-2026-9605', 'USR-2026-9606', 'USR-2026-9607'
+              )"
+        );
+        $pdo->exec("DELETE FROM machine_usage_readings WHERE reading_code LIKE 'USR-2026-99%'");
         $pdo->exec("DELETE FROM preventive_orders WHERE order_code LIKE 'UWM06-%'");
         $pdo->exec("DELETE FROM machine_wear_component_rules WHERE component_code LIKE 'UWM06_%'");
         $pdo->exec("DELETE FROM machine_dex_audits WHERE audit_code LIKE 'DEX-2026-96%'");
@@ -327,7 +339,7 @@ try {
 
     $manualBaseline = $readings->create(new MachineUsageReading(
         null,
-        'USR-2026-9601',
+        'USR-2026-9901',
         $machineId,
         $machineCode,
         UsageReadingSource::MANUAL_RESTOCKER,
@@ -355,7 +367,7 @@ try {
     $assert('2.1 El alta manual devuelve identificador y estado ACTIVE', $manualBaseline->getId() !== null && $manualBaseline->isActive());
     $assert(
         '2.2 findByReadingCode recupera la lectura normalizada',
-        $readings->findByReadingCode('usr-2026-9601')?->getId() === $manualBaseline->getId()
+        $readings->findByReadingCode('usr-2026-9901')?->getId() === $manualBaseline->getId()
     );
     $assert(
         '2.3 La idempotencia por (recorded_by, client_mutation_id) devuelve la misma fila',
@@ -365,7 +377,7 @@ try {
         '2.4 Un segundo alta con la misma mutación de cliente choca con 23505',
         static fn () => $readings->create(new MachineUsageReading(
             null,
-            'USR-2026-9602',
+            'USR-2026-9902',
             $machineId,
             $machineCode,
             UsageReadingSource::MANUAL_RESTOCKER,
@@ -395,7 +407,7 @@ try {
 
     $manualSecond = $readings->create(new MachineUsageReading(
         null,
-        'USR-2026-9602',
+        'USR-2026-9902',
         $machineId,
         $machineCode,
         UsageReadingSource::MANUAL_TECHNICIAN,
@@ -450,7 +462,7 @@ try {
 
     $manualThird = $readings->create(new MachineUsageReading(
         null,
-        'USR-2026-9603',
+        'USR-2026-9903',
         $machineId,
         $machineCode,
         UsageReadingSource::MANUAL_COORDINATOR,
@@ -496,7 +508,7 @@ try {
 
     $dexReading = $readings->create(new MachineUsageReading(
         null,
-        'USR-2026-9604',
+        'USR-2026-9904',
         $machineId,
         $machineCode,
         UsageReadingSource::DEX_AUDIT,
@@ -529,7 +541,7 @@ try {
         '2.12 Un segundo alta del mismo volcado choca con 23505',
         static fn () => $readings->create(new MachineUsageReading(
             null,
-            'USR-2026-9605',
+            'USR-2026-9905',
             $machineId,
             $machineCode,
             UsageReadingSource::DEX_AUDIT,
@@ -577,7 +589,7 @@ try {
 
     $voidedDexReading = $readings->create(new MachineUsageReading(
         null,
-        'USR-2026-9606',
+        'USR-2026-9906',
         $machineId,
         $machineCode,
         UsageReadingSource::DEX_AUDIT,
@@ -622,7 +634,7 @@ try {
 
     $estimatedReading = $readings->create(new MachineUsageReading(
         null,
-        'USR-2026-9607',
+        'USR-2026-9907',
         $machineId,
         $machineCode,
         UsageReadingSource::RESTOCK_ESTIMATED,
@@ -655,7 +667,7 @@ try {
         '2.15 Una segunda estimación de la misma visita choca con 23505',
         static fn () => $readings->create(new MachineUsageReading(
             null,
-            'USR-2026-9608',
+            'USR-2026-9908',
             $machineId,
             $machineCode,
             UsageReadingSource::RESTOCK_ESTIMATED,
@@ -696,7 +708,14 @@ try {
     );
     $assert(
         '2.18 nextReadingCode devuelve el siguiente código anual libre',
-        $readings->nextReadingCode(2026) === 'USR-2026-9608',
+        $readings->nextReadingCode(2026) === sprintf(
+            'USR-2026-%04d',
+            (int)$pdo->query(
+                "SELECT COALESCE(MAX(CAST(SUBSTRING(reading_code FROM 10) AS BIGINT)), 0)
+                   FROM machine_usage_readings
+                  WHERE reading_code LIKE 'USR-2026-%'"
+            )->fetchColumn() + 1
+        ),
         $readings->nextReadingCode(2026)
     );
 
@@ -829,6 +848,17 @@ try {
     }
     $pdo->prepare('UPDATE operational_zones SET is_active = TRUE WHERE id = :zone')
         ->execute([':zone' => $zoneForPerimeter]);
+    // `uq_restocker_primary_zone` admite una sola titularidad viva por reponedor y
+    // la semilla ya nombra a Lucía PRIMARY de su zona. Se retira dentro de esta
+    // transacción —que se revierte al terminar la aserción— para poder probar su
+    // perímetro en la zona de la máquina sin tocar el catálogo fuera de ella.
+    $pdo->prepare(
+        'UPDATE restocker_zone_assignments
+            SET removed_at = CURRENT_TIMESTAMP
+          WHERE restocker_id = :restocker
+            AND is_primary = TRUE
+            AND removed_at IS NULL'
+    )->execute([':restocker' => $restockerId]);
     $pdo->prepare(
         "INSERT INTO restocker_zone_assignments (restocker_id, zone_id, role_in_zone, is_primary)
          SELECT :restocker, :zone, 'PRIMARY', TRUE
@@ -1204,7 +1234,7 @@ echo "\n6. Residuo cero\n";
 $residue = $pdo->query("
     SELECT
         (SELECT COUNT(*) FROM machine_wear_component_rules WHERE component_code LIKE 'UWM06_%')
-        + (SELECT COUNT(*) FROM machine_usage_readings WHERE reading_code LIKE 'USR-2026-96%')
+        + (SELECT COUNT(*) FROM machine_usage_readings WHERE reading_code LIKE 'USR-2026-99%')
         + (SELECT COUNT(*) FROM machine_component_wear_states WHERE machine_id = 4)
         + (SELECT COUNT(*) FROM preventive_orders WHERE order_code LIKE 'UWM06-%')
         + (SELECT COUNT(*) FROM machine_dex_audits WHERE audit_code LIKE 'DEX-2026-96%')
