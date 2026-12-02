@@ -38,7 +38,7 @@ export const ModalDialog = {
       default: ''
     },
     /**
-     * Max-width size variant: 'sm' (420px) | 'md' (560px) | 'lg' (720px)
+     * Max-width size variant: 'sm' (420px) | 'md' (560px) | 'lg' (720px) | 'xl' (1120px)
      */
     size: {
       type: String,
@@ -71,6 +71,7 @@ export const ModalDialog = {
       switch (this.size) {
         case 'sm': return '420px';
         case 'lg': return '720px';
+        case 'xl': return '1120px';
         default: return '560px';
       }
     }

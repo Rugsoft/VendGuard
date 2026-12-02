@@ -869,14 +869,27 @@ try {
   await waitForSelector(desktop, '[data-testid="usage-wear-detail-body"]');
   const desktopDialog = await measureDialog(desktop);
   assert(
-    '5.6 La ficha de escritorio se limita a 720 px y no desborda',
+    '5.6 La ficha de escritorio se limita a 1120 px y no desborda',
     desktopDialog.found === true
       && desktopDialog.dialog !== null
-      && desktopDialog.dialog.width <= 720
+      && desktopDialog.dialog.width <= 1120
       && desktopDialog.dialog.left >= 0
       && desktopDialog.dialog.right <= 1440
       && desktopDialog.dialog.scrollWidth <= desktopDialog.dialog.clientWidth + 1,
     JSON.stringify(desktopDialog)
+  );
+
+  const desktopComponentsWrapper = await measureElement(desktop, '[data-testid="usage-wear-components-wrapper"]');
+  const desktopReset = await measureElement(desktop, '[data-testid="usage-wear-reset-11"]');
+  assert(
+    '5.6b La tabla de componentes y su acción Resetear caben sin scroll en la ficha',
+    desktopComponentsWrapper.found === true
+      && desktopComponentsWrapper.overflowX === 'auto'
+      && desktopComponentsWrapper.scrollWidth <= desktopComponentsWrapper.clientWidth + 1
+      && desktopReset.found === true
+      && desktopReset.left >= desktopComponentsWrapper.left
+      && desktopReset.right <= desktopComponentsWrapper.right,
+    JSON.stringify({ desktopComponentsWrapper, desktopReset })
   );
 
   await desktop.evaluate('window.__harness.closeAll()');

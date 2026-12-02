@@ -1013,7 +1013,7 @@ export const CoordinatorUsageWearSubTab = {
 
       <ModalDialog
         :model-value="showDetailModal"
-        size="lg"
+        size="xl"
         title="Ficha de desgaste de la máquina"
         subtitle="Coordinación · datos operativos sin exposición externa"
         @update:model-value="showDetailModal = $event"

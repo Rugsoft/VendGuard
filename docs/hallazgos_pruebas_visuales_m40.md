@@ -22,7 +22,7 @@
 | 1 | **H-40-UI-01** | **P2 · Media** | Las celdas de las tablas del M40 no tienen padding y los valores de columnas distintas se leen pegados | `RF-07.1`, `RNF-03` | **Cerrado (2026-12-02)** |
 | 2 | **H-40-UI-02** | **P2 · Media** | El componente de prueba `E2E_UWM` aparece activo en el catálogo, en el recuento de la máquina y en la ficha | `Q6`, Art. III.1 | **Cerrado (2026-12-02)** |
 | 3 | **H-40-UI-03** | **P2 · Media** | El buscador no filtra al escribir: exige `Enter` o perder el foco, sin indicarlo | `RF-07.1` | **Cerrado (2026-12-02)** |
-| 4 | **H-40-UI-04** | **P3 · Baja-media** | La tabla de componentes de la ficha queda cortada en escritorio y oculta la columna de acción | `RF-07.1`, `RNF-03` | **Abierto** |
+| 4 | **H-40-UI-04** | **P3 · Baja-media** | La tabla de componentes de la ficha queda cortada en escritorio y oculta la columna de acción | `RF-07.1`, `RNF-03` | **Cerrado (2026-12-02)** |
 | 5 | **H-40-UI-05** | **P3 · Baja** | En móvil, el andamiaje de demo ocupa la primera pantalla y la consola M40 exige scroll horizontal interno | `RNF-03` | **Abierto** |
 | 6 | **H-40-UI-06** | **P4 · Externo** | El chat de n8n falla en cada carga y deja un elemento interactivo roto | Transversal; no es código del M40 | **Abierto (externo)** |
 
@@ -193,7 +193,7 @@ No es un defecto del código de producción ni de los seeds: es higiene de la ba
 
 ---
 
-### H-40-UI-04 · P3 · Abierto · La ficha corta la tabla de componentes en escritorio
+### H-40-UI-04 · P3 · Cerrado (2026-12-02) · La ficha corta la tabla de componentes en escritorio
 
 **Qué ocurre.** El modal «Ficha de desgaste de la máquina» mide 720 px, pero la tabla de componentes tiene `min-width: 1040px`. En un viewport de 1280 px, las últimas columnas quedan fuera del modal: «Días», «Último reseteo» y la columna «Acción/Resetear» no son visibles sin desplazar la tabla horizontalmente.
 
@@ -226,7 +226,11 @@ No es un defecto del código de producción ni de los seeds: es higiene de la ba
 - `public/assets/js/components/CoordinatorUsageWearSubTab.js:1019-1020`.
 - `public/assets/js/components/ModalDialog.js` (ancho del modal).
 
-**Estado:** Abierto.
+**Corrección aplicada (2026-12-02).** Se añadió el tamaño `xl` (1120 px) a `ModalDialog` y la ficha de desgaste lo usa en lugar de `lg` (720 px). La tabla de componentes conserva su `min-width: 1040px` dentro del scroller, pero a 1280 px el diálogo deja 1063 px útiles: la tabla mide 1061 px y el contenedor no necesita desplazamiento horizontal; el botón «Resetear» queda dentro de la vista. Los demás modales mantienen sus tamaños y la ficha conserva el scroll interno de la tabla en anchos móviles.
+
+**Evidencia.** `node tests/unit/UIComponentsTest.mjs` → **45/45**; la aserción 2.8 cubre los tamaños `lg` y `xl`. `php tests/integration/UsageWearLayoutBrowserTest.php` → **35/35**; la aserción 5.6 comprueba que la ficha se limita a 1120 px y la 5.6b que la tabla de componentes y «Resetear» caben sin scroll. Medición en la app local a `1280 × 800`: diálogo 1120 px, contenedor 1063/1061 px, tabla 1061 px, `scrollWidth` 1061 px y «Resetear» de 1067,8 a 1153 px, dentro del diálogo.
+
+**Estado:** Cerrado (2026-12-02).
 
 ---
 
@@ -353,4 +357,4 @@ La burbuja rosa sigue visible en la esquina inferior derecha, pero la integraci�
 
 Este acta se actualizará cuando cada hallazgo se corrija: el estado pasará de **Abierto** a **Cerrado (fecha)** y se añadirá la evidencia focalizada que lo demuestre, incluida la suite o la comprobación manual reproducible. No se declarará cerrado un hallazgo P2 sin una comprobación que reproduzca el caso original y pase en verde.
 
-**Estado del árbol:** rama `feat/usage-based-preventive-maintenance`, base de la corrección `a633dc3c`. Los tres P2 se corrigieron con cambios de CSS, componente, pruebas y este acta; no se hizo push.
+**Estado del árbol:** rama `feat/usage-based-preventive-maintenance`, base de la corrección `a633dc3c`. Los tres P2 se corrigieron con cambios de CSS, componente, pruebas y este acta; H-40-UI-04 se corrigió después con el tamaño `xl` de `ModalDialog`, su uso en la ficha y la regresión de layout. No se hizo push.
