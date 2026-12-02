@@ -2109,7 +2109,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 
 .vg-table th,
 .vg-table td {
-  padding: 10px 12px;
+  padding: 10px 10px;
   text-align: left;
   vertical-align: middle;
   border-bottom: 1px solid var(--color-hairline);

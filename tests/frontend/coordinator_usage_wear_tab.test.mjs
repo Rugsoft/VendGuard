@@ -646,7 +646,7 @@ async function run() {
   assert(
     '6.6 La tabla compartida ocupa el ancho y sus celdas tienen padding',
     /width:\s*100%/.test(tableRule?.[1] || '')
-      && /padding:\s*10px 12px/.test(tableCellRule?.[1] || '')
+      && /padding:\s*10px 10px/.test(tableCellRule?.[1] || '')
   );
   assert(
     '6.7 El buscador escucha la escritura y mantiene Enter/change como aplicación inmediata',

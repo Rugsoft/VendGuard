@@ -82,7 +82,7 @@ La tabla conserva `min-width: 1000px`, pero no declara `width: 100%`; el espacio
 
 **Corrección propuesta.**
 
-1. Añadir una regla compartida para `.vg-table th, .vg-table td` con padding horizontal y vertical (por ejemplo `10px 12px`), `vertical-align: middle` y `width: 100%` en la tabla.
+1. Añadir una regla compartida para `.vg-table th, .vg-table td` con padding horizontal y vertical (por ejemplo `10px 10px`), `vertical-align: middle` y `width: 100%` en la tabla.
 2. Alinear a la izquierda los textos y a la derecha las métricas; no mezclar `text-align: center` en cabeceras con celdas `start`.
 3. Mantener el `min-width` solo dentro del contenedor con `overflow-x: auto`, nunca en la tabla que debe caber en escritorio.
 4. Verificar a `1280`, `1440` y `390 px`, y comprobar que el contenido de la ficha también gana separación.
@@ -93,9 +93,9 @@ La tabla conserva `min-width: 1000px`, pero no declara `width: 100%`; el espacio
 - `public/assets/js/components/CoordinatorUsageWearSubTab.js:1019-1020` (tabla de componentes de la ficha).
 - Hoja de estilos global / `vg-table` (la regla de celda no está aplicada).
 
-**Corrección aplicada (2026-12-02).** Se añadió la regla compartida `.vg-table` en `public/assets/css/styles.css`: `width: 100%`, `border-collapse: collapse`, padding `10px 12px` en `th`/`td`, alineación izquierda, borde inferior y cabecera con el token `--color-primary-subtle`. Las cuatro tablas del M40 (máquinas, reglas, componentes e historial) comparten ahora el mismo tratamiento sin duplicar estilos en el componente y conservan su `min-width` dentro del scroller.
+**Corrección aplicada (2026-12-02).** Se añadió la regla compartida `.vg-table` en `public/assets/css/styles.css`: `width: 100%`, `border-collapse: collapse`, padding `10px 10px` en `th`/`td`, alineación izquierda, borde inferior y cabecera con el token `--color-primary-subtle`. Las cuatro tablas del M40 (máquinas, reglas, componentes e historial) comparten ahora el mismo tratamiento sin duplicar estilos en el componente y conservan su `min-width` dentro del scroller. El ajuste horizontal a 10 px se validó además contra las pantallas que comparten la clase: DEX cabe a 1280 px sin scroll interno; carga de producto y planificador mantienen sus tablas dentro del contenedor a 1280 y 390 px.
 
-**Evidencia.** La suite frontend comprueba la regla CSS (aserción 6.6) y el arnés de layout real mide la tabla a 1440 px: ocupa el ancho del contenedor y las celdas tienen padding distinto de cero (aserción 5.5). `UsageWearLayoutBrowserTest` termina con 34/34 aserciones en verde, sin scroll horizontal del documento. En la app local a 1280 px, la tabla mide 1231 px dentro de un wrapper de 1231 px y `getComputedStyle(td).padding` devuelve `10px 12px`.
+**Evidencia.** La suite frontend comprueba la regla CSS (aserción 6.6) y el arnés de layout real mide la tabla a 1440 px: ocupa el ancho del contenedor y las celdas tienen padding distinto de cero (aserción 5.5). `UsageWearLayoutBrowserTest` termina con 34/34 aserciones en verde, sin scroll horizontal del documento. En la app local a 1280 px, la tabla mide 1231 px dentro de un wrapper de 1231 px y el padding efectivo es `10px` (declarado `10px 10px`); DEX mide 1231 px y ya no necesita scroll interno a ese ancho.
 
 **Estado:** Cerrado (2026-12-02).
 
