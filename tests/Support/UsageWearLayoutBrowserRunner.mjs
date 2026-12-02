@@ -538,19 +538,51 @@ try {
     JSON.stringify({ filters, resetFilters })
   );
 
+  const searchField = filters.find((field) => field.testid === 'usage-wear-filter-q');
+  const searchPlaceholder = await mobile.evaluate("document.querySelector('[data-testid=\"usage-wear-filter-q\"]')?.placeholder ?? ''");
+  assert(
+    '1.5b El buscador ocupa una fila completa y su placeholder no se corta',
+    searchField?.found === true
+      && searchField.width >= 250
+      && searchPlaceholder === 'Código o componente',
+    JSON.stringify({ searchField, searchPlaceholder })
+  );
+
   const machinesWrapper = await measureElement(mobile, '[data-testid="usage-wear-machines-wrapper"]');
   const machinesTable = await measureElement(mobile, '[data-testid="usage-wear-machines-table"]');
-  emitMeasurement('tabla de máquinas 360', { machinesWrapper, machinesTable });
+  const mobileTableLayout = await mobile.evaluate(`(() => {
+    const table = document.querySelector('[data-testid="usage-wear-machines-table"]');
+    const wrapper = document.querySelector('[data-testid="usage-wear-machines-wrapper"]');
+    const action = table?.querySelector('[data-testid^="usage-wear-machine-detail-"]') ?? null;
+    if (table === null || wrapper === null) return { found: false };
+    const headers = [...table.querySelectorAll('thead th')]
+      .filter((header) => getComputedStyle(header).display !== 'none')
+      .map((header) => header.textContent.trim());
+    const actionRect = action?.getBoundingClientRect() ?? null;
+    return {
+      found: true,
+      headers,
+      actionVisible: actionRect !== null && actionRect.left >= 0 && actionRect.right <= 360,
+      actionInsideWrapper: actionRect !== null
+        && actionRect.left >= wrapper.getBoundingClientRect().left
+        && actionRect.right <= wrapper.getBoundingClientRect().right
+    };
+  })()`);
+  emitMeasurement('tabla de máquinas 360', { machinesWrapper, machinesTable, mobileTableLayout });
   assert(
-    '1.6 La tabla de máquinas vive en un scroller propio y se contiene',
+    '1.6 En móvil la tabla muestra tres columnas prioritarias y no tiene scroll interno',
     machinesWrapper.found === true
-      && machinesWrapper.overflowX === 'auto'
+      && machinesWrapper.overflowX === 'visible'
       && machinesWrapper.left >= 0
       && machinesWrapper.right <= 360
-      && machinesWrapper.scrollWidth > machinesWrapper.clientWidth
+      && machinesWrapper.scrollWidth <= machinesWrapper.clientWidth + 1
       && machinesTable.found === true
-      && machinesTable.width >= 1000,
-    JSON.stringify({ machinesWrapper, machinesTable })
+      && machinesTable.width <= machinesWrapper.clientWidth + 1
+      && mobileTableLayout.found === true
+      && mobileTableLayout.headers.join('|') === 'Máquina / Sede|Etapa máxima|Acciones'
+      && mobileTableLayout.actionVisible === true
+      && mobileTableLayout.actionInsideWrapper === true,
+    JSON.stringify({ machinesWrapper, machinesTable, mobileTableLayout })
   );
   const machineState = await mobile.evaluate(`(() => ({
     rows: document.querySelectorAll('[data-testid="usage-wear-machines-table"] tbody tr[data-testid^="usage-wear-machine-row-"]').length,
@@ -581,7 +613,7 @@ try {
   await mobile.evaluate('window.__harness.scrollTables()');
   const scrolledDocument = await measureDocument(mobile);
   assert(
-    '1.9 Al desplazar ambas tablas el documento sigue midiendo 360 px o menos',
+    '1.9 El desplazamiento de la tabla de reglas no ensancha el documento',
     scrolledDocument.documentScrollWidth <= 360 && scrolledDocument.bodyScrollWidth <= 360,
     JSON.stringify({ documentScrollWidth: scrolledDocument.documentScrollWidth, bodyScrollWidth: scrolledDocument.bodyScrollWidth })
   );

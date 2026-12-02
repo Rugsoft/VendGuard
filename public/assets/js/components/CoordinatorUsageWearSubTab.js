@@ -851,7 +851,7 @@ export const CoordinatorUsageWearSubTab = {
 
       <div class="vg-card" style="padding: 14px;">
         <div class="vg-label" style="margin-bottom: 10px;">Perímetro del parque</div>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+        <div class="vg-usage-wear-filters" data-testid="usage-wear-filters" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
           <div>
             <label class="vg-label" for="usage-wear-filter-zone">Zona</label>
             <select id="usage-wear-filter-zone" v-model="filters.zone_id" class="vg-input" data-testid="usage-wear-filter-zone" @change="loadOverview">
@@ -879,7 +879,7 @@ export const CoordinatorUsageWearSubTab = {
               <option v-for="stage in stageOptions" :key="stage.value" :value="stage.value">{{ stage.label }}</option>
             </select>
           </div>
-          <div>
+          <div class="vg-usage-wear-filters__search">
             <label class="vg-label" for="usage-wear-filter-q">Buscar</label>
             <input id="usage-wear-filter-q" v-model="filters.q" class="vg-input" type="search" placeholder="Código o componente" data-testid="usage-wear-filter-q" @input="scheduleSearch" @keyup.enter="applySearch" @change="applySearch">
           </div>
@@ -894,8 +894,9 @@ export const CoordinatorUsageWearSubTab = {
         </div>
       </div>
 
+      <p class="vg-usage-wear-mobile-hint">En móvil se muestran máquina, etapa y acción. Abre «Ficha» para el detalle completo.</p>
       <div class="vg-card" style="padding: 0; max-width: 100%; overflow-x: auto;" data-testid="usage-wear-machines-wrapper">
-        <table class="vg-table" data-testid="usage-wear-machines-table" style="min-width: 1000px;">
+        <table class="vg-table vg-usage-wear-machines-table" data-testid="usage-wear-machines-table" style="min-width: 1000px;">
           <thead>
             <tr>
               <th>Máquina / Sede</th>

@@ -38,7 +38,13 @@ export const App = {
       currentView: 'portal', // 'portal' | 'coordinator' | 'technician' | 'restocker' | 'qr' | 'tracking'
       trackingToken: '',
       siteCode: 'SEDE-BCN-01',
-      showCredentialsGuide: true,
+      // H-40-UI-05: en móvil el andamiaje de demo no debe ocupar la primera
+      // pantalla. El panel de credenciales nace plegado en anchos estrechos y
+      // sigue abierto por defecto en escritorio; el botón permite abrirlo.
+      showCredentialsGuide: typeof window !== 'undefined'
+        && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(min-width: 701px)').matches
+        : true,
       qrMachineCode: '',
       qrSiteCode: '',
       deepLinkTicket: ''
@@ -220,42 +226,58 @@ export const App = {
             <span class="vg-profile-tabs__label">
               Perfil activo:
             </span>
-            <button
-              type="button"
-              class="vg-btn"
-              :class="currentView === 'portal' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-              style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
-              @click="switchView('portal')"
+            <!-- H-40-UI-05: en móvil los cuatro perfiles se eligen en un único
+                 control nativo; los botones siguen siendo la vista de escritorio. -->
+            <select
+              class="vg-input vg-profile-tabs__select"
+              :value="currentView"
+              aria-label="Perfil activo"
+              data-testid="profile-view-select"
+              @change="switchView($event.target.value)"
             >
-              🏢 1. Responsable Sede
-            </button>
-            <button
-              type="button"
-              class="vg-btn"
-              :class="currentView === 'coordinator' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-              style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
-              @click="switchView('coordinator')"
-            >
-              📊 2. Coordinador
-            </button>
-            <button
-              type="button"
-              class="vg-btn"
-              :class="currentView === 'technician' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-              style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
-              @click="switchView('technician')"
-            >
-              📱 3. Técnico Móvil
-            </button>
-            <button
-              type="button"
-              class="vg-btn"
-              :class="currentView === 'restocker' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-              style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
-              @click="switchView('restocker')"
-            >
-              📦 4. Reponedor
-            </button>
+              <option value="portal">🏢 1. Responsable Sede</option>
+              <option value="coordinator">📊 2. Coordinador</option>
+              <option value="technician">📱 3. Técnico Móvil</option>
+              <option value="restocker">📦 4. Reponedor</option>
+            </select>
+            <div class="vg-profile-tabs__buttons">
+              <button
+                type="button"
+                class="vg-btn"
+                :class="currentView === 'portal' ? 'vg-btn-primary' : 'vg-btn-secondary'"
+                style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
+                @click="switchView('portal')"
+              >
+                🏢 1. Responsable Sede
+              </button>
+              <button
+                type="button"
+                class="vg-btn"
+                :class="currentView === 'coordinator' ? 'vg-btn-primary' : 'vg-btn-secondary'"
+                style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
+                @click="switchView('coordinator')"
+              >
+                📊 2. Coordinador
+              </button>
+              <button
+                type="button"
+                class="vg-btn"
+                :class="currentView === 'technician' ? 'vg-btn-primary' : 'vg-btn-secondary'"
+                style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
+                @click="switchView('technician')"
+              >
+                📱 3. Técnico Móvil
+              </button>
+              <button
+                type="button"
+                class="vg-btn"
+                :class="currentView === 'restocker' ? 'vg-btn-primary' : 'vg-btn-secondary'"
+                style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
+                @click="switchView('restocker')"
+              >
+                📦 4. Reponedor
+              </button>
+            </div>
           </div>
 
           <!-- Quick Test Credentials Helper Toggle -->
@@ -264,6 +286,9 @@ export const App = {
               type="button"
               class="vg-btn vg-btn-secondary"
               style="height: 28px; font-size: 11px; padding: 0 8px;"
+              data-testid="profile-credentials-toggle"
+              :aria-expanded="showCredentialsGuide ? 'true' : 'false'"
+              aria-controls="profile-credentials-guide"
               @click="showCredentialsGuide = !showCredentialsGuide"
             >
               {{ showCredentialsGuide ? 'Ocultar credenciales demo' : 'Ver credenciales demo' }}
@@ -274,6 +299,7 @@ export const App = {
         <!-- Collapsible Credentials Guide -->
         <div
           v-if="showCredentialsGuide"
+          id="profile-credentials-guide"
           class="vg-profile-guide"
           style="max-width: 1200px; margin: 8px auto 0 auto; background-color: #f1f5f9; border-radius: var(--radius-interactive, 4px); padding: 8px 12px; font-size: 12px; color: var(--color-slate, #2c333f); display: flex; flex-wrap: wrap; gap: 16px; align-items: center;"
         >

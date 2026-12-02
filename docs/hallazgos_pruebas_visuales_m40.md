@@ -23,7 +23,7 @@
 | 2 | **H-40-UI-02** | **P2 · Media** | El componente de prueba `E2E_UWM` aparece activo en el catálogo, en el recuento de la máquina y en la ficha | `Q6`, Art. III.1 | **Cerrado (2026-12-02)** |
 | 3 | **H-40-UI-03** | **P2 · Media** | El buscador no filtra al escribir: exige `Enter` o perder el foco, sin indicarlo | `RF-07.1` | **Cerrado (2026-12-02)** |
 | 4 | **H-40-UI-04** | **P3 · Baja-media** | La tabla de componentes de la ficha queda cortada en escritorio y oculta la columna de acción | `RF-07.1`, `RNF-03` | **Cerrado (2026-12-02)** |
-| 5 | **H-40-UI-05** | **P3 · Baja** | En móvil, el andamiaje de demo ocupa la primera pantalla y la consola M40 exige scroll horizontal interno | `RNF-03` | **Abierto** |
+| 5 | **H-40-UI-05** | **P3 · Baja** | En móvil, el andamiaje de demo ocupa la primera pantalla y la consola M40 exige scroll horizontal interno | `RNF-03` | **Cerrado (2026-12-02)** |
 | 6 | **H-40-UI-06** | **P4 · Externo** | El chat de n8n falla en cada carga y deja un elemento interactivo roto | Transversal; no es código del M40 | **Abierto (externo)** |
 
 **Lectura de prioridades:** P2 deja una superficie principal por debajo de la calidad esperada o introduce datos que no deberían estar en la demostración, con workaround; P3 es deuda de presentación o responsive sin bloqueo funcional; P4 es cosmético o ajeno al módulo.
@@ -234,7 +234,7 @@ No es un defecto del código de producción ni de los seeds: es higiene de la ba
 
 ---
 
-### H-40-UI-05 · P3 · Abierto · El andamiaje de demo domina la primera pantalla móvil
+### H-40-UI-05 · P3 · Cerrado (2026-12-02) · El andamiaje de demo domina la primera pantalla móvil
 
 **Qué ocurre.** A `390 × 844 px`, la cabecera, el selector de perfiles y el panel de credenciales de demo ocupan unos **498 px** antes de que empiece el contenido operativo. La consola M40 queda además con una tabla de 1000 px dentro de un contenedor de 341 px, lo que obliga a scroll horizontal interno.
 
@@ -276,7 +276,11 @@ contenedor.clientWidth:            341 px
 - `public/assets/js/app.js` / `public/assets/js/components/AppNavbar.js` (shell y perfiles demo).
 - `public/assets/css/styles.css` (reglas responsive).
 
-**Estado:** Abierto.
+**Corrección aplicada (2026-12-02).** En anchos de hasta 700 px el panel de credenciales nace plegado y el selector de perfiles pasa a un único `<select>` nativo; los cuatro botones siguen siendo la vista de escritorio. La consola M40 reserva para móvil tres columnas de decisión —máquina, etapa máxima y acciones—, retira el `min-width: 1000px` y deja el detalle completo en «Ficha»; ya no hay scroll horizontal interno. Los filtros usan dos columnas y el buscador ocupa la fila completa, por lo que «Código o componente» no se corta. En la cabecera del Técnico los controles solo-icono conservan `title`/`aria-label` y ganan un objetivo táctil de 44 × 44 px. El service worker sube a `v36` para distribuir la hoja y el shell nuevos.
+
+**Evidencia.** `node tests/unit/MobileShellLayoutGuardTest.mjs` → **12/12**; cubre el plegado inicial, el selector compacto, los filtros, las tres columnas y el objetivo táctil. `php tests/integration/UsageWearLayoutBrowserTest.php` → **36/36**; a 360 px la tabla mide 334 px con `scrollWidth` 334, conserva tres cabeceras y el botón «Ficha» queda dentro del contenedor; el buscador mide 306 px. `node tests/frontend/coordinator_usage_wear_tab.test.mjs` → **42/42** y `FrontendTemplateCompileTest.mjs` → **15/15**. Medición en la app local a `390 × 844`: `main` empieza en **182 px** (antes 498), panel de perfiles de 53 px, selector de 198 × 36 px junto al botón de credenciales, buscador de 313 px, tabla y contenedor de 341 px sin scroll, «Ficha» de 275 a 352 px y documento de 375 px. Los seis controles de la cabecera del Técnico miden 44 × 44 px y todos salvo «Salir» —que tiene texto visible— exponen `aria-label` y `title`.
+
+**Estado:** Cerrado (2026-12-02).
 
 ---
 
@@ -357,4 +361,4 @@ La burbuja rosa sigue visible en la esquina inferior derecha, pero la integraci�
 
 Este acta se actualizará cuando cada hallazgo se corrija: el estado pasará de **Abierto** a **Cerrado (fecha)** y se añadirá la evidencia focalizada que lo demuestre, incluida la suite o la comprobación manual reproducible. No se declarará cerrado un hallazgo P2 sin una comprobación que reproduzca el caso original y pase en verde.
 
-**Estado del árbol:** rama `feat/usage-based-preventive-maintenance`, base de la corrección `a633dc3c`. Los tres P2 se corrigieron con cambios de CSS, componente, pruebas y este acta; H-40-UI-04 se corrigió después con el tamaño `xl` de `ModalDialog`, su uso en la ficha y la regresión de layout. No se hizo push.
+**Estado del árbol:** rama `feat/usage-based-preventive-maintenance`, base de la corrección `a633dc3c`. Los tres P2 se corrigieron con cambios de CSS, componente, pruebas y este acta; H-40-UI-04 se corrigió después con el tamaño `xl` de `ModalDialog`, su uso en la ficha y la regresión de layout. H-40-UI-05 se corrigió con el shell móvil compacto, las columnas prioritarias del M40 y los objetivos táctiles del Técnico. No se hizo push.

@@ -4262,6 +4262,7 @@ export const TechnicianRouteView = {
               class="vg-btn vg-btn-secondary"
               style="height: 36px; padding: 0 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;"
               title="Actualizar ruta"
+              aria-label="Actualizar ruta"
               @click="loadRoute"
               :disabled="isLoading"
             >

@@ -109,10 +109,47 @@ assert(
     && /justify-content:\s*flex-start/.test(declarations(mobileCss, '.vg-navbar__actions'))
 );
 
+assert(
+  '1.7 The demo credentials panel starts collapsed on narrow screens',
+  app.includes("window.matchMedia('(min-width: 701px)').matches")
+    && app.includes('showCredentialsGuide:')
+);
+
+assert(
+  '1.8 Mobile profiles use one compact native selector and hide the desktop buttons',
+  app.includes('class="vg-input vg-profile-tabs__select"')
+    && app.includes('data-testid="profile-view-select"')
+    && app.includes('aria-label="Perfil activo"')
+    && /display:\s*block/.test(declarations(mobileCss, '.vg-profile-tabs__select'))
+    && /display:\s*none/.test(declarations(mobileCss, '.vg-profile-tabs__buttons'))
+);
+
+assert(
+  '1.9 The M40 filters use two columns and give the search field a full row',
+  /grid-template-columns:\s*repeat\(2/.test(declarations(mobileCss, '.vg-usage-wear-filters'))
+    && /grid-column:\s*1\s*\/\s*-1/.test(declarations(mobileCss, '.vg-usage-wear-filters__search'))
+);
+
+assert(
+  '1.10 The M40 machine table drops its 1000px floor and keeps only priority columns',
+  /min-width:\s*0\s*!important/.test(declarations(mobileCss, '[data-testid="usage-wear-machines-table"]'))
+    && /table-layout:\s*fixed/.test(declarations(mobileCss, '[data-testid="usage-wear-machines-table"]'))
+    && /display:\s*none/.test(declarations(mobileCss, '[data-testid="usage-wear-machines-table"] th:nth-child(2)'))
+    && /display:\s*none/.test(declarations(mobileCss, '[data-testid="usage-wear-machines-table"] th:nth-child(4)'))
+    && /display:\s*block/.test(declarations(mobileCss, '.vg-usage-wear-mobile-hint'))
+);
+
+assert(
+  '1.11 Technician icon controls keep an accessible name and a 44px touch target',
+  technicianRoute.includes('aria-label="Actualizar ruta"')
+    && /min-width:\s*44px/.test(declarations(mobileCss, '.vg-tech-route-actions .vg-btn'))
+    && /min-height:\s*44px/.test(declarations(mobileCss, '.vg-tech-route-actions .vg-btn'))
+);
+
 const cacheVersion = Number((serviceWorker.match(/vendguard-app-shell-v(\d+)/) || [])[1] || 0);
 assert(
-  '1.7 The service-worker cache is versioned after the layout change',
-  cacheVersion >= 13,
+  '1.12 The service-worker cache is versioned after the layout change',
+  cacheVersion >= 36,
   `cache version detected: ${cacheVersion}`
 );
 
