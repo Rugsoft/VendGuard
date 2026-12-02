@@ -24,7 +24,7 @@
 | 3 | **H-40-UI-03** | **P2 · Media** | El buscador no filtra al escribir: exige `Enter` o perder el foco, sin indicarlo | `RF-07.1` | **Cerrado (2026-12-02)** |
 | 4 | **H-40-UI-04** | **P3 · Baja-media** | La tabla de componentes de la ficha queda cortada en escritorio y oculta la columna de acción | `RF-07.1`, `RNF-03` | **Cerrado (2026-12-02)** |
 | 5 | **H-40-UI-05** | **P3 · Baja** | En móvil, el andamiaje de demo ocupa la primera pantalla y la consola M40 exige scroll horizontal interno | `RNF-03` | **Cerrado (2026-12-02)** |
-| 6 | **H-40-UI-06** | **P4 · Externo** | El chat de n8n falla en cada carga y deja un elemento interactivo roto | Transversal; no es código del M40 | **Abierto (externo)** |
+| 6 | **H-40-UI-06** | **P4 · Externo** | El chat de n8n falla en cada carga y deja un elemento interactivo roto | Transversal; no es código del M40 | **Cerrado (2026-12-02)** |
 
 **Lectura de prioridades:** P2 deja una superficie principal por debajo de la calidad esperada o introduce datos que no deberían estar en la demostración, con workaround; P3 es deuda de presentación o responsive sin bloqueo funcional; P4 es cosmético o ajeno al módulo.
 
@@ -284,7 +284,7 @@ contenedor.clientWidth:            341 px
 
 ---
 
-### H-40-UI-06 · P4 · Abierto (externo) · El chat de n8n falla y deja un lanzador roto
+### H-40-UI-06 · P4 · Cerrado (2026-12-02) · El chat de n8n falla y deja un lanzador roto
 
 **Qué ocurre.** En cada carga de la app, el widget flotante de n8n intenta abrir sesión contra su webhook y falla:
 
@@ -314,8 +314,13 @@ La burbuja rosa sigue visible en la esquina inferior derecha, pero la integraci�
 **Archivos relacionados.**
 
 - Configuración/carga del widget de n8n (`@n8n/chat`) y su webhook externo.
+- `public/assets/js/utils/n8nChat.js` (sonda de disponibilidad y fallo seguro).
 
-**Estado:** Abierto (externo).
+**Corrección aplicada (2026-12-02).** La causa reproducida es CORS: el preflight `OPTIONS` del webhook responde **405** sin `Access-Control-Allow-Origin`, y el `POST` de sesión falla con `net::ERR_FAILED`. Antes de inyectar el lanzador, `n8nChat.js` hace una sonda `POST` con `action=loadPreviousSession` y los mismos metadatos; si la red falla, CORS bloquea la respuesta o el webhook no devuelve 2xx, el asistente no se monta y solo queda un `console.warn`. El widget se crea con `loadPreviousSession: false` para no repetir la petición que fallaba en cada carga, y cualquier excepción de `createChat` retira sus nodos. El webhook externo sigue sin habilitar CORS para `http://127.0.0.1:8000`; lo cerrado es la exposición de una burbuja inoperante.
+
+**Evidencia.** `node tests/unit/N8nChatScopeTest.mjs` → **38/38**, incluida la sonda, los fallos de red/HTTP/tiempo y la ausencia de carga de sesión duplicada. `N8nChatWidgetLifecycleTest.mjs` → **8/8**. En la app local a `390 × 844`, tras recargar: **0 nodos** del widget en el DOM, sin burbuja ni texto «Asistente Vendguard», y consola con el aviso controlado `el asistente no está disponible (webhook inalcanzable o CORS bloqueado)`; el preflight sigue devolviendo 405 y el `POST` `ERR_FAILED`, pero ya no hay `TypeError` no capturado ni control interactivo roto. Service worker en `v37`.
+
+**Estado:** Cerrado (2026-12-02).
 
 ---
 
@@ -361,4 +366,4 @@ La burbuja rosa sigue visible en la esquina inferior derecha, pero la integraci�
 
 Este acta se actualizará cuando cada hallazgo se corrija: el estado pasará de **Abierto** a **Cerrado (fecha)** y se añadirá la evidencia focalizada que lo demuestre, incluida la suite o la comprobación manual reproducible. No se declarará cerrado un hallazgo P2 sin una comprobación que reproduzca el caso original y pase en verde.
 
-**Estado del árbol:** rama `feat/usage-based-preventive-maintenance`, base de la corrección `a633dc3c`. Los tres P2 se corrigieron con cambios de CSS, componente, pruebas y este acta; H-40-UI-04 se corrigió después con el tamaño `xl` de `ModalDialog`, su uso en la ficha y la regresión de layout. H-40-UI-05 se corrigió con el shell móvil compacto, las columnas prioritarias del M40 y los objetivos táctiles del Técnico. No se hizo push.
+**Estado del árbol:** rama `feat/usage-based-preventive-maintenance`, base de la corrección `a633dc3c`. Los tres P2 se corrigieron con cambios de CSS, componente, pruebas y este acta; H-40-UI-04 se corrigió después con el tamaño `xl` de `ModalDialog`, su uso en la ficha y la regresión de layout. H-40-UI-05 se corrigió con el shell móvil compacto, las columnas prioritarias del M40 y los objetivos táctiles del Técnico. H-40-UI-06 se corrigió con la sonda previa del webhook y el fallo seguro del lanzador; el servicio externo sigue sin CORS y se documenta como limitación. No se hizo push.
