@@ -925,6 +925,67 @@ try {
             && $visitState['machine_id'] === $machineId
     );
 
+    // Los destinos M35/M16 se crean dentro de una transacción que se revierte:
+    // la puerta solo debe devolver los que pertenecen a la máquina solicitada.
+    $pdo->beginTransaction();
+    try {
+        $collectionSuffix = (string)random_int(1000, 9999);
+        $cashCollectionId = (int)$pdo->query(
+            "INSERT INTO machine_cash_collections (
+                collection_code, machine_id, machine_code_snapshot, restocker_id,
+                restocker_name_snapshot, restocker_code_snapshot, bag_seal_code,
+                sales_counter_reading, previous_sales_counter_reading, expected_cashbox_eur,
+                status, collected_at, client_mutation_id
+             ) VALUES (
+                'MCC-2026-{$collectionSuffix}', {$machineId}, '{$machineCode}', {$restockerId},
+                'Reposición UWM06', 'UWM06-R', 'UWM06-BAG-{$collectionSuffix}',
+                0.00, 0.00, 0.00, 'SEALED_IN_ROUTE', CURRENT_TIMESTAMP,
+                'uwm06-cash-link-{$collectionSuffix}'
+             ) RETURNING id"
+        )->fetchColumn();
+        $incidentId = (int)$pdo->query(
+            "INSERT INTO incidents (
+                ticket_code, machine_id, location_id, assigned_technician_id,
+                category, description, urgency, status
+             ) VALUES (
+                'TCK-UWM06-LINK-{$collectionSuffix}', {$machineId}, " . (int)$machine['location_id'] . ",
+                {$technicianId}, 'PRODUCT_JAM', 'Incidencia para certificar vínculos UWM06.', 'LOW', 'REGISTERED'
+             ) RETURNING id"
+        )->fetchColumn();
+
+        $linkTargets = $gateway->lockReadingLinkTargets(
+            $machineId,
+            $restockVisitId,
+            $cashCollectionId,
+            $incidentId
+        );
+        $assert(
+            '4.9f lockReadingLinkTargets devuelve los tres destinos de la máquina',
+            $linkTargets['restock_visit'] !== null
+                && $linkTargets['restock_visit']['restocker_id'] === $restockerId
+                && $linkTargets['cash_collection'] !== null
+                && $linkTargets['cash_collection']['restocker_id'] === $restockerId
+                && $linkTargets['incident'] !== null
+                && $linkTargets['incident']['machine_id'] === $machineId
+        );
+        $foreignTargets = $gateway->lockReadingLinkTargets(
+            $machineId + 1,
+            $restockVisitId,
+            $cashCollectionId,
+            $incidentId
+        );
+        $assert(
+            '4.9g lockReadingLinkTargets oculta los destinos de otra máquina',
+            $foreignTargets['restock_visit'] === null
+                && $foreignTargets['cash_collection'] === null
+                && $foreignTargets['incident'] === null
+        );
+    } finally {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+    }
+
     // La prueba crea producto/carril/visita previa dentro de una transacción y
     // revierte todo: son fixtures efímeras para leer los ítems UNIT del respaldo
     // M34 sin dejar residuo permanente en el motor (Art. III.1).

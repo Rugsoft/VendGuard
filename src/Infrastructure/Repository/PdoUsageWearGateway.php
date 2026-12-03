@@ -203,6 +203,93 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
         ];
     }
 
+    public function lockReadingLinkTargets(
+        int $machineId,
+        ?int $restockVisitId,
+        ?int $cashCollectionId,
+        ?int $incidentId
+    ): array {
+        $targets = [
+            'restock_visit' => null,
+            'cash_collection' => null,
+            'incident' => null,
+        ];
+
+        if ($machineId <= 0) {
+            return $targets;
+        }
+
+        if ($restockVisitId !== null && $restockVisitId > 0) {
+            $stmt = $this->pdo->prepare(
+                'SELECT id, machine_id, restocker_id, status, completed_at
+                   FROM machine_restock_visits
+                  WHERE id = :visit_id AND machine_id = :machine_id
+                  FOR UPDATE'
+            );
+            $stmt->bindValue(':visit_id', $restockVisitId, PDO::PARAM_INT);
+            $stmt->bindValue(':machine_id', $machineId, PDO::PARAM_INT);
+            $stmt->execute();
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (is_array($row)) {
+                $targets['restock_visit'] = [
+                    'id' => (int)$row['id'],
+                    'machine_id' => (int)$row['machine_id'],
+                    'restocker_id' => (int)$row['restocker_id'],
+                    'status' => (string)$row['status'],
+                    'completed_at' => $row['completed_at'] !== null ? (string)$row['completed_at'] : null,
+                ];
+            }
+        }
+
+        if ($cashCollectionId !== null && $cashCollectionId > 0) {
+            $stmt = $this->pdo->prepare(
+                'SELECT id, machine_id, restocker_id, status, collected_at
+                   FROM machine_cash_collections
+                  WHERE id = :collection_id AND machine_id = :machine_id
+                  FOR UPDATE'
+            );
+            $stmt->bindValue(':collection_id', $cashCollectionId, PDO::PARAM_INT);
+            $stmt->bindValue(':machine_id', $machineId, PDO::PARAM_INT);
+            $stmt->execute();
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (is_array($row)) {
+                $targets['cash_collection'] = [
+                    'id' => (int)$row['id'],
+                    'machine_id' => (int)$row['machine_id'],
+                    'restocker_id' => (int)$row['restocker_id'],
+                    'status' => (string)$row['status'],
+                    'collected_at' => (string)$row['collected_at'],
+                ];
+            }
+        }
+
+        if ($incidentId !== null && $incidentId > 0) {
+            $stmt = $this->pdo->prepare(
+                'SELECT id, machine_id, assigned_technician_id, category, status
+                   FROM incidents
+                  WHERE id = :incident_id AND machine_id = :machine_id AND deleted_at IS NULL
+                  FOR UPDATE'
+            );
+            $stmt->bindValue(':incident_id', $incidentId, PDO::PARAM_INT);
+            $stmt->bindValue(':machine_id', $machineId, PDO::PARAM_INT);
+            $stmt->execute();
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (is_array($row)) {
+                $targets['incident'] = [
+                    'id' => (int)$row['id'],
+                    'machine_id' => (int)$row['machine_id'],
+                    'assigned_technician_id' => $row['assigned_technician_id'] !== null
+                        ? (int)$row['assigned_technician_id']
+                        : null,
+                    'category' => (string)$row['category'],
+                    'status' => (string)$row['status'],
+                ];
+            }
+        }
+
+        return $targets;
+    }
+
     public function findVanStockQuantity(int $technicianId, int $sparePartId): ?int
     {
         if ($technicianId <= 0 || $sparePartId <= 0) {

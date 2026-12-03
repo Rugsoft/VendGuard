@@ -501,6 +501,19 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
         return null;
     }
 
+    public function lockReadingLinkTargets(
+        int $machineId,
+        ?int $restockVisitId,
+        ?int $cashCollectionId,
+        ?int $incidentId
+    ): array {
+        return [
+            'restock_visit' => null,
+            'cash_collection' => null,
+            'incident' => null,
+        ];
+    }
+
     public function findVanStockQuantity(int $technicianId, int $sparePartId): ?int
     {
         return null;

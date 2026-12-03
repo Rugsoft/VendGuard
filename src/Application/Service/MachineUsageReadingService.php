@@ -11,6 +11,7 @@ use VendGuard\Core\Domain\Enum\UsageReadingDeltaSource;
 use VendGuard\Core\Domain\Enum\UsageReadingSource;
 use VendGuard\Core\Domain\Enum\UsageReadingStatus;
 use VendGuard\Core\Domain\Exception\UsageWearConflictException;
+use VendGuard\Core\Domain\Exception\UsageWearForbiddenException;
 use VendGuard\Core\Domain\Exception\UsageWearValidationException;
 use VendGuard\Core\Domain\Model\AuditEvent;
 use VendGuard\Core\Domain\Model\MachineComponentWearState;
@@ -171,6 +172,12 @@ final class MachineUsageReadingService implements UsageReadingRecorderInterface
                 (bool)($context['has_open_thermal_breakdown'] ?? false)
             );
             $source = UsageReadingSource::from($sourceValue);
+            $links = $this->resolveManualReadingLinks(
+                $input,
+                $machineId,
+                strtoupper($databaseRole),
+                $actorId
+            );
 
             $this->wearRepository->ensureBaselineForMachine($machineId);
             $history = $this->readingRepository->findHistoryByMachine($machineId, ['status' => 'ACTIVE']);
@@ -204,9 +211,9 @@ final class MachineUsageReadingService implements UsageReadingRecorderInterface
                     $delta['out_of_order'],
                     false,
                     null,
-                    $this->nullablePositiveInt($input['restock_visit_id'] ?? null),
-                    $this->nullablePositiveInt($input['cash_collection_id'] ?? null),
-                    $this->nullablePositiveInt($input['incident_id'] ?? null),
+                    $links['restock_visit_id'],
+                    $links['cash_collection_id'],
+                    $links['incident_id'],
                     null,
                     $actorId,
                     strtoupper($databaseRole),
@@ -244,6 +251,101 @@ final class MachineUsageReadingService implements UsageReadingRecorderInterface
                 'state_updates' => $stateUpdates,
             ];
         });
+    }
+
+    /**
+     * Valida y bloquea los vínculos M34/M35/M16 de una lectura manual.
+     *
+     * Los tres destinos deben existir y pertenecer a la máquina. En la puerta
+     * del Reponedor, la visita y la recaudación también deben ser suyas;
+     * Técnico y Coordinación conservan el acceso forense. Los cerrojos se
+     * toman dentro de la misma transacción que el alta para que el destino no
+     * pueda cambiar entre la comprobación y el `INSERT`.
+     *
+     * @param array<string, mixed> $input
+     * @return array{restock_visit_id: int|null, cash_collection_id: int|null, incident_id: int|null}
+     */
+    private function resolveManualReadingLinks(
+        array $input,
+        int $machineId,
+        string $role,
+        int $actorId
+    ): array {
+        $links = [
+            'restock_visit_id' => $this->nullablePositiveInt($input['restock_visit_id'] ?? null),
+            'cash_collection_id' => $this->nullablePositiveInt($input['cash_collection_id'] ?? null),
+            'incident_id' => $this->nullablePositiveInt($input['incident_id'] ?? null),
+        ];
+
+        $targets = $this->gateway->lockReadingLinkTargets(
+            $machineId,
+            $links['restock_visit_id'],
+            $links['cash_collection_id'],
+            $links['incident_id']
+        );
+
+        $visit = $targets['restock_visit'];
+        if ($links['restock_visit_id'] !== null) {
+            if ($visit === null) {
+                throw UsageWearValidationException::invalidReading(
+                    'La visita de reposición vinculada no existe o pertenece a otra máquina.',
+                    'restock_visit_id',
+                    [
+                        'restock_visit_id' => $links['restock_visit_id'],
+                        'machine_id' => $machineId,
+                    ]
+                );
+            }
+            if ($role === 'RESTOCKER' && (int)($visit['restocker_id'] ?? 0) !== $actorId) {
+                throw UsageWearForbiddenException::accessForbidden(
+                    'La visita de reposición vinculada pertenece a otro Reponedor.',
+                    [
+                        'field' => 'restock_visit_id',
+                        'restock_visit_id' => $links['restock_visit_id'],
+                        'restocker_id' => (int)($visit['restocker_id'] ?? 0),
+                        'actor_id' => $actorId,
+                    ]
+                );
+            }
+        }
+
+        $collection = $targets['cash_collection'];
+        if ($links['cash_collection_id'] !== null) {
+            if ($collection === null) {
+                throw UsageWearValidationException::invalidReading(
+                    'La recaudación vinculada no existe o pertenece a otra máquina.',
+                    'cash_collection_id',
+                    [
+                        'cash_collection_id' => $links['cash_collection_id'],
+                        'machine_id' => $machineId,
+                    ]
+                );
+            }
+            if ($role === 'RESTOCKER' && (int)($collection['restocker_id'] ?? 0) !== $actorId) {
+                throw UsageWearForbiddenException::accessForbidden(
+                    'La recaudación vinculada pertenece a otro Reponedor.',
+                    [
+                        'field' => 'cash_collection_id',
+                        'cash_collection_id' => $links['cash_collection_id'],
+                        'restocker_id' => (int)($collection['restocker_id'] ?? 0),
+                        'actor_id' => $actorId,
+                    ]
+                );
+            }
+        }
+
+        if ($links['incident_id'] !== null && $targets['incident'] === null) {
+            throw UsageWearValidationException::invalidReading(
+                'La incidencia vinculada no existe, está borrada o pertenece a otra máquina.',
+                'incident_id',
+                [
+                    'incident_id' => $links['incident_id'],
+                    'machine_id' => $machineId,
+                ]
+            );
+        }
+
+        return $links;
     }
 
     /**

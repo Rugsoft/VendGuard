@@ -59,6 +59,24 @@ interface UsageWearGatewayInterface
     public function findRestockVisitState(int $restockVisitId): ?array;
 
     /**
+     * Bloquea los destinos M34/M35/M16 que una lectura manual pretende enlazar
+     * y los devuelve solo si pertenecen a la máquina. Un `null` por destino
+     * significa inexistente, borrado (incidencia) o de otra máquina.
+     *
+     * @return array{
+     *     restock_visit: array<string, mixed>|null,
+     *     cash_collection: array<string, mixed>|null,
+     *     incident: array<string, mixed>|null
+     * }
+     */
+    public function lockReadingLinkTargets(
+        int $machineId,
+        ?int $restockVisitId,
+        ?int $cashCollectionId,
+        ?int $incidentId
+    ): array;
+
+    /**
      * Unidades disponibles del repuesto en la furgoneta del técnico (M18);
      * `null` si no hay fila para la pareja.
      */

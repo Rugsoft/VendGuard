@@ -384,6 +384,12 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
     /** @var array<int, array<string, mixed>> */
     public array $visits = [];
 
+    /** @var array<int, array<string, mixed>> */
+    public array $cashCollections = [];
+
+    /** @var array<int, array<string, mixed>> */
+    public array $incidents = [];
+
     /** @var array<int, bool> */
     public array $previousVisits = [];
 
@@ -412,6 +418,34 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
     public function findRestockVisitState(int $restockVisitId): ?array
     {
         return $this->visits[$restockVisitId] ?? null;
+    }
+
+    public function lockReadingLinkTargets(
+        int $machineId,
+        ?int $restockVisitId,
+        ?int $cashCollectionId,
+        ?int $incidentId
+    ): array {
+        $visit = $restockVisitId !== null ? ($this->visits[$restockVisitId] ?? null) : null;
+        if ($visit !== null && (int)($visit['machine_id'] ?? 0) !== $machineId) {
+            $visit = null;
+        }
+
+        $collection = $cashCollectionId !== null ? ($this->cashCollections[$cashCollectionId] ?? null) : null;
+        if ($collection !== null && (int)($collection['machine_id'] ?? 0) !== $machineId) {
+            $collection = null;
+        }
+
+        $incident = $incidentId !== null ? ($this->incidents[$incidentId] ?? null) : null;
+        if ($incident !== null && (int)($incident['machine_id'] ?? 0) !== $machineId) {
+            $incident = null;
+        }
+
+        return [
+            'restock_visit' => $visit,
+            'cash_collection' => $collection,
+            'incident' => $incident,
+        ];
     }
 
     public function findVanStockQuantity(int $technicianId, int $sparePartId): ?int
@@ -837,9 +871,27 @@ $gateway->machines = [
         'deleted_at' => null,
         'has_open_thermal_breakdown' => false,
     ],
+    4 => [
+        'machine_id' => 4,
+        'machine_code' => 'VEND-0004',
+        'machine_model' => 'Saeco Cristallo',
+        'machine_model_key' => 'saeco cristallo',
+        'machine_type' => 'COFFEE',
+        'location_id' => 1,
+        'zone_id' => 1,
+        'sanitary_status' => 'OPERATIONAL',
+        'is_active' => true,
+        'deleted_at' => null,
+        'has_open_thermal_breakdown' => false,
+    ],
 ];
 
-$wear->machineModels = [1 => 'Necta Korinto', 2 => 'Necta Korinto', 3 => 'Saeco Cristallo'];
+$wear->machineModels = [
+    1 => 'Necta Korinto',
+    2 => 'Necta Korinto',
+    3 => 'Saeco Cristallo',
+    4 => 'Saeco Cristallo',
+];
 $gateway->spareParts = [
     500 => ['id' => 500, 'part_code' => 'SP-500', 'name' => 'Unidad de infusión', 'is_active' => true],
 ];
@@ -866,6 +918,11 @@ $gateway->perimeters = [
         'has_open_thermal_breakdown' => false,
     ],
     '11:2' => [
+        'actor_id' => 11, 'actor_name' => 'Rita Reponedora', 'actor_role' => 'RESTOCKER',
+        'actor_is_active' => true, 'is_covered_restocker' => true, 'is_covered_technician' => false,
+        'has_open_thermal_breakdown' => false,
+    ],
+    '11:4' => [
         'actor_id' => 11, 'actor_name' => 'Rita Reponedora', 'actor_role' => 'RESTOCKER',
         'actor_is_active' => true, 'is_covered_restocker' => true, 'is_covered_technician' => false,
         'has_open_thermal_breakdown' => false,
@@ -1214,6 +1271,133 @@ $collisionReading = $readingService->recordManualReading(
 );
 assertCondition($readingRepo->collisionAttempts === 1, 'El servicio reintenta una colisión 23505 de código');
 assertCondition($collisionReading['reading']->getId() > 0, 'La lectura se crea tras el reintento acotado');
+
+$gateway->visits[910] = [
+    'id' => 910, 'machine_id' => 4, 'restocker_id' => 11,
+    'status' => 'COMPLETED', 'completed_at' => '2026-11-21 10:00:00+00:00',
+];
+$gateway->cashCollections[911] = [
+    'id' => 911, 'machine_id' => 4, 'restocker_id' => 11, 'status' => 'SEALED_IN_ROUTE',
+];
+$gateway->incidents[912] = [
+    'id' => 912, 'machine_id' => 4, 'assigned_technician_id' => 10,
+    'category' => 'OPERATIONAL', 'status' => 'OPEN',
+];
+
+$linkedReading = $readingService->recordManualReading(
+    [
+        'machine_id' => 4,
+        'counter_value' => 300,
+        'captured_at' => '2026-11-21 10:00:00+00:00',
+        'restock_visit_id' => 910,
+        'cash_collection_id' => 911,
+        'incident_id' => 912,
+    ],
+    11,
+    'RESTOCKER',
+    'Rita Reponedora'
+);
+assertCondition($linkedReading['reading']->getRestockVisitId() === 910, 'La lectura manual conserva la visita propia');
+assertCondition($linkedReading['reading']->getCashCollectionId() === 911, 'La lectura manual conserva la recaudación propia');
+assertCondition($linkedReading['reading']->getIncidentId() === 912, 'La lectura manual conserva la incidencia de la máquina');
+
+$gateway->visits[913] = [
+    'id' => 913, 'machine_id' => 1, 'restocker_id' => 11,
+    'status' => 'COMPLETED', 'completed_at' => '2026-11-21 10:00:00+00:00',
+];
+assertThrows(
+    fn () => $readingService->recordManualReading(
+        [
+            'machine_id' => 4,
+            'counter_value' => 310,
+            'captured_at' => '2026-11-21 11:00:00+00:00',
+            'restock_visit_id' => 913,
+        ],
+        11,
+        'RESTOCKER',
+        'Rita Reponedora'
+    ),
+    'INVALID_USAGE_READING',
+    'Una visita de otra máquina no se enlaza a la lectura manual'
+);
+
+$gateway->visits[914] = [
+    'id' => 914, 'machine_id' => 4, 'restocker_id' => 99,
+    'status' => 'COMPLETED', 'completed_at' => '2026-11-21 10:00:00+00:00',
+];
+assertThrows(
+    fn () => $readingService->recordManualReading(
+        [
+            'machine_id' => 4,
+            'counter_value' => 320,
+            'captured_at' => '2026-11-21 12:00:00+00:00',
+            'restock_visit_id' => 914,
+        ],
+        11,
+        'RESTOCKER',
+        'Rita Reponedora'
+    ),
+    'WEAR_ACCESS_FORBIDDEN',
+    'Un Reponedor no enlaza la visita de otro Reponedor'
+);
+
+$gateway->cashCollections[915] = [
+    'id' => 915, 'machine_id' => 4, 'restocker_id' => 99, 'status' => 'SEALED_IN_ROUTE',
+];
+assertThrows(
+    fn () => $readingService->recordManualReading(
+        [
+            'machine_id' => 4,
+            'counter_value' => 330,
+            'captured_at' => '2026-11-21 13:00:00+00:00',
+            'cash_collection_id' => 915,
+        ],
+        11,
+        'RESTOCKER',
+        'Rita Reponedora'
+    ),
+    'WEAR_ACCESS_FORBIDDEN',
+    'Un Reponedor no enlaza la recaudación de otro Reponedor'
+);
+
+$gateway->cashCollections[916] = [
+    'id' => 916, 'machine_id' => 1, 'restocker_id' => 11, 'status' => 'SEALED_IN_ROUTE',
+];
+assertThrows(
+    fn () => $readingService->recordManualReading(
+        [
+            'machine_id' => 4,
+            'counter_value' => 340,
+            'captured_at' => '2026-11-21 14:00:00+00:00',
+            'cash_collection_id' => 916,
+        ],
+        11,
+        'RESTOCKER',
+        'Rita Reponedora'
+    ),
+    'INVALID_USAGE_READING',
+    'Una recaudación de otra máquina no se enlaza a la lectura manual'
+);
+
+$gateway->incidents[917] = [
+    'id' => 917, 'machine_id' => 1, 'assigned_technician_id' => 10,
+    'category' => 'OPERATIONAL', 'status' => 'OPEN',
+];
+assertThrows(
+    fn () => $readingService->recordManualReading(
+        [
+            'machine_id' => 4,
+            'counter_value' => 350,
+            'captured_at' => '2026-11-21 15:00:00+00:00',
+            'incident_id' => 917,
+        ],
+        11,
+        'RESTOCKER',
+        'Rita Reponedora'
+    ),
+    'INVALID_USAGE_READING',
+    'Una incidencia de otra máquina no se enlaza a la lectura manual'
+);
 
 echo "\n--- 4. Ingesta .dex: jerarquía, RESET_FALLBACK y UNAVAILABLE ---\n";
 
