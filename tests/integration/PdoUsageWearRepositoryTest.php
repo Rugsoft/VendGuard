@@ -1154,19 +1154,25 @@ try {
     $baselineExpired = (int)$baselineSummary['urgent_actions']['expired_orders_count'];
     $baselineDueSoon = (int)$baselineSummary['urgent_actions']['due_soon_orders_count'];
 
+    // La ventana «próxima» es CURRENT_DATE..CURRENT_DATE+5: las fechas del fixture
+    // se calculan con el reloj del motor para que la prueba no caduque con el calendario.
+    $wearToday = (string)$pdo->query('SELECT CURRENT_DATE')->fetchColumn();
+    $wearPastDate = (new DateTimeImmutable($wearToday))->modify('-1 day')->format('Y-m-d');
+    $wearSoonDate = (new DateTimeImmutable($wearToday))->modify('+1 day')->format('Y-m-d');
+
     $expiredUsageWear = TestDataCleaner::withPurgeWindow($pdo, static fn (): array => PostgresFixtureBuilder::insertUsageWearOrder(
         $pdo,
         $machineId,
         'UWM06-ORDER-05',
         'PENDING_ASSIGNMENT',
-        ['due_date' => '2026-11-29']
+        ['due_date' => $wearPastDate]
     ));
     $dueSoonUsageWear = TestDataCleaner::withPurgeWindow($pdo, static fn (): array => PostgresFixtureBuilder::insertUsageWearOrder(
         $pdo,
         $machineThreeId,
         'UWM06-ORDER-06',
         'PENDING_ASSIGNMENT',
-        ['due_date' => '2026-12-02']
+        ['due_date' => $wearSoonDate]
     ));
 
     $assert(
@@ -1186,14 +1192,14 @@ try {
         $machineId,
         'UWM06-ORDER-07',
         'PENDING_ASSIGNMENT',
-        ['order_type' => 'ROUTINE', 'due_date' => '2026-11-29']
+        ['order_type' => 'ROUTINE', 'due_date' => $wearPastDate]
     ));
     $routineDueSoon = TestDataCleaner::withPurgeWindow($pdo, static fn (): array => PostgresFixtureBuilder::insertUsageWearOrder(
         $pdo,
         $machineOneId,
         'UWM06-ORDER-08',
         'PENDING_ASSIGNMENT',
-        ['order_type' => 'ROUTINE', 'due_date' => '2026-12-02']
+        ['order_type' => 'ROUTINE', 'due_date' => $wearSoonDate]
     ));
 
     $afterRoutineSummary = $orders->getDashboardSummary();
