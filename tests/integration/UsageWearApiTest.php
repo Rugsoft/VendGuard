@@ -36,6 +36,7 @@ require_once __DIR__ . '/../../src/Infrastructure/Database/ConnectionFactory.php
 use VendGuard\Application\Service\AuthService;
 use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Repository\PdoMachineUsageReadingRepository;
+use VendGuard\Infrastructure\Repository\PdoPreventiveOrderRepository;
 use VendGuard\Infrastructure\Repository\PdoUsageWearGateway;
 use VendGuard\Infrastructure\Repository\PdoUserRepository;
 use VendGuard\Presentation\Http\Request;
@@ -515,6 +516,64 @@ try {
             && !array_key_exists('spare_part_reference_cost', $detail['wear_items'][0] ?? []),
         (string)$res->getBody()
     );
+
+    if ($outsideTechMachineId !== null) {
+        $outsideMachine = $pdo->query(
+            "SELECT location_id FROM machines WHERE id = {$outsideTechMachineId}"
+        )->fetch(PDO::FETCH_ASSOC);
+        $outsideOrder = (new PdoPreventiveOrderRepository($pdo))->create([
+            'machine_id' => $outsideTechMachineId,
+            'location_id' => (int)$outsideMachine['location_id'],
+            'status' => 'PENDING_ASSIGNMENT',
+            'order_type' => 'USAGE_WEAR',
+            'scheduled_date' => date('Y-m-d'),
+            'due_date' => date('Y-m-d', strtotime('+7 days')),
+            'notes' => 'Regresión PR26-02: orden fuera del perímetro del técnico.',
+        ]);
+        $outsideOrderId = (int)$outsideOrder->getId();
+
+        $res = $dispatch(
+            'GET',
+            '/api/technician/preventive/route',
+            ['location_id' => (string)$outsideMachine['location_id']],
+            [],
+            $techToken
+        );
+        $routeIds = array_map(
+            static fn (array $row): int => (int)($row['id'] ?? 0),
+            $res->getDecodedBody()['data'] ?? []
+        );
+        $assert(
+            '5.3a Ruta fuera de zona no expone USAGE_WEAR reclamable',
+            $res->getStatusCode() === 200 && !in_array($outsideOrderId, $routeIds, true),
+            (string)$res->getBody()
+        );
+
+        $res = $dispatch(
+            'POST',
+            "/api/technician/preventive/orders/{$outsideOrderId}/claim",
+            [],
+            [],
+            $techToken,
+            ['id' => (string)$outsideOrderId]
+        );
+        $assert(
+            '5.3b Claim USAGE_WEAR fuera de zona => 403 MACHINE_OUTSIDE_TECHNICIAN_SCOPE',
+            $res->getStatusCode() === 403
+                && ($res->getDecodedBody()['error']['code'] ?? '') === 'MACHINE_OUTSIDE_TECHNICIAN_SCOPE',
+            (string)$res->getBody()
+        );
+
+        $outsideAfter = (new PdoPreventiveOrderRepository($pdo))->findById($outsideOrderId);
+        $assert(
+            '5.3c La orden fuera de zona sigue pendiente y sin asignar',
+            $outsideAfter !== null
+                && $outsideAfter->getStatus() === 'PENDING_ASSIGNMENT'
+                && $outsideAfter->getAssignedTechnicianId() === null
+        );
+    } else {
+        echo "  [SKIP] 5.3a-5.3c sin máquina fuera del perímetro del técnico.\n";
+    }
 
     $res = $dispatch('POST', "/api/technician/preventive/orders/{$orderId}/claim", [], [], $techToken, ['id' => (string)$orderId]);
     $claim = $res->getDecodedBody()['data'] ?? [];

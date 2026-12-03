@@ -212,7 +212,23 @@ class TechnicianPreventiveController
                 $locationId = (int)$rawLocationId;
             }
 
-            $orders = $this->orderRepo->findForTechnicianRoute($technicianId, $locationId);
+            $orders = array_values(array_filter(
+                $this->orderRepo->findForTechnicianRoute($technicianId, $locationId),
+                function (PreventiveOrder $order) use ($technicianId): bool {
+                    if ($order->getOrderType() !== 'USAGE_WEAR'
+                        || $order->getStatus() !== 'PENDING_ASSIGNMENT') {
+                        return true;
+                    }
+
+                    $perimeter = $this->usageWearGateway()->findActorPerimeter(
+                        $technicianId,
+                        $order->getMachineId()
+                    );
+
+                    return $perimeter !== null
+                        && (bool)($perimeter['is_covered_technician'] ?? false);
+                }
+            ));
 
             $formatted = array_map(function (PreventiveOrder $o) use ($technicianId): array {
                 $row = $o->toArray();

@@ -103,6 +103,14 @@ final class UsageWearOrderService
                 throw UsageWearConflictException::usageWearOrderInvalidState($orderId, $order->getStatus());
             }
 
+            $perimeter = $this->gateway->findActorPerimeter($technicianId, $order->getMachineId());
+            if ($perimeter === null || !(bool)($perimeter['is_covered_technician'] ?? false)) {
+                throw UsageWearForbiddenException::machineOutsideTechnicianScope(
+                    $order->getMachineId(),
+                    $technicianId
+                );
+            }
+
             $context = $this->lockMachineOrFail($order->getMachineId());
             $this->assertNotQuarantined($context, $orderId);
 

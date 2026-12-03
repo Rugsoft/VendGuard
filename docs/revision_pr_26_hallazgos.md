@@ -11,9 +11,9 @@
 | **Fecha de la revisión** | 2026-12-03 |
 | **Estado de la PR** | `OPEN`, no draft, `MERGEABLE`; **no fusionada** |
 | **Alcance** | Diff `origin/main...HEAD`: 151 archivos, +35.261 / −252. Puentes M39/M34/M40, superficie HTTP, migraciones 036/037, modelos/calculadores, repositorios PDO, consola de Coordinación, vistas móviles y cola Offline. Contraste con `specs/functional/usage_based_preventive_maintenance_spec.md`, `specs/40-usage-based-preventive-maintenance/spec.md` y sus suites. |
-| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 4 altos —uno de ellos a confirmar— y 3 menores), 1 hallazgo documental y 3 sospechas no concluyentes. `PR26-01` y `PR26-04` corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
+| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 4 altos —uno de ellos a confirmar— y 3 menores), 1 hallazgo documental y 3 sospechas no concluyentes. `PR26-01`, `PR26-02` y `PR26-04` corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
 
-> **Veredicto:** no fusionar todavía. Quedan cuatro bloqueantes abiertos (`PR26-02`, `PR26-03`, `PR26-05`, `PR26-06`) que afectan integridad de ciclos, carriles M34, perímetro de técnicos o propiedad de vínculos. `PR26-01` y `PR26-04` ya están corregidos y cubiertos por regresiones.
+> **Veredicto:** no fusionar todavía. Quedan tres bloqueantes abiertos (`PR26-03`, `PR26-05`, `PR26-06`) que afectan carriles M34, propiedad de vínculos o integridad de ciclos. `PR26-01`, `PR26-02` y `PR26-04` ya están corregidos y cubiertos por regresiones.
 
 ---
 
@@ -22,7 +22,7 @@
 | # | ID | Prioridad | Hallazgo | Impacto | Estado |
 |---:|:---:|:---:|---|---|---|
 | 1 | `PR26-01` | **Bloqueante** | La lectura DEX pierde el VA104 y los vínculos M34/M35/M16 | Reset DEX mal clasificado y lectura DEX sin trazabilidad | Corregido en la rama |
-| 2 | `PR26-02` | **Bloqueante** | Reclamo y listado de `USAGE_WEAR` sin perímetro de técnico | Cualquier técnico puede listar/reclamar órdenes de otra zona | Abierto |
+| 2 | `PR26-02` | **Bloqueante** | Reclamo y listado de `USAGE_WEAR` sin perímetro de técnico | Cualquier técnico puede listar/reclamar órdenes de otra zona | Corregido en la rama |
 | 3 | `PR26-03` | **Bloqueante** | El respaldo M34 agrupa por producto, no por carril | Delta duplicado o perdido con el mismo producto en dos carriles | Abierto |
 | 4 | `PR26-04` | **Bloqueante** | El respaldo M34 puede contar dos veces el mismo periodo | Estimación + lectura exacta del mismo acto | Corregido en la rama |
 | 5 | `PR26-05` | **Bloqueante** | Vínculos de lecturas manuales sin validar máquina ni propietario | Vínculos cruzados y supresión de estimaciones ajenas | Abierto |
@@ -97,6 +97,12 @@ Cualquier técnico puede listar órdenes pendientes de otra sede/zona con sus `w
 - Aplicar `findActorPerimeter($technicianId, $machineId)` y exigir `is_covered_technician` en `UsageWearOrderService::claimOrder()`; no solo en el controlador.
 - Filtrar las pendientes de `getRoute()` por zonas operativas del técnico o validar que la sede solicitada está cubierta.
 - Añadir pruebas de listado y claim fuera de zona con `403 MACHINE_OUTSIDE_TECHNICIAN_SCOPE`.
+
+**Corrección aplicada (2026-12-03)**
+
+- `UsageWearOrderService::claimOrder()` resuelve el perímetro con `findActorPerimeter($technicianId, $machineId)` y exige `is_covered_technician` antes de bloquear la máquina y reclamar; el rechazo es `403 MACHINE_OUTSIDE_TECHNICIAN_SCOPE`.
+- `TechnicianPreventiveController::getRoute()` descarta las órdenes `USAGE_WEAR` en `PENDING_ASSIGNMENT` cuya máquina no cubre el técnico, incluso si la query trae un `location_id` ajeno, antes de proyectar `wear_items`.
+- Regresión añadida en `UsageWearOrderAndConsoleServiceTest` (claim sin cobertura) y en `UsageWearApiTest` 5.3a–5.3c (listado y claim fuera de zona con una orden real pendiente).
 
 ---
 
@@ -362,7 +368,7 @@ Limpiar el trailing whitespace o documentar que los dos espacios son saltos Mark
 
 - `UsageWearIntegrationsTest` 1.1 fija el payload DEX sin VA104 ni vínculos; 1.3 usa un booleano falso de lectura manual, no una lectura real.
 - `PdoUsageWearRepositoryTest` 4.9b fija la ausencia de `slot_code`; 4.9c solo prueba «sin lectura manual», no `VOIDED`/`out_of_order`.
-- `UsageWearApiTest` prueba la última lectura exacta, no una estimada, y no prueba claim/listado fuera de perímetro.
+- `UsageWearApiTest` prueba la última lectura exacta, no una estimada; el hueco de claim/listado fuera de perímetro queda cubierto desde `PR26-02` con las aserciones 5.3a–5.3c.
 - `UsageWearOrderAndConsoleServiceTest` prueba el reseteo, pero no una lectura exacta posterior.
 - `UsageWearReadingAndRuleServiceTest` edita solo `cycle_limit` y umbral, no `machine_model`/`component_code`.
 - No hay prueba de migración 037 con duplicados legacy ni con estados de desgaste.
@@ -382,18 +388,18 @@ Las siguientes no se han elevado a hallazgo definitivo, pero conviene revisarlas
 
 ## 8. Verificación y estado
 
-- `git status --porcelain`: solo aparece `?? docs/revision_pr_26_hallazgos.md`, el informe nuevo sin seguimiento; no hay cambios de código.
-- `HEAD`: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
+- Estado local: `PR26-01`, `PR26-02` y `PR26-04` corregidos en commits locales sobre la rama; sin push ni fusión.
+- `HEAD` original de la revisión: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
 - PR #26: `OPEN`, `MERGEABLE`, base `main`, sin fusionar.
-- Última ejecución completa registrada tras las correcciones: **472/472 suites, 18.869 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.183 aserciones, 0 fallos**.
+- Última ejecución completa registrada tras las correcciones de `PR26-01`, `PR26-02` y `PR26-04`: **472/472 suites, 18.873 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.183 aserciones, 0 fallos**.
 - `git diff --check origin/main...HEAD`: **no limpio** por trailing whitespace documental.
 
 ## 9. Orden de corrección recomendado
 
-1. `PR26-01` (DEX VA104/vínculos) y `PR26-04` (deduplicación M34): afectan directamente a los ciclos registrados.
-2. `PR26-02` (perímetro) y `PR26-05` (ownership de vínculos): afectan a seguridad y aislamiento entre actores.
+1. `PR26-01` (DEX VA104/vínculos) y `PR26-04` (deduplicación M34): ya corregidos.
+2. `PR26-05` (ownership de vínculos): afecta a seguridad y aislamiento entre actores; `PR26-02` (perímetro) ya está corregido.
 3. `PR26-03` (carriles M34) y `PR26-06` (ancla de reseteo): afectan a la exactitud del desgaste.
 4. `PR26-07` (identidad de regla) y `PR26-08` (migración 037): riesgos de integridad y despliegue.
 5. `PR26-09` a `PR26-14`: mejoras de contrato, KPIs, validación y higiene.
 
-Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta cerrar, como mínimo, los seis bloqueantes.**
+Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta cerrar los tres bloqueantes restantes (`PR26-03`, `PR26-05`, `PR26-06`).**

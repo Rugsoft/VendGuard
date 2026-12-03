@@ -472,6 +472,9 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
 
     public int $lockCalls = 0;
 
+    /** @var array<int, array<int, array<string, mixed>>> */
+    public array $perimeters = [];
+
     public function __construct(private InMemoryOrderRepository $orders)
     {
     }
@@ -485,7 +488,7 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
 
     public function findActorPerimeter(int $userId, int $machineId): ?array
     {
-        return null;
+        return $this->perimeters[$userId][$machineId] ?? null;
     }
 
     public function findDexAuditState(int $dexAuditId): ?array
@@ -934,6 +937,10 @@ $machineNames = [
 ];
 
 foreach ($machineNames as $machineId => $locationName) {
+    $gateway->perimeters[7][$machineId] = [
+        'machine_id' => $machineId,
+        'is_covered_technician' => true,
+    ];
     $gateway->machines[$machineId] = [
         'machine_id' => $machineId,
         'machine_code' => 'MAQ-' . str_pad((string)$machineId, 3, '0', STR_PAD_LEFT),
@@ -1014,6 +1021,10 @@ state($wear, 8, 8, 1, 1000, [
 state($wear, 9, 9, 1, 1000);
 state($wear, 10, 10, 2, 450);
 state($wear, 12, 11, 1, 950);
+$gateway->perimeters[8][9] = [
+    'machine_id' => 9,
+    'is_covered_technician' => true,
+];
 
 $evaluation = new UsageWearEvaluationService(
     $rules,
@@ -1113,6 +1124,11 @@ assertThrows(
 
 echo "\n[3] Reclamo, inicio y cierre con dictamen\n";
 
+assertThrows(
+    fn () => $ordersService->claimOrder(1, 8, 'TECHNICIAN', 'Tina Técnica'),
+    'MACHINE_OUTSIDE_TECHNICIAN_SCOPE',
+    'Un Técnico sin cobertura no puede reclamar la orden'
+);
 $claimed = $ordersService->claimOrder(1, 7, 'TECHNICIAN', 'Tito Técnico');
 assertCondition($claimed->getStatus() === 'SCHEDULED' && $claimed->getAssignedTechnicianId() === 7, 'El Técnico reclama la orden libre');
 $startedResult = $ordersService->startOrderWithReplay(
