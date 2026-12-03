@@ -497,12 +497,12 @@ try {
             audit_code, machine_id, machine_code_snapshot, machine_type_snapshot,
             imported_by, importer_role_snapshot, importer_name_snapshot, import_source,
             original_filename, file_size_bytes, sha256_hash, raw_payload,
-            va1_total_sales_eur, va1_total_vend_units, delta_source, captured_at
+            va1_total_sales_eur, va1_total_vend_units, va1_reset_vend_units, delta_source, captured_at
          ) VALUES (
             'DEX-2026-9601', {$machineId}, '{$machineCode}', '{$machineType}',
             {$coordinatorId}, 'COORDINATOR', 'Sara Coordinadora', 'COORDINATOR_CONSOLE',
             'uwm06.dex', 1024, '" . str_repeat('a', 64) . "', '{}',
-            0, 5000, 'INITIAL_BASELINE', '2026-11-29 09:00:00+00'
+            0, 5000, 7, 'INITIAL_BASELINE', '2026-11-29 09:00:00+00'
          ) RETURNING id"
     )->fetchColumn();
 
@@ -902,11 +902,15 @@ try {
 
     $dexState = $gateway->findDexAuditState($dexAuditId);
     $assert(
-        '4.7 El estado del .dex expone ACTIVE y sus unidades totales',
+        '4.7 El estado del .dex expone ACTIVE, sus unidades y los campos de enlace',
         $dexState !== null
             && $dexState['status'] === 'ACTIVE'
             && $dexState['is_voided'] === false
             && $dexState['total_vend_units'] === 5000
+            && $dexState['va1_reset_vend_units'] === 7
+            && array_key_exists('restock_visit_id', $dexState)
+            && array_key_exists('cash_collection_id', $dexState)
+            && array_key_exists('incident_id', $dexState)
     );
     $voidedDexState = $gateway->findDexAuditState($voidedDexId);
     $assert(
@@ -971,6 +975,41 @@ try {
         $assert(
             '4.9c Una visita sin lectura manual vinculada no se omite',
             $gateway->hasManualUsageReadingForRestockVisit($restockVisitId) === false
+        );
+        $assert(
+            '4.9d Una visita sin lectura exacta en su ventana no bloquea la estimación',
+            $gateway->hasExactUsageReadingForRestockVisit($restockVisitId) === false
+        );
+        $exactWindowReading = $readings->create(new MachineUsageReading(
+            null,
+            'USR-2026-9697',
+            $machineId,
+            $machineCode,
+            UsageReadingSource::MANUAL_COORDINATOR,
+            5100,
+            10,
+            UsageReadingDeltaSource::PREVIOUS_READING,
+            '2026-11-30 07:15:00+00',
+            UsageReadingStatus::ACTIVE,
+            (int)$manualThird->getId(),
+            false,
+            null,
+            false,
+            false,
+            null,
+            null,
+            null,
+            null,
+            null,
+            $coordinatorId,
+            'COORDINATOR',
+            'Sara Coordinadora',
+            null,
+            'uwm06-window-0001'
+        ));
+        $assert(
+            '4.9e Una lectura exacta ACTIVE dentro de la ventana M34 bloquea la estimación',
+            $gateway->hasExactUsageReadingForRestockVisit($restockVisitId) === true
         );
     } finally {
         if ($pdo->inTransaction()) {

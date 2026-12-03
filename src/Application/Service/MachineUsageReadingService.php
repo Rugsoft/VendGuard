@@ -285,21 +285,25 @@ final class MachineUsageReadingService implements UsageReadingRecorderInterface
             );
         }
 
-        $counterValue = $input['counter_value'] ?? $dex['total_vend_units'] ?? null;
-        $counterValue = $this->integer($counterValue, 'counter_value');
+        $counterValue = $this->integer($dex['total_vend_units'] ?? null, 'counter_value');
         $capturedAt = $this->validator->assertCapturedAtAllowed((string)($dex['captured_at'] ?? ''));
         $dexResetVendUnits = $this->nullableInteger(
-            $input['va1_reset_vend_units'] ?? null,
+            $dex['va1_reset_vend_units'] ?? null,
             'va1_reset_vend_units'
         );
+        $restockVisitId = $this->nullablePositiveInt($dex['restock_visit_id'] ?? null);
+        $cashCollectionId = $this->nullablePositiveInt($dex['cash_collection_id'] ?? null);
+        $incidentId = $this->nullablePositiveInt($dex['incident_id'] ?? null);
 
         return $this->transactionManager->runInTransaction(function () use (
-            $input,
             $dexAuditId,
             $machineId,
             $counterValue,
             $capturedAt,
-            $dexResetVendUnits
+            $dexResetVendUnits,
+            $restockVisitId,
+            $cashCollectionId,
+            $incidentId
         ): array {
             $context = $this->lockActiveMachine($machineId);
             $this->wearRepository->ensureBaselineForMachine($machineId);
@@ -332,9 +336,9 @@ final class MachineUsageReadingService implements UsageReadingRecorderInterface
                     $delta['out_of_order'],
                     false,
                     $dexAuditId,
-                    $this->nullablePositiveInt($input['restock_visit_id'] ?? null),
-                    $this->nullablePositiveInt($input['cash_collection_id'] ?? null),
-                    $this->nullablePositiveInt($input['incident_id'] ?? null),
+                    $restockVisitId,
+                    $cashCollectionId,
+                    $incidentId,
                     null,
                     null,
                     null,
@@ -401,6 +405,12 @@ final class MachineUsageReadingService implements UsageReadingRecorderInterface
         $existing = $this->readingRepository->findByRestockVisitId($visitId);
         if ($existing !== null) {
             return $this->replay($existing, $machineId);
+        }
+
+        // Una lectura exacta vigente dentro de la visita ya representa el acto;
+        // estimar de nuevo sumaría ciclos provisionales sobre el mismo periodo.
+        if ($this->gateway->hasExactUsageReadingForRestockVisit($visitId)) {
+            return null;
         }
 
         $deltaCycles = $this->integer($input['delta_cycles'] ?? null, 'delta_cycles');

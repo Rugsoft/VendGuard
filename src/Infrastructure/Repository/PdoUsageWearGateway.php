@@ -148,7 +148,8 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
         }
 
         $stmt = $this->pdo->prepare(
-            'SELECT id, machine_id, status, captured_at, va1_total_vend_units
+            'SELECT id, machine_id, status, captured_at, va1_total_vend_units,
+                    va1_reset_vend_units, restock_visit_id, cash_collection_id, incident_id
                FROM machine_dex_audits
               WHERE id = :id
               LIMIT 1'
@@ -166,6 +167,12 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
             'is_voided' => (string)$row['status'] === 'VOIDED',
             'captured_at' => $row['captured_at'] !== null ? (string)$row['captured_at'] : null,
             'total_vend_units' => $row['va1_total_vend_units'] !== null ? (int)$row['va1_total_vend_units'] : null,
+            'va1_reset_vend_units' => $row['va1_reset_vend_units'] !== null
+                ? (int)$row['va1_reset_vend_units']
+                : null,
+            'restock_visit_id' => $row['restock_visit_id'] !== null ? (int)$row['restock_visit_id'] : null,
+            'cash_collection_id' => $row['cash_collection_id'] !== null ? (int)$row['cash_collection_id'] : null,
+            'incident_id' => $row['incident_id'] !== null ? (int)$row['incident_id'] : null,
         ];
     }
 
@@ -357,7 +364,31 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
             "SELECT 1
                FROM machine_usage_readings
               WHERE restock_visit_id = :visit_id
+                AND status = 'ACTIVE'
+                AND out_of_order = FALSE
                 AND source IN ('MANUAL_RESTOCKER', 'MANUAL_TECHNICIAN', 'MANUAL_COORDINATOR')
+              LIMIT 1"
+        );
+        $stmt->execute([':visit_id' => $restockVisitId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public function hasExactUsageReadingForRestockVisit(int $restockVisitId): bool
+    {
+        if ($restockVisitId <= 0) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "SELECT 1
+               FROM machine_usage_readings r
+               JOIN machine_restock_visits v ON v.id = :visit_id
+              WHERE r.machine_id = v.machine_id
+                AND r.status = 'ACTIVE'
+                AND r.out_of_order = FALSE
+                AND r.source IN ('DEX_AUDIT', 'MANUAL_RESTOCKER', 'MANUAL_TECHNICIAN', 'MANUAL_COORDINATOR')
+                AND r.captured_at BETWEEN v.started_at AND v.completed_at
               LIMIT 1"
         );
         $stmt->execute([':visit_id' => $restockVisitId]);

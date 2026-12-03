@@ -1,0 +1,399 @@
+# Revisión de la PR #26 · Hallazgos priorizados (Módulo 40)
+
+| Campo | Valor |
+| :--- | :--- |
+| **Proyecto** | Gestor de Incidencias de Vending (*VendGuard*) |
+| **PR** | [#26 · feat/usage-based-preventive-maintenance](https://github.com/Rugsoft/VendGuard/pull/26) |
+| **Rama origen** | `feat/usage-based-preventive-maintenance` |
+| **Rama destino** | `main` |
+| **HEAD revisado** | `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c` |
+| **Base** | `main` |
+| **Fecha de la revisión** | 2026-12-03 |
+| **Estado de la PR** | `OPEN`, no draft, `MERGEABLE`; **no fusionada** |
+| **Alcance** | Diff `origin/main...HEAD`: 151 archivos, +35.261 / −252. Puentes M39/M34/M40, superficie HTTP, migraciones 036/037, modelos/calculadores, repositorios PDO, consola de Coordinación, vistas móviles y cola Offline. Contraste con `specs/functional/usage_based_preventive_maintenance_spec.md`, `specs/40-usage-based-preventive-maintenance/spec.md` y sus suites. |
+| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 4 altos —uno de ellos a confirmar— y 3 menores), 1 hallazgo documental y 3 sospechas no concluyentes. `PR26-01` y `PR26-04` corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
+
+> **Veredicto:** no fusionar todavía. Quedan cuatro bloqueantes abiertos (`PR26-02`, `PR26-03`, `PR26-05`, `PR26-06`) que afectan integridad de ciclos, carriles M34, perímetro de técnicos o propiedad de vínculos. `PR26-01` y `PR26-04` ya están corregidos y cubiertos por regresiones.
+
+---
+
+## 1. Resumen ordenado por prioridad
+
+| # | ID | Prioridad | Hallazgo | Impacto | Estado |
+|---:|:---:|:---:|---|---|---|
+| 1 | `PR26-01` | **Bloqueante** | La lectura DEX pierde el VA104 y los vínculos M34/M35/M16 | Reset DEX mal clasificado y lectura DEX sin trazabilidad | Corregido en la rama |
+| 2 | `PR26-02` | **Bloqueante** | Reclamo y listado de `USAGE_WEAR` sin perímetro de técnico | Cualquier técnico puede listar/reclamar órdenes de otra zona | Abierto |
+| 3 | `PR26-03` | **Bloqueante** | El respaldo M34 agrupa por producto, no por carril | Delta duplicado o perdido con el mismo producto en dos carriles | Abierto |
+| 4 | `PR26-04` | **Bloqueante** | El respaldo M34 puede contar dos veces el mismo periodo | Estimación + lectura exacta del mismo acto | Corregido en la rama |
+| 5 | `PR26-05` | **Bloqueante** | Vínculos de lecturas manuales sin validar máquina ni propietario | Vínculos cruzados y supresión de estimaciones ajenas | Abierto |
+| 6 | `PR26-06` | **Bloqueante** | Los reseteos conservan el ancla exacta anterior | Sobreconteo de ciclos tras mantenimiento | Abierto |
+| 7 | `PR26-07` | **Alta** | `updateRule()` permite cambiar la identidad funcional de una regla viva | Estados e ítems se reidentifican como otro componente/modelo | Abierto |
+| 8 | `PR26-08` | **Alta** | La migración 037 puede violar el índice único y perder ciclos | Fallo de despliegue o pérdida de contadores vivos | Abierto |
+| 9 | `PR26-09` | **Alta** | La última lectura del Reponedor puede ser una estimación sin contador | UI muestra el contador en blanco | Abierto |
+| 10 | `PR26-10` | **Media** | El traslado cancela la orden pero deja ítems `PENDING` | Registro huérfano; contrato Q4 a confirmar | Abierto / a confirmar |
+| 11 | `PR26-11` | **Menor** | KPIs de consola incompletos | `DEFERRED_WAIT_100` fuera de avisos y máquinas obsoletas contadas | Abierto |
+| 12 | `PR26-12` | **Menor** | Contador vacío convertido en 0 en Técnico/offline | Baseline 0 no introducido | Abierto |
+| 13 | `PR26-13` | **Menor** | Guarda de rol por defecto en `authorizeManualReading()` | Rol no allowlisted con cobertura podría pasar la guarda de dominio | Abierto |
+| 14 | `PR26-14` | **Documental** | `git diff --check` no está limpio | Trailing whitespace en `specs/`; probablemente saltos Markdown | Abierto |
+
+---
+
+## 2. Hallazgos bloqueantes
+
+## PR26-01 · La lectura DEX pierde el VA104 y los vínculos M34/M35/M16
+
+**Prioridad:** Bloqueante · **Requisitos:** RF-03.1, RF-03.1.1, QA-3, Art. III.3.
+
+**Evidencia**
+
+- `UsageWearReadingIntegrator::recordDex()` solo envía `dex_audit_id` y `machine_id` (`src/Application/Service/UsageWearReadingIntegrator.php:39-48`).
+- `PdoUsageWearGateway::findDexAuditState()` selecciona `id`, `machine_id`, `status`, `captured_at` y `va1_total_vend_units`, pero no `va1_reset_vend_units`, `restock_visit_id`, `cash_collection_id` ni `incident_id` (`src/Infrastructure/Repository/PdoUsageWearGateway.php:151-168`).
+- `MachineDexAuditService` sí resuelve y persiste esos vínculos en el volcado (`src/Application/Service/MachineDexAuditService.php:388-390`), pero llama a `recordDex($auditId, $machineId)` sin propagarlos (`:417`).
+- `MachineUsageReadingService::recordDexReading()` obtiene el VA104 de `$input['va1_reset_vend_units']`, no del volcado persistido (`src/Application/Service/MachineUsageReadingService.php:291-294`).
+
+**Impacto**
+
+Un `.dex` con retroceso y VA104 se registra en M40 como `UNAVAILABLE`/delta 0 en vez de `RESET_FALLBACK` con el VA104, incumpliendo RF-03.1/QA-3. La lectura `DEX_AUDIT` queda sin los vínculos que sí tiene el volcado, incumpliendo RF-03.1.1. El error es silencioso: la consola muestra una lectura válida pero con ciclos y trazabilidad incompletos.
+
+`UsageWearIntegrationsTest` 1.1 afirma explícitamente el payload incompleto (`['dex_audit_id' => 501, 'machine_id' => 77]`), por lo que el verde actual no detecta el fallo.
+
+**Corrección recomendada**
+
+- Ampliar `findDexAuditState()` con `va1_reset_vend_units` y los tres vínculos.
+- Pasar esos valores desde `MachineDexAuditService` o desde el gateway al integrador.
+- En `recordDexReading()`, usar el VA104 persistido y no permitir que `$input` sustituya el contador ni el VA104.
+- Añadir una prueba de importación DEX real con retroceso + VA104 + visita enlazada.
+
+**Prueba de regresión**
+
+`UsageWearIntegrationsTest` debe dejar de fijar el payload mínimo y cubrir el flujo completo DEX → M40. `PdoUsageWearRepositoryTest` 4.7 debe comprobar también el VA104 y los vínculos del estado DEX.
+
+**Corrección aplicada (2026-12-03)**
+
+- `PdoUsageWearGateway::findDexAuditState()` devuelve `va1_reset_vend_units`, `restock_visit_id`, `cash_collection_id` e `incident_id`.
+- `MachineUsageReadingService::recordDexReading()` toma el contador, el VA104 y los tres vínculos del estado persistido del `.dex`; el payload de entrada ya no puede sustituirlos.
+- Regresión añadida en `UsageWearReadingAndRuleServiceTest` 4 con VA104 persistido (7) frente a un payload distinto (99) y con los tres vínculos; `PdoUsageWearRepositoryTest` 4.7 comprueba los campos seleccionados.
+- Regresión de integración real añadida en `DexAuditApiTest` 2.14–2.17: importa por HTTP un `.dex` base y otro con retroceso y VA104=7, enlaza visita M34 y recaudación M35, y verifica la lectura `DEX_AUDIT` con `RESET_FALLBACK`, delta 7 y vínculos, sin dobles de gateway ni de servicio.
+
+---
+
+## PR26-02 · Reclamo y listado de `USAGE_WEAR` sin perímetro
+
+**Prioridad:** Bloqueante · **Requisitos:** RF-05.2, Art. V.4.
+
+**Evidencia**
+
+- `TechnicianPreventiveController::claimOrder()` entra en la rama `USAGE_WEAR` y llama al servicio sin comprobar el perímetro (`src/Presentation/Controller/TechnicianPreventiveController.php:255-261`).
+- `UsageWearOrderService::claimOrder()` solo valida estado y cuarentena (`src/Application/Service/UsageWearOrderService.php:101-110`).
+- `TechnicianPreventiveController::getRoute()` acepta un `location_id` arbitrario de la query (`:206-226`) y `PdoPreventiveOrderRepository::findForTechnicianRoute()` incluye cualquier orden `PENDING_ASSIGNMENT` de esa sede, sin comprobar que el técnico tenga cobertura en la zona (`src/Infrastructure/Repository/PdoPreventiveOrderRepository.php:422-425`).
+- El detalle `getUsageWearOrder()` sí comprueba `is_covered_technician`; el listado y el claim no.
+
+**Impacto**
+
+Cualquier técnico puede listar órdenes pendientes de otra sede/zona con sus `wear_items`, nombres de componentes y stock de su furgoneta, y reclamarlas. La asignación queda registrada a su nombre y la orden sale del circuito de la zona correcta. Incumple RF-05.2 y Art. V.4. `UsageWearApiTest` prueba lectura manual fuera de perímetro, pero no claim/listado fuera de zona.
+
+**Corrección recomendada**
+
+- Aplicar `findActorPerimeter($technicianId, $machineId)` y exigir `is_covered_technician` en `UsageWearOrderService::claimOrder()`; no solo en el controlador.
+- Filtrar las pendientes de `getRoute()` por zonas operativas del técnico o validar que la sede solicitada está cubierta.
+- Añadir pruebas de listado y claim fuera de zona con `403 MACHINE_OUTSIDE_TECHNICIAN_SCOPE`.
+
+---
+
+## PR26-03 · El respaldo M34 agrupa por producto, no por carril
+
+**Prioridad:** Bloqueante · **Requisitos:** RF-03.3, QA-3.
+
+**Evidencia**
+
+- `UsageWearReadingIntegrator::recordRestockEstimate()` construye `currentQtyBefore` por `product_id` y compara contra las líneas previas también por producto (`src/Application/Service/UsageWearReadingIntegrator.php:75-93`).
+- `PdoUsageWearGateway::findPreviousCompletedRestockVisitItems()` devuelve `product_id`, `qty_after` y `unit_type`; no devuelve `slot_code` (`src/Infrastructure/Repository/PdoUsageWearGateway.php:330-344`).
+- El calculador puro `UsageCycleDeltaCalculator::calculateEstimatedUnits()` sí empareja por `slot_code` con fallback a `product_id` (`src/Core/Service/UsageCycleDeltaCalculator.php:237+`), pero no se usa en producción.
+- `PdoUsageWearRepositoryTest` 4.9b fija la ausencia de `slot_code` en el contrato.
+
+**Impacto**
+
+Con el mismo producto en dos carriles, el mapa por producto colapsa una línea o compara cantidades del carril equivocado. El delta se pierde o se duplica, y el estado de desgaste puede generar una orden falsa o no generar una necesaria. Es un caso normal en vending.
+
+**Corrección recomendada**
+
+- Devolver `slot_code` en la consulta de la visita previa y emparejar por carril con fallback a producto.
+- Preferiblemente reutilizar `UsageCycleDeltaCalculator::calculateEstimatedUnits()` en el integrador para no duplicar la lógica.
+- Añadir una prueba con el mismo producto en dos carriles y otra con líneas sin `slot_code`.
+
+**Prueba de regresión**
+
+Actualizar `PdoUsageWearRepositoryTest` 4.9b para esperar `slot_code` y añadir un caso de dos carriles del mismo producto en `UsageWearIntegrationsTest`.
+
+---
+
+## PR26-04 · El respaldo M34 puede contar dos veces el mismo periodo
+
+**Prioridad:** Bloqueante · **Requisitos:** RF-03.3, QA-3, Art. I.3.
+
+**Evidencia**
+
+- `recordRestockEstimate()` solo omite la estimación si la visita trae `dex_audit_id` (`src/Application/Service/UsageWearReadingIntegrator.php:62`) o si existe una lectura manual **enlazada** a la visita (`:66`).
+- `RestockerRouteView` no envía `restock_visit_id` al registrar la lectura manual (`public/assets/js/components/RestockerRouteView.js:3726-3733`).
+- En el flujo típico, el Reponedor registra la lectura manual antes de cerrar la visita: la lectura exacta actualiza `exact_cycles_since_reset`; al completar la visita, `recordRestockEstimate()` no la ve y crea además una `RESTOCK_ESTIMATED`, que suma `provisional_estimated_cycles`. Los ciclos efectivos cuentan el mismo periodo dos veces.
+- `hasManualUsageReadingForRestockVisit()` no filtra `status = 'ACTIVE'` ni `out_of_order = FALSE` (`src/Infrastructure/Repository/PdoUsageWearGateway.php:356-361`): una lectura anulada o atrasada vinculada suprime la estimación y deja el periodo sin ciclos.
+- Una lectura DEX exacta previa a la visita, si no va enlazada mediante `dex_audit_id`, tampoco se detecta.
+
+**Impacto**
+
+Doble conteo o pérdida de ciclos en M34, exactamente lo que RF-03.3/QA-3 prohíbe. El error depende del orden en que el operador registra la lectura y completa la visita, por lo que puede aparecer de forma intermitente.
+
+**Corrección recomendada**
+
+- Al completar la visita, comprobar si existe una lectura exacta `ACTIVE` en el intervalo de la visita, no solo si está enlazada.
+- Enviar el `restock_visit_id` desde la UI cuando la lectura se hace en el contexto de la visita.
+- Filtrar `ACTIVE` y `out_of_order = FALSE` en `hasManualUsageReadingForRestockVisit()`.
+- Añadir pruebas de lectura manual antes y después del cierre, lectura anulada, lectura atrasada y DEX exacto previo sin vínculo.
+
+**Corrección aplicada (2026-12-03)**
+
+- `UsageWearGatewayInterface` incorpora `hasExactUsageReadingForRestockVisit()`; `PdoUsageWearGateway` busca lecturas `ACTIVE`, `out_of_order = FALSE`, de fuente exacta, con `captured_at` dentro de `started_at..completed_at`.
+- `MachineUsageReadingService::recordEstimatedReading()` omite la estimación si esa lectura exacta ya existe; `hasManualUsageReadingForRestockVisit()` filtra estado y orden.
+- Regresión añadida en `UsageWearReadingAndRuleServiceTest` 5 y `PdoUsageWearRepositoryTest` 4.9d/4.9e.
+
+---
+
+## PR26-05 · Vínculos de lecturas manuales sin validación de máquina ni propietario
+
+**Prioridad:** Bloqueante · **Requisitos:** RF-03.2, Art. V.4, QA-1.
+
+**Evidencia**
+
+- `MachineUsageReadingService::recordManualReading()` acepta `restock_visit_id`, `cash_collection_id` e `incident_id` directamente del payload (`src/Application/Service/MachineUsageReadingService.php:207-209`).
+- No comprueba que la visita, recaudación o incidencia pertenezcan a la misma máquina, ni que el Reponedor sea su propietario.
+- El mismo patrón existe en `recordDexReading()` para los vínculos (`src/Application/Service/MachineUsageReadingService.php:331-333`), aunque hoy el integrador DEX no los envía.
+
+**Impacto**
+
+Un Reponedor o Técnico puede enlazar una lectura de su máquina a una visita de otra máquina u otro Reponedor. Ese vínculo alimenta la deduplicación M34 y la trazabilidad; puede suprimir la estimación de una visita ajena y contaminar el histórico. También puede enlazar una incidencia o recaudación que no corresponde a la máquina.
+
+**Corrección recomendada**
+
+- Resolver y bloquear cada destino dentro de la transacción, validando `machine_id` y propietario, igual que hace `MachineDexAuditService::resolveLinkTargets()`.
+- O ignorar los vínculos enviados por el cliente y derivarlos en servidor desde el contexto de la visita/recaudación.
+- Añadir pruebas de visita/recaudación de otra máquina y de otro Reponedor.
+
+---
+
+## PR26-06 · Los reseteos conservan el ancla exacta anterior y sobrecuentan el siguiente ciclo
+
+**Prioridad:** Bloqueante · **Requisitos:** RF-05.3, QA-4, Art. VI.
+
+**Evidencia**
+
+- `resetManual()` reinicia `exact_cycles_since_reset` y `provisional_estimated_cycles` a 0, pero conserva `last_exact_reading_id` y `last_exact_reading_at` (`src/Application/Service/UsageWearOrderService.php:426-435`).
+- El cierre con `SERVICED_OR_REPLACED` hace lo mismo (`:701-710`).
+- `UsageCycleDeltaCalculator::calculateExactDelta()` no recibe `last_reset_at` y calcula el delta desde la última lectura exacta, aunque sea anterior al reseteo (`src/Core/Service/UsageCycleDeltaCalculator.php:76+`).
+
+**Impacto**
+
+Si el reseteo no coincide con el último corte exacto, la siguiente lectura suma a un estado ya puesto a cero los ciclos consumidos **antes** del mantenimiento. Es un sobreconteo de desgaste tras cualquier reseteo manual o sustitución, y puede disparar órdenes falsas. No hay test que haga una lectura exacta después del reseteo y compruebe el delta.
+
+**Corrección recomendada**
+
+- Al resetear, limpiar el ancla exacta o crear un ancla sintética en `last_reset_at`.
+- Hacer que el cálculo del delta respete el límite del reseteo.
+- Probar reseteo manual y cierre `SERVICED_OR_REPLACED` seguidos de una lectura, incluyendo una lectura anterior al reseteo.
+
+---
+
+## 3. Hallazgos altos
+
+## PR26-07 · `updateRule()` permite cambiar la identidad funcional de una regla viva
+
+**Prioridad:** Alta · **Requisitos:** RF-02.1, RF-05, Art. III.
+
+**Evidencia**
+
+- `WearComponentRuleService::updateRule()` acepta `machine_model` y `component_code` (`src/Application/Service/WearComponentRuleService.php:190-203`).
+- `buildRule()` reutiliza el mismo `rule_id` (`:401-417`).
+- `initializeBaselines()` solo crea estados para el modelo nuevo (`:423-440`); no migra ni reinicia los estados/ítems existentes.
+
+**Impacto**
+
+Los estados de desgaste y los ítems de órdenes abiertas siguen colgando del mismo `rule_id`, pero pasan a identificarse como otro componente o modelo. Se pueden cerrar órdenes antiguas reseteando el estado de la regla nueva, y los contadores del componente anterior quedan reasignados. La spec define la identidad como `(machine_model normalizado, component_code)`.
+
+**Corrección recomendada**
+
+- Prohibir cambiar la identidad mientras existan estados u órdenes vivas, o crear una regla nueva y migrar explícitamente.
+- Añadir prueba de cambio de modelo/componente con estados y orden abierta.
+
+---
+
+## PR26-08 · La migración 037 puede violar el índice único y perder ciclos
+
+**Prioridad:** Alta · **Requisitos:** QA-4, Art. III.1.
+
+**Evidencia**
+
+- La partición de colisiones usa `lower(btrim(...))`, sin colapsar espacios internos (`database/supabase_migrations/037_normalize_wear_rule_model_keys.sql:38-58`), mientras el `UPDATE` posterior sí aplica `regexp_replace(..., '\s+', ' ', 'g')` (`:60-63`). Dos reglas activas que solo difieran en espacios múltiples no se deduplican y el `UPDATE` viola `uq_wear_rules_active_model_component`.
+- Cuando detecta duplicados, desactiva una regla (`:38-58`) pero no fusiona ni transfiere sus `machine_component_wear_states`; el paso 3 solo inserta baselines que faltan (`:64-76`). Los ciclos acumulados de la regla desactivada quedan fuera de la evaluación.
+
+**Impacto**
+
+La migración puede fallar en producción o perder contadores vivos de desgaste. Es un riesgo de despliegue, no solo de código nuevo.
+
+**Corrección recomendada**
+
+- Normalizar antes de rankear, fusionar/transferir estados de los duplicados o abortar con un diagnóstico claro.
+- Añadir una prueba de migración con claves legacy y estados existentes.
+- Revisar también la normalización de `component_code` en la partición.
+
+---
+
+## PR26-09 · La última lectura del Reponedor puede ser una estimación sin contador
+
+**Prioridad:** Alta · **Requisitos:** RF-07, contrato de `GET /api/restocker/machines/{machineId}/usage-readings`.
+
+**Evidencia**
+
+- `RestockerRouteController::latestUsageReading()` usa `findLatestActiveByMachine()` (`src/Presentation/Controller/RestockerRouteController.php:1488`), que incluye `RESTOCK_ESTIMATED` (`src/Infrastructure/Repository/PdoMachineUsageReadingRepository.php:305-311`).
+- Una lectura estimada tiene `counter_value = null`; la UI muestra el contador en blanco (`public/assets/js/components/RestockerRouteView.js:6460`).
+- Existe `findLatestActiveExactByMachine()` y no se usa en este endpoint.
+
+**Impacto**
+
+El Reponedor ve «Último contador: unidades» sin número aunque el contrato pide el último contador exacto. `UsageWearApiTest` solo cubre el caso de una lectura exacta, no una estimación posterior.
+
+**Corrección recomendada**
+
+- Usar `findLatestActiveExactByMachine()` en este endpoint, o etiquetar explícitamente la estimación y no presentarla como contador.
+- Añadir prueba con una estimación posterior a la última lectura exacta.
+
+---
+
+## PR26-10 · Traslado de máquina: la orden se cancela, pero sus ítems quedan `PENDING`
+
+**Prioridad:** Media · **Estado:** Abierto / contrato Q4 a confirmar.
+
+**Evidencia**
+
+- `PreventiveOrderSchedulerService::handleMachineTransfer()` llama directamente a `cancelUsageWearOrder()` (`src/Application/Service/PreventiveOrderSchedulerService.php:249-255`), que solo actualiza la orden (`src/Infrastructure/Repository/PdoUsageWearGateway.php:661-683`).
+- No usa `UsageWearOrderService::cancelOrder()`, que pasa los ítems `PENDING` a `DEFERRED` y audita la transición.
+
+**Impacto**
+
+Q4 exige cancelar la orden sin marcar `DEFERRED_MANUAL_ONLY` en el estado, así que no está claro que los ítems deban diferirse; si el contrato solo habla de la orden, dejarlos `PENDING` puede ser intencional. Pero una orden `CANCELLED` con ítems pendientes es un registro huérfano y el test de integración solo comprueba la cancelación de la orden, no el estado de sus ítems.
+
+**Corrección recomendada**
+
+Decidir explícitamente el contrato de los ítems en Q4. Si deben diferirse, usar una variante de `cancelOrder()` que no marque `DEFERRED_MANUAL_ONLY`; si deben quedar `PENDING`, documentarlo y añadir una prueba que lo fije.
+
+---
+
+## 4. Hallazgos menores
+
+## PR26-11 · KPIs de la consola incompletos
+
+**Prioridad:** Menor · **Requisitos:** RF-07.1, QA-4.
+
+**Evidencia**
+
+- `UsageWearConsoleService::overview()` cuenta como aviso `WARNING_90` y `CALENDAR_DUE`, pero no `DEFERRED_WAIT_100`; ese estado queda fuera de avisos y de críticos (`src/Application/Service/UsageWearConsoleService.php:100-105`), aunque `WearStageEvaluator` lo genera.
+- `monitored_machines` se calcula sobre `findMachineIdsWithWearStates()`, que incluye máquinas con estados de reglas ya inactivas (`src/Infrastructure/Repository/PdoUsageWearGateway.php:470-482`); luego `buildMachines()` las deja con `components = []`, pero siguen contando en el KPI. QA-4 pide excluir estados obsoletos.
+
+**Corrección recomendada**
+
+Incluir `DEFERRED_WAIT_100` en avisos y filtrar máquinas sin componentes activos, o corregir la consulta de ids.
+
+---
+
+## PR26-12 · Contador vacío convertido en 0 en Técnico/offline
+
+**Prioridad:** Menor · **Requisitos:** RF-03.2, QA-2.
+
+**Evidencia**
+
+- `TechnicianPreventiveRouteTab.validateUsageWearReading()` hace `Number(raw)` sin comprobar vacío (`public/assets/js/components/TechnicianPreventiveRouteTab.js:659-663`); `Number('')` y `Number(null)` son 0.
+- `UsageWearOfflineQueue.counterValue()` acepta igualmente `null`/`''` como 0 (`public/assets/js/utils/UsageWearOfflineQueue.js:117-126`).
+- El Reponedor sí rechaza vacío (`public/assets/js/components/RestockerRouteView.js:3712-3716`).
+
+**Impacto**
+
+Normalmente el servidor devuelve `422 COUNTER_REGRESSION_REQUIRES_RESET` si había contador previo, pero en el baseline inicial o con contador previo 0 puede registrar un 0 no introducido. Es una inconsistencia de validación, no un fallo crítico.
+
+**Corrección recomendada**
+
+Replicar la comprobación de vacío del Reponedor en ambos puntos y probar `''`, `null` y `undefined`.
+
+---
+
+## PR26-13 · Guarda de rol por defecto en `authorizeManualReading()`
+
+**Prioridad:** Menor · **Requisitos:** RF-03.2, Art. V.4.
+
+**Evidencia**
+
+- `UsageWearValidator::authorizeManualReading()` devuelve `MANUAL_RESTOCKER` para cualquier rol distinto de `COORDINATOR`/`TECHNICIAN` que llegue con `coversTerritory = true` (`src/Core/Service/UsageWearValidator.php:443-455`).
+- Hoy las rutas y `findActorPerimeter()` impiden que `LOCATION_RESPONSIBLE` tenga cobertura, por lo que no es explotable por HTTP, pero la guarda de dominio no rechaza el rol de forma explícita.
+
+**Corrección recomendada**
+
+Allowlist explícita de `RESTOCKER`/`TECHNICIAN`/`COORDINATOR` y `403` para el resto, con test unitario.
+
+---
+
+## 5. Hallazgo documental
+
+## PR26-14 · `git diff --check` no está limpio
+
+**Prioridad:** Documental · **No funcional.**
+
+**Evidencia**
+
+`git diff --check origin/main...HEAD` devuelve exit 2 y reporta trailing whitespace en varios documentos de `specs/` (`plan.md`, `spec.md`, `tasks.md` y el espejo funcional). Varias líneas terminan en dos espacios, probablemente saltos Markdown intencionados.
+
+**Impacto**
+
+Si el gate de integración ejecuta `git diff --check`, la PR no pasa el chequeo. No afecta al comportamiento en runtime.
+
+**Corrección recomendada**
+
+Limpiar el trailing whitespace o documentar que los dos espacios son saltos Markdown y excluir esos archivos del chequeo, de forma consciente.
+
+---
+
+## 6. Cobertura de pruebas que no detecta estos fallos
+
+- `UsageWearIntegrationsTest` 1.1 fija el payload DEX sin VA104 ni vínculos; 1.3 usa un booleano falso de lectura manual, no una lectura real.
+- `PdoUsageWearRepositoryTest` 4.9b fija la ausencia de `slot_code`; 4.9c solo prueba «sin lectura manual», no `VOIDED`/`out_of_order`.
+- `UsageWearApiTest` prueba la última lectura exacta, no una estimada, y no prueba claim/listado fuera de perímetro.
+- `UsageWearOrderAndConsoleServiceTest` prueba el reseteo, pero no una lectura exacta posterior.
+- `UsageWearReadingAndRuleServiceTest` edita solo `cycle_limit` y umbral, no `machine_model`/`component_code`.
+- No hay prueba de migración 037 con duplicados legacy ni con estados de desgaste.
+- No hay prueba de integración real `MachineDexAuditService` → `UsageWearReadingIntegrator` → `MachineUsageReadingService` con VA104 y vínculos.
+
+---
+
+## 7. Sospechas no concluyentes
+
+Las siguientes no se han elevado a hallazgo definitivo, pero conviene revisarlas:
+
+- `PdoPreventiveOrderRepository::findForTechnicianRoute()` no filtra `po.deleted_at IS NULL` en la rama de órdenes asignadas (`:416-418`); solo tendría impacto si una orden asignada conserva un estado activo tras un borrado lógico.
+- `MachineUsageReadingService::voidReading()` descuenta el delta de una lectura manual intermedia aunque existan lecturas exactas posteriores. La spec ordena descontar el delta, pero el caso intermedio no está cubierto.
+- `recordDexReading()` permite que `counter_value` y los vínculos lleguen desde `$input`; hoy no se explota por HTTP, pero es una superficie de inyección si se reutiliza el servicio.
+
+---
+
+## 8. Verificación y estado
+
+- `git status --porcelain`: solo aparece `?? docs/revision_pr_26_hallazgos.md`, el informe nuevo sin seguimiento; no hay cambios de código.
+- `HEAD`: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
+- PR #26: `OPEN`, `MERGEABLE`, base `main`, sin fusionar.
+- Última ejecución completa registrada tras las correcciones: **472/472 suites, 18.869 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.183 aserciones, 0 fallos**.
+- `git diff --check origin/main...HEAD`: **no limpio** por trailing whitespace documental.
+
+## 9. Orden de corrección recomendado
+
+1. `PR26-01` (DEX VA104/vínculos) y `PR26-04` (deduplicación M34): afectan directamente a los ciclos registrados.
+2. `PR26-02` (perímetro) y `PR26-05` (ownership de vínculos): afectan a seguridad y aislamiento entre actores.
+3. `PR26-03` (carriles M34) y `PR26-06` (ancla de reseteo): afectan a la exactitud del desgaste.
+4. `PR26-07` (identidad de regla) y `PR26-08` (migración 037): riesgos de integridad y despliegue.
+5. `PR26-09` a `PR26-14`: mejoras de contrato, KPIs, validación y higiene.
+
+Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta cerrar, como mínimo, los seis bloqueantes.**

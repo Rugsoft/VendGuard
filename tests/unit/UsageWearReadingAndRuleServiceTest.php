@@ -387,6 +387,9 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
     /** @var array<int, bool> */
     public array $previousVisits = [];
 
+    /** @var array<int, bool> */
+    public array $exactReadingVisits = [];
+
     public int $lockCalls = 0;
 
     public function lockMachine(int $machineId): ?array
@@ -449,6 +452,11 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
     public function hasManualUsageReadingForRestockVisit(int $restockVisitId): bool
     {
         return false;
+    }
+
+    public function hasExactUsageReadingForRestockVisit(int $restockVisitId): bool
+    {
+        return $this->exactReadingVisits[$restockVisitId] ?? false;
     }
 
     public function findActiveUsageWearOrder(int $machineId): ?PreventiveOrder
@@ -1225,14 +1233,18 @@ assertCondition($dexReplay['reading']->getId() === $dexBaseline['reading']->getI
 $gateway->dexAudits[901] = [
     'id' => 901, 'machine_id' => 2, 'status' => 'ACTIVE',
     'is_voided' => false, 'captured_at' => '2026-11-21 11:00:00+00:00',
-    'total_vend_units' => 480,
+    'total_vend_units' => 480, 'va1_reset_vend_units' => 7,
+    'restock_visit_id' => 44, 'cash_collection_id' => 45, 'incident_id' => 46,
 ];
 $dexReset = $readingService->recordDexReading([
     'dex_audit_id' => 901,
-    'va1_reset_vend_units' => 7,
+    'va1_reset_vend_units' => 99,
 ]);
 assertCondition($dexReset['reading']->getDeltaSource() === UsageReadingDeltaSource::RESET_FALLBACK, 'El .dex con VA104 usa RESET_FALLBACK');
-assertCondition($dexReset['reading']->getDeltaCycles() === 7, 'El .dex con VA104 usa las unidades del reseteo');
+assertCondition($dexReset['reading']->getDeltaCycles() === 7, 'El .dex usa el VA104 persistido, no el payload de entrada');
+assertCondition($dexReset['reading']->getRestockVisitId() === 44, 'La lectura .dex hereda el vínculo con la visita M34');
+assertCondition($dexReset['reading']->getCashCollectionId() === 45, 'La lectura .dex hereda el vínculo con la recaudación');
+assertCondition($dexReset['reading']->getIncidentId() === 46, 'La lectura .dex hereda el vínculo con la incidencia');
 
 $gateway->dexAudits[902] = [
     'id' => 902, 'machine_id' => 2, 'status' => 'ACTIVE',
@@ -1337,6 +1349,25 @@ assertCondition($lateEstimate !== null && $lateEstimate['reading']->isOutOfOrder
 assertCondition($lateEstimate !== null && $lateEstimate['reading']->getDeltaSource() === UsageReadingDeltaSource::OUT_OF_ORDER_IGNORED, 'La estimación atrasada usa OUT_OF_ORDER_IGNORED');
 assertCondition($lateEstimate !== null && $lateEstimate['state_updates'] === 0, 'La estimación atrasada no altera estados');
 assertCondition($wear->findByMachineAndRule(1, 1)?->getExactCyclesSinceReset() === $exactBeforeLateVisit, 'La estimación atrasada no toca el acumulado exacto');
+
+$gateway->visits[805] = [
+    'id' => 805, 'machine_id' => 1, 'restocker_id' => 11,
+    'status' => 'COMPLETED', 'completed_at' => '2026-11-20 16:45:00+00:00',
+];
+$gateway->previousVisits[805] = true;
+$gateway->exactReadingVisits[805] = true;
+$provisionalBeforeExact = $wear->findByMachineAndRule(1, 1)?->getProvisionalEstimatedCycles();
+assertCondition(
+    $readingService->recordEstimatedReading([
+        'restock_visit_id' => 805,
+        'delta_cycles' => 80,
+    ]) === null,
+    'Una lectura exacta dentro de la visita M34 impide el respaldo estimado'
+);
+assertCondition(
+    $wear->findByMachineAndRule(1, 1)?->getProvisionalEstimatedCycles() === $provisionalBeforeExact,
+    'La lectura exacta de la visita no suma ciclos provisionales'
+);
 
 $absorb = $readingService->recordManualReading(
     [

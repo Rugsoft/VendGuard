@@ -528,6 +528,11 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
         return false;
     }
 
+    public function hasExactUsageReadingForRestockVisit(int $restockVisitId): bool
+    {
+        return false;
+    }
+
     public function findActiveUsageWearOrder(int $machineId): ?PreventiveOrder
     {
         return $this->findByStatuses($machineId, ['PENDING_ASSIGNMENT', 'SCHEDULED', 'EXPIRED']);

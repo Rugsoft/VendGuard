@@ -95,9 +95,19 @@ interface UsageWearGatewayInterface
 
     /**
      * `true` si la visita M34 ya tiene una lectura manual vinculada en el mismo
-     * acto; en ese caso no se genera el respaldo estimado (RF-03.3, QA-3).
+     * acto y vigente; en ese caso no se genera el respaldo estimado (RF-03.3,
+     * QA-3).
      */
     public function hasManualUsageReadingForRestockVisit(int $restockVisitId): bool;
+
+    /**
+     * `true` si la visita M34 ya tiene una lectura exacta `ACTIVE` y vigente
+     * dentro de su ventana `started_at..completed_at`. Cubre lecturas DEX y
+     * manuales, estén o no vinculadas por `restock_visit_id`, para que el
+     * respaldo estimado no sume ciclos provisionales sobre el mismo acto
+     * (RF-03.3, QA-3).
+     */
+    public function hasExactUsageReadingForRestockVisit(int $restockVisitId): bool;
 
     /**
      * Orden `USAGE_WEAR` abierta de la máquina. Incluye `EXPIRED` (admite

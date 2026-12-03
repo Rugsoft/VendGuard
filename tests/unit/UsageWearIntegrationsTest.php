@@ -76,6 +76,7 @@ final class IntegrationUsageWearGateway implements UsageWearGatewayInterface
 {
     public ?PreventiveOrder $openWearOrder = null;
     public bool $hasManualReading = false;
+    public bool $hasExactReading = false;
     /** @var array{visit_id:int, items:list<array{product_id:int, qty_after:int, unit_type:string}>}|null */
     public ?array $previousVisit = null;
     /** @var list<array{order_id:int, reason:string}> */
@@ -129,6 +130,11 @@ final class IntegrationUsageWearGateway implements UsageWearGatewayInterface
     public function hasManualUsageReadingForRestockVisit(int $restockVisitId): bool
     {
         return $this->hasManualReading;
+    }
+
+    public function hasExactUsageReadingForRestockVisit(int $restockVisitId): bool
+    {
+        return $this->hasExactReading;
     }
 
     public function findActiveUsageWearOrder(int $machineId): ?PreventiveOrder
