@@ -334,7 +334,7 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
         }
 
         $itemsStmt = $this->pdo->prepare(
-            "SELECT i.product_id, i.qty_after, p.unit_type::text AS unit_type
+            "SELECT i.product_id, i.slot_code, i.qty_after, p.unit_type::text AS unit_type
                FROM machine_restock_visit_items i
                JOIN vending_products p ON p.id = i.product_id
               WHERE i.visit_id = :visit_id
@@ -344,8 +344,10 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
 
         $items = [];
         foreach ($itemsStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $slotCode = trim((string)($row['slot_code'] ?? ''));
             $items[] = [
                 'product_id' => (int)$row['product_id'],
+                'slot_code' => $slotCode !== '' ? $slotCode : null,
                 'qty_after' => (int)$row['qty_after'],
                 'unit_type' => (string)$row['unit_type'],
             ];

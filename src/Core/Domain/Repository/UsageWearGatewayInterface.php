@@ -89,7 +89,7 @@ interface UsageWearGatewayInterface
      * Ítems de la visita COMPLETED inmediatamente anterior de la misma máquina,
      * con el `unit_type` vigente de cada producto (RF-03.3, Q1, QA-3).
      *
-     * @return array{visit_id:int, items:list<array{product_id:int, qty_after:int, unit_type:string}>}|null
+     * @return array{visit_id:int, items:list<array{product_id:int, slot_code:string|null, qty_after:int, unit_type:string}>}|null
      */
     public function findPreviousCompletedRestockVisitItems(int $restockVisitId): ?array;
 

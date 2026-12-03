@@ -968,6 +968,7 @@ try {
                 && $previousItems['visit_id'] === $previousVisitId
                 && $previousItems['items'] === [[
                     'product_id' => $visitProductId,
+                    'slot_code' => 'UWM06_A1',
                     'qty_after' => 6,
                     'unit_type' => 'UNIT',
                 ]]

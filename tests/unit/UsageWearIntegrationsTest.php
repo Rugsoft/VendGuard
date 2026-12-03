@@ -77,7 +77,7 @@ final class IntegrationUsageWearGateway implements UsageWearGatewayInterface
     public ?PreventiveOrder $openWearOrder = null;
     public bool $hasManualReading = false;
     public bool $hasExactReading = false;
-    /** @var array{visit_id:int, items:list<array{product_id:int, qty_after:int, unit_type:string}>}|null */
+    /** @var array{visit_id:int, items:list<array{product_id:int, slot_code?:string|null, qty_after:int, unit_type:string}>}|null */
     public ?array $previousVisit = null;
     /** @var list<array{order_id:int, reason:string}> */
     public array $cancelledOrders = [];
@@ -702,6 +702,44 @@ $gateway->previousVisit = [
 ];
 $integrator->recordRestockEstimate(92, 77, null, [['product_id' => 1, 'qty_before' => 20]]);
 $assert('1.6 Consumo UNIT cero no crea fila RESTOCK_ESTIMATED', $recorder->estimatedCalls === []);
+
+$gateway->previousVisit = [
+    'visit_id' => 11,
+    'items' => [
+        ['slot_code' => 'A1', 'product_id' => 9, 'qty_after' => 10, 'unit_type' => 'UNIT'],
+        ['slot_code' => 'A2', 'product_id' => 9, 'qty_after' => 10, 'unit_type' => 'UNIT'],
+    ],
+];
+$recorder->estimatedCalls = [];
+$integrator->recordRestockEstimate(93, 77, null, [
+    ['slot_code' => 'A1', 'product_id' => 9, 'qty_before' => 7],
+    ['slot_code' => 'A2', 'product_id' => 9, 'qty_before' => 4],
+]);
+$assert(
+    '1.7 El mismo producto en dos carriles se resta por carril',
+    $recorder->estimatedCalls === [[
+        'restock_visit_id' => 93,
+        'machine_id' => 77,
+        'delta_cycles' => 9,
+    ]],
+    json_encode($recorder->estimatedCalls)
+);
+
+$gateway->previousVisit = [
+    'visit_id' => 12,
+    'items' => [['product_id' => 7, 'qty_after' => 8, 'unit_type' => 'UNIT']],
+];
+$recorder->estimatedCalls = [];
+$integrator->recordRestockEstimate(94, 77, null, [['product_id' => 7, 'qty_before' => 3]]);
+$assert(
+    '1.8 Sin slot_code se usa product_id como fallback',
+    $recorder->estimatedCalls === [[
+        'restock_visit_id' => 94,
+        'machine_id' => 77,
+        'delta_cycles' => 5,
+    ]],
+    json_encode($recorder->estimatedCalls)
+);
 
 // -----------------------------------------------------------------------------
 // 2. Scheduler M05

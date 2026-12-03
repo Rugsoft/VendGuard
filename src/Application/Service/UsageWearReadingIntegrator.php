@@ -6,6 +6,7 @@ namespace VendGuard\Application\Service;
 
 use VendGuard\Core\Domain\Repository\UsageReadingRecorderInterface;
 use VendGuard\Core\Domain\Repository\UsageWearGatewayInterface;
+use VendGuard\Core\Service\UsageCycleDeltaCalculator;
 
 /**
  * UsageWearReadingIntegrator
@@ -72,25 +73,34 @@ final class UsageWearReadingIntegrator
             return;
         }
 
-        $currentQtyBefore = [];
-        foreach ($lines as $line) {
-            $productId = (int)($line['product_id'] ?? 0);
-            if ($productId > 0) {
-                $currentQtyBefore[$productId] = (int)($line['qty_before'] ?? 0);
-            }
-        }
-
-        $estimatedDelta = 0;
+        // Las líneas que construye M34 identifican el carril pero no repiten
+        // el unit_type del producto. Se toma de la visita previa para que el
+        // calculador pueda seguir descartando GRAMS/SLEEVE sin duplicar aquí
+        // la fórmula de consumo.
+        $unitTypeByProduct = [];
         foreach ($previous['items'] as $item) {
             $productId = (int)($item['product_id'] ?? 0);
-            if ($productId <= 0
-                || strtoupper((string)($item['unit_type'] ?? '')) !== 'UNIT'
-                || !array_key_exists($productId, $currentQtyBefore)) {
-                continue;
+            if ($productId > 0) {
+                $unitTypeByProduct[$productId] = strtoupper(trim((string)($item['unit_type'] ?? '')));
             }
-
-            $estimatedDelta += max(0, (int)($item['qty_after'] ?? 0) - $currentQtyBefore[$productId]);
         }
+
+        $currentItems = [];
+        foreach ($lines as $line) {
+            if (is_array($line)) {
+                $productId = (int)($line['product_id'] ?? 0);
+                $currentUnitType = strtoupper(trim((string)($line['unit_type'] ?? '')));
+                if ($currentUnitType === '' && isset($unitTypeByProduct[$productId])) {
+                    $line['unit_type'] = $unitTypeByProduct[$productId];
+                }
+            }
+            $currentItems[] = $line;
+        }
+
+        $estimatedDelta = (new UsageCycleDeltaCalculator())->calculateEstimatedUnits(
+            $previous['items'],
+            $currentItems
+        );
 
         if ($estimatedDelta <= 0) {
             return;
