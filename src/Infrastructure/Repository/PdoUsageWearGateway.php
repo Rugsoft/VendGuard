@@ -803,6 +803,51 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
         return $stmt->rowCount() > 0;
     }
 
+    public function cancelUsageWearOrderForTransfer(int $orderId, string $reason): bool
+    {
+        if ($orderId <= 0) {
+            return false;
+        }
+
+        // Una sola sentencia: o la orden queda CANCELLED y sus ítems PENDING
+        // pasan a DEFERRED, o no se modifica nada. Los estados de desgaste no
+        // se tocan para que la re-evaluación en destino pueda emitir una orden
+        // nueva si el componente sigue en alerta (Q4).
+        $stmt = $this->pdo->prepare(
+            "WITH cancelled AS (
+                UPDATE preventive_orders
+                   SET status = 'CANCELLED',
+                       cancellation_reason = :reason_order,
+                       deleted_at = CURRENT_TIMESTAMP,
+                       updated_at = CURRENT_TIMESTAMP
+                 WHERE id = :id
+                   AND deleted_at IS NULL
+                   AND status IN ('PENDING_ASSIGNMENT', 'SCHEDULED', 'EXPIRED')
+                   AND order_type NOT IN ('ROUTINE', 'REINSPECTION', 'MANUAL_EXTRA')
+                 RETURNING id
+             ), deferred AS (
+                UPDATE preventive_order_wear_items
+                   SET outcome = 'DEFERRED',
+                       technician_notes = :reason_item,
+                       completed_at = CURRENT_TIMESTAMP,
+                       updated_at = CURRENT_TIMESTAMP
+                 WHERE preventive_order_id IN (SELECT id FROM cancelled)
+                   AND outcome = 'PENDING'
+                 RETURNING id
+             )
+             SELECT (SELECT COUNT(*) FROM cancelled) AS cancelled_count,
+                    (SELECT COUNT(*) FROM deferred) AS deferred_count"
+        );
+        $stmt->execute([
+            ':reason_order' => $reason,
+            ':reason_item' => $reason,
+            ':id' => $orderId,
+        ]);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($result) && (int)($result['cancelled_count'] ?? 0) === 1;
+    }
+
     /**
      * @return array<string, mixed>|null
      */

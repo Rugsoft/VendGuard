@@ -244,12 +244,13 @@ class PreventiveOrderSchedulerService
             }
         }
 
-        // Q4: la orden USAGE_WEAR abierta se cancela lógicamente sin marcar
-        // DEFERRED_MANUAL_ONLY; el desgaste acumulado viaja con machine_id.
+        // Q4: la orden USAGE_WEAR abierta se cancela lógicamente y sus ítems
+        // PENDING quedan DEFERRED sin marcar DEFERRED_MANUAL_ONLY. El desgaste
+        // acumulado viaja con machine_id y se re-evalúa en destino.
         $usageWearOrder = $this->usageWearGateway?->findOpenUsageWearOrder($machineId);
         if ($usageWearOrder !== null
             && in_array($usageWearOrder->getStatus(), ['PENDING_ASSIGNMENT', 'SCHEDULED', 'EXPIRED'], true)) {
-            $this->usageWearGateway?->cancelUsageWearOrder(
+            $this->usageWearGateway?->cancelUsageWearOrderForTransfer(
                 (int)$usageWearOrder->getId(),
                 'Cancelación lógica por traslado físico de máquina a nueva sede (Q4).'
             );

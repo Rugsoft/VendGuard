@@ -10,7 +10,8 @@ declare(strict_types=1);
  *   2. M34: respaldo RESTOCK_ESTIMATED solo UNIT, omitido en primera visita,
  *      visita con `dex_audit_id` o lectura manual vinculada (Q1, QA-3).
  *   3. M05: barrido de desgaste en `generateDueOrders()` y cancelación portable
- *      de `USAGE_WEAR` en `handleMachineTransfer()` (RF-04.2, Q4).
+ *      de `USAGE_WEAR` con ítems `DEFERRED` en `handleMachineTransfer()`
+ *      (RF-04.2, Q4).
  *   4. Guarda Art. II: una orden USAGE_WEAR no admite checklist sanitario.
  *
  * Uso:
@@ -81,6 +82,8 @@ final class IntegrationUsageWearGateway implements UsageWearGatewayInterface
     public ?array $previousVisit = null;
     /** @var list<array{order_id:int, reason:string}> */
     public array $cancelledOrders = [];
+    /** @var list<array{order_id:int, reason:string}> */
+    public array $transferCancelledOrders = [];
 
     public function lockMachine(int $machineId): ?array
     {
@@ -213,6 +216,14 @@ final class IntegrationUsageWearGateway implements UsageWearGatewayInterface
     public function cancelUsageWearOrder(int $orderId, string $reason): bool
     {
         $this->cancelledOrders[] = ['order_id' => $orderId, 'reason' => $reason];
+
+        return true;
+    }
+
+    public function cancelUsageWearOrderForTransfer(int $orderId, string $reason): bool
+    {
+        $this->cancelledOrders[] = ['order_id' => $orderId, 'reason' => $reason];
+        $this->transferCancelledOrders[] = ['order_id' => $orderId, 'reason' => $reason];
 
         return true;
     }
@@ -798,6 +809,11 @@ $assert(
     '2.3 El traslado cancela lógicamente la USAGE_WEAR abierta portable',
     count($gateway->cancelledOrders) === 1
     && $gateway->cancelledOrders[0]['order_id'] === 900
+);
+$assert(
+    '2.3a El traslado usa la cancelación que difiere los ítems sin bloquear el destino',
+    count($gateway->transferCancelledOrders) === 1
+    && $gateway->transferCancelledOrders[0]['order_id'] === 900
 );
 $assert(
     '2.4 El traslado reevalúa el desgaste en la sede destino',

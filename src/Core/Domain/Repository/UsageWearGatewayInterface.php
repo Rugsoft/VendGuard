@@ -208,4 +208,12 @@ interface UsageWearGatewayInterface
      * real y `deleted_at`. Los ítems los ajusta el servicio de aplicación.
      */
     public function cancelUsageWearOrder(int $orderId, string $reason): bool;
+
+    /**
+     * Cancela una orden `USAGE_WEAR` por traslado de máquina y cierra sus ítems
+     * `PENDING` como `DEFERRED` en la misma sentencia. No modifica
+     * `machine_component_wear_states`: los ciclos viajan intactos y la
+     * re-evaluación en destino puede volver a disparar la alerta.
+     */
+    public function cancelUsageWearOrderForTransfer(int $orderId, string $reason): bool;
 }

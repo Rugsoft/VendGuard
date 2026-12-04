@@ -11,9 +11,9 @@
 | **Fecha de la revisión** | 2026-12-03 |
 | **Estado de la PR** | `OPEN`, no draft, `MERGEABLE`; **no fusionada** |
 | **Alcance** | Diff `origin/main...HEAD`: 151 archivos, +35.261 / −252. Puentes M39/M34/M40, superficie HTTP, migraciones 036/037, modelos/calculadores, repositorios PDO, consola de Coordinación, vistas móviles y cola Offline. Contraste con `specs/functional/usage_based_preventive_maintenance_spec.md`, `specs/40-usage-based-preventive-maintenance/spec.md` y sus suites. |
-| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 3 altos, 1 medio y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. Los seis bloqueantes (`PR26-01` a `PR26-06`) y los hallazgos altos `PR26-07`, `PR26-08` y `PR26-09` están corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
+| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 3 altos, 1 medio y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. Los seis bloqueantes (`PR26-01` a `PR26-06`), los hallazgos altos `PR26-07`, `PR26-08` y `PR26-09` y el medio `PR26-10` están corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
 
-> **Veredicto:** no fusionar todavía. No quedan bloqueantes ni altos abiertos: `PR26-01` a `PR26-09` están corregidos y cubiertos por regresiones. Quedan el hallazgo medio `PR26-10` y los menores del informe.
+> **Veredicto:** no fusionar todavía. No quedan bloqueantes, altos ni medios abiertos: `PR26-01` a `PR26-10` están corregidos y cubiertos por regresiones. Quedan los hallazgos menores y la higiene documental del informe.
 
 ---
 
@@ -30,7 +30,7 @@
 | 7 | `PR26-07` | **Alta** | `updateRule()` permite cambiar la identidad funcional de una regla viva | Estados e ítems se reidentifican como otro componente/modelo | Corregido en la rama |
 | 8 | `PR26-08` | **Alta** | La migración 037 puede violar el índice único y perder ciclos | Fallo de despliegue o pérdida de contadores vivos | Corregido en la rama |
 | 9 | `PR26-09` | **Alta** | La última lectura del Reponedor puede ser una estimación sin contador | UI muestra el contador en blanco | Corregido en la rama |
-| 10 | `PR26-10` | **Media** | El traslado cancela la orden pero deja ítems `PENDING` | Registro huérfano; contrato Q4 a confirmar | Abierto / a confirmar |
+| 10 | `PR26-10` | **Media** | El traslado cancela la orden pero deja ítems `PENDING` | Registro huérfano; contrato Q4 a confirmar | Corregido en la rama |
 | 11 | `PR26-11` | **Menor** | KPIs de consola incompletos | `DEFERRED_WAIT_100` fuera de avisos y máquinas obsoletas contadas | Abierto |
 | 12 | `PR26-12` | **Menor** | Contador vacío convertido en 0 en Técnico/offline | Baseline 0 no introducido | Abierto |
 | 13 | `PR26-13` | **Menor** | Guarda de rol por defecto en `authorizeManualReading()` | Rol no allowlisted con cobertura podría pasar la guarda de dominio | Abierto |
@@ -314,11 +314,11 @@ El Reponedor ve «Último contador: unidades» sin número aunque el contrato pi
 
 ## PR26-10 · Traslado de máquina: la orden se cancela, pero sus ítems quedan `PENDING`
 
-**Prioridad:** Media · **Estado:** Abierto / contrato Q4 a confirmar.
+**Prioridad:** Media · **Estado:** Corregido en la rama.
 
 **Evidencia**
 
-- `PreventiveOrderSchedulerService::handleMachineTransfer()` llama directamente a `cancelUsageWearOrder()` (`src/Application/Service/PreventiveOrderSchedulerService.php:249-255`), que solo actualiza la orden (`src/Infrastructure/Repository/PdoUsageWearGateway.php:661-683`).
+- `PreventiveOrderSchedulerService::handleMachineTransfer()` llamaba directamente a `cancelUsageWearOrder()` (`src/Application/Service/PreventiveOrderSchedulerService.php:249-255`), que solo actualiza la orden (`src/Infrastructure/Repository/PdoUsageWearGateway.php:661-683`).
 - No usa `UsageWearOrderService::cancelOrder()`, que pasa los ítems `PENDING` a `DEFERRED` y audita la transición.
 
 **Impacto**
@@ -328,6 +328,12 @@ Q4 exige cancelar la orden sin marcar `DEFERRED_MANUAL_ONLY` en el estado, así 
 **Corrección recomendada**
 
 Decidir explícitamente el contrato de los ítems en Q4. Si deben diferirse, usar una variante de `cancelOrder()` que no marque `DEFERRED_MANUAL_ONLY`; si deben quedar `PENDING`, documentarlo y añadir una prueba que lo fije.
+
+**Corrección aplicada (2026-12-04)**
+
+- Contrato decidido y documentado en Q4 y RF-04.2: al trasladar una máquina, la orden `USAGE_WEAR` abierta se cancela lógicamente y sus ítems `PENDING` pasan a `DEFERRED` con el motivo del traslado. Los estados de desgaste viajan intactos y no se marca `DEFERRED_MANUAL_ONLY`, de modo que la re-evaluación en destino puede emitir una orden nueva si el componente sigue en alerta.
+- `UsageWearGatewayInterface::cancelUsageWearOrderForTransfer()` implementa la cancelación y el cierre de ítems en una sola sentencia; `PreventiveOrderSchedulerService::handleMachineTransfer()` la usa en lugar de la cancelación simple.
+- Regresión añadida en `UsageWearIntegrationsTest` 2.3a y en `PdoUsageWearRepositoryTest` 4.18a–4.18c: se verifica la orden `CANCELLED`, el ítem `DEFERRED` con motivo y el estado intacto (sin `DEFERRED_MANUAL_ONLY`).
 
 ---
 
@@ -426,15 +432,15 @@ Las siguientes no se han elevado a hallazgo definitivo, pero conviene revisarlas
 
 ## 8. Verificación y estado
 
-- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06`, `PR26-07`, `PR26-08` y `PR26-09` corregidos en commits locales sobre la rama; sin push ni fusión.
+- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06`, `PR26-07`, `PR26-08`, `PR26-09` y `PR26-10` corregidos en commits locales sobre la rama; sin push ni fusión.
 - `HEAD` original de la revisión: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
 - PR #26: `OPEN`, `MERGEABLE`, base `main`, sin fusionar.
-- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-09`: **472/472 suites, 18.905 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.190 aserciones, 0 fallos**.
+- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-10`: **472/472 suites, 18.908 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.190 aserciones, 0 fallos**.
 - `git diff --check origin/main...HEAD`: **no limpio** por trailing whitespace documental.
 
 ## 9. Orden de corrección recomendado
 
-1. `PR26-10` a `PR26-13`: medio y menores de consola/validación.
+1. `PR26-11` a `PR26-13`: menores de consola/validación.
 2. `PR26-14`: higiene documental de `git diff --check`.
 
 Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta cerrar los hallazgos restantes.**

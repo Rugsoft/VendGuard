@@ -687,6 +687,11 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
         ]) !== null;
     }
 
+    public function cancelUsageWearOrderForTransfer(int $orderId, string $reason): bool
+    {
+        return $this->cancelUsageWearOrder($orderId, $reason);
+    }
+
     /**
      * @param list<string> $statuses
      */

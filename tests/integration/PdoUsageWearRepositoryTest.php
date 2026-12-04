@@ -1233,17 +1233,54 @@ try {
             && $gateway->cancelUsageWearOrder((int)$routineOrder['id'], 'Motivo de cancelación que no debe aplicarse') === false
     );
 
+    $machineThreeModel = (string)$pdo->query(
+        'SELECT model FROM machines WHERE id = ' . (int)$machineThreeId
+    )->fetchColumn();
+    $transferRule = PostgresFixtureBuilder::insertWearRule(
+        $pdo,
+        MachineWearComponentRule::normalizeModelKey($machineThreeModel),
+        'UWM06_TRANSFER'
+    );
+    $transferState = PostgresFixtureBuilder::insertWearState(
+        $pdo,
+        $machineThreeId,
+        (int)$transferRule['id'],
+        ['provisional_estimated_cycles' => 950]
+    );
+    PostgresFixtureBuilder::insertWearItem(
+        $pdo,
+        (int)$orderThree['id'],
+        (int)$transferState['id'],
+        (int)$transferRule['id']
+    );
+
+    $transferReason = 'Cancelación lógica por traslado físico de máquina a nueva sede (Q4).';
     $assert(
-        '4.18 La cancelación lógica de una orden no iniciada sella motivo y deleted_at',
-        $gateway->cancelUsageWearOrder((int)$orderThree['id'], 'Cancelación manual de prueba UWM06') === true
+        '4.18a La cancelación por traslado sella la orden CANCELLED',
+        $gateway->cancelUsageWearOrderForTransfer((int)$orderThree['id'], $transferReason) === true
             && ($cancelledOrder = $orders->findById((int)$orderThree['id'])) !== null
             && $cancelledOrder->getStatus() === 'CANCELLED'
-            && $cancelledOrder->getCancellationReason() === 'Cancelación manual de prueba UWM06'
+            && $cancelledOrder->getCancellationReason() === $transferReason
             && $cancelledOrder->getDeletedAt() !== null
     );
+    $transferItems = $gateway->findWearItemsByOrder((int)$orderThree['id']);
     $assert(
-        '4.19 La cancelación no se repite sobre la orden ya cerrada',
-        $gateway->cancelUsageWearOrder((int)$orderThree['id'], 'Segundo intento de cancelación UWM06') === false
+        '4.18b El ítem de la orden trasladada queda DEFERRED con el motivo del traslado',
+        count($transferItems) === 1
+            && $transferItems[0]->getOutcome() === UsageWearItemOutcome::DEFERRED
+            && $transferItems[0]->getTechnicianNotes() === $transferReason
+            && $transferItems[0]->getCompletedAt() !== null
+    );
+    $transferStateAfter = $wear->findByMachineAndRule($machineThreeId, (int)$transferRule['id']);
+    $assert(
+        '4.18c El traslado no marca DEFERRED_MANUAL_ONLY ni toca los ciclos acumulados',
+        $transferStateAfter !== null
+            && $transferStateAfter->getDeferredAtStage() === null
+            && $transferStateAfter->getProvisionalEstimatedCycles() === 950
+    );
+    $assert(
+        '4.19 La cancelación por traslado no se repite sobre la orden ya cerrada',
+        $gateway->cancelUsageWearOrderForTransfer((int)$orderThree['id'], 'Segundo intento de cancelación UWM06') === false
     );
 
     // =================================================================

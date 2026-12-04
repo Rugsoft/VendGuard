@@ -573,6 +573,11 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
     {
         return false;
     }
+
+    public function cancelUsageWearOrderForTransfer(int $orderId, string $reason): bool
+    {
+        return false;
+    }
 }
 
 final class RecordingWearEvaluator implements UsageWearMachineEvaluatorInterface
