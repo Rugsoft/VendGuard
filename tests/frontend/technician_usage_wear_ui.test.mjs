@@ -369,6 +369,7 @@ assert(
     && readingPayload?.payload.is_counter_reset === false
     && /^[A-Za-z0-9_.:-]{8,64}$/.test(readingPayload?.payload.client_mutation_id || '')
 );
+readingVm.usageWearReading.counter_value = '1250';
 readingVm.usageWearReading.is_counter_reset = true;
 readingVm.usageWearReading.counter_reset_notes = 'corto';
 readingPayload = null;
@@ -376,6 +377,22 @@ await readingVm.submitUsageWearReading();
 assert(
   'Un reseteo sin motivo suficiente no se envía',
   readingPayload === null && readingVm.usageWearReadingError.includes('20')
+);
+
+readingVm.usageWearReading.is_counter_reset = false;
+readingVm.usageWearReading.counter_reset_notes = '';
+const emptyCounterResults = [];
+for (const empty of ['', null, undefined]) {
+  readingPayload = null;
+  readingVm.usageWearReading.counter_value = empty;
+  await readingVm.submitUsageWearReading();
+  emptyCounterResults.push(
+    readingPayload === null && readingVm.usageWearReadingError.includes('contador')
+  );
+}
+assert(
+  'Un contador vacío, nulo o indefinido no se convierte en 0 ni llega al servidor',
+  emptyCounterResults.every(Boolean)
 );
 api.technician.recordUsageReading = originalReading;
 

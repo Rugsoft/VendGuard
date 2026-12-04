@@ -240,6 +240,23 @@ assert(
   invalidCases.every((code) => code === 'USAGE_WEAR_OFFLINE_INVALID')
 );
 
+const emptyCounterCodes = [];
+for (const [index, empty] of ['', null, undefined].entries()) {
+  try {
+    await queue.enqueue(readingRecord(`uwm12_empty_000${index + 1}`, {
+      payload: { counter_value: empty, captured_at: '2026-11-30T09:00:00.000Z' }
+    }));
+    emptyCounterCodes.push('ENCOLADO');
+  } catch (error) {
+    emptyCounterCodes.push(error?.code ?? 'ERROR_SIN_CODIGO');
+  }
+}
+assert(
+  '2.8 El encolado rechaza un contador vacío, nulo o indefinido sin crear trabajo',
+  emptyCounterCodes.every((code) => code === 'USAGE_WEAR_OFFLINE_INVALID')
+    && (await queue.list(71)).length === 1
+);
+
 // ───────────────────────────────────────────────────────────────────────────
 console.log('\n--- 3. Replay idempotente y aislamiento de conflictos (RF-06.2) ---');
 

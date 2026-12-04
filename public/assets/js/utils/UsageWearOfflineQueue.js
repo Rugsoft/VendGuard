@@ -115,6 +115,13 @@ function positiveInteger(value, field) {
  * @returns {number}
  */
 function counterValue(value) {
+  if (value === '' || value === null || value === undefined) {
+    throw new UsageWearOfflineQueueError(
+      'USAGE_WEAR_OFFLINE_INVALID',
+      'UsageWearOfflineQueue: counter_value is required.'
+    );
+  }
+
   const number = Number(value);
   if (!Number.isInteger(number) || number < 0 || number > MAX_COUNTER_VALUE) {
     throw new UsageWearOfflineQueueError(

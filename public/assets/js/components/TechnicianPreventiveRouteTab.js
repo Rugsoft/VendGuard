@@ -658,6 +658,9 @@ export const TechnicianPreventiveRouteTab = {
 
     validateUsageWearReading() {
       const raw = this.usageWearReading?.counter_value;
+      if (raw === '' || raw === null || raw === undefined) {
+        return { error: 'Introduce el contador global en unidades.' };
+      }
       const counter = Number(raw);
       if (!Number.isInteger(counter) || counter < 0 || counter > 999999999) {
         return { error: 'El contador debe ser un número entero entre 0 y 999999999 unidades.' };

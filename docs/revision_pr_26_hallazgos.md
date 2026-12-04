@@ -32,7 +32,7 @@
 | 9 | `PR26-09` | **Alta** | La última lectura del Reponedor puede ser una estimación sin contador | UI muestra el contador en blanco | Corregido en la rama |
 | 10 | `PR26-10` | **Media** | El traslado cancela la orden pero deja ítems `PENDING` | Registro huérfano; contrato Q4 a confirmar | Corregido en la rama |
 | 11 | `PR26-11` | **Menor** | KPIs de consola incompletos | `DEFERRED_WAIT_100` fuera de avisos y máquinas obsoletas contadas | Corregido en la rama |
-| 12 | `PR26-12` | **Menor** | Contador vacío convertido en 0 en Técnico/offline | Baseline 0 no introducido | Abierto |
+| 12 | `PR26-12` | **Menor** | Contador vacío convertido en 0 en Técnico/offline | Baseline 0 no introducido | Corregido en la rama |
 | 13 | `PR26-13` | **Menor** | Guarda de rol por defecto en `authorizeManualReading()` | Rol no allowlisted con cobertura podría pasar la guarda de dominio | Abierto |
 | 14 | `PR26-14` | **Documental** | `git diff --check` no está limpio | Trailing whitespace en `specs/`; probablemente saltos Markdown | Abierto |
 
@@ -362,7 +362,7 @@ Incluir `DEFERRED_WAIT_100` en avisos y filtrar máquinas sin componentes activo
 
 ## PR26-12 · Contador vacío convertido en 0 en Técnico/offline
 
-**Prioridad:** Menor · **Requisitos:** RF-03.2, QA-2.
+**Prioridad:** Menor · **Requisitos:** RF-03.2, QA-2 · **Estado:** Corregido en la rama.
 
 **Evidencia**
 
@@ -377,6 +377,12 @@ Normalmente el servidor devuelve `422 COUNTER_REGRESSION_REQUIRES_RESET` si hab�
 **Corrección recomendada**
 
 Replicar la comprobación de vacío del Reponedor en ambos puntos y probar `''`, `null` y `undefined`.
+
+**Corrección aplicada (2026-12-04)**
+
+- `TechnicianPreventiveRouteTab.validateUsageWearReading()` rechaza `''`, `null` y `undefined` antes de convertir el valor con `Number()`, con el mismo mensaje de contador obligatorio que el Reponedor. El formulario no envía ni encola la lectura.
+- `UsageWearOfflineQueue.counterValue()` aplica la misma guarda antes de validar el rango, de modo que una lectura vacía tampoco puede entrar directamente en IndexedDB como 0.
+- Regresión añadida en `technician_usage_wear_ui.test.mjs` (25/25) y `usage_wear_offline_queue.test.mjs` (28/28): los tres valores vacíos se rechazan sin llamar al servidor ni crear trabajo en la cola.
 
 ---
 
@@ -438,15 +444,15 @@ Las siguientes no se han elevado a hallazgo definitivo, pero conviene revisarlas
 
 ## 8. Verificación y estado
 
-- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06`, `PR26-07`, `PR26-08`, `PR26-09`, `PR26-10` y `PR26-11` corregidos en commits locales sobre la rama; sin push ni fusión.
+- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06`, `PR26-07`, `PR26-08`, `PR26-09`, `PR26-10`, `PR26-11` y `PR26-12` corregidos en commits locales sobre la rama; sin push ni fusión.
 - `HEAD` original de la revisión: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
 - PR #26: `OPEN`, `MERGEABLE`, base `main`, sin fusionar.
-- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-11`: **472/472 suites, 18.910 aserciones, 0 fallos**; canal `new_engine`: **92 evaluadas, 91 verdes, 3.190 aserciones y 1 fallo externo** (`PoolerLatencyMeasurementTest`: medianas de 268,7–342,6 ms frente al presupuesto de 250 ms por la latencia del Supavisor remoto, ajeno a este cambio).
+- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-12`: **472/472 suites, 18.912 aserciones, 0 fallos**; canal `new_engine`: **92 evaluadas, 91 verdes, 3.190 aserciones y 1 fallo externo** (`PoolerLatencyMeasurementTest`: medianas de 268,7–342,6 ms frente al presupuesto de 250 ms por la latencia del Supavisor remoto, ajeno a este cambio).
 - `git diff --check origin/main...HEAD`: **no limpio** por trailing whitespace documental.
 
 ## 9. Orden de corrección recomendado
 
-1. `PR26-12` a `PR26-13`: menores de consola/validación.
+1. `PR26-13`: menor de validación de rol.
 2. `PR26-14`: higiene documental de `git diff --check`.
 
 Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta cerrar los hallazgos restantes.**
