@@ -33,7 +33,7 @@
 | 10 | `PR26-10` | **Media** | El traslado cancela la orden pero deja ítems `PENDING` | Registro huérfano; contrato Q4 a confirmar | Corregido en la rama |
 | 11 | `PR26-11` | **Menor** | KPIs de consola incompletos | `DEFERRED_WAIT_100` fuera de avisos y máquinas obsoletas contadas | Corregido en la rama |
 | 12 | `PR26-12` | **Menor** | Contador vacío convertido en 0 en Técnico/offline | Baseline 0 no introducido | Corregido en la rama |
-| 13 | `PR26-13` | **Menor** | Guarda de rol por defecto en `authorizeManualReading()` | Rol no allowlisted con cobertura podría pasar la guarda de dominio | Abierto |
+| 13 | `PR26-13` | **Menor** | Guarda de rol por defecto en `authorizeManualReading()` | Rol no allowlisted con cobertura podría pasar la guarda de dominio | Corregido en la rama |
 | 14 | `PR26-14` | **Documental** | `git diff --check` no está limpio | Trailing whitespace en `specs/`; probablemente saltos Markdown | Abierto |
 
 ---
@@ -388,7 +388,7 @@ Replicar la comprobación de vacío del Reponedor en ambos puntos y probar `''`,
 
 ## PR26-13 · Guarda de rol por defecto en `authorizeManualReading()`
 
-**Prioridad:** Menor · **Requisitos:** RF-03.2, Art. V.4.
+**Prioridad:** Menor · **Requisitos:** RF-03.2, Art. V.4 · **Estado:** Corregido en la rama.
 
 **Evidencia**
 
@@ -398,6 +398,12 @@ Replicar la comprobación de vacío del Reponedor en ambos puntos y probar `''`,
 **Corrección recomendada**
 
 Allowlist explícita de `RESTOCKER`/`TECHNICIAN`/`COORDINATOR` y `403` para el resto, con test unitario.
+
+**Corrección aplicada (2026-12-04)**
+
+- `UsageWearValidator` declara `MANUAL_READING_ROLES` con exactamente `COORDINATOR`, `TECHNICIAN` y `RESTOCKER`; `authorizeManualReading()` valida el rol normalizado contra esa lista antes de convertirlo con `UserRole::from()` y antes de evaluar el perímetro o el estado sanitario.
+- La lista es la única puerta de entrada: no queda rama `tryFrom` ni fallback implícito a `MANUAL_RESTOCKER` si en el futuro se añade otro rol al enum.
+- Regresión añadida en `UsageWearValidatorTest` (71/71): `LOCATION_RESPONSIBLE` y `ADMIN` con cobertura se rechazan en la allowlist con 403 por rol, sin alcanzar la rama del Reponedor.
 
 ---
 
@@ -444,15 +450,14 @@ Las siguientes no se han elevado a hallazgo definitivo, pero conviene revisarlas
 
 ## 8. Verificación y estado
 
-- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06`, `PR26-07`, `PR26-08`, `PR26-09`, `PR26-10`, `PR26-11` y `PR26-12` corregidos en commits locales sobre la rama; sin push ni fusión.
+- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06`, `PR26-07`, `PR26-08`, `PR26-09`, `PR26-10`, `PR26-11`, `PR26-12` y `PR26-13` corregidos en commits locales sobre la rama; sin push ni fusión.
 - `HEAD` original de la revisión: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
 - PR #26: `OPEN`, `MERGEABLE`, base `main`, sin fusionar.
-- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-12`: **472/472 suites, 18.912 aserciones, 0 fallos**; canal `new_engine`: **92 evaluadas, 91 verdes, 3.190 aserciones y 1 fallo externo** (`PoolerLatencyMeasurementTest`: medianas de 268,7–342,6 ms frente al presupuesto de 250 ms por la latencia del Supavisor remoto, ajeno a este cambio).
+- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-13`: **472/472 suites, 18.913 aserciones, 0 fallos**; canal `new_engine`: **92 evaluadas, 91 verdes, 3.190 aserciones y 1 fallo externo** (`PoolerLatencyMeasurementTest`: medianas de 268,7–342,6 ms frente al presupuesto de 250 ms por la latencia del Supavisor remoto, ajeno a este cambio).
 - `git diff --check origin/main...HEAD`: **no limpio** por trailing whitespace documental.
 
 ## 9. Orden de corrección recomendado
 
-1. `PR26-13`: menor de validación de rol.
-2. `PR26-14`: higiene documental de `git diff --check`.
+1. `PR26-14`: higiene documental de `git diff --check`.
 
 Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta cerrar los hallazgos restantes.**

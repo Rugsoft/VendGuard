@@ -569,7 +569,15 @@ $expectException(
     UsageWearForbiddenException::class,
     403,
     UsageWearForbiddenException::WEAR_ACCESS_FORBIDDEN,
-    'Un rol ajeno al desgaste recibe 403',
+    'La allowlist rechaza LOCATION_RESPONSIBLE con cobertura antes de convertirlo a UserRole',
+    'role'
+);
+$expectException(
+    static fn (): string => $validator->authorizeManualReading('ADMIN', true, 3),
+    UsageWearForbiddenException::class,
+    403,
+    UsageWearForbiddenException::WEAR_ACCESS_FORBIDDEN,
+    'La allowlist rechaza ADMIN con cobertura antes de convertirlo a UserRole',
     'role'
 );
 $assert(

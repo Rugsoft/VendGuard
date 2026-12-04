@@ -81,6 +81,9 @@ final class UsageWearValidator
     /** Categoría persistida de la avería térmica que bloquea al Reponedor. */
     public const THERMAL_INCIDENT_CATEGORY = 'TEMPERATURE_COLD';
 
+    /** Allowlist de roles normalizados con acceso a la captura manual (RF-03.2, Art. V.4). */
+    private const MANUAL_READING_ROLES = ['COORDINATOR', 'TECHNICIAN', 'RESTOCKER'];
+
     /** Prefijos que Excel/LibreOffice interpretan como fórmula (Art. III.2). */
     public const CSV_FORMULA_PREFIXES = ['=', '+', '-', '@', "\t", "\r"];
 
@@ -420,8 +423,7 @@ final class UsageWearValidator
         }
 
         $normalizedRole = strtoupper(trim($role));
-        $userRole = UserRole::tryFrom($normalizedRole);
-        if ($userRole === null) {
+        if (!in_array($normalizedRole, self::MANUAL_READING_ROLES, true)) {
             throw new UsageWearForbiddenException(
                 sprintf('El rol «%s» no puede registrar lecturas de desgaste.', $role),
                 UsageWearForbiddenException::WEAR_ACCESS_FORBIDDEN,
@@ -429,6 +431,8 @@ final class UsageWearValidator
                 'role'
             );
         }
+
+        $userRole = UserRole::from($normalizedRole);
 
         if ($userRole === UserRole::COORDINATOR) {
             return 'MANUAL_COORDINATOR';
