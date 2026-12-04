@@ -280,6 +280,24 @@ try {
             && ($res->getDecodedBody()['data']['rule']['cycle_limit'] ?? 0) === 1200
     );
 
+    $res = $dispatch('PUT', "/api/coordinator/wear-rules/{$ruleId}", [], [
+        'machine_model' => 'Modelo ajeno UWM10',
+    ], $coordToken, ['id' => (string)$ruleId]);
+    $assert(
+        '2.7a PUT cambia el modelo de una regla activa => 409 WEAR_RULE_IDENTITY_IMMUTABLE',
+        $res->getStatusCode() === 409
+            && ($res->getDecodedBody()['error']['code'] ?? '') === 'WEAR_RULE_IDENTITY_IMMUTABLE'
+    );
+
+    $res = $dispatch('PUT', "/api/coordinator/wear-rules/{$ruleId}", [], [
+        'component_code' => 'UWM10_OTHER',
+    ], $coordToken, ['id' => (string)$ruleId]);
+    $assert(
+        '2.7b PUT cambia el componente de una regla activa => 409 WEAR_RULE_IDENTITY_IMMUTABLE',
+        $res->getStatusCode() === 409
+            && ($res->getDecodedBody()['error']['code'] ?? '') === 'WEAR_RULE_IDENTITY_IMMUTABLE'
+    );
+
     $res = $dispatch('PUT', '/api/coordinator/wear-rules/999999999', [], ['cycle_limit' => 10], $coordToken, ['id' => '999999999']);
     $assert('2.8 PUT regla inexistente => 404', $res->getStatusCode() === 404);
 

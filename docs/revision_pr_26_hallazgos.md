@@ -11,7 +11,7 @@
 | **Fecha de la revisión** | 2026-12-03 |
 | **Estado de la PR** | `OPEN`, no draft, `MERGEABLE`; **no fusionada** |
 | **Alcance** | Diff `origin/main...HEAD`: 151 archivos, +35.261 / −252. Puentes M39/M34/M40, superficie HTTP, migraciones 036/037, modelos/calculadores, repositorios PDO, consola de Coordinación, vistas móviles y cola Offline. Contraste con `specs/functional/usage_based_preventive_maintenance_spec.md`, `specs/40-usage-based-preventive-maintenance/spec.md` y sus suites. |
-| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 4 altos —uno de ellos a confirmar— y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. Los seis bloqueantes (`PR26-01` a `PR26-06`) están corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
+| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 4 altos —uno de ellos a confirmar— y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. Los seis bloqueantes (`PR26-01` a `PR26-06`) y el hallazgo alto `PR26-07` están corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
 
 > **Veredicto:** no fusionar todavía. No quedan bloqueantes abiertos: `PR26-01` a `PR26-06` están corregidos y cubiertos por regresiones. Quedan los hallazgos altos y menores del informe.
 
@@ -27,7 +27,7 @@
 | 4 | `PR26-04` | **Bloqueante** | El respaldo M34 puede contar dos veces el mismo periodo | Estimación + lectura exacta del mismo acto | Corregido en la rama |
 | 5 | `PR26-05` | **Bloqueante** | Vínculos de lecturas manuales sin validar máquina ni propietario | Vínculos cruzados y supresión de estimaciones ajenas | Corregido en la rama |
 | 6 | `PR26-06` | **Bloqueante** | Los reseteos conservan el ancla exacta anterior | Sobreconteo de ciclos tras mantenimiento | Corregido en la rama |
-| 7 | `PR26-07` | **Alta** | `updateRule()` permite cambiar la identidad funcional de una regla viva | Estados e ítems se reidentifican como otro componente/modelo | Abierto |
+| 7 | `PR26-07` | **Alta** | `updateRule()` permite cambiar la identidad funcional de una regla viva | Estados e ítems se reidentifican como otro componente/modelo | Corregido en la rama |
 | 8 | `PR26-08` | **Alta** | La migración 037 puede violar el índice único y perder ciclos | Fallo de despliegue o pérdida de contadores vivos | Abierto |
 | 9 | `PR26-09` | **Alta** | La última lectura del Reponedor puede ser una estimación sin contador | UI muestra el contador en blanco | Abierto |
 | 10 | `PR26-10` | **Media** | El traslado cancela la orden pero deja ítems `PENDING` | Registro huérfano; contrato Q4 a confirmar | Abierto / a confirmar |
@@ -249,6 +249,12 @@ Los estados de desgaste y los ítems de órdenes abiertas siguen colgando del mi
 - Prohibir cambiar la identidad mientras existan estados u órdenes vivas, o crear una regla nueva y migrar explícitamente.
 - Añadir prueba de cambio de modelo/componente con estados y orden abierta.
 
+**Corrección aplicada (2026-12-03)**
+
+- `WearComponentRuleService::updateRule()` compara la identidad normalizada `(machine_model_key, component_code)` con la regla persistida antes de actualizar. Un cambio de modelo o de componente responde `409 WEAR_RULE_IDENTITY_IMMUTABLE` con el campo y los valores implicados; no se escribe la regla, no se inicializan estados del modelo ajeno y no se audita una edición inexistente.
+- La identidad solo puede cambiar mediante baja lógica y alta de una regla nueva. Los estados y los snapshots de órdenes existentes permanecen ligados a su `rule_id` original; no se reasignan ni se migran de forma implícita.
+- Regresiones añadidas: `UsageWearReadingAndRuleServiceTest` (cambio de modelo y de componente con estados vivos, regla intacta y ningún estado nuevo en el modelo ajeno) y `UsageWearApiTest` 2.7a–2.7b (ambos rechazos por HTTP).
+
 ---
 
 ## PR26-08 · La migración 037 puede violar el índice único y perder ciclos
@@ -390,7 +396,7 @@ Limpiar el trailing whitespace o documentar que los dos espacios son saltos Mark
 - `PdoUsageWearRepositoryTest` 4.9b ya espera `slot_code`; 4.9c solo prueba «sin lectura manual», no `VOIDED`/`out_of_order`. La regresión de dos carriles vive en `UsageWearIntegrationsTest` 1.7 y la de fallback en 1.8.
 - `UsageWearApiTest` prueba la última lectura exacta, no una estimada; el hueco de claim/listado fuera de perímetro queda cubierto desde `PR26-02` con las aserciones 5.3a–5.3c.
 - `UsageWearOrderAndConsoleServiceTest` prueba el reseteo, pero no una lectura exacta posterior.
-- `UsageWearReadingAndRuleServiceTest` edita solo `cycle_limit` y umbral, no `machine_model`/`component_code`.
+- `UsageWearReadingAndRuleServiceTest` edita `cycle_limit` y umbral y ya cubre el rechazo de cambios de identidad con estados vivos; no prueba una migración explícita porque el flujo actual no la permite.
 - No hay prueba de migración 037 con duplicados legacy ni con estados de desgaste.
 - No hay prueba de integración real `MachineDexAuditService` → `UsageWearReadingIntegrator` → `MachineUsageReadingService` con VA104 y vínculos.
 
@@ -407,15 +413,15 @@ Las siguientes no se han elevado a hallazgo definitivo, pero conviene revisarlas
 
 ## 8. Verificación y estado
 
-- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05` y `PR26-06` corregidos en commits locales sobre la rama; sin push ni fusión.
+- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06` y `PR26-07` corregidos en commits locales sobre la rama; sin push ni fusión.
 - `HEAD` original de la revisión: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
 - PR #26: `OPEN`, `MERGEABLE`, base `main`, sin fusionar.
-- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-06`: **472/472 suites, 18.898 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.183 aserciones, 0 fallos**.
+- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-07`: **472/472 suites, 18.904 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.183 aserciones, 0 fallos**.
 - `git diff --check origin/main...HEAD`: **no limpio** por trailing whitespace documental.
 
 ## 9. Orden de corrección recomendado
 
-1. `PR26-07` (identidad de regla viva) y `PR26-08` (migración 037): altos de integridad y despliegue.
+1. `PR26-08` (migración 037): alto de integridad y despliegue.
 2. `PR26-09` a `PR26-13`: altos restantes y menores de consola/validación.
 3. `PR26-14`: higiene documental de `git diff --check`.
 

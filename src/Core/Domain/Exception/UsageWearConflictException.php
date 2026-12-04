@@ -28,6 +28,7 @@ final class UsageWearConflictException extends DomainException
     public const ERROR_CODE = 'USAGE_WEAR_CONFLICT';
 
     public const WEAR_RULE_ALREADY_EXISTS = 'WEAR_RULE_ALREADY_EXISTS';
+    public const WEAR_RULE_IDENTITY_IMMUTABLE = 'WEAR_RULE_IDENTITY_IMMUTABLE';
     public const SANITARY_USAGE_READING_BLOCKED = 'SANITARY_USAGE_READING_BLOCKED';
     public const SANITARY_QUARANTINE_BLOCKED = 'SANITARY_QUARANTINE_BLOCKED';
     public const USAGE_WEAR_ORDER_IN_INSPECTION = 'USAGE_WEAR_ORDER_IN_INSPECTION';
@@ -99,6 +100,25 @@ final class UsageWearConflictException extends DomainException
             self::WEAR_RULE_ALREADY_EXISTS,
             ['machine_model_key' => $machineModelKey, 'component_code' => $componentCode],
             'component_code'
+        );
+    }
+
+    /**
+     * La identidad funcional de una regla activa no se puede reescribir: los
+     * estados y las órdenes vivas quedarían reasignados al otro componente.
+     */
+    public static function ruleIdentityImmutable(string $field, string $currentValue, string $requestedValue): self
+    {
+        return new self(
+            sprintf(
+                'La identidad funcional de una regla activa es inmutable: %s no puede pasar de «%s» a «%s». Dé de baja la regla y cree una nueva identidad.',
+                $field,
+                $currentValue,
+                $requestedValue
+            ),
+            self::WEAR_RULE_IDENTITY_IMMUTABLE,
+            ['field' => $field, 'current' => $currentValue, 'requested' => $requestedValue],
+            $field
         );
     }
 

@@ -214,6 +214,7 @@ final class WearComponentRuleService
         ];
 
         $validated = $this->validator->validateRule($payload);
+        $this->assertIdentityUnchanged($existing, $validated);
         $this->assertSparePartActive($validated['spare_part_id']);
 
         if ($this->ruleRepository->existsActiveDuplicate(
@@ -438,6 +439,34 @@ final class WearComponentRuleService
         }
 
         return ['machine_ids' => $machineIds, 'initialized_states' => $created];
+    }
+
+    /**
+     * La identidad funcional `(machine_model_key, component_code)` de una regla
+     * activa es inmutable: sus estados y órdenes vivas cuelgan del mismo
+     * `rule_id`. Para otra identidad, baja lógica y alta nueva.
+     *
+     * @param array<string, mixed> $validated
+     */
+    private function assertIdentityUnchanged(
+        MachineWearComponentRule $existing,
+        array $validated
+    ): void {
+        if ($validated['machine_model_key'] !== $existing->getMachineModelKey()) {
+            throw UsageWearConflictException::ruleIdentityImmutable(
+                'machine_model',
+                $existing->getMachineModelKey(),
+                (string)$validated['machine_model_key']
+            );
+        }
+
+        if ($validated['component_code'] !== $existing->getComponentCode()) {
+            throw UsageWearConflictException::ruleIdentityImmutable(
+                'component_code',
+                $existing->getComponentCode(),
+                (string)$validated['component_code']
+            );
+        }
     }
 
     private function assertSparePartActive(?int $sparePartId): void

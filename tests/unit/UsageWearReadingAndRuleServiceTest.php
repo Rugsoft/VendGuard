@@ -1075,6 +1075,41 @@ $lastAudit = $auditRepo->events[count($auditRepo->events) - 1];
 assertCondition(($lastAudit->getPreviousState()['cycle_limit'] ?? null) === 1000, 'La auditoría conserva el valor anterior');
 assertCondition(($lastAudit->getNewState()['cycle_limit'] ?? null) === 800, 'La auditoría conserva el valor nuevo');
 
+assertThrows(
+    fn () => $ruleService->updateRule(
+        1,
+        ['machine_model' => 'Saeco Cristallo'],
+        20,
+        'COORDINATOR',
+        'Carla Coordinadora'
+    ),
+    'WEAR_RULE_IDENTITY_IMMUTABLE',
+    'Cambiar el modelo de una regla activa responde 409 y no reasigna estados'
+);
+assertThrows(
+    fn () => $ruleService->updateRule(
+        1,
+        ['component_code' => 'GRINDER'],
+        20,
+        'COORDINATOR',
+        'Carla Coordinadora'
+    ),
+    'WEAR_RULE_IDENTITY_IMMUTABLE',
+    'Cambiar el componente de una regla activa responde 409'
+);
+$unchangedRule = $rules->findById(1);
+assertCondition(
+    $unchangedRule !== null
+        && $unchangedRule->getMachineModelKey() === 'necta korinto'
+        && $unchangedRule->getComponentCode() === 'BREW_UNIT'
+        && $unchangedRule->getCycleLimit() === 800,
+    'La regla conserva identidad y configuración tras los intentos rechazados'
+);
+assertCondition(
+    count($wear->findByMachine(3)) === 0,
+    'El intento de cambio de modelo no inicializa estados en el modelo ajeno'
+);
+
 assertCondition(
     $ruleService->deactivateRule(1, 20, 'COORDINATOR', 'Carla Coordinadora', '2026-11-30 12:00:00+00:00'),
     'La baja lógica de la regla se persiste'
