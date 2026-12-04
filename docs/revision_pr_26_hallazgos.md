@@ -11,9 +11,9 @@
 | **Fecha de la revisión** | 2026-12-03 |
 | **Estado de la PR** | `OPEN`, no draft, `MERGEABLE`; **no fusionada** |
 | **Alcance** | Diff `origin/main...HEAD`: 151 archivos, +35.261 / −252. Puentes M39/M34/M40, superficie HTTP, migraciones 036/037, modelos/calculadores, repositorios PDO, consola de Coordinación, vistas móviles y cola Offline. Contraste con `specs/functional/usage_based_preventive_maintenance_spec.md`, `specs/40-usage-based-preventive-maintenance/spec.md` y sus suites. |
-| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 3 altos, 1 medio y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. Los seis bloqueantes (`PR26-01` a `PR26-06`), los hallazgos altos `PR26-07`, `PR26-08` y `PR26-09` y el medio `PR26-10` están corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
+| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 3 altos, 1 medio y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. Los hallazgos `PR26-01` a `PR26-14` están corregidos en la rama con pruebas de regresión y `git diff --check` limpio; la PR no se ha fusionado. |
 
-> **Veredicto:** no fusionar todavía. No quedan bloqueantes, altos ni medios abiertos: `PR26-01` a `PR26-10` están corregidos y cubiertos por regresiones. Quedan los hallazgos menores y la higiene documental del informe.
+> **Veredicto:** no quedan hallazgos abiertos. `PR26-01` a `PR26-13` están corregidos y cubiertos por regresiones, y `PR26-14` deja `git diff --check` limpio. La PR sigue sin fusionar.
 
 ---
 
@@ -34,7 +34,7 @@
 | 11 | `PR26-11` | **Menor** | KPIs de consola incompletos | `DEFERRED_WAIT_100` fuera de avisos y máquinas obsoletas contadas | Corregido en la rama |
 | 12 | `PR26-12` | **Menor** | Contador vacío convertido en 0 en Técnico/offline | Baseline 0 no introducido | Corregido en la rama |
 | 13 | `PR26-13` | **Menor** | Guarda de rol por defecto en `authorizeManualReading()` | Rol no allowlisted con cobertura podría pasar la guarda de dominio | Corregido en la rama |
-| 14 | `PR26-14` | **Documental** | `git diff --check` no está limpio | Trailing whitespace en `specs/`; probablemente saltos Markdown | Abierto |
+| 14 | `PR26-14` | **Documental** | `git diff --check` no está limpio | Trailing whitespace en `specs/`; probablemente saltos Markdown | Corregido en la rama |
 
 ---
 
@@ -411,7 +411,7 @@ Allowlist explícita de `RESTOCKER`/`TECHNICIAN`/`COORDINATOR` y `403` para el r
 
 ## PR26-14 · `git diff --check` no está limpio
 
-**Prioridad:** Documental · **No funcional.**
+**Prioridad:** Documental · **No funcional** · **Estado:** Corregido en la rama.
 
 **Evidencia**
 
@@ -424,6 +424,11 @@ Si el gate de integración ejecuta `git diff --check`, la PR no pasa el chequeo.
 **Corrección recomendada**
 
 Limpiar el trailing whitespace o documentar que los dos espacios son saltos Markdown y excluir esos archivos del chequeo, de forma consciente.
+
+**Corrección aplicada (2026-12-04)**
+
+- Se sustituyeron los dos espacios finales que actuaban como salto duro Markdown por `<br>`, manteniendo el salto visual sin dejar whitespace final. El cambio afecta a `plan.md`, `spec.md`, `tasks.md` y el espejo funcional.
+- `git diff --check origin/main` sobre el árbol de trabajo devuelve `exit=0`; tras el commit, `git diff --check origin/main...HEAD` también queda limpio.
 
 ---
 
@@ -450,14 +455,12 @@ Las siguientes no se han elevado a hallazgo definitivo, pero conviene revisarlas
 
 ## 8. Verificación y estado
 
-- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06`, `PR26-07`, `PR26-08`, `PR26-09`, `PR26-10`, `PR26-11`, `PR26-12` y `PR26-13` corregidos en commits locales sobre la rama; sin push ni fusión.
+- Estado local: `PR26-01` a `PR26-14` corregidos en commits locales sobre la rama; sin push ni fusión.
 - `HEAD` original de la revisión: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
 - PR #26: `OPEN`, `MERGEABLE`, base `main`, sin fusionar.
 - Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-13`: **472/472 suites, 18.913 aserciones, 0 fallos**; canal `new_engine`: **92 evaluadas, 91 verdes, 3.190 aserciones y 1 fallo externo** (`PoolerLatencyMeasurementTest`: medianas de 268,7–342,6 ms frente al presupuesto de 250 ms por la latencia del Supavisor remoto, ajeno a este cambio).
-- `git diff --check origin/main...HEAD`: **no limpio** por trailing whitespace documental.
+- `git diff --check origin/main...HEAD`: **limpio** (`exit=0`).
 
-## 9. Orden de corrección recomendado
+## 9. Cierre
 
-1. `PR26-14`: higiene documental de `git diff --check`.
-
-Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta cerrar los hallazgos restantes.**
+No quedan hallazgos pendientes de corrección. Antes de fusionar, repetir la batería global y el canal `new_engine` sobre el HEAD final. **La PR no se ha fusionado ni publicado.**

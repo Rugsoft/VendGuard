@@ -1,9 +1,9 @@
 # Plan de Tareas de Implementación (`tasks.md`): Mantenimiento Preventivo por Desgaste Real y Ciclos Manuales de Venta (`40-usage-based-preventive-maintenance`)
 
-**Módulo:** `40-usage-based-preventive-maintenance` (Feature 29 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))  
-**Versión:** 1.1 (Alineado con `spec.md` v1.1 y `plan.md` v1.1; incorpora `D1`–`D6`, `Q1`–`Q6` y `QA-1`–`QA-5`)  
+**Módulo:** `40-usage-based-preventive-maintenance` (Feature 29 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))<br>
+**Versión:** 1.1 (Alineado con `spec.md` v1.1 y `plan.md` v1.1; incorpora `D1`–`D6`, `Q1`–`Q6` y `QA-1`–`QA-5`)<br>
 **Estado:** ✅ Completado · 15/15 tareas (T-UWM-01 a T-UWM-15) · certificación 2026-12-03
-**Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema y Diseño  
+**Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema y Diseño<br>
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
 ---

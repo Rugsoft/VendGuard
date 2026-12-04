@@ -1,9 +1,9 @@
 # Plan de Implementación Técnica: Mantenimiento Preventivo por Desgaste Real y Ciclos Manuales de Venta (`40-usage-based-preventive-maintenance`)
 
-**Módulo:** `40-usage-based-preventive-maintenance` (Feature 29 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))  
-**Versión:** 1.1 (Alineado con `spec.md` v1.1, Decisiones `D1`–`D6`, Cierres de Bordes `Q1`–`Q6` y Resoluciones QA `QA-1`–`QA-5`)  
-**Estado:** Plan Técnico v1.1 Listo para Revisión Final del Product Owner antes de iniciar `T-UWM-01`  
-**Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)  
+**Módulo:** `40-usage-based-preventive-maintenance` (Feature 29 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))<br>
+**Versión:** 1.1 (Alineado con `spec.md` v1.1, Decisiones `D1`–`D6`, Cierres de Bordes `Q1`–`Q6` y Resoluciones QA `QA-1`–`QA-5`)<br>
+**Estado:** Plan Técnico v1.1 Listo para Revisión Final del Product Owner antes de iniciar `T-UWM-01`<br>
+**Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)<br>
 **Especificación Funcional y Técnica:** [`specs/40-usage-based-preventive-maintenance/spec.md`](./spec.md) (`v1.1`) · [`specs/functional/usage_based_preventive_maintenance_spec.md`](../functional/usage_based_preventive_maintenance_spec.md)
 
 ---

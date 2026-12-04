@@ -1,13 +1,13 @@
 # ESPECIFICACIÓN FUNCIONAL Y TÉCNICA: MANTENIMIENTO PREVENTIVO POR DESGASTE REAL Y CICLOS MANUALES DE VENTA (`USAGE-BASED PREVENTIVE MAINTENANCE WITHOUT IOT`)
 
-**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)  
-**Módulo:** 40 · Mantenimiento Preventivo por Desgaste Real y Ciclos Manuales de Venta  
-**Documento Canónico:** `specs/40-usage-based-preventive-maintenance/spec.md` (y su espejo `specs/functional/usage_based_preventive_maintenance_spec.md`)  
-**Versión:** 1.1 · Incorpora las Decisiones `D1`–`D6`, Cierres de Bordes `Q1`–`Q6` y Resoluciones de Auditoría QA (`QA-1`–`QA-5`) consensuadas con el Product Owner el 2026-11-30  
-**Estado:** Especificación Funcional y Técnica v1.1 Aprobada por el Product Owner el 2026-11-30 · Puerta de Aprobación SDD Fase 1 y QA superada  
-**Fecha:** Noviembre 2026  
-**Origen:** Funcionalidad 29 del catálogo [`docs/features_pendientes.md`](../../docs/features_pendientes.md) (Bloque 6 · Evolución Operativa, Trazabilidad APPCC, Rentabilidad y Auditoría Local sin Hardware IoT)  
-**Alineación Constitucional:**  
+**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)<br>
+**Módulo:** 40 · Mantenimiento Preventivo por Desgaste Real y Ciclos Manuales de Venta<br>
+**Documento Canónico:** `specs/40-usage-based-preventive-maintenance/spec.md` (y su espejo `specs/functional/usage_based_preventive_maintenance_spec.md`)<br>
+**Versión:** 1.1 · Incorpora las Decisiones `D1`–`D6`, Cierres de Bordes `Q1`–`Q6` y Resoluciones de Auditoría QA (`QA-1`–`QA-5`) consensuadas con el Product Owner el 2026-11-30<br>
+**Estado:** Especificación Funcional y Técnica v1.1 Aprobada por el Product Owner el 2026-11-30 · Puerta de Aprobación SDD Fase 1 y QA superada<br>
+**Fecha:** Noviembre 2026<br>
+**Origen:** Funcionalidad 29 del catálogo [`docs/features_pendientes.md`](../../docs/features_pendientes.md) (Bloque 6 · Evolución Operativa, Trazabilidad APPCC, Rentabilidad y Auditoría Local sin Hardware IoT)<br>
+**Alineación Constitucional:**<br>
 - **Art. I (Supremacía SDD e inadmisibilidad de código simulado):** Ninguna línea de código de producción ni migración SQL se escribirá antes de la aprobación expresa de esta especificación por el Product Owner. Toda lectura de ciclos y evaluación de desgaste procesa datos reales (`.dex` del Módulo 39, capturas manuales en unidades o reposiciones `UNIT` del Módulo 34); queda terminantemente prohibido simular contadores, inventar factores de conversión en `GRAMS`/`SLEEVE` o inventar deltas en retrocesos `.dex` sin `va1_reset_vend_units` (`'UNAVAILABLE'`, `delta_cycles = 0`, `QA-3`).
 - **Art. II (Precaución y prioridad sanitaria absoluta):** Las órdenes de desgaste (`order_type = 'USAGE_WEAR'`) operan totalmente desacopladas del ciclo preventivo higiénico-sanitario (`ROUTINE` / `REINSPECTION` / `MANUAL_EXTRA`), quedan excluidas de los KPIs sanitarios de `CoordinatorPreventiveDashboard` y del bloque de certificado/semáforo sanitario de `CoordinatorPreventiveDetailService` (`preventive_orders.result = NULL`, `QA-1`), y jamás modifican `machines.next_sanitary_inspection_due`, `machines.last_sanitary_inspection_at` ni `machines.sanitary_status` (preservando el techo constitucional $\le 15$ días en `PERISHABLE_FOOD`). Asimismo, por primacía sanitaria (`Q4=A`, `QA-1`, `QA-5`): (1) no se generan órdenes `USAGE_WEAR` en `QUARANTINE`, (2) se bloquea con `409 SANITARY_QUARANTINE_BLOCKED` el reclamo oportunista (`claim`), el inicio (`IN_INSPECTION`) o el cierre (`COMPLETED`) de una `USAGE_WEAR` en `QUARANTINE`, y (3) al `RESTOCKER` se le bloquea con `409 SANITARY_USAGE_READING_BLOCKED` (app + SQL) registrar lecturas manuales en máquinas en `QUARANTINE` o con incidencia abierta `TEMPERATURE_COLD`.
 - **Art. III.1, III.2 y III.3 (Inviolabilidad e inmutabilidad de datos):** Todas las nuevas tablas (**Tablas 55–58**) están protegidas contra borrado físico mediante `prevent_hard_delete()`. El registro histórico de lecturas de ciclos (`machine_usage_readings`) aplica inmutabilidad por etapas (`QA-2`): toda captura queda congelada desde el `INSERT` y únicamente las lecturas `MANUAL_*` admiten una transición única `ACTIVE` $\rightarrow$ `VOIDED` en Coordinación con motivo real ($\ge 20$ chars). Las reglas por modelo (`machine_wear_component_rules`) solo admiten baja lógica (`is_active = FALSE`, `deleted_at`). Toda alta/baja/edición de regla, anulación de lectura, reseteo de desgaste y dictamen queda registrada en `audit_log`.
@@ -82,33 +82,33 @@ El Módulo 05 (`05-preventive-maintenance`) programa inspecciones higiénico-san
 ## 3. Historias de Usuario
 
 ### HU-01: Configuración de Reglas de Desgaste por Modelo en Coordinación
-> **Como** Coordinador de Operaciones (`COORDINATOR`),  
-> **quiero** definir y mantener reglas de mantenimiento por desgaste para cada `(modelo normalizado, componente crítico)` con su límite de ciclos, porcentaje de aviso (`90 %` por defecto), techo opcional en días y repuesto asociado del catálogo M06 (con reevaluación inmediata al editar),  
+> **Como** Coordinador de Operaciones (`COORDINATOR`),<br>
+> **quiero** definir y mantener reglas de mantenimiento por desgaste para cada `(modelo normalizado, componente crítico)` con su límite de ciclos, porcentaje de aviso (`90 %` por defecto), techo opcional en días y repuesto asociado del catálogo M06 (con reevaluación inmediata al editar),<br>
 > **para** adaptar el mantenimiento preventivo a la vida útil real de cada modelo de máquina sin depender de calendarios rígidos iguales para todo el parque.
 
 ### HU-02: Captura Híbrida de Ciclos Sin Doble Conteo (`.dex`, Manual y Respaldo M34)
-> **Como** operador en ruta (`RESTOCKER` o `TECHNICIAN`) o Coordinador,  
-> **quiero** que el sistema tome automáticamente los ciclos reales cada vez que se importe un fichero `.dex` (M39), me permita registrar opcionalmente la lectura manual del contador en unidades (bloqueando fechas futuras, retrocesos no justificados y lecturas de reponedor en riesgo sanitario) y utilice como respaldo en máquinas `UNIT` las reposiciones de M34 sin sumar dos veces el mismo periodo,  
+> **Como** operador en ruta (`RESTOCKER` o `TECHNICIAN`) o Coordinador,<br>
+> **quiero** que el sistema tome automáticamente los ciclos reales cada vez que se importe un fichero `.dex` (M39), me permita registrar opcionalmente la lectura manual del contador en unidades (bloqueando fechas futuras, retrocesos no justificados y lecturas de reponedor en riesgo sanitario) y utilice como respaldo en máquinas `UNIT` las reposiciones de M34 sin sumar dos veces el mismo periodo,<br>
 > **para** mantener el desgaste actualizado en máquinas con y sin `.dex` sin fricción operativa ni cifras infladas.
 
 ### HU-03: Disparo Automático `USAGE_WEAR` Desacoplado del Ciclo Sanitario (Art. II)
-> **Como** Coordinador de Operaciones (`COORDINATOR`),  
-> **quiero** que cuando uno o más componentes de una máquina alcancen el `90 %` de ciclos o superen su techo de días se genere (o amplíe si aún no inició) una orden `USAGE_WEAR` independiente de la orden sanitaria `ROUTINE`, excluida de los KPIs e informes sanitarios y notificada con prioridad `STANDARD` en `notification_outbox`, sin generar nunca órdenes en máquinas en cuarentena, pausa estacional o baja,  
+> **Como** Coordinador de Operaciones (`COORDINATOR`),<br>
+> **quiero** que cuando uno o más componentes de una máquina alcancen el `90 %` de ciclos o superen su techo de días se genere (o amplíe si aún no inició) una orden `USAGE_WEAR` independiente de la orden sanitaria `ROUTINE`, excluida de los KPIs e informes sanitarios y notificada con prioridad `STANDARD` en `notification_outbox`, sin generar nunca órdenes en máquinas en cuarentena, pausa estacional o baja,<br>
 > **para** anticipar averías mecánicas en puntos de alta rotación sin interferir jamás con los plazos sanitarios obligatorios del Art. II.
 
 ### HU-04: Ejecución Móvil de `USAGE_WEAR` por Técnico SAT, Reclamo In Situ y Escalonamiento Anti-Bucle
-> **Como** Técnico de Campo SAT (`TECHNICIAN`),  
-> **quiero** visualizar mis órdenes `USAGE_WEAR` (o reclamar online una pendiente en la sede donde ya estoy trabajando si no está en cuarentena) con el detalle de cada componente en alerta, saber si llevo el repuesto compatible en mi furgoneta (M18) y dictaminar al cerrar cada componente pendiente como sustituido/mantenido o diferido con motivo justificado $\ge 20$ caracteres,  
+> **Como** Técnico de Campo SAT (`TECHNICIAN`),<br>
+> **quiero** visualizar mis órdenes `USAGE_WEAR` (o reclamar online una pendiente en la sede donde ya estoy trabajando si no está en cuarentena) con el detalle de cada componente en alerta, saber si llevo el repuesto compatible en mi furgoneta (M18) y dictaminar al cerrar cada componente pendiente como sustituido/mantenido o diferido con motivo justificado $\ge 20$ caracteres,<br>
 > **para** resolver intervenciones preventivas por desgaste con trazabilidad clara, cero bucles infinitos y menos desplazamientos.
 
 ### HU-05: Continuidad Offline PWA en Sótanos y Parkings (M24)
-> **Como** operador en ruta (`RESTOCKER` o `TECHNICIAN`) sin cobertura móvil,  
-> **quiero** registrar lecturas manuales de contador o iniciar/cerrar órdenes `USAGE_WEAR` en mi móvil con sincronización FIFO al recuperar red, aislando cualquier conflicto (cuarentena sobrevenida, retroceso sin reseteo u orden finalizada) sin detener el resto de la cola Offline,  
+> **Como** operador en ruta (`RESTOCKER` o `TECHNICIAN`) sin cobertura móvil,<br>
+> **quiero** registrar lecturas manuales de contador o iniciar/cerrar órdenes `USAGE_WEAR` en mi móvil con sincronización FIFO al recuperar red, aislando cualquier conflicto (cuarentena sobrevenida, retroceso sin reseteo u orden finalizada) sin detener el resto de la cola Offline,<br>
 > **para** no perder trabajo realizado en sótanos o zonas sin señal.
 
 ### HU-06: Gobierno del Desgaste, Anulación de Lecturas Erróneas, Reseteo Manual y CSV
-> **Como** Coordinador de Operaciones (`COORDINATOR`),  
-> **quiero** supervisar en una consola el estado de desgaste de todo el parque activo, anular lógicamente (`VOIDED`) una lectura manual tecleada con error al alza, ejecutar reseteos manuales auditados (marcando `'RESOLVED_EXTERNALLY'` en órdenes no iniciadas), emitir o cancelar manualmente órdenes `USAGE_WEAR` sin bucles y exportar el informe a CSV UTF-8 BOM,  
+> **Como** Coordinador de Operaciones (`COORDINATOR`),<br>
+> **quiero** supervisar en una consola el estado de desgaste de todo el parque activo, anular lógicamente (`VOIDED`) una lectura manual tecleada con error al alza, ejecutar reseteos manuales auditados (marcando `'RESOLVED_EXTERNALLY'` en órdenes no iniciadas), emitir o cancelar manualmente órdenes `USAGE_WEAR` sin bucles y exportar el informe a CSV UTF-8 BOM,<br>
 > **para** gobernar todo el parque preventivo bajo auditoría completa (Art. III.3).
 
 ---
@@ -385,5 +385,5 @@ Quedan explícitamente excluidos de este Módulo 40:
 
 ## 10. Puerta de Aprobación SDD (Fase 2)
 
-Esta especificación recoge íntegramente las decisiones funcionales, arquitectónicas y resoluciones QA aprobadas con el Product Owner el **2026-11-30** (`D1`–`D6`, `Q1`–`Q6` y `QA-1`–`QA-5`).  
+Esta especificación recoge íntegramente las decisiones funcionales, arquitectónicas y resoluciones QA aprobadas con el Product Owner el **2026-11-30** (`D1`–`D6`, `Q1`–`Q6` y `QA-1`–`QA-5`).<br>
 **Estado actual:** Especificación `v1.1` aprobada y alineada con [`plan.md`](../40-usage-based-preventive-maintenance/plan.md) (`v1.1`) y [`tasks.md`](../40-usage-based-preventive-maintenance/tasks.md) (`v1.1`), lista para iniciar la ejecución en `T-UWM-01`.
