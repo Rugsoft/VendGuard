@@ -327,6 +327,167 @@ try {
             && $retired[0]['deleted_at'] !== null,
         json_encode($retired)
     );
+
+    echo "\n--- 5. Colisiones con espacios internos y ciclos vivos ---\n";
+
+    $secondMachineId = (int)$pgPdo->query(
+        "SELECT id FROM machines WHERE code = 'VEND-0502' AND deleted_at IS NULL LIMIT 1"
+    )->fetchColumn();
+    $assert('La máquina VEND-0502 existe para la segunda colisión', $secondMachineId > 0, 'id ' . $secondMachineId);
+
+    $firstSurvivor = PostgresFixtureBuilder::insertWearRule($pgPdo, 'fas fast 900', 'PR26_08_A', [
+        'machine_model' => 'Fas Fast 900',
+        'component_name' => 'Componente A de la migración 037',
+    ]);
+    $firstDuplicate = PostgresFixtureBuilder::insertWearRule($pgPdo, 'FAS  FAST 900', 'PR26_08_A', [
+        'machine_model' => 'Fas Fast 900',
+        'component_name' => 'Componente A duplicado de la migración 037',
+    ]);
+    $firstState = PostgresFixtureBuilder::insertWearState($pgPdo, $machineId, (int)$firstSurvivor['id'], [
+        'exact_cycles_since_reset' => 480,
+        'last_reset_at' => '2026-11-20 00:00:00+00',
+    ]);
+    $firstDuplicateState = PostgresFixtureBuilder::insertWearState($pgPdo, $machineId, (int)$firstDuplicate['id'], [
+        'exact_cycles_since_reset' => 620,
+        'last_reset_at' => '2026-11-01 00:00:00+00',
+    ]);
+    $firstOrder = PostgresFixtureBuilder::insertUsageWearOrder($pgPdo, $machineId, 'PREV-2026-9001');
+    $firstItem = PostgresFixtureBuilder::insertWearItem(
+        $pgPdo,
+        (int)$firstOrder['id'],
+        (int)$firstDuplicateState['id'],
+        (int)$firstDuplicate['id']
+    );
+
+    $secondSurvivor = PostgresFixtureBuilder::insertWearRule($pgPdo, 'fas perla', 'PR26_08_B', [
+        'machine_model' => 'Fas Perla',
+        'component_name' => 'Componente B de la migración 037',
+    ]);
+    $secondDuplicate = PostgresFixtureBuilder::insertWearRule($pgPdo, 'FAS  PERLA', 'PR26_08_B', [
+        'machine_model' => 'Fas Perla',
+        'component_name' => 'Componente B duplicado de la migración 037',
+    ]);
+    $secondDuplicateState = PostgresFixtureBuilder::insertWearState($pgPdo, $secondMachineId, (int)$secondDuplicate['id'], [
+        'exact_cycles_since_reset' => 350,
+    ]);
+    $secondOrder = PostgresFixtureBuilder::insertUsageWearOrder($pgPdo, $secondMachineId, 'PREV-2026-9002');
+    $secondItem = PostgresFixtureBuilder::insertWearItem(
+        $pgPdo,
+        (int)$secondOrder['id'],
+        (int)$secondDuplicateState['id'],
+        (int)$secondDuplicate['id']
+    );
+
+    $applyScript($pgPdo, $projectRoot . '/database/supabase_migrations/037_normalize_wear_rule_model_keys.sql');
+
+    $firstRules = $pgPdo->query(
+        "SELECT id, machine_model_key, is_active, deleted_at
+           FROM machine_wear_component_rules
+          WHERE component_code = 'PR26_08_A'
+          ORDER BY id ASC"
+    )->fetchAll(PDO::FETCH_ASSOC);
+    $firstActive = array_values(array_filter($firstRules, static fn (array $row): bool => (bool)$row['is_active']));
+    $firstRetired = array_values(array_filter($firstRules, static fn (array $row): bool => !(bool)$row['is_active']));
+
+    $assert(
+        'La colisión por espacios internos se resuelve y sobrevive la clave canónica',
+        count($firstActive) === 1
+            && (int)$firstActive[0]['id'] === (int)$firstSurvivor['id']
+            && (string)$firstActive[0]['machine_model_key'] === 'fas fast 900'
+            && count($firstRetired) === 1
+            && (int)$firstRetired[0]['id'] === (int)$firstDuplicate['id']
+            && (string)$firstRetired[0]['machine_model_key'] === 'fas fast 900',
+        json_encode($firstRules)
+    );
+    $assert(
+        'El duplicado no revive ciclos anteriores al reseteo más reciente del superviviente',
+        (int)$pgPdo->query(
+            'SELECT exact_cycles_since_reset FROM machine_component_wear_states '
+            . 'WHERE id = ' . (int)$firstState['id']
+        )->fetchColumn() === 480
+            && (int)$pgPdo->query(
+                'SELECT exact_cycles_since_reset FROM machine_component_wear_states '
+                . 'WHERE rule_id = ' . (int)$firstDuplicate['id']
+            )->fetchColumn() === 620,
+        'survivor=' . $firstState['id'] . ' duplicate=' . $firstDuplicateState['id']
+    );
+
+    $secondSurvivorState = $pgPdo->query(
+        'SELECT id, exact_cycles_since_reset FROM machine_component_wear_states '
+        . 'WHERE machine_id = ' . $secondMachineId . ' AND rule_id = ' . (int)$secondSurvivor['id']
+    )->fetch(PDO::FETCH_ASSOC);
+    $assert(
+        'Un duplicado sin estado en el superviviente le transfiere sus ciclos',
+        is_array($secondSurvivorState)
+            && (int)$secondSurvivorState['exact_cycles_since_reset'] === 350,
+        json_encode($secondSurvivorState)
+    );
+
+    $firstItemAfter = $pgPdo->query(
+        'SELECT rule_id, machine_wear_state_id FROM preventive_order_wear_items WHERE id = ' . (int)$firstItem['id']
+    )->fetch(PDO::FETCH_ASSOC);
+    $secondItemAfter = $pgPdo->query(
+        'SELECT rule_id, machine_wear_state_id FROM preventive_order_wear_items WHERE id = ' . (int)$secondItem['id']
+    )->fetch(PDO::FETCH_ASSOC);
+    $assert(
+        'Los ítems PENDING siguen la regla y el estado supervivientes',
+        is_array($firstItemAfter)
+            && (int)$firstItemAfter['rule_id'] === (int)$firstSurvivor['id']
+            && (int)$firstItemAfter['machine_wear_state_id'] === (int)$firstState['id']
+            && is_array($secondItemAfter)
+            && (int)$secondItemAfter['rule_id'] === (int)$secondSurvivor['id']
+            && (int)$secondItemAfter['machine_wear_state_id'] === (int)$secondSurvivorState['id'],
+        json_encode(['first' => $firstItemAfter, 'second' => $secondItemAfter])
+    );
+
+    $thirdSurvivor = PostgresFixtureBuilder::insertWearRule($pgPdo, 'fas fast 900', 'PR26_08_C', [
+        'machine_model' => 'Fas Fast 900',
+        'component_name' => 'Componente C de la migración 037',
+    ]);
+    $thirdDuplicate = PostgresFixtureBuilder::insertWearRule($pgPdo, 'FAS  FAST 900', 'PR26_08_C', [
+        'machine_model' => 'Fas Fast 900',
+        'component_name' => 'Componente C duplicado de la migración 037',
+    ]);
+    PostgresFixtureBuilder::insertWearState($pgPdo, $machineId, (int)$thirdSurvivor['id'], [
+        'exact_cycles_since_reset' => 480,
+        'last_reset_at' => '2026-11-01 00:00:00+00',
+    ]);
+    PostgresFixtureBuilder::insertWearState($pgPdo, $machineId, (int)$thirdDuplicate['id'], [
+        'exact_cycles_since_reset' => 620,
+        'last_reset_at' => '2026-11-20 00:00:00+00',
+    ]);
+
+    // El tercer escenario vive antes de la segunda pasada para certificar que
+    // la migración también actualiza un estado existente con un reseteo más
+    // reciente, no solo inserta estados que faltan.
+    $applyScript($pgPdo, $projectRoot . '/database/supabase_migrations/037_normalize_wear_rule_model_keys.sql');
+    $assert(
+        'Un duplicado con reseteo más reciente actualiza el estado del superviviente',
+        (int)$pgPdo->query(
+            'SELECT exact_cycles_since_reset FROM machine_component_wear_states '
+            . 'WHERE machine_id = ' . $machineId . ' AND rule_id = ' . (int)$thirdSurvivor['id']
+        )->fetchColumn() === 620,
+        'survivor=' . $thirdSurvivor['id'] . ' duplicate=' . $thirdDuplicate['id']
+    );
+
+    $applyScript($pgPdo, $projectRoot . '/database/supabase_migrations/037_normalize_wear_rule_model_keys.sql');
+    $afterSecondRun = $pgPdo->query(
+        "SELECT COUNT(*) FROM machine_wear_component_rules
+          WHERE component_code IN ('PR26_08_A', 'PR26_08_B', 'PR26_08_C') AND is_active = TRUE AND deleted_at IS NULL"
+    )->fetchColumn();
+    $assert(
+        'La migración es idempotente y no duplica reglas ni estados',
+        (int)$afterSecondRun === 3
+            && (int)$pgPdo->query(
+                'SELECT exact_cycles_since_reset FROM machine_component_wear_states '
+                . 'WHERE id = ' . (int)$firstState['id']
+            )->fetchColumn() === 480
+            && (int)$pgPdo->query(
+                'SELECT exact_cycles_since_reset FROM machine_component_wear_states '
+                . 'WHERE id = ' . (int)$secondSurvivorState['id']
+            )->fetchColumn() === 350,
+        'active rules=' . $afterSecondRun
+    );
 } catch (Throwable $exception) {
     $crash = $exception;
 } finally {

@@ -11,7 +11,7 @@
 | **Fecha de la revisión** | 2026-12-03 |
 | **Estado de la PR** | `OPEN`, no draft, `MERGEABLE`; **no fusionada** |
 | **Alcance** | Diff `origin/main...HEAD`: 151 archivos, +35.261 / −252. Puentes M39/M34/M40, superficie HTTP, migraciones 036/037, modelos/calculadores, repositorios PDO, consola de Coordinación, vistas móviles y cola Offline. Contraste con `specs/functional/usage_based_preventive_maintenance_spec.md`, `specs/40-usage-based-preventive-maintenance/spec.md` y sus suites. |
-| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 4 altos —uno de ellos a confirmar— y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. Los seis bloqueantes (`PR26-01` a `PR26-06`) y el hallazgo alto `PR26-07` están corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
+| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 4 altos —uno de ellos a confirmar— y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. Los seis bloqueantes (`PR26-01` a `PR26-06`) y los hallazgos altos `PR26-07` y `PR26-08` están corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
 
 > **Veredicto:** no fusionar todavía. No quedan bloqueantes abiertos: `PR26-01` a `PR26-06` están corregidos y cubiertos por regresiones. Quedan los hallazgos altos y menores del informe.
 
@@ -28,7 +28,7 @@
 | 5 | `PR26-05` | **Bloqueante** | Vínculos de lecturas manuales sin validar máquina ni propietario | Vínculos cruzados y supresión de estimaciones ajenas | Corregido en la rama |
 | 6 | `PR26-06` | **Bloqueante** | Los reseteos conservan el ancla exacta anterior | Sobreconteo de ciclos tras mantenimiento | Corregido en la rama |
 | 7 | `PR26-07` | **Alta** | `updateRule()` permite cambiar la identidad funcional de una regla viva | Estados e ítems se reidentifican como otro componente/modelo | Corregido en la rama |
-| 8 | `PR26-08` | **Alta** | La migración 037 puede violar el índice único y perder ciclos | Fallo de despliegue o pérdida de contadores vivos | Abierto |
+| 8 | `PR26-08` | **Alta** | La migración 037 puede violar el índice único y perder ciclos | Fallo de despliegue o pérdida de contadores vivos | Corregido en la rama |
 | 9 | `PR26-09` | **Alta** | La última lectura del Reponedor puede ser una estimación sin contador | UI muestra el contador en blanco | Abierto |
 | 10 | `PR26-10` | **Media** | El traslado cancela la orden pero deja ítems `PENDING` | Registro huérfano; contrato Q4 a confirmar | Abierto / a confirmar |
 | 11 | `PR26-11` | **Menor** | KPIs de consola incompletos | `DEFERRED_WAIT_100` fuera de avisos y máquinas obsoletas contadas | Abierto |
@@ -276,6 +276,14 @@ La migración puede fallar en producción o perder contadores vivos de desgaste.
 - Añadir una prueba de migración con claves legacy y estados existentes.
 - Revisar también la normalización de `component_code` en la partición.
 
+**Corrección aplicada (2026-12-03)**
+
+- La partición de colisiones de la migración 037 usa ahora la misma normalización que el `UPDATE` final: minúsculas, `btrim`, colapso de espacios internos y `component_code` en mayúsculas. Así detecta duplicados como `'FAS  FAST 900'` frente a `'fas fast 900'` antes de que el plegado choque con `uq_wear_rules_active_model_component`.
+- Antes de dar de baja una regla duplicada, el estado con el reseteo más reciente por máquina —y, a igualdad, el más avanzado— se copia al estado de la regla superviviente: se inserta si no existe o se actualiza si el duplicado tiene un reseteo más reciente o más ciclos en la misma época. Las filas históricas de la regla dada de baja se conservan, sin borrado físico (Art. III.1).
+- Los ítems `PENDING` de órdenes abiertas que apuntaban a la regla duplicada se reasignan a la regla y al estado supervivientes, evitando que un cierre reseteo un estado obsoleto.
+- El baseline posterior reutiliza los estados ya copiados (`ON CONFLICT DO NOTHING`), y la migración es idempotente.
+- Regresión añadida: `UsageWearSeedRegressionTest` sección 5, con colisión por espacios internos, duplicado con reseteo anterior que no revive ciclos, duplicado sin estado en el superviviente, duplicado con reseteo más reciente que actualiza el estado, ítems `PENDING`, conservación de filas históricas y ejecución idempotente.
+
 ---
 
 ## PR26-09 · La última lectura del Reponedor puede ser una estimación sin contador
@@ -397,7 +405,7 @@ Limpiar el trailing whitespace o documentar que los dos espacios son saltos Mark
 - `UsageWearApiTest` prueba la última lectura exacta, no una estimada; el hueco de claim/listado fuera de perímetro queda cubierto desde `PR26-02` con las aserciones 5.3a–5.3c.
 - `UsageWearOrderAndConsoleServiceTest` prueba el reseteo, pero no una lectura exacta posterior.
 - `UsageWearReadingAndRuleServiceTest` edita `cycle_limit` y umbral y ya cubre el rechazo de cambios de identidad con estados vivos; no prueba una migración explícita porque el flujo actual no la permite.
-- No hay prueba de migración 037 con duplicados legacy ni con estados de desgaste.
+- `UsageWearSeedRegressionTest` 4–5 cubre la migración 037 con claves legacy, colisiones por espacios internos, estados vivos y órdenes `PENDING`; no simula una base donde la versión anterior de 037 ya se hubiera aplicado.
 - No hay prueba de integración real `MachineDexAuditService` → `UsageWearReadingIntegrator` → `MachineUsageReadingService` con VA104 y vínculos.
 
 ---
@@ -413,16 +421,15 @@ Las siguientes no se han elevado a hallazgo definitivo, pero conviene revisarlas
 
 ## 8. Verificación y estado
 
-- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06` y `PR26-07` corregidos en commits locales sobre la rama; sin push ni fusión.
+- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06`, `PR26-07` y `PR26-08` corregidos en commits locales sobre la rama; sin push ni fusión.
 - `HEAD` original de la revisión: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
 - PR #26: `OPEN`, `MERGEABLE`, base `main`, sin fusionar.
-- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-07`: **472/472 suites, 18.904 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.183 aserciones, 0 fallos**.
+- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-08`: **472/472 suites, 18.904 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.190 aserciones, 0 fallos**.
 - `git diff --check origin/main...HEAD`: **no limpio** por trailing whitespace documental.
 
 ## 9. Orden de corrección recomendado
 
-1. `PR26-08` (migración 037): alto de integridad y despliegue.
-2. `PR26-09` a `PR26-13`: altos restantes y menores de consola/validación.
-3. `PR26-14`: higiene documental de `git diff --check`.
+1. `PR26-09` a `PR26-13`: altos restantes y menores de consola/validación.
+2. `PR26-14`: higiene documental de `git diff --check`.
 
 Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta revisar los hallazgos altos pendientes.**
