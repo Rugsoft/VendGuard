@@ -1399,6 +1399,94 @@ assertThrows(
     'Una incidencia de otra máquina no se enlaza a la lectura manual'
 );
 
+$gateway->machines[5] = [
+    'machine_id' => 5,
+    'machine_code' => 'VEND-0005',
+    'machine_model' => 'Necta Korinto',
+    'machine_model_key' => 'necta korinto',
+    'machine_type' => 'SNACK',
+    'location_id' => 1,
+    'zone_id' => 1,
+    'sanitary_status' => 'OPERATIONAL',
+    'is_active' => true,
+    'deleted_at' => null,
+    'has_open_thermal_breakdown' => false,
+];
+$wear->machineModels[5] = 'Necta Korinto';
+$gateway->perimeters['20:5'] = [
+    'actor_id' => 20, 'actor_name' => 'Carla Coordinadora', 'actor_role' => 'COORDINATOR',
+    'actor_is_active' => true, 'is_covered_restocker' => true, 'is_covered_technician' => true,
+    'has_open_thermal_breakdown' => false,
+];
+
+$readingService->recordManualReading(
+    [
+        'machine_id' => 5,
+        'counter_value' => 500,
+        'captured_at' => '2026-11-21 12:00:00+00:00',
+    ],
+    20,
+    'COORDINATOR',
+    'Carla Coordinadora'
+);
+$readingService->recordManualReading(
+    [
+        'machine_id' => 5,
+        'counter_value' => 600,
+        'captured_at' => '2026-11-21 13:00:00+00:00',
+    ],
+    20,
+    'COORDINATOR',
+    'Carla Coordinadora'
+);
+assertCondition($wear->findByMachineAndRule(5, 1)?->getExactCyclesSinceReset() === 100, 'La lectura previa al reseteo acumula 100 ciclos');
+
+$stateBeforeReset = $wear->findByMachineAndRule(5, 1);
+$wear->update(new MachineComponentWearState(
+    $stateBeforeReset?->getId(),
+    5,
+    1,
+    '2026-11-21 14:00:00+00:00',
+    0,
+    0,
+    false,
+    null,
+    null,
+    $stateBeforeReset?->getLastReadingId(),
+    $stateBeforeReset?->getLastReadingAt(),
+    WearResetSource::COORDINATOR_MANUAL_RESET,
+    20,
+    'Reseteo manual certificado tras sustitución del componente',
+    null
+));
+
+$postResetReading = $readingService->recordManualReading(
+    [
+        'machine_id' => 5,
+        'counter_value' => 700,
+        'captured_at' => '2026-11-21 15:00:00+00:00',
+    ],
+    20,
+    'COORDINATOR',
+    'Carla Coordinadora'
+);
+assertCondition($postResetReading['reading']->getDeltaCycles() === 100, 'La lectura posterior al reseteo conserva el delta real del contador');
+assertCondition($wear->findByMachineAndRule(5, 1)?->getExactCyclesSinceReset() === 0, 'El primer corte tras el reseteo no suma ciclos anteriores al mantenimiento');
+assertCondition($wear->findByMachineAndRule(5, 1)?->getLastExactReadingId() === $postResetReading['reading']->getId(), 'El primer corte tras el reseteo reancla la lectura exacta');
+
+$afterResetReading = $readingService->recordManualReading(
+    [
+        'machine_id' => 5,
+        'counter_value' => 720,
+        'captured_at' => '2026-11-21 16:00:00+00:00',
+    ],
+    20,
+    'COORDINATOR',
+    'Carla Coordinadora'
+);
+assertCondition($afterResetReading['reading']->getDeltaCycles() === 20, 'La lectura siguiente calcula su delta desde el nuevo ancla');
+assertCondition($wear->findByMachineAndRule(5, 1)?->getExactCyclesSinceReset() === 20, 'El estado suma solo los ciclos posteriores al reseteo');
+
 echo "\n--- 4. Ingesta .dex: jerarquía, RESET_FALLBACK y UNAVAILABLE ---\n";
 
 $gateway->dexAudits[900] = [

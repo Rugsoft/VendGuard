@@ -665,6 +665,55 @@ try {
         $res->getStatusCode() === 200
             && (int)($res->getDecodedBody()['data']['state']['exact_cycles_since_reset'] ?? -1) === 0
     );
+    $stateAfterReset = $pdo->query(
+        "SELECT has_exact_cycle_source, last_exact_reading_id, last_exact_reading_at
+           FROM machine_component_wear_states
+          WHERE machine_id = {$machineId} AND rule_id = {$ruleId}"
+    )->fetch(PDO::FETCH_ASSOC);
+    $assert(
+        '5.11a El reseteo manual retira el ancla exacta anterior',
+        is_array($stateAfterReset)
+            && (bool)$stateAfterReset['has_exact_cycle_source'] === false
+            && $stateAfterReset['last_exact_reading_id'] === null
+            && $stateAfterReset['last_exact_reading_at'] === null
+    );
+
+    $postResetCounter = $baseCounter + 150;
+    $res = $dispatch('POST', "/api/coordinator/machines/{$machineId}/usage-readings", [], [
+        'counter_value' => $postResetCounter,
+        'captured_at' => (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:sP'),
+        'client_mutation_id' => 'uwm10-post-reset-' . bin2hex(random_bytes(4)),
+    ], $coordToken, ['machineId' => (string)$machineId]);
+    $postResetReadingId = (int)($res->getDecodedBody()['data']['reading']['id'] ?? 0);
+    $stateAfterFirstPostResetReading = $pdo->query(
+        "SELECT exact_cycles_since_reset, last_exact_reading_id
+           FROM machine_component_wear_states
+          WHERE machine_id = {$machineId} AND rule_id = {$ruleId}"
+    )->fetch(PDO::FETCH_ASSOC);
+    $assert(
+        '5.11b La primera lectura tras el reseteo reancla sin sumar ciclos previos',
+        $res->getStatusCode() === 201
+            && $postResetReadingId > 0
+            && is_array($stateAfterFirstPostResetReading)
+            && (int)$stateAfterFirstPostResetReading['exact_cycles_since_reset'] === 0
+            && (int)$stateAfterFirstPostResetReading['last_exact_reading_id'] === $postResetReadingId
+    );
+
+    $res = $dispatch('POST', "/api/coordinator/machines/{$machineId}/usage-readings", [], [
+        'counter_value' => $postResetCounter + 10,
+        'captured_at' => (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:sP'),
+        'client_mutation_id' => 'uwm10-post-reset-next-' . bin2hex(random_bytes(4)),
+    ], $coordToken, ['machineId' => (string)$machineId]);
+    $stateAfterSecondPostResetReading = $pdo->query(
+        "SELECT exact_cycles_since_reset
+           FROM machine_component_wear_states
+          WHERE machine_id = {$machineId} AND rule_id = {$ruleId}"
+    )->fetchColumn();
+    $assert(
+        '5.11c La lectura siguiente suma solo los ciclos posteriores al reseteo',
+        $res->getStatusCode() === 201
+            && (int)$stateAfterSecondPostResetReading === 10
+    );
 
     $res = $dispatch('POST', "/api/coordinator/machines/{$machineId}/wear/{$ruleId}/reset", [], [
         'reset_reason' => 'x',

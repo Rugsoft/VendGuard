@@ -11,9 +11,9 @@
 | **Fecha de la revisión** | 2026-12-03 |
 | **Estado de la PR** | `OPEN`, no draft, `MERGEABLE`; **no fusionada** |
 | **Alcance** | Diff `origin/main...HEAD`: 151 archivos, +35.261 / −252. Puentes M39/M34/M40, superficie HTTP, migraciones 036/037, modelos/calculadores, repositorios PDO, consola de Coordinación, vistas móviles y cola Offline. Contraste con `specs/functional/usage_based_preventive_maintenance_spec.md`, `specs/40-usage-based-preventive-maintenance/spec.md` y sus suites. |
-| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 4 altos —uno de ellos a confirmar— y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04` y `PR26-05` corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
+| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 4 altos —uno de ellos a confirmar— y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. Los seis bloqueantes (`PR26-01` a `PR26-06`) están corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
 
-> **Veredicto:** no fusionar todavía. Queda un bloqueante abierto (`PR26-06`), de integridad de ciclos tras un reseteo. `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04` y `PR26-05` ya están corregidos y cubiertos por regresiones.
+> **Veredicto:** no fusionar todavía. No quedan bloqueantes abiertos: `PR26-01` a `PR26-06` están corregidos y cubiertos por regresiones. Quedan los hallazgos altos y menores del informe.
 
 ---
 
@@ -26,7 +26,7 @@
 | 3 | `PR26-03` | **Bloqueante** | El respaldo M34 agrupa por producto, no por carril | Delta duplicado o perdido con el mismo producto en dos carriles | Corregido en la rama |
 | 4 | `PR26-04` | **Bloqueante** | El respaldo M34 puede contar dos veces el mismo periodo | Estimación + lectura exacta del mismo acto | Corregido en la rama |
 | 5 | `PR26-05` | **Bloqueante** | Vínculos de lecturas manuales sin validar máquina ni propietario | Vínculos cruzados y supresión de estimaciones ajenas | Corregido en la rama |
-| 6 | `PR26-06` | **Bloqueante** | Los reseteos conservan el ancla exacta anterior | Sobreconteo de ciclos tras mantenimiento | Abierto |
+| 6 | `PR26-06` | **Bloqueante** | Los reseteos conservan el ancla exacta anterior | Sobreconteo de ciclos tras mantenimiento | Corregido en la rama |
 | 7 | `PR26-07` | **Alta** | `updateRule()` permite cambiar la identidad funcional de una regla viva | Estados e ítems se reidentifican como otro componente/modelo | Abierto |
 | 8 | `PR26-08` | **Alta** | La migración 037 puede violar el índice único y perder ciclos | Fallo de despliegue o pérdida de contadores vivos | Abierto |
 | 9 | `PR26-09` | **Alta** | La última lectura del Reponedor puede ser una estimación sin contador | UI muestra el contador en blanco | Abierto |
@@ -219,6 +219,13 @@ Si el reseteo no coincide con el último corte exacto, la siguiente lectura suma
 - Hacer que el cálculo del delta respete el límite del reseteo.
 - Probar reseteo manual y cierre `SERVICED_OR_REPLACED` seguidos de una lectura, incluyendo una lectura anterior al reseteo.
 
+**Corrección aplicada (2026-12-03)**
+
+- `resetManual()` y el dictamen `SERVICED_OR_REPLACED` de `completeOrder()` ponen `exact_cycles_since_reset` y `provisional_estimated_cycles` a cero y retiran el ancla exacta (`has_exact_cycle_source = FALSE`, `last_exact_reading_id = NULL`, `last_exact_reading_at = NULL`), conservando `last_reading_id`/`last_reading_at` para la consola.
+- `MachineUsageReadingService::applyExactReading()` distingue el primer corte exacto tras un reseteo: si el estado no tiene ancla y su último reseteo no es la línea base inicial, consolida con delta 0 y reancla la lectura; los cortes siguientes vuelven a sumar su delta. La línea base inicial conserva el delta de la lectura, como exige la concurrencia de `T-UWM-11`. La lectura mantiene su `delta_cycles` real de contador para auditoría, pero el estado no incorpora los ciclos anteriores al mantenimiento.
+- Una captura con `captured_at` anterior a `last_reset_at` no se convierte en el ancla nueva: se omite hasta que llegue un corte posterior al reseteo.
+- Regresiones añadidas: `UsageWearReadingAndRuleServiceTest` (lectura previa, primer corte sin suma, siguiente corte con delta 20), `UsageWearOrderAndConsoleServiceTest` (ancla retirada en reseteo manual y cierre) y `UsageWearApiTest` 5.11a–5.11c (reseteo HTTP real seguido de dos lecturas). `UsageWearConcurrencyTest` 3.2 protege que la línea base inicial sí aplica su delta una sola vez.
+
 ---
 
 ## 3. Hallazgos altos
@@ -400,16 +407,16 @@ Las siguientes no se han elevado a hallazgo definitivo, pero conviene revisarlas
 
 ## 8. Verificación y estado
 
-- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04` y `PR26-05` corregidos en commits locales sobre la rama; sin push ni fusión.
+- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05` y `PR26-06` corregidos en commits locales sobre la rama; sin push ni fusión.
 - `HEAD` original de la revisión: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
 - PR #26: `OPEN`, `MERGEABLE`, base `main`, sin fusionar.
-- Última ejecución completa registrada tras las correcciones de `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04` y `PR26-05`: **472/472 suites, 18.885 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.183 aserciones, 0 fallos**.
+- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-06`: **472/472 suites, 18.898 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.183 aserciones, 0 fallos**.
 - `git diff --check origin/main...HEAD`: **no limpio** por trailing whitespace documental.
 
 ## 9. Orden de corrección recomendado
 
-1. `PR26-06` (ancla de reseteo): único bloqueante abierto; afecta a la exactitud del desgaste.
-2. `PR26-07` (identidad de regla viva) y `PR26-08` (migración 037): altos de integridad y despliegue.
-3. `PR26-09` a `PR26-13`: altos restantes y menores de consola/validación.
+1. `PR26-07` (identidad de regla viva) y `PR26-08` (migración 037): altos de integridad y despliegue.
+2. `PR26-09` a `PR26-13`: altos restantes y menores de consola/validación.
+3. `PR26-14`: higiene documental de `git diff --check`.
 
-Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta cerrar el bloqueante restante (`PR26-06`).**
+Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta revisar los hallazgos altos pendientes.**

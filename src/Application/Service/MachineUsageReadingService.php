@@ -677,9 +677,21 @@ final class MachineUsageReadingService implements UsageReadingRecorderInterface
 
         $updates = 0;
         foreach ($this->wearRepository->findActiveForMachine($reading->getMachineId()) as $state) {
+            // Tras un reseteo el estado no conserva ancla exacta: el primer
+            // corte posterior solo reancla y no puede sumar ciclos anteriores
+            // al mantenimiento (PR26-06). Una captura anterior al reseteo no
+            // puede convertirse en el ancla nueva. La línea base inicial no
+            // exige este corte: conserva el delta que ya trae la lectura.
+            $pendingReset = !$state->hasExactCycleSource()
+                && !$state->getLastResetSource()->isInitial();
+            if ($pendingReset
+                && $this->timestamp($reading->getCapturedAt()) < $this->timestamp($state->getLastResetAt())) {
+                continue;
+            }
+            $deltaCycles = $pendingReset ? 0 : $reading->getDeltaCycles();
             $updated = $this->calculator->consolidateExactReading(
                 $state,
-                $reading->getDeltaCycles(),
+                $deltaCycles,
                 $reading->getId() ?? 0,
                 $reading->getCapturedAt()
             );

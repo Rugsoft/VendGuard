@@ -1203,6 +1203,9 @@ assertCondition($closed['order']->getStatus() === 'COMPLETED', 'La orden se cier
 assertCondition($closed['order']->getResult() === null, 'El cierre USAGE_WEAR no rellena el resultado sanitario');
 assertCondition($closed['closed_items'] === 3, 'Se cierran los tres ítems pendientes');
 assertCondition($closed['idempotent_replay'] === false, 'El primer cierre no se marca como replay');
+$stateAfterClose = $wear->findByMachineAndRule(1, 1);
+assertCondition($stateAfterClose !== null && $stateAfterClose->hasExactCycleSource() === false, 'El cierre SERVICED_OR_REPLACED retira el ancla exacta anterior');
+assertCondition($stateAfterClose !== null && $stateAfterClose->getLastExactReadingId() === null, 'El cierre SERVICED_OR_REPLACED no deja la lectura exacta previa como ancla');
 
 $closedReplay = $ordersService->completeOrder(
     1,
@@ -1302,6 +1305,8 @@ $manualOrderId = (int)$manual['preventive_order_id'];
 $reset = $ordersService->resetManual(5, 1, reason('Reseteo manual tras sustitución externa'), 20, 'COORDINATOR', 'Carla Coordinadora', $now);
 assertCondition($reset['item_resolved'] === true, 'El reseteo resuelve externamente el ítem de la orden no iniciada');
 assertCondition($reset['order_cancelled'] === true, 'Sin ítems pendientes la orden se cancela lógicamente');
+assertCondition($reset['state']->hasExactCycleSource() === false, 'El reseteo manual retira el ancla exacta anterior');
+assertCondition($reset['state']->getLastExactReadingId() === null && $reset['state']->getLastExactReadingAt() === null, 'El reseteo manual no conserva la lectura exacta previa como ancla');
 assertCondition($orders->findById($manualOrderId)?->getStatus() === 'CANCELLED', 'La orden manual queda CANCELLED');
 assertCondition($wear->findByMachineAndRule(5, 1)?->getLastResetSource() === WearResetSource::COORDINATOR_MANUAL_RESET, 'El estado queda atribuido a Coordinación');
 
