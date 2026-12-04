@@ -381,6 +381,24 @@ class AppRouter
         $router->patch('/api/coordinator/preventive/orders/{id}/cancel', [\VendGuard\Presentation\Controller\CoordinatorPreventiveController::class, 'cancelOrder'], [$coordinatorAuth]);
         $router->get('/api/coordinator/preventive/settings', [\VendGuard\Presentation\Controller\CoordinatorPreventiveController::class, 'getSettings'], [$coordinatorAuth]);
         $router->patch('/api/coordinator/preventive/settings', [\VendGuard\Presentation\Controller\CoordinatorPreventiveController::class, 'updateSettings'], [$coordinatorAuth]);
+
+        // Mantenimiento preventivo por desgaste real (Módulo 40: T-UWM-10).
+        // Las rutas estáticas —reglas, overview, export-csv y generación— se
+        // registran antes que los segmentos dinámicos de máquina para que
+        // `wear-rules`, `usage-wear` y `preventive-orders` no se interpreten
+        // como identificadores. Todo el gobierno exige COORDINATOR.
+        $router->get('/api/coordinator/wear-rules', [\VendGuard\Presentation\Controller\CoordinatorUsageWearController::class, 'listRules'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/wear-rules', [\VendGuard\Presentation\Controller\CoordinatorUsageWearController::class, 'createRule'], [$coordinatorAuth]);
+        $router->put('/api/coordinator/wear-rules/{id}', [\VendGuard\Presentation\Controller\CoordinatorUsageWearController::class, 'updateRule'], [$coordinatorAuth]);
+        $router->get('/api/coordinator/usage-wear/overview', [\VendGuard\Presentation\Controller\CoordinatorUsageWearController::class, 'overview'], [$coordinatorAuth]);
+        $router->get('/api/coordinator/usage-wear/export-csv', [\VendGuard\Presentation\Controller\CoordinatorUsageWearController::class, 'exportCsv'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/preventive-orders/generate-usage-wear', [\VendGuard\Presentation\Controller\CoordinatorUsageWearController::class, 'generateUsageWear'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/usage-wear/orders/{id}/cancel', [\VendGuard\Presentation\Controller\CoordinatorUsageWearController::class, 'cancelOrder'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/usage-readings/{id}/void', [\VendGuard\Presentation\Controller\CoordinatorUsageWearController::class, 'voidReading'], [$coordinatorAuth]);
+        $router->get('/api/coordinator/machines/{machineId}/usage-wear', [\VendGuard\Presentation\Controller\CoordinatorUsageWearController::class, 'machineDetail'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/machines/{machineId}/usage-readings', [\VendGuard\Presentation\Controller\CoordinatorUsageWearController::class, 'recordReading'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/machines/{machineId}/wear/{ruleId}/reset', [\VendGuard\Presentation\Controller\CoordinatorUsageWearController::class, 'resetWear'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/machines/{machineId}/usage-wear/trigger', [\VendGuard\Presentation\Controller\CoordinatorUsageWearController::class, 'triggerManualOrder'], [$coordinatorAuth]);
         $router->get('/api/coordinator/machines/{id}/preventive-config', [\VendGuard\Presentation\Controller\CoordinatorPreventiveController::class, 'getMachinePreventiveConfig'], [$coordinatorAuth]);
         $router->patch('/api/coordinator/machines/{id}/preventive-config', [\VendGuard\Presentation\Controller\CoordinatorPreventiveController::class, 'updateMachinePreventiveConfig'], [$coordinatorAuth]);
         // Superficie operativa del barrido sanitario (Módulo 11: T-PAUSE-41, RF-07).
@@ -576,6 +594,14 @@ class AppRouter
         $router->post('/api/technician/preventive/orders/{id}/complete', [\VendGuard\Presentation\Controller\TechnicianPreventiveController::class, 'completeInspection'], [$technicianAuth]);
         $router->post('/api/technician/preventive/orders/{id}/reinspect', [\VendGuard\Presentation\Controller\TechnicianPreventiveController::class, 'reinspectOrder'], [$technicianAuth]);
 
+        // Órdenes USAGE_WEAR y captura manual de contador (Módulo 40: T-UWM-10).
+        // `start` y `complete` se registran antes del detalle para que el sufijo
+        // no compita con el segmento dinámico `{id}`. El técnico sale del token.
+        $router->post('/api/technician/usage-wear/orders/{id}/start', [\VendGuard\Presentation\Controller\TechnicianPreventiveController::class, 'startUsageWearOrder'], [$technicianAuth]);
+        $router->post('/api/technician/usage-wear/orders/{id}/complete', [\VendGuard\Presentation\Controller\TechnicianPreventiveController::class, 'completeUsageWearOrder'], [$technicianAuth]);
+        $router->get('/api/technician/usage-wear/orders/{id}', [\VendGuard\Presentation\Controller\TechnicianPreventiveController::class, 'getUsageWearOrder'], [$technicianAuth]);
+        $router->post('/api/technician/machines/{machineId}/usage-readings', [\VendGuard\Presentation\Controller\TechnicianController::class, 'recordUsageReading'], [$technicianAuth]);
+
         // Gestión de Repuestos y Trazabilidad en Movilidad (Módulo 06: Técnico - T-SPARE-11, T-SPARE-13)
         $router->get('/api/technician/spare-parts/catalog', [\VendGuard\Presentation\Controller\TechnicianSparePartsController::class, 'getCatalog'], [$technicianAuth]);
 
@@ -627,6 +653,11 @@ class AppRouter
         $router->post('/api/restocker/dex-audits/conflict-dump', [RestockerRouteController::class, 'dumpDexConflict'], [$restockerAuth]);
         $router->get('/api/restocker/machines/{machineId}/dex-audits', [RestockerRouteController::class, 'listDexAudits'], [$restockerAuth]);
         $router->post('/api/restocker/machines/{machineId}/dex-audits', [RestockerRouteController::class, 'importDexAudit'], [$restockerAuth]);
+        // Lectura manual opcional y última lectura ACTIVE dentro del perímetro
+        // del reponedor (Módulo 40: T-UWM-10, QA-1, Art. V.4). Nunca expone
+        // costes ni datos de otras zonas.
+        $router->get('/api/restocker/machines/{machineId}/usage-readings', [RestockerRouteController::class, 'latestUsageReading'], [$restockerAuth]);
+        $router->post('/api/restocker/machines/{machineId}/usage-readings', [RestockerRouteController::class, 'recordUsageReading'], [$restockerAuth]);
         // Parque de máquinas y planograma de solo lectura del reponedor (Módulo 32,
         // QA 2, Art. V.4). El servicio acota por las zonas vivas del token y nunca
         // selecciona unit_cost_eur ni margen; fuera de ellas responde 403.

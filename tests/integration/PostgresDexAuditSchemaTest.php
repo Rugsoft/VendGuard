@@ -111,6 +111,7 @@ $enumLabels = static function (PDO $pdo, string $type): array {
            FROM pg_enum e
            JOIN pg_type t ON t.oid = e.enumtypid
           WHERE t.typname = :type
+            AND t.typnamespace = \'public\'::regnamespace
           ORDER BY e.enumsortorder'
     );
     $stmt->execute([':type' => $type]);

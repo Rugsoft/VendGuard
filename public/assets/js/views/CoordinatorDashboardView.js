@@ -49,6 +49,7 @@ import { AdminUsersTab } from '../components/AdminUsersTab.js';
 import { OperationalZoneManagementTab } from '../components/OperationalZoneManagementTab.js';
 import { CoordinatorPreventiveDashboard } from '../components/CoordinatorPreventiveDashboard.js';
 import { CoordinatorPreventiveOrdersTab } from '../components/CoordinatorPreventiveOrdersTab.js';
+import { CoordinatorUsageWearSubTab } from '../components/CoordinatorUsageWearSubTab.js';
 import { CoordinatorPreventiveSettingsModal } from '../components/CoordinatorPreventiveSettingsModal.js';
 import { CoordinatorSanitarySweepPanel } from '../components/CoordinatorSanitarySweepPanel.js';
 import { CoordinatorSanitarySpoilageTab } from '../components/CoordinatorSanitarySpoilageTab.js';
@@ -90,6 +91,7 @@ export const CoordinatorDashboardView = {
     OperationalZoneManagementTab,
     CoordinatorPreventiveDashboard,
     CoordinatorPreventiveOrdersTab,
+    CoordinatorUsageWearSubTab,
     CoordinatorPreventiveSettingsModal,
     CoordinatorSanitarySweepPanel,
     CoordinatorSanitarySpoilageTab,
@@ -115,7 +117,7 @@ export const CoordinatorDashboardView = {
       activeAdminSubTab: 'locations', // 'locations' | 'zones' | 'machines' | 'users'
       sparePartsSubTab: 'catalog', // 'catalog' | 'workshop' | 'guides'
       workshopActiveUnits: null, // badge de la sub-pestaña de taller (QA 2)
-      activePreventiveSubTab: 'dashboard', // 'dashboard' | 'orders' | 'spoilage' | 'sweep'
+      activePreventiveSubTab: 'dashboard', // 'dashboard' | 'orders' | 'spoilage' | 'sweep' | 'usage-wear'
       showPreventiveSettingsModal: false,
 
       // Login Form
@@ -2791,6 +2793,15 @@ export const CoordinatorDashboardView = {
                 >
                   ☣️ Actas de Merma APPCC
                 </button>
+                <button
+                  type="button"
+                  class="vg-btn"
+                  :class="activePreventiveSubTab === 'usage-wear' ? 'vg-btn-primary' : 'vg-btn-secondary'"
+                  @click="activePreventiveSubTab = 'usage-wear'"
+                  data-testid="subtab-preventive-usage-wear"
+                >
+                  🔧 Desgaste y Ciclos
+                </button>
                 <!-- Superficie operativa del barrido sanitario (T-PAUSE-41, RF-07): el distintivo
                      de escalado se ve sin entrar a la sub-pestaña, igual que la insignia de SLA
                      del triaje. -->
@@ -2851,6 +2862,13 @@ export const CoordinatorDashboardView = {
           :error-message="sweepVisibilityError"
           @refresh="loadSanitarySweepVisibility"
           @open-incident-detail="openIncidentDetailFromPreventive"
+        />
+
+        <!-- Subpestaña 5: Consola de Desgaste y Ciclos por Uso (Módulo 40, T-UWM-14).
+             Gobierno exclusivo de Coordinación: reglas, lecturas, reseteo, emisión
+             manual y cancelación lógica, siempre desacoplados del ciclo sanitario. -->
+        <CoordinatorUsageWearSubTab
+          v-else-if="activePreventiveSubTab === 'usage-wear'"
         />
       </div>
 

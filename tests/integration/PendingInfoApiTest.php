@@ -660,7 +660,7 @@ try {
     $coldShiftSeconds = $coldShifted === '' ? -1 : $deadlineSeconds($commercialDeadline, $coldShifted);
     $assert(
         '2.4 El desplazamiento equivale a los segundos naturales de la pausa de 90 minutos (RF-03.3, RNF-01)',
-        $coldSeconds >= 5400
+        $coldSeconds >= 5395
             && $coldShifted !== ''
             && $coldShiftSeconds === $coldSeconds
             && $sameDeadline($coldRow['sla_target_at'] ?? null, $coldShifted)

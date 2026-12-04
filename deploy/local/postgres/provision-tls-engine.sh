@@ -79,6 +79,12 @@ APP_ROLE="vendguard_pg"
 APP_DATABASE="vendguard_pg_test"
 TLS_HOST="127.0.0.1"
 
+# Inventario canónico del esquema público: 58 tablas de dominio + schema_migrations.
+# Las dos puertas de inventario (categoría y banco de la batería) comparten este valor;
+# antes se quedaron en 23 cuando el esquema ya tenía 59 y frenaban el paso 7, de modo que
+# `.env.battery` no llegaba a reescribirse.
+EXPECTED_PUBLIC_TABLES=59
+
 # Host con el que **el cliente** abre la conexión: la **dirección** que el certificado
 # declara en su SAN (`IP:127.0.0.1`). Antes no era posible usarla: el PHP de XAMPP enlazaba
 # libpq 11.4, que verifica el nombre contra los `dNSName` del SAN pero **no** contra las
@@ -372,8 +378,8 @@ rm -f "${INIT_LOG}"
 TABLES="$(psql_app -tA \
     -c "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public'")"
 LEDGER="$(psql_app -tA -c 'SELECT COUNT(*) FROM schema_migrations')"
-echo "      · Tablas en el esquema public: ${TABLES} (22 del dominio + schema_migrations = 23)"
-[ "${TABLES}" = "23" ] || [ "${TABLES}" = "21" ] || fail "Inventario inesperado tras el inicializador (${TABLES} tablas)."
+echo "      · Tablas en el esquema public: ${TABLES} (58 del dominio + schema_migrations = ${EXPECTED_PUBLIC_TABLES})"
+[ "${TABLES}" = "${EXPECTED_PUBLIC_TABLES}" ] || fail "Inventario inesperado tras el inicializador (${TABLES} tablas, esperadas ${EXPECTED_PUBLIC_TABLES})."
 [ "${LEDGER}" -ge 1 ] || fail "El libro de migraciones quedó vacío."
 
 # El guardián del Art. III.1 tiene que morder en el motor recién inicializado, y la ventana
@@ -460,8 +466,8 @@ BATTERY_INCIDENTS="$(psql_battery -tA -c 'SELECT COUNT(*) FROM incidents')"
 
 echo "      · Esquema: ${BATTERY_TABLES} tablas en public · libro: ${BATTERY_LEDGER} migración(es)"
 echo "      · Catálogo: ${BATTERY_LOCATIONS} sedes · ${BATTERY_MACHINES} máquinas · ${BATTERY_USERS} usuarios · averías: ${BATTERY_INCIDENTS}"
-[ "${BATTERY_TABLES}" = "23" ] || [ "${BATTERY_TABLES}" = "21" ] \
-    || fail "Inventario inesperado en el banco de la batería (${BATTERY_TABLES} tablas, esperadas 23)."
+[ "${BATTERY_TABLES}" = "${EXPECTED_PUBLIC_TABLES}" ] \
+    || fail "Inventario inesperado en el banco de la batería (${BATTERY_TABLES} tablas, esperadas ${EXPECTED_PUBLIC_TABLES})."
 [ "${BATTERY_LEDGER}" -ge 1 ] \
     || fail "El libro de migraciones del banco de la batería quedó vacío."
 [ "${BATTERY_LOCATIONS}" = "10" ] \

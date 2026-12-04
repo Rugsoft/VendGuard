@@ -54,8 +54,13 @@ const HEX_PATTERN = /#[0-9a-fA-F]{3,8}\b/g;
  * Quinto tramo (18/11, Módulo 36): las superficies de sinergia entran sin deuda nueva y
  * los avisos de despacho L1/SAT consumen los tokens de aviso; el contador baja a **2.242**
  * y el techo lo acompaña.
+ *
+ * Sexto tramo (01/12, Módulo 40): las etiquetas de desgaste, sus dictámenes y las
+ * fuentes de lectura entran por token (`var(--color-…)`) y el componente móvil del
+ * contador deja de declarar geometría en línea; el contador baja a **2.179** y el
+ * techo lo acompaña.
  */
-const CEILING = 2242;
+const CEILING = 2179;
 
 let assertions = 0;
 let failures = 0;

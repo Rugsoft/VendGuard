@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use VendGuard\Core\Domain\Exception\ChecklistIncompleteException;
 use VendGuard\Core\Domain\Exception\InvalidTemperatureRangeException;
 use VendGuard\Core\Domain\Exception\PreventiveOrderNotInInspectionException;
+use VendGuard\Core\Domain\Exception\UsageWearConflictException;
 use VendGuard\Core\Domain\Model\PreventiveOrderItem;
 use VendGuard\Core\Domain\Repository\MachineRepositoryInterface;
 use VendGuard\Core\Domain\Repository\PreventiveItemRepositoryInterface;
@@ -335,6 +336,11 @@ class PreventiveChecklistEvaluationService
         $order = $this->orderRepo->findById($orderId);
         if (!$order) {
             throw new InvalidArgumentException("Orden preventiva con ID {$orderId} no encontrada.");
+        }
+
+        // Art. II / QA-1: lo mecánico nunca se evalúa como checklist sanitario.
+        if ($order->getOrderType() === 'USAGE_WEAR') {
+            throw UsageWearConflictException::sanitaryChecklistNotApplicable($orderId);
         }
 
         if ($order->getStatus() !== 'IN_INSPECTION') {

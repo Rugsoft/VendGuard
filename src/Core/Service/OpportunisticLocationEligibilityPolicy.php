@@ -122,10 +122,12 @@ final class OpportunisticLocationEligibilityPolicy
         $elapsedSeconds = $now->getTimestamp() - $lastStopExitAt->getTimestamp();
 
         // Una marca futura no se interpreta como «acaba de salir»: sería premiar un
-        // desfase de relojes con una ventana de gracia que aún no ha empezado.
-        if ($elapsedSeconds < 0) {
+        // desfase de relojes con una ventana de gracia que aún no ha empezado. Se
+        // toleran unos segundos de deriva del contenedor, no un futuro real.
+        if ($elapsedSeconds < -5) {
             return $this->blocked(self::REASON_GRACE_REFERENCE_IN_FUTURE);
         }
+        $elapsedSeconds = max(0, $elapsedSeconds);
 
         $windowSeconds = $formOpenedWithinGrace
             ? self::FORM_TOLERANCE_SECONDS

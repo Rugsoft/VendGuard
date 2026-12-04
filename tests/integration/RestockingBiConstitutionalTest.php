@@ -18,7 +18,7 @@ declare(strict_types=1);
  *      append-only (`trg_no_delete_audit_log`) y la exportación deja su evento
  *      global con `entity_id = 0`.
  *   3. **Art. IV — cero DDL y cero dependencias.** El esquema conserva 54
- *      tablas, 55 tipos `ENUM`, 63 columnas `ENUM` y 35 migraciones; las fuentes
+ *      tablas, 61 tipos `ENUM`, 71 columnas `ENUM` y 37 migraciones; las fuentes
  *      del módulo no contienen DDL ni imports fuera de `VendGuard\` y de las
  *      clases nativas permitidas.
  *   4. **Art. V.4 — perímetro y opacidad.** Coordinación es el único rol que
@@ -51,16 +51,16 @@ use VendGuard\Infrastructure\Repository\PdoUserRepository;
 use VendGuard\Presentation\Http\Request;
 use VendGuard\Presentation\Routing\AppRouter;
 
-const RBI05_EXPECTED_TABLES = 54;
-const RBI05_EXPECTED_ENUMS = 55;
-const RBI05_EXPECTED_ENUM_COLUMNS = 63;
-const RBI05_EXPECTED_MIGRATIONS = 35;
+const RBI05_EXPECTED_TABLES = 58;
+const RBI05_EXPECTED_ENUMS = 61;
+const RBI05_EXPECTED_ENUM_COLUMNS = 71;
+const RBI05_EXPECTED_MIGRATIONS = 37;
 const RBI05_AUDIT_ACTION = 'EXPORT_RESTOCKING_BI_CSV';
 
 /** Huellas normalizadas (LF) de los ficheros que el Art. VI declara intactos. */
 const RBI05_PROTECTED_FILES = [
     'public/assets/js/components/ExecutiveReportModal.js' => '559eb98bcb6be3db801956ffa0cbbcf7e64dd3eb9512dd9715510169b7eff4ff',
-    'public/assets/js/views/CoordinatorDashboardView.js' => '06c9a331d37f4e201fa2399a34f9a015ef4ec953785926958843e6fc520a0812',
+    'public/assets/js/views/CoordinatorDashboardView.js' => '11be337b9a6cfae2949da74f329ec024a9f872a5832301c3030be4d426c4140b',
     'public/assets/js/components/CoordinatorPlanogramTab.js' => '5c452df8c7fcc0debdec6f2862b6800198661cc3391c2b963a00a9ab2de47473',
 ];
 
@@ -536,7 +536,7 @@ try {
     $tables = PostgresFixtureBuilder::tables($pdo);
     $assert(
         count($tables) === RBI05_EXPECTED_TABLES,
-        'El esquema conserva 54 tablas de dominio',
+        'El esquema conserva 58 tablas de dominio',
         'contadas ' . count($tables)
     );
 
@@ -546,7 +546,7 @@ try {
            JOIN pg_namespace n ON n.oid = t.typnamespace
           WHERE t.typtype = 'e' AND n.nspname = current_schema()"
     )->fetchColumn();
-    $assert($enumCount === RBI05_EXPECTED_ENUMS, 'El esquema conserva 55 tipos ENUM', 'contados ' . $enumCount);
+    $assert($enumCount === RBI05_EXPECTED_ENUMS, 'El esquema conserva 61 tipos ENUM', 'contados ' . $enumCount);
 
     $enumColumns = (int)$pdo->query(
         "SELECT COUNT(*)
@@ -556,14 +556,14 @@ try {
     )->fetchColumn();
     $assert(
         $enumColumns === RBI05_EXPECTED_ENUM_COLUMNS,
-        'El esquema conserva 63 columnas ENUM',
+        'El esquema conserva 71 columnas ENUM',
         'contadas ' . $enumColumns
     );
 
     $migrations = glob($projectRoot . '/database/supabase_migrations/*.sql') ?: [];
     $assert(
         count($migrations) === RBI05_EXPECTED_MIGRATIONS,
-        'El repositorio conserva 35 migraciones',
+        'El repositorio conserva 37 migraciones',
         'contadas ' . count($migrations)
     );
 

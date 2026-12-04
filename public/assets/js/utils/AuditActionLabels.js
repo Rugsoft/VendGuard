@@ -111,7 +111,13 @@ export const AUDIT_ENTITY_LABELS = Object.freeze({
   // Entidad del Módulo 39: el alta del volcado `.dex`, su vinculación y su
   // anulación se auditan con tipo propio; sin etiqueta el filtro del visor
   // perdería las filas del contrato inmutable (`Art. III.3`).
-  MACHINE_DEX_AUDIT: 'Volcado EVA-DTS (.dex)'
+  MACHINE_DEX_AUDIT: 'Volcado EVA-DTS (.dex)',
+  // Entidades del Módulo 40: la regla, la lectura y el estado de desgaste
+  // tienen espacio de identificadores propio; sin etiqueta el filtro del visor
+  // perdería esas filas del historial preventivo (`Art. III.3`).
+  WEAR_COMPONENT_RULE: 'Regla de Desgaste por Componente',
+  MACHINE_USAGE_READING: 'Lectura de Ciclos',
+  MACHINE_COMPONENT_WEAR: 'Estado de Desgaste del Componente'
 });
 
 /**
@@ -332,6 +338,29 @@ export const AUDIT_ACTION_CATALOG = Object.freeze([
   { code: 'OFFLINE_RESTOCKER_INCIDENT_CONFLICT_DUMP', label: 'Conflicto Offline de Nivel 1 Archivado', tone: 'warning', group: 'ticket' },
   { code: 'L1_HANDOVER_RESTOCKER_SHIFT_HANDOVER', label: 'Relevo de Aviso L1 por Cierre de Turno', tone: 'purple', group: 'ticket' },
   { code: 'L1_HANDOVER_ABSENCE_COVERAGE_REASSIGN', label: 'Relevo de Aviso L1 por Ausencia', tone: 'purple', group: 'ticket' },
+  // Módulo 40: reglas, lecturas de ciclos, estados de desgaste y órdenes
+  // `USAGE_WEAR` se auditan con acciones propias; sin etiqueta el visor mostraría
+  // el código crudo y el filtro no podría localizar el historial preventivo
+  // (`Art. III.3`).
+  { code: 'WEAR_RULE_CREATED', label: 'Alta de Regla de Desgaste', tone: 'success', group: 'preventive' },
+  { code: 'WEAR_RULE_UPDATED', label: 'Modificación de Regla de Desgaste', tone: 'neutral', group: 'preventive' },
+  { code: 'WEAR_RULE_DEACTIVATED', label: 'Baja de Regla de Desgaste', tone: 'danger', group: 'preventive' },
+  { code: 'WEAR_RULE_REACTIVATED', label: 'Reactivación de Regla de Desgaste', tone: 'success', group: 'preventive' },
+  { code: 'USAGE_READING_RECORDED', label: 'Lectura de Ciclos Registrada', tone: 'primary', group: 'preventive' },
+  { code: 'USAGE_READING_VOIDED', label: 'Lectura de Ciclos Anulada', tone: 'danger', group: 'preventive' },
+  { code: 'WEAR_STATE_RESET_BY_ORDER', label: 'Desgaste Reiniciado por Cierre de Orden', tone: 'success', group: 'preventive' },
+  { code: 'WEAR_STATE_MANUAL_RESET', label: 'Reseteo Manual de Desgaste', tone: 'warning', group: 'preventive' },
+  { code: 'WEAR_STATE_CANCELLED_DEFERRED', label: 'Desgaste Diferido por Cancelación de Orden', tone: 'warning', group: 'preventive' },
+  { code: 'USAGE_WEAR_ORDER_CREATED', label: 'Alta de Orden de Desgaste', tone: 'primary', group: 'preventive' },
+  { code: 'USAGE_WEAR_ITEMS_APPENDED', label: 'Componentes Anexados a Orden de Desgaste', tone: 'info', group: 'preventive' },
+  { code: 'WEAR_STATE_DEFERRED_BY_ORDER', label: 'Desgaste Diferido por Cierre de Orden', tone: 'warning', group: 'preventive' },
+  { code: 'USAGE_WEAR_ORDER_CLAIMED', label: 'Orden de Desgaste Reclamada', tone: 'purple', group: 'preventive' },
+  { code: 'USAGE_WEAR_ORDER_STARTED', label: 'Inicio de Orden de Desgaste', tone: 'info', group: 'preventive' },
+  { code: 'USAGE_WEAR_ORDER_COMPLETED', label: 'Cierre de Orden de Desgaste', tone: 'success', group: 'preventive' },
+  { code: 'USAGE_WEAR_ORDER_CANCELLED', label: 'Cancelación de Orden de Desgaste', tone: 'danger', group: 'preventive' },
+  { code: 'USAGE_WEAR_ORDER_RESOLVED_EXTERNALLY', label: 'Orden de Desgaste Resuelta Externamente', tone: 'info', group: 'preventive' },
+  { code: 'USAGE_WEAR_ITEM_RESOLVED_EXTERNALLY', label: 'Componente Resuelto Externamente', tone: 'info', group: 'preventive' },
+  { code: 'USAGE_WEAR_CSV_EXPORTED', label: 'Exportación CSV de Desgaste y Ciclos', tone: 'neutral', group: 'preventive' },
 ]);
 
 const CATALOG_BY_CODE = Object.freeze(

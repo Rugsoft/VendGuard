@@ -21,6 +21,10 @@
  *       El montaje es diferido y la carga del bundle tiene techo de espera: un CDN
  *       lento o caído no retrasa el arranque de la consola, solo deja sin asistente.
  *
+ * H-40-UI-06 · El webhook se sondea antes de inyectar el lanzador. Un fallo de
+ *       red, CORS, HTTP o tiempo de espera deja el asistente sin montar, sin una
+ *       burbuja interactiva que no responde.
+ *
  * Dogma Vanilla: Node ESM nativo, sin dependencias.
  */
 
@@ -44,8 +48,14 @@ globalThis.document = {
   addEventListener: () => {}
 };
 
-const { CHAT_ALLOWED_ROLES, isChatRoleAllowed, loadChatBundle, mountChatWidget, unmountChatWidget } =
-  await import('../../public/assets/js/utils/n8nChat.js');
+const {
+  CHAT_ALLOWED_ROLES,
+  isChatRoleAllowed,
+  loadChatBundle,
+  mountChatWidget,
+  probeChatWebhook,
+  unmountChatWidget
+} = await import('../../public/assets/js/utils/n8nChat.js');
 const { CHAT_ASSISTANT_DEFAULTS, resolveChatAssistantConfig } = await import(
   '../../public/assets/js/config/chatAssistant.js'
 );
@@ -69,8 +79,13 @@ function assert(description, condition, details = '') {
 const wait = (ms) => new Promise((resolveWait) => setTimeout(resolveWait, ms));
 const read = (relative) => readFileSync(resolve(root, relative), 'utf8');
 
+// H-40-UI-06: el montaje sondea el webhook antes del bundle. Esta suite no sale a
+// la red: el sondeo se satisface con un doble y la sonda real se verifica aparte.
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async () => ({ ok: true, status: 200 });
+
 console.log('======================================================================');
-console.log(' VendGuard: N8n chat widget scope (H-1 pointer · H-2 roles · H-3 config)');
+console.log(' VendGuard: N8n chat widget scope (H-1 pointer · H-2 roles · H-3 config · H-40-UI-06 webhook)');
 console.log('======================================================================\n');
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -290,7 +305,7 @@ assert(
 assert(
   "4.6 El Service Worker precachea el módulo de configuración (shell cerrado)",
   swSource.includes('/assets/js/config/chatAssistant.js')
-    && /vendguard-app-shell-v34/.test(swSource)
+    && /vendguard-app-shell-v37/.test(swSource)
 );
 
 assert(
@@ -339,10 +354,72 @@ assert(
   /isChatRoleAllowed\(user\?\.role\)/.test(widgetSource)
 );
 
+// ─────────────────────────────────────────────────────────────────────────
+console.log('\n--- 6. El webhook se comprueba antes de mostrar el lanzador (H-40-UI-06) ---');
+// ─────────────────────────────────────────────────────────────────────────
+
+let probeRequest = null;
+const probeReady = await probeChatWebhook('https://hooks.example.com/webhook/test/chat', {
+  token: 'chat.jwt.token',
+  timeoutMs: 80,
+  fetcher: async (url, init) => {
+    probeRequest = { url, init };
+    return { ok: true, status: 200 };
+  }
+});
+
+assert(
+  "6.1 Un webhook 2xx habilita el montaje y recibe la acción de sesión",
+  probeReady === true
+    && probeRequest?.url === 'https://hooks.example.com/webhook/test/chat'
+    && probeRequest?.init?.method === 'POST'
+    && JSON.parse(probeRequest?.init?.body).action === 'loadPreviousSession'
+    && JSON.parse(probeRequest?.init?.body).metadata.token === 'chat.jwt.token',
+  JSON.stringify(probeRequest)
+);
+
+const probeNetworkFailure = await probeChatWebhook('https://hooks.example.com/webhook/test/chat', {
+  timeoutMs: 80,
+  fetcher: async () => { throw new TypeError('Failed to fetch'); }
+});
+assert(
+  "6.2 Un fallo de red o CORS deja el asistente sin montar",
+  probeNetworkFailure === false
+);
+
+const probeHttpFailure = await probeChatWebhook('https://hooks.example.com/webhook/test/chat', {
+  timeoutMs: 80,
+  fetcher: async () => ({ ok: false, status: 500 })
+});
+assert(
+  "6.3 Un webhook no satisfactorio tampoco habilita el lanzador",
+  probeHttpFailure === false
+);
+
+const probeStart = Date.now();
+const probeTimeout = await probeChatWebhook('https://hooks.example.com/webhook/test/chat', {
+  timeoutMs: 30,
+  fetcher: () => new Promise(() => {})
+});
+assert(
+  "6.4 Una sonda que no responde se rinde sin bloquear la consola",
+  probeTimeout === false && Date.now() - probeStart < 1000
+);
+
+assert(
+  "6.5 El montaje usa la sonda y desactiva la carga de sesión duplicada",
+  widgetSource.indexOf('probeChatWebhook(config.webhookUrl') > -1
+    && widgetSource.indexOf('probeChatWebhook(config.webhookUrl') < widgetSource.indexOf('loadChatBundle(config.bundleUrl')
+    && widgetSource.includes('loadPreviousSession: false')
+    && /catch \(err\)[\s\S]{0,300}?unmountChatWidget\(\)/.test(widgetSource)
+);
+
+globalThis.fetch = originalFetch;
+
 console.log('\n======================================================================');
 if (failures === 0) {
   console.log(` RESUMEN: ${assertions} aserciones superadas exitosamente (100% PASS).`);
-  console.log(' H-1, H-2 y H-3 CERTIFICADOS: sin robo de clics, sin roles fuera de contrato y sin CDN en el arranque.');
+  console.log(' H-1, H-2, H-3 y H-40-UI-06 CERTIFICADOS: sin robo de clics, sin roles fuera de contrato, sin CDN en el arranque y sin lanzador muerto.');
 } else {
   console.error(` RESUMEN: ${failures} de ${assertions} aserciones fallaron.`);
 }

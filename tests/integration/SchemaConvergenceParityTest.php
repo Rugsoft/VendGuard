@@ -96,6 +96,14 @@ const CONTRACT_TABLES = [
     'machine_dex_audits',
     'machine_dex_selection_lines',
     'machine_dex_event_lines',
+    // Módulo 40 · mantenimiento preventivo por desgaste real: reglas por modelo,
+    // libro mayor de lecturas, estado vivo por componente e ítems de la orden
+    // `USAGE_WEAR`. Las cuatro declaran `prevent_hard_delete()` (Art. III.1) y la
+    // inmutabilidad por etapas del Art. III.3.
+    'machine_wear_component_rules',
+    'machine_usage_readings',
+    'machine_component_wear_states',
+    'preventive_order_wear_items',
 ];
 
 /** Adiciones declaradas del motor nuevo (§5). */
@@ -293,7 +301,7 @@ try {
 
     $baseOnlyTables = $readTables($pgPdo, $schema);
     $assert(
-        'El DDL base crea las 54 tablas del contrato y ninguna más',
+        'El DDL base crea las 58 tablas del contrato y ninguna más',
         $sameSet($baseOnlyTables, CONTRACT_TABLES),
         'tablas: ' . count($baseOnlyTables) . ' · ' . $listSample(array_merge(array_diff($baseOnlyTables, CONTRACT_TABLES), array_diff(CONTRACT_TABLES, $baseOnlyTables)))
     );
@@ -349,6 +357,8 @@ try {
             '033_restock_route_planner.sql',
             '034_restock_schedule_cadence_guard.sql',
             '035_eva_dts_dex_audit.sql',
+            '036_usage_based_preventive_maintenance.sql',
+            '037_normalize_wear_rule_model_keys.sql',
         ],
         'aplicadas: ' . $listSample($applied)
     );
@@ -356,7 +366,7 @@ try {
     $runner->assertConverged();
     $convergedTables = $readTables($pgPdo, $schema);
     $assert(
-        'Tras la migración, el inventario converge al del repositorio (54 tablas + libro A-5)',
+        'Tras la migración, el inventario converge al del repositorio (58 tablas + libro A-5)',
         $sameSet($convergedTables, array_merge(CONTRACT_TABLES, [ADDITION_LEDGER])),
         'tablas: ' . count($convergedTables)
     );
@@ -398,6 +408,8 @@ try {
         '033_restock_route_planner.sql',
         '034_restock_schedule_cadence_guard.sql',
         '035_eva_dts_dex_audit.sql',
+        '036_usage_based_preventive_maintenance.sql',
+        '037_normalize_wear_rule_model_keys.sql',
     ];
     $ledgerFiles = array_map(static fn (array $row): string => (string)$row['filename'], $ledgerRows);
     $ledgerChecksumsOk = true;
@@ -405,7 +417,7 @@ try {
         $ledgerChecksumsOk = $ledgerChecksumsOk && strlen((string)$ledgerRow['checksum']) === 64;
     }
     $assert(
-        'El libro registra las 35 migraciones, en orden, con su huella de 64 caracteres',
+        'El libro registra las 37 migraciones, en orden, con su huella de 64 caracteres',
         $ledgerFiles === $expectedLedgerFiles && $ledgerChecksumsOk,
         'registradas: ' . count($ledgerRows)
     );
@@ -430,15 +442,15 @@ try {
 
     $pgTables = $readTables($pgPdo, $schema);
     $assert(
-        'El motor único declara las 54 tablas canónicas del dominio',
+        'El motor único declara las 58 tablas canónicas del dominio',
         $sameSet(array_values(array_diff($pgTables, [ADDITION_LEDGER])), CONTRACT_TABLES),
         'tablas: ' . count($pgTables)
     );
 
     $pgColumns = $readColumnNames($pgPdo, $schema);
     $assert(
-        'Todas las 54 tablas tienen columnas declaradas en PostgreSQL',
-        count($pgColumns) >= 54
+        'Todas las 58 tablas tienen columnas declaradas en PostgreSQL',
+        count($pgColumns) >= 58
     );
     $assert(
         'incidents declara las 56 columnas del contrato (43 + 7 de taxonomía + 2 de SLA + 4 de Nivel 1)',
@@ -542,8 +554,8 @@ try {
         ]
     );
     $assert(
-        'El esquema declara los 63 conjuntos ENUM nativos del dominio (55 tipos)',
-        count($pgEnums) === 63,
+        'El esquema declara los 71 conjuntos ENUM nativos del dominio (61 tipos)',
+        count($pgEnums) === 71,
         'conjuntos: ' . count($pgEnums)
     );
 
@@ -607,8 +619,8 @@ try {
     $enumTypesStmt->execute([':schema' => $schema]);
     $enumTypeCount = (int)$enumTypesStmt->fetchColumn();
     $assert(
-        'El esquema declara los 55 tipos ENUM nativos distintos del contrato',
-        $enumTypeCount === 55,
+        'El esquema declara los 61 tipos ENUM nativos distintos del contrato',
+        $enumTypeCount === 61,
         'tipos: ' . $enumTypeCount
     );
 
@@ -634,8 +646,8 @@ try {
     $triggerStmt->execute([':schema' => $schema]);
     $pgTriggerTables = array_map(static fn (array $row): string => (string)$row['table_name'], $triggerStmt->fetchAll());
     $assert(
-        'A-4: las 54 tablas del dominio tienen su disparador BEFORE DELETE vinculado a prevent_hard_delete',
-        count(array_unique($pgTriggerTables)) === 54 && !in_array(ADDITION_LEDGER, $pgTriggerTables, true),
+        'A-4: las 58 tablas del dominio tienen su disparador BEFORE DELETE vinculado a prevent_hard_delete',
+        count(array_unique($pgTriggerTables)) === 58 && !in_array(ADDITION_LEDGER, $pgTriggerTables, true),
         'tablas con disparador: ' . count(array_unique($pgTriggerTables))
     );
 

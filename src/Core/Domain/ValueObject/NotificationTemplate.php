@@ -9,7 +9,7 @@ use InvalidArgumentException;
 /**
  * NotificationTemplate
  *
- * Catálogo cerrado de las 22 plantillas de notificación tipificadas (Módulos 14, 16 y 21).
+ * Catálogo cerrado de las 25 plantillas de notificación tipificadas (Módulos 14, 16, 21, 37, 39 y 40).
  * Coincide exactamente con el enum `notification_template` de PostgreSQL.
  */
 enum NotificationTemplate: string
@@ -46,8 +46,14 @@ enum NotificationTemplate: string
     // 5. Relevo de fin de turno (Módulo 21)
     case TELEGRAM_INCIDENT_ASSIGNMENT              = 'TELEGRAM_INCIDENT_ASSIGNMENT';
 
-    // 6. Auditoría local EVA-DTS (Módulo 39, QA-4, Art. II)
+    // 6. Omisión de una parada con FEFO viva (Módulo 37, QA-1, Art. II)
+    case RESTOCK_FEFO_STOP_SKIPPED_ALERT           = 'RESTOCK_FEFO_STOP_SKIPPED_ALERT';
+
+    // 7. Auditoría local EVA-DTS (Módulo 39, QA-4, Art. II)
     case DEX_THERMAL_EVENT_ALERT                   = 'DEX_THERMAL_EVENT_ALERT';
+
+    // 8. Apertura de una orden preventiva por desgaste real (Módulo 40, QA-1)
+    case USAGE_WEAR_PREVENTIVE_TRIGGERED           = 'USAGE_WEAR_PREVENTIVE_TRIGGERED';
 
     /**
      * Etiqueta descriptiva en castellano.
@@ -77,7 +83,9 @@ enum NotificationTemplate: string
             self::OPPORTUNISTIC_COLD_ROUTE_POSTPONED_ALERT => 'Alerta a Coordinación por Posponer una Parada Crítica de Frío',
             self::INCIDENT_REOPENED_IN_SITU_SITE => 'Aviso a Sede de Reapertura In Situ',
             self::TELEGRAM_INCIDENT_ASSIGNMENT => 'Aviso Prioritario de Relevo al Técnico',
+            self::RESTOCK_FEFO_STOP_SKIPPED_ALERT => 'Alerta de Parada Omitida con FEFO Viva',
             self::DEX_THERMAL_EVENT_ALERT => 'Alerta Térmica en Volcado EVA-DTS (.dex)',
+            self::USAGE_WEAR_PREVENTIVE_TRIGGERED => 'Orden Preventiva Abierta por Desgaste Real',
         };
     }
 
@@ -95,7 +103,8 @@ enum NotificationTemplate: string
             self::SLA_IMMINENCE_3H_UNSTARTED,
             self::CHRONIC_BREAKDOWN_ALERT,
             self::DEX_THERMAL_EVENT_ALERT,
-            self::OPPORTUNISTIC_COLD_ROUTE_POSTPONED_ALERT => NotificationPriority::CRITICAL_SANITARY,
+            self::OPPORTUNISTIC_COLD_ROUTE_POSTPONED_ALERT,
+            self::RESTOCK_FEFO_STOP_SKIPPED_ALERT => NotificationPriority::CRITICAL_SANITARY,
             self::TELEGRAM_INCIDENT_ASSIGNMENT => NotificationPriority::PRIORITY,
             default => NotificationPriority::STANDARD,
         };

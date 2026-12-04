@@ -97,9 +97,12 @@ Se extiende el payload de respuesta exitosa (`200 OK`) añadiendo el campo `chat
     webhookUrl: config.webhookUrl,
     metadata: {
       token: state.chatToken
-    }
+    },
+    // H-40-UI-06: la sonda previa ya validó la sesión; no repetirla al cargar.
+    loadPreviousSession: false
   });
   ```
+* **Disponibilidad previa al montaje (H-40-UI-06):** antes de inyectar el lanzador se envía una sonda `POST` al webhook con `action=loadPreviousSession`, un identificador efímero y los mismos metadatos del usuario. Solo un estado 2xx con CORS válido permite continuar. Un fallo de red, CORS, HTTP o tiempo de espera deja el asistente sin montar y registra un `console.warn`; no queda una burbuja interactiva inoperante. `createChat` también retira sus nodos si lanza una excepción.
 * **Comportamiento en Logout:** Al cerrar sesión, el elemento contenedor `#n8n-chat` o los nodos inyectados por el script se remueven del DOM para evitar sesiones huérfanas.
 
 ---
@@ -114,3 +117,4 @@ Se extiende el payload de respuesta exitosa (`200 OK`) añadiendo el campo `chat
 | **CA-04** | El secreto HMAC empleado por el backend coincide con `SecretProvider::authSecret()`. | Test criptográfico de verificación cruzada con `hash_hmac`. |
 | **CA-05** | El frontend monta el widget únicamente ante login interno exitoso **cuyo rol esté en `CHAT_ALLOWED_ROLES`** y lo remueve en logout o si la sesión pasa a un rol sin derecho. | Verificación de ciclo de vida en `store.js` / interfaz web y `N8nChatScopeTest.mjs` (guarda de rol y de puntero). |
 | **CA-06** | Los destinos externos del asistente (hoja, bundle y webhook) se resuelven por configuración y ningún módulo del cliente los fija en el código; el montaje es diferido y con techo de espera, así que la indisponibilidad del CDN no retrasa el arranque de la consola. | `N8nChatScopeTest.mjs` §3–§4 (validación de la configuración, ausencia de literales en `n8nChat.js`, techo de espera con un bundle que nunca responde y cancelación del montaje pendiente al cerrar sesión). |
+| **CA-07** | Si el webhook no responde, CORS lo bloquea o devuelve un estado no satisfactorio, el lanzador no se monta; una inicialización fallida no deja controles interactivos rotos. | `N8nChatScopeTest.mjs` §6 (sonda 2xx, fallo de red/CORS, error HTTP, tiempo de espera y ausencia de carga de sesión duplicada). |

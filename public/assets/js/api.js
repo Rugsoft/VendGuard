@@ -1805,6 +1805,72 @@ export class ApiClient {
       return this.patch(`/coordinator/machines/${machineId}/preventive-config`, payload);
     },
 
+    // Desgaste por uso (Módulo 40: RF-02, RF-06, RF-07, Q5, Q6)
+    getWearRules: (filters = {}) => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(filters)) {
+        if (value !== undefined && value !== null && value !== '') {
+          params.append(key, String(value));
+        }
+      }
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      return this.get(`/coordinator/wear-rules${qs}`);
+    },
+    createWearRule: (payload) => {
+      return this.post('/coordinator/wear-rules', payload);
+    },
+    updateWearRule: (ruleId, payload) => {
+      return this.put(`/coordinator/wear-rules/${encodeURIComponent(ruleId)}`, payload);
+    },
+    getUsageWearOverview: (filters = {}) => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(filters)) {
+        if (value !== undefined && value !== null && value !== '') {
+          params.append(key, String(value));
+        }
+      }
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      return this.get(`/coordinator/usage-wear/overview${qs}`);
+    },
+    getMachineUsageWear: (machineId, pagination = {}) => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(pagination)) {
+        if (value !== undefined && value !== null && value !== '') {
+          params.append(key, String(value));
+        }
+      }
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      return this.get(`/coordinator/machines/${encodeURIComponent(machineId)}/usage-wear${qs}`);
+    },
+    recordUsageReading: (machineId, payload) => {
+      return this.post(`/coordinator/machines/${encodeURIComponent(machineId)}/usage-readings`, payload);
+    },
+    voidUsageReading: (readingId, voidReason) => {
+      return this.post(`/coordinator/usage-readings/${encodeURIComponent(readingId)}/void`, {
+        void_reason: String(voidReason)
+      });
+    },
+    resetMachineWear: (machineId, ruleId, resetReason) => {
+      return this.post(
+        `/coordinator/machines/${encodeURIComponent(machineId)}/wear/${encodeURIComponent(ruleId)}/reset`,
+        { reset_reason: String(resetReason) }
+      );
+    },
+    triggerUsageWearOrder: (machineId) => {
+      return this.post(`/coordinator/machines/${encodeURIComponent(machineId)}/usage-wear/trigger`);
+    },
+    cancelUsageWearOrder: (orderId, cancellationReason) => {
+      return this.post(`/coordinator/usage-wear/orders/${encodeURIComponent(orderId)}/cancel`, {
+        cancellation_reason: String(cancellationReason)
+      });
+    },
+    generateUsageWearOrders: () => {
+      return this.post('/coordinator/preventive-orders/generate-usage-wear');
+    },
+    exportUsageWearCsv: (filters = {}) => {
+      return this.downloadFile('/coordinator/usage-wear/export-csv', 'usage-wear.csv', filters);
+    },
+
     /**
      * Operación del barrido sanitario (Módulo 11: T-PAUSE-41, RF-07). Lectura única: el
      * latido del barrido, la tendencia de 24 h, los expedientes aplazados por contención
@@ -2331,6 +2397,26 @@ export class ApiClient {
     },
 
     /**
+     * Último contador visible de una máquina del perímetro (Módulo 40, RF-06).
+     * La proyección del Reponedor no incluye costes ni auditoría interna.
+     * @param {number|string} machineId
+     * @returns {Promise<Object>}
+     */
+    getLatestUsageReading: (machineId) => {
+      return this.get(`/restocker/machines/${encodeURIComponent(machineId)}/usage-readings`);
+    },
+
+    /**
+     * Captura manual opcional del contador global en unidades (Módulo 40, RF-06).
+     * @param {number|string} machineId
+     * @param {Object} payload
+     * @returns {Promise<Object>}
+     */
+    recordUsageReading: (machineId, payload) => {
+      return this.post(`/restocker/machines/${encodeURIComponent(machineId)}/usage-readings`, payload);
+    },
+
+    /**
      * Captura independiente de recaudación, cambio y conserjería (Módulo 35,
      * RF-02/RF-03, D1/D3). El `restock_visit_id` viaja nulo.
      * @param {number|string} machineId
@@ -2754,6 +2840,21 @@ export class ApiClient {
     },
     reinspectPreventiveOrder: (orderId, payload) => {
       return this.post(`/technician/preventive/orders/${orderId}/reinspect`, payload);
+    },
+
+    // Desgaste por uso (Módulo 40: RF-05, RF-06, Q5)
+    getUsageWearOrder: (orderId) => {
+      return this.get(`/technician/usage-wear/orders/${encodeURIComponent(orderId)}`);
+    },
+    startUsageWearOrder: (orderId, payload = null) => {
+      const path = `/technician/usage-wear/orders/${encodeURIComponent(orderId)}/start`;
+      return payload === null ? this.post(path) : this.post(path, payload);
+    },
+    completeUsageWearOrder: (orderId, payload) => {
+      return this.post(`/technician/usage-wear/orders/${encodeURIComponent(orderId)}/complete`, payload);
+    },
+    recordUsageReading: (machineId, payload) => {
+      return this.post(`/technician/machines/${encodeURIComponent(machineId)}/usage-readings`, payload);
     },
 
     // Acta de Merma y levantamiento de cuarentena sanitaria (Módulo 29).

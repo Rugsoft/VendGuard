@@ -22,7 +22,7 @@
 'use strict';
 
 /** Nombre de caché versionado (contratos §2.2). Subirlo es lo que invalida el shell. */
-const CACHE_NAME = 'vendguard-app-shell-v34';
+const CACHE_NAME = 'vendguard-app-shell-v37';
 
 /** Prefijo de la superficie HTTP que jamás entra en caché (Art. V.4). */
 const API_PATH_PREFIX = '/api/';
@@ -70,6 +70,7 @@ const APP_SHELL_ASSETS = [
   '/assets/js/utils/OfflineSyncManager.js',
   '/assets/js/utils/OpportunisticContext.js',
   '/assets/js/utils/PreventiveLabels.js',
+  '/assets/js/utils/UsageWearOfflineQueue.js',
   '/assets/js/utils/RestockVisitOfflineQueue.js',
   '/assets/js/utils/RestockRouteOverrideOfflineQueue.js',
   '/assets/js/utils/CashCollectionOfflineQueue.js',
@@ -98,6 +99,7 @@ const APP_SHELL_ASSETS = [
   '/assets/js/components/CoordinatorProductLoadingTab.js',
   '/assets/js/components/CoordinatorDexAuditsSubTab.js',
   '/assets/js/components/CoordinatorRestockRoutePlannerSubTab.js',
+  '/assets/js/components/CoordinatorUsageWearSubTab.js',
   '/assets/js/components/CoordinatorIncidentDetailModal.js?v=26',
   '/assets/js/components/CoordinatorNotificationCenterModal.js',
   '/assets/js/components/CoordinatorPreventiveDashboard.js',
@@ -162,6 +164,16 @@ const APP_SHELL_ASSETS = [
 ];
 
 /**
+ * Módulos que se incorporan en una entrega posterior pero deben quedar
+ * precacheados en cuanto existan. Se intentan sin invalidar de nuevo el shell
+ * ni bloquear la instalación si el recurso todavía no está publicado.
+ */
+const OPTIONAL_APP_SHELL_ASSETS = [
+  // Reservado para módulos anunciados antes de su publicación. La consola de
+  // desgaste ya existe y forma parte del shell cerrado desde T-UWM-14.
+];
+
+/**
  * `install`: precachea el App Shell y toma el control sin esperar a cerrar pestañas.
  *
  * Se cachea activo a activo en lugar de con `addAll`: `addAll` rechaza la instalación
@@ -172,7 +184,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
 
-    await Promise.all(APP_SHELL_ASSETS.map(async (asset) => {
+    await Promise.all([...APP_SHELL_ASSETS, ...OPTIONAL_APP_SHELL_ASSETS].map(async (asset) => {
       try {
         await cache.add(new Request(asset, { cache: 'reload' }));
       } catch (error) {

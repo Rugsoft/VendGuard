@@ -132,7 +132,7 @@ function evalModal(size) {
 
 assert('2.6 Size "sm" sets max-width to 420px', evalModal('sm') === '420px');
 assert('2.7 Size "md" sets max-width to 560px', evalModal('md') === '560px');
-assert('2.8 Size "lg" sets max-width to 720px', evalModal('lg') === '720px');
+assert('2.8 Sizes "lg" (720px) and "xl" (1120px) set their max-width', evalModal('lg') === '720px' && evalModal('xl') === '1120px');
 
 // Close and Keyboard handling
 let emittedEvents = [];

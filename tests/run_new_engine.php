@@ -24,11 +24,12 @@ declare(strict_types=1);
  *     bloquear al ejecutor esperando `stdout`).
  *   - Una suite puede declarar `VENDGUARD_TEST_ENV_CONTRACT` para medir contra un
  *     destinatario distinto del banco del arnés. El canal lee ese fichero (ignorado
- *     por git), inyecta solo `DATABASE_URL` y `DB_SSL_ROOT_CERT` en su proceso hijo y
- *     deja intacto el contrato del resto. Sin el fichero, la suite decide: la medición
- *     remota sigue declarándose no ejecutable, nunca se sustituye en silencio.
+ *     por git), inyecta solo las claves admitidas —`DATABASE_URL`, `DB_SSL_ROOT_CERT`
+ *     o `PG_TEST_DSN`— en su proceso hijo y deja intacto el contrato del resto. Sin
+ *     el fichero, la suite decide: la medición remota sigue declarándose no ejecutable,
+ *     nunca se sustituye en silencio.
  *   - Códigos de salida: 0 todo en verde · 1 alguna suite falló · 2 canal no
- *     ejecutable (sin DSN, motor inalcanzable o canal vacío).
+ *     ejecutable (sin DSN, motor inalcanzable, canal vacío o ninguna suite ejecutable).
  *
  * Uso:
  *   source deploy/local/postgres/.env.local
@@ -203,7 +204,7 @@ foreach ($suites as $name => $filePath) {
         if (is_file($contractFile)) {
             $overlay = NewEngineChannel::readEnvironmentContract(
                 $contractFile,
-                ['DATABASE_URL', 'DB_SSL_ROOT_CERT']
+                ['DATABASE_URL', 'DB_SSL_ROOT_CERT', 'PG_TEST_DSN']
             );
             echo '  · contrato propio: ' . $declaredContract
                 . ' (' . count($overlay) . " clave(s) inyectada(s))\n";
@@ -239,7 +240,8 @@ foreach ($suites as $name => $filePath) {
 echo "\n======================================================================\n";
 echo " RESUMEN DEL CANAL new_engine\n";
 echo " Suites evaluadas    : " . count($suites) . "\n";
-echo " Suites en verde     : " . (count($suites) - count($failed) - count($notExecutable)) . "\n";
+$greenSuites = count($suites) - count($failed) - count($notExecutable);
+echo " Suites en verde     : {$greenSuites}\n";
 echo " No ejecutables      : " . count($notExecutable) . "\n";
 echo " Aserciones          : {$assertions}\n";
 echo " Fallos              : " . count($failed) . "\n";
@@ -270,7 +272,10 @@ if ($notExecutable !== []) {
     echo " RESULTADO: CANAL CERRADO · " . count($notExecutable)
         . " suite(s) declararon otro contrato y se listan arriba (no se omiten en silencio).\n";
     echo "======================================================================\n";
-    exit(EXIT_OK);
+    // Sin ningún verde no hay certificación parcial: el canal es no ejecutable y
+    // debe señalarlo con 2. Si hay verdes y alguna suite declara otro contrato, se
+    // conserva el cierre con 0 y el resumen lo publica; nunca se cuenta como verde.
+    exit($greenSuites === 0 ? EXIT_NOT_EXECUTABLE : EXIT_OK);
 }
 
 echo " RESULTADO: 100% EN VERDE. CANAL new_engine CERRADO.\n";

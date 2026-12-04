@@ -140,7 +140,8 @@ final class MachineDexAuditService
         private readonly DexAuditValidator $validator,
         private readonly NotificationOutboxRepositoryInterface $outbox,
         private readonly TransactionManagerInterface $transactions,
-        private readonly ?AuditLogger $auditLogger = null
+        private readonly ?AuditLogger $auditLogger = null,
+        private readonly ?UsageWearReadingIntegrator $usageWearReadings = null
     ) {
     }
 
@@ -410,6 +411,11 @@ final class MachineDexAuditService
 
         $auditCode = $persisted->getAuditCode();
         $auditId = (int)$persisted->getId();
+
+        // RF-03.1: la lectura DEX_AUDIT nace en la misma unidad de trabajo que
+        // el volcado; un fallo del libro mayor revierte la importación completa.
+        $this->usageWearReadings?->recordDex($auditId, $machineId);
+
         $detail = $this->repository->findById($auditId) ?? [
             'id' => $auditId,
             'audit_code' => $auditCode,

@@ -2050,12 +2050,29 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   white-space: nowrap;
 }
 
+/* H-40-UI-05: el selector nativo sustituye a los cuatro botones solo en móvil. */
+.vg-profile-tabs__select {
+  display: none;
+}
+
+.vg-profile-tabs__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .vg-profile-bar__credentials {
   min-width: 0;
 }
 
 .vg-profile-guide {
   overflow-wrap: anywhere;
+}
+
+.vg-usage-wear-mobile-hint {
+  display: none;
 }
 
 .vg-tech-route-header {
@@ -2090,6 +2107,174 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
     justify-content: flex-start;
     width: 100%;
   }
+
+  .vg-profile-bar__inner {
+    gap: 6px;
+  }
+
+  .vg-profile-tabs {
+    flex: 1 1 180px;
+    flex-wrap: nowrap;
+  }
+
+  .vg-profile-tabs__label {
+    display: none;
+  }
+
+  .vg-profile-tabs__buttons {
+    display: none;
+  }
+
+  .vg-profile-tabs__select {
+    display: block;
+    flex: 1 1 180px;
+    width: auto;
+    min-width: 0;
+    height: 36px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .vg-profile-bar__credentials {
+    flex: 0 0 auto;
+  }
+
+  .vg-profile-bar__credentials .vg-btn {
+    white-space: nowrap;
+  }
+
+  /* El buscador ocupa la fila completa para que su placeholder no se corte. */
+  .vg-usage-wear-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .vg-usage-wear-filters__search {
+    grid-column: 1 / -1;
+  }
+
+  .vg-usage-wear-mobile-hint {
+    display: block;
+    margin: 0 0 8px;
+    font-size: var(--font-size-caption);
+    color: var(--color-ink-muted);
+  }
+
+  /*
+   * H-40-UI-05: a 390 px la tabla de nueve columnas medía 1000 px dentro de
+   * 341 px. En móvil se conservan las tres columnas de decisión —máquina,
+   * etapa y acción— y el detalle completo sigue en la ficha. Así no hay scroll
+   * horizontal interno ni se esconde la acción principal.
+   */
+  [data-testid="usage-wear-machines-wrapper"] {
+    overflow-x: visible !important;
+  }
+
+  [data-testid="usage-wear-machines-table"] {
+    min-width: 0 !important;
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  [data-testid="usage-wear-machines-table"] th:nth-child(2),
+  [data-testid="usage-wear-machines-table"] td:nth-child(2),
+  [data-testid="usage-wear-machines-table"] th:nth-child(3),
+  [data-testid="usage-wear-machines-table"] td:nth-child(3),
+  [data-testid="usage-wear-machines-table"] th:nth-child(4),
+  [data-testid="usage-wear-machines-table"] td:nth-child(4),
+  [data-testid="usage-wear-machines-table"] th:nth-child(6),
+  [data-testid="usage-wear-machines-table"] td:nth-child(6),
+  [data-testid="usage-wear-machines-table"] th:nth-child(7),
+  [data-testid="usage-wear-machines-table"] td:nth-child(7),
+  [data-testid="usage-wear-machines-table"] th:nth-child(8),
+  [data-testid="usage-wear-machines-table"] td:nth-child(8) {
+    display: none;
+  }
+
+  [data-testid="usage-wear-machines-table"] th:nth-child(1) {
+    width: 48%;
+  }
+
+  [data-testid="usage-wear-machines-table"] th:nth-child(5) {
+    width: 26%;
+  }
+
+  [data-testid="usage-wear-machines-table"] th:nth-child(9) {
+    width: 26%;
+  }
+
+  [data-testid="usage-wear-machines-table"] th,
+  [data-testid="usage-wear-machines-table"] td {
+    padding: 8px 6px !important;
+    overflow-wrap: anywhere;
+  }
+
+  [data-testid="usage-wear-machines-table"] td * {
+    overflow-wrap: anywhere;
+  }
+
+  [data-testid="usage-wear-machines-table"] td:nth-child(5) span {
+    white-space: normal !important;
+  }
+
+  [data-testid="usage-wear-machines-table"] th {
+    white-space: normal;
+    font-size: 10px;
+  }
+
+  [data-testid="usage-wear-machines-table"] td {
+    font-size: 12px;
+  }
+
+  [data-testid="usage-wear-machines-table"] td:nth-child(9) .vg-btn {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 36px;
+    padding: 0 6px;
+  }
+
+  .vg-tech-route-actions .vg-btn,
+  .vg-tech-route-actions a.vg-btn {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
+
+/*
+ * M40 · Tabla compartida de la consola de desgaste.
+ *
+ * Las cuatro tablas del módulo usan `.vg-table` con un `min-width` inline
+ * dentro de un contenedor con scroll propio. Sin una regla de celda, el reset
+ * global dejaba `padding: 0` y la tabla no ocupaba el ancho disponible: los
+ * valores de columnas contiguas se leían pegados (H-40-UI-01). La regla vive
+ * aquí, en la hoja global, para que la ficha y el catálogo compartan el mismo
+ * espaciado sin duplicar estilos en el componente.
+ */
+.vg-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.vg-table th,
+.vg-table td {
+  padding: 10px 10px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.vg-table thead th {
+  background-color: var(--color-primary-subtle);
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-caption);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.vg-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 /*

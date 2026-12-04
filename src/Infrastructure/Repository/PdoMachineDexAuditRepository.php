@@ -819,7 +819,7 @@ final class PdoMachineDexAuditRepository implements MachineDexAuditRepositoryInt
                      void_reason = :void_reason,
                      voided_by = :voided_by,
                      voided_by_name_snapshot = :voided_by_name,
-                     voided_at = :voided_at::timestamptz
+                     voided_at = GREATEST(:voided_at::timestamptz, created_at)
                  WHERE id = :audit_id AND status = 'ACTIVE'"
             );
             $update->bindValue(':void_reason', trim($reason), PDO::PARAM_STR);

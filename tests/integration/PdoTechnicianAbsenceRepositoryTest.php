@@ -166,8 +166,8 @@ try {
     $futureAbsence = $repo->create(
         technicianId: $techId,
         reason: AbsenceReason::TRAINING,
-        startsAt: new DateTimeImmutable('2026-12-01 00:00:00+00'),
-        endsAt: new DateTimeImmutable('2026-12-05 23:59:59+00'),
+        startsAt: EngineClock::now()->add(new DateInterval('P2D')),
+        endsAt: EngineClock::now()->add(new DateInterval('P6D')),
         notes: 'Curso manipulador avanzado',
         createdBy: $coordId
     );

@@ -10,6 +10,8 @@ use VendGuard\Core\Domain\Model\PreventiveOrder;
 use VendGuard\Core\Domain\Repository\MachineRepositoryInterface;
 use VendGuard\Core\Domain\Repository\PreventiveOrderRepositoryInterface;
 use VendGuard\Core\Domain\Repository\PreventiveSettingsRepositoryInterface;
+use VendGuard\Core\Domain\Repository\UsageWearGatewayInterface;
+use VendGuard\Core\Domain\Repository\UsageWearMachineEvaluatorInterface;
 use VendGuard\Infrastructure\Repository\PdoMachineRepository;
 
 /**
@@ -28,17 +30,23 @@ class PreventiveOrderSchedulerService
     private PreventiveSettingsRepositoryInterface $settingsRepo;
     private MachineRepositoryInterface $machineRepo;
     private AuditLogger $auditLogger;
+    private ?UsageWearMachineEvaluatorInterface $usageWearEvaluator;
+    private ?UsageWearGatewayInterface $usageWearGateway;
 
     public function __construct(
         PreventiveOrderRepositoryInterface $orderRepo,
         PreventiveSettingsRepositoryInterface $settingsRepo,
         ?MachineRepositoryInterface $machineRepo = null,
-        ?AuditLogger $auditLogger = null
+        ?AuditLogger $auditLogger = null,
+        ?UsageWearMachineEvaluatorInterface $usageWearEvaluator = null,
+        ?UsageWearGatewayInterface $usageWearGateway = null
     ) {
         $this->orderRepo = $orderRepo;
         $this->settingsRepo = $settingsRepo;
         $this->machineRepo = $machineRepo ?? new PdoMachineRepository();
         $this->auditLogger = $auditLogger ?? new AuditLogger();
+        $this->usageWearEvaluator = $usageWearEvaluator;
+        $this->usageWearGateway = $usageWearGateway;
     }
 
     /**
@@ -114,6 +122,10 @@ class PreventiveOrderSchedulerService
                 $generatedOrders[] = $order;
             }
         }
+
+        // RF-04.2: barrido periódico de desgaste desacoplado del ciclo sanitario.
+        // El evaluador aísla los errores por máquina y no altera el contrato M05.
+        $this->usageWearEvaluator?->evaluateAll();
 
         return [
             'scanned_machines_count' => $scannedCount,
@@ -232,6 +244,18 @@ class PreventiveOrderSchedulerService
             }
         }
 
+        // Q4: la orden USAGE_WEAR abierta se cancela lógicamente y sus ítems
+        // PENDING quedan DEFERRED sin marcar DEFERRED_MANUAL_ONLY. El desgaste
+        // acumulado viaja con machine_id y se re-evalúa en destino.
+        $usageWearOrder = $this->usageWearGateway?->findOpenUsageWearOrder($machineId);
+        if ($usageWearOrder !== null
+            && in_array($usageWearOrder->getStatus(), ['PENDING_ASSIGNMENT', 'SCHEDULED', 'EXPIRED'], true)) {
+            $this->usageWearGateway?->cancelUsageWearOrderForTransfer(
+                (int)$usageWearOrder->getId(),
+                'Cancelación lógica por traslado físico de máquina a nueva sede (Q4).'
+            );
+        }
+
         // Generar nueva orden preventiva inicial en la nueva ubicación
         $settings = $this->settingsRepo->getMachineSettings($machineId);
         $dueDate = date('Y-m-d', strtotime('+5 days')); // Planificación inicial inmediata en nueva sede
@@ -246,6 +270,9 @@ class PreventiveOrderSchedulerService
             'due_date' => $dueDate,
             'notes' => 'Inspección preventiva inicial por reubicación en nueva sede.',
         ]);
+
+        // Re-evaluación en la sede destino (RF-04.2.6).
+        $this->usageWearEvaluator?->evaluateMachine($machineId);
 
         return $newOrder;
     }

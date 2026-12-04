@@ -77,6 +77,10 @@ import {
   DEX_AUDIT_CONFLICT,
   DEX_AUDIT_PENDING
 } from '../utils/DexAuditOfflineQueue.js';
+import {
+  UsageWearOfflineQueue,
+  USAGE_WEAR_PENDING
+} from '../utils/UsageWearOfflineQueue.js';
 import { previewDexFile, readDexFileText, DEX_PREVIEW_ROLES } from '../utils/EvaDtsClientPreview.js';
 
 /** Identificador idempotente del alta `.dex` (Módulo 39, C5). */
@@ -256,6 +260,9 @@ export const TechnicianRouteView = {
       isSyncingDex: false,
       dexSyncMessage: '',
       dexSyncError: '',
+
+      // Módulo 40: cola Offline compartida con la pestaña de desgaste.
+      usageWearQueue: null,
 
       // Módulo 21: Control de Turno y Relevo de Fin de Jornada (RF-03, RF-05)
       shiftStatus: 'OFF_SHIFT',
@@ -2445,6 +2452,14 @@ export const TechnicianRouteView = {
       return this.dexQueue;
     },
 
+    /** Cola USAGE_WEAR del técnico; se comparte con `TechnicianPreventiveRouteTab` si existe. */
+    ensureUsageWearQueue() {
+      if (!this.usageWearQueue) {
+        this.usageWearQueue = new UsageWearOfflineQueue();
+      }
+      return this.usageWearQueue;
+    },
+
     async loadPendingDexQueue() {
       const technicianId = this.offlineTechnicianId();
       if (!(technicianId > 0)) {
@@ -2731,6 +2746,7 @@ export const TechnicianRouteView = {
 
       const technicianId = this.offlineTechnicianId();
       let pendingDex = 0;
+      let pendingUsageWear = 0;
       if (technicianId > 0) {
         try {
           // Solo los PENDING bloquean: un CONFLICT ya rechazado puede no ser
@@ -2739,12 +2755,20 @@ export const TechnicianRouteView = {
         } catch (error) {
           // Sin IndexedDB no se puede certificar la cola; el cierre sigue.
         }
+        try {
+          pendingUsageWear = (await this.ensureUsageWearQueue().list(
+            technicianId,
+            [USAGE_WEAR_PENDING]
+          )).length;
+        } catch (error) {
+          // La cola de desgaste tampoco puede impedir certificar el cierre.
+        }
       }
 
-      if (this.offlineQueue.total > 0 || pendingDex > 0) {
+      if (this.offlineQueue.total > 0 || pendingDex > 0 || pendingUsageWear > 0) {
         const pending = this.offlineQueue.pending + this.offlineQueue.syncing;
-        this.errorMessage = `No puedes cerrar sesión: ${this.offlineQueue.total + pendingDex} operación(es) `
-          + `sin sincronizar (${pending} pendiente(s), ${this.offlineQueue.conflicts} en conflicto, ${pendingDex} .dex sin enviar). `
+        this.errorMessage = `No puedes cerrar sesión: ${this.offlineQueue.total + pendingDex + pendingUsageWear} operación(es) `
+          + `sin sincronizar (${pending} pendiente(s), ${this.offlineQueue.conflicts} en conflicto, ${pendingDex} .dex sin enviar, ${pendingUsageWear} de desgaste sin enviar). `
           + 'Sincroniza y vuelca los conflictos antes de salir.';
         this.showOfflineTray = true;
         return;
@@ -2763,6 +2787,7 @@ export const TechnicianRouteView = {
           // PR25-07: se purga todo, incluidos los conflictos ya rechazados;
           // estos no bloquean porque pueden no ser volcables.
           await this.ensureDexQueue().clear(technicianId);
+          await this.ensureUsageWearQueue().clear(technicianId);
           this.pendingDexMutations = [];
           this.dexSyncError = '';
         }
@@ -4237,6 +4262,7 @@ export const TechnicianRouteView = {
               class="vg-btn vg-btn-secondary"
               style="height: 36px; padding: 0 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;"
               title="Actualizar ruta"
+              aria-label="Actualizar ruta"
               @click="loadRoute"
               :disabled="isLoading"
             >
@@ -4460,6 +4486,8 @@ export const TechnicianRouteView = {
           <TechnicianPreventiveRouteTab
             :enabled-locations="enabledLocations"
             :is-offline="isOfflineMode"
+            :current-user-id="currentUser?.id || 0"
+            :usage-wear-queue="usageWearQueue"
             @open-checklist="handleOpenPreventiveChecklist($event)"
             @order-claimed="loadRoute"
             @inspection-started="loadRoute"

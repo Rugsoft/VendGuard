@@ -792,6 +792,8 @@ $expectedBusinessTemplates = array_values(array_filter(
         NotificationTemplate::INCIDENT_REOPENED_IN_SITU_SITE->value,
         NotificationTemplate::TELEGRAM_INCIDENT_ASSIGNMENT->value,
         NotificationTemplate::DEX_THERMAL_EVENT_ALERT->value,
+        NotificationTemplate::RESTOCK_FEFO_STOP_SKIPPED_ALERT->value,
+        NotificationTemplate::USAGE_WEAR_PREVENTIVE_TRIGGERED->value,
     ], true)
 ));
 $observedTemplates = array_map(
@@ -802,8 +804,8 @@ sort($expectedBusinessTemplates);
 sort($observedTemplates);
 
 $assert(
-    'T-NOTIF-10: el catálogo cerrado mantiene exactamente 23 plantillas',
-    count(NotificationTemplate::cases()) === 23
+    'T-NOTIF-10: el catálogo cerrado mantiene exactamente 25 plantillas',
+    count(NotificationTemplate::cases()) === 25
 );
 $assert(
     'T-NOTIF-10: los 17 eventos de negocio del catálogo quedan encolados por esta suite',

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VendGuard · Layout de la consola de desgaste M40</title>
+  <link rel="stylesheet" href="/assets/css/design-tokens.css">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100%; scrollbar-width: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    body { background: var(--color-canvas); font-family: var(--font-body); color: var(--color-ink-slate); }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import * as Vue from '/assets/js/vendor/vue.esm-browser.prod.js';
+    window.Vue = Vue;
+    const { api } = await import('/assets/js/api.js');
+    const { CoordinatorUsageWearSubTab } = await import('/assets/js/components/CoordinatorUsageWearSubTab.js');
+
+    const components = [
+      {
+        rule_id: 11,
+        component_code: 'COFFEE_GROUP',
+        component_name: 'Grupo de café completo con electroválvulas',
+        spare_part_id: 7,
+        cycle_limit: 50000,
+        warning_threshold_pct: 90,
+        max_interval_days: 180,
+        exact_cycles_since_reset: 46200,
+        provisional_estimated_cycles: 100,
+        effective_cycles: 46300,
+        warning_cycles: 45000,
+        wear_pct: 92.6,
+        days_since_reset: 125,
+        calendar_due: false,
+        stage: 'WARNING_90',
+        wear_alert_stage: 'WARNING_90',
+        stage_label: 'Aviso al 90 %',
+        last_reset_at: '2026-07-28 08:00:00+00',
+        last_reset_source: 'INITIAL_BASELINE',
+        has_exact_cycle_source: true
+      },
+      {
+        rule_id: 12,
+        component_code: 'ANTI_LIMESCALE_FILTER',
+        component_name: 'Filtro antical de entrada de agua',
+        spare_part_id: 8,
+        cycle_limit: 30000,
+        warning_threshold_pct: 90,
+        max_interval_days: 365,
+        exact_cycles_since_reset: 30120,
+        provisional_estimated_cycles: 0,
+        effective_cycles: 30120,
+        warning_cycles: 27000,
+        wear_pct: 100.4,
+        days_since_reset: 210,
+        calendar_due: false,
+        stage: 'CRITICAL_100',
+        wear_alert_stage: 'CRITICAL_100',
+        stage_label: 'Crítico al 100 %',
+        last_reset_at: '2026-05-04 08:00:00+00',
+        last_reset_source: 'USAGE_WEAR_ORDER',
+        has_exact_cycle_source: true
+      }
+    ];
+
+    const machines = [
+      {
+        machine_id: 1,
+        machine_code: 'VEND-MAD-0001',
+        machine_model: 'Necta Korinto',
+        machine_model_key: 'necta_korinto',
+        location_id: 5,
+        location_name: 'Hospital Universitario Central · Ala Este · Cuarto de máquinas junto a la farmacia',
+        zone_id: 9,
+        zone_name: 'Zona Norte',
+        sanitary_status: 'OK',
+        components,
+        open_order: {
+          id: 77,
+          order_code: 'UWM-2026-0077',
+          status: 'SCHEDULED',
+          scheduled_date: '2026-12-02',
+          due_date: '2026-12-04',
+          assigned_technician_id: null
+        }
+      },
+      {
+        machine_id: 2,
+        machine_code: 'VEND-MAD-0002',
+        machine_model: 'Saeco Cristallo',
+        machine_model_key: 'saeco_cristallo',
+        location_id: 6,
+        location_name: 'Centro Comercial Diagonal · Planta -1 · Zona de carga',
+        zone_id: 10,
+        zone_name: 'Zona Sur',
+        sanitary_status: 'ATTENTION_REQUIRED',
+        components: [{ ...components[0], rule_id: 21, stage: 'NO_CYCLE_SOURCE', wear_alert_stage: 'NO_CYCLE_SOURCE', wear_pct: 0 }],
+        open_order: null
+      },
+      {
+        machine_id: 3,
+        machine_code: 'VEND-MAD-0003',
+        machine_model: 'Jofemar Vision',
+        machine_model_key: 'jofemar_vision',
+        location_id: 7,
+        location_name: 'Residencial Norte · Portal B · Vestíbulo',
+        zone_id: 9,
+        zone_name: 'Zona Norte',
+        sanitary_status: 'QUARANTINE',
+        components: [{ ...components[1], rule_id: 31, stage: 'DEFERRED_MANUAL_ONLY', wear_alert_stage: 'DEFERRED_MANUAL_ONLY' }],
+        open_order: null
+      }
+    ];
+
+    const history = [
+      {
+        id: 901,
+        reading_code: 'USR-2026-0901',
+        machine_id: 1,
+        machine_code_snapshot: 'VEND-MAD-0001',
+        source: 'MANUAL_COORDINATOR',
+        source_label: 'Lectura manual de Coordinación',
+        status: 'ACTIVE',
+        status_label: 'Vigente',
+        counter_value: 46300,
+        delta_cycles: 100,
+        delta_source: 'PREVIOUS_READING',
+        delta_source_label: 'Lectura anterior',
+        is_counter_reset: false,
+        captured_at: '2026-11-25 10:15:00+00',
+        recorded_by_name_snapshot: 'Carla Coordinadora de Operaciones',
+        source_dex_voided: false
+      },
+      {
+        id: 900,
+        reading_code: 'USR-2026-0900',
+        machine_id: 1,
+        machine_code_snapshot: 'VEND-MAD-0001',
+        source: 'DEX_AUDIT',
+        source_label: 'Volcado .dex',
+        status: 'ACTIVE',
+        status_label: 'Vigente',
+        counter_value: 46200,
+        delta_cycles: 50,
+        delta_source: 'PREVIOUS_READING',
+        delta_source_label: 'Lectura anterior',
+        is_counter_reset: false,
+        captured_at: '2026-11-24 09:30:00+00',
+        recorded_by_name_snapshot: 'Marta Reponedora',
+        source_dex_voided: false
+      },
+      {
+        id: 899,
+        reading_code: 'USR-2026-0899',
+        machine_id: 1,
+        machine_code_snapshot: 'VEND-MAD-0001',
+        source: 'MANUAL_RESTOCKER',
+        source_label: 'Lectura manual del Reponedor',
+        status: 'VOIDED',
+        status_label: 'Anulada',
+        counter_value: 44000,
+        delta_cycles: 0,
+        delta_source: 'OUT_OF_ORDER_IGNORED',
+        delta_source_label: 'Fuera de orden',
+        is_counter_reset: false,
+        captured_at: '2026-11-23 17:45:00+00',
+        recorded_by_name_snapshot: 'Marta Reponedora',
+        source_dex_voided: false,
+        void_reason: 'Lectura duplicada durante la revisión del turno de mañana.'
+      }
+    ];
+
+    const detail = {
+      ...machines[0],
+      history,
+      history_pagination: { total: 3, page: 1, per_page: 20 }
+    };
+
+    const rule = {
+      id: 11,
+      machine_model: 'Necta Korinto',
+      machine_model_key: 'necta_korinto',
+      component_code: 'COFFEE_GROUP',
+      component_name: 'Grupo de café completo con electroválvulas',
+      cycle_limit: 50000,
+      warning_threshold_pct: 90,
+      warning_cycle_threshold: 45000,
+      max_interval_days: 180,
+      spare_part_id: 7,
+      spare_part_reference_cost: 125.5,
+      notes: 'Sustituir juntas al alcanzar el umbral.',
+      is_active: true,
+      is_obsolete: false,
+      created_at: '2026-07-28 08:00:00+00',
+      updated_at: '2026-07-28 08:00:00+00',
+      deleted_at: null
+    };
+
+    api.coordinator.getUsageWearOverview = async () => ({
+      data: {
+        kpis: {
+          monitored_machines: 3,
+          warning_components: 2,
+          critical_components: 1,
+          no_cycle_source_machines: 1,
+          open_usage_wear_orders: 1
+        },
+        items: machines
+      }
+    });
+    api.coordinator.getWearRules = async () => ({
+      data: { items: [rule], total: 1, page: 1, per_page: 25 }
+    });
+    api.coordinator.getMachineUsageWear = async () => ({ data: detail });
+    api.coordinator.getMachines = async () => ({
+      data: { machines: machines.map((machine) => ({ id: machine.machine_id, machine_code: machine.machine_code, location_name: machine.location_name, machine_model_key: machine.machine_model_key, machine_model: machine.machine_model })) }
+    });
+    api.coordinator.getZones = async () => ({ data: { zones: [{ id: 9, name: 'Zona Norte' }, { id: 10, name: 'Zona Sur' }] } });
+    api.coordinator.getLocations = async () => ({ data: [{ id: 5, name: 'Hospital Universitario Central', site_code: 'MAD-HUC-01' }, { id: 6, name: 'Centro Comercial Diagonal', site_code: 'MAD-CCD-02' }] });
+    api.coordinator.recordUsageReading = async () => ({ data: { reading: { ...history[0], id: 902 }, idempotent_replay: false } });
+    api.coordinator.voidUsageReading = async () => ({ data: {} });
+    api.coordinator.resetMachineWear = async () => ({ data: {} });
+    api.coordinator.triggerUsageWearOrder = async () => ({ data: { action: 'APPENDED', appended: 1 } });
+    api.coordinator.cancelUsageWearOrder = async () => ({ data: {} });
+    api.coordinator.createWearRule = async () => ({ data: { rule } });
+    api.coordinator.updateWearRule = async () => ({ data: { rule } });
+    api.coordinator.exportUsageWearCsv = async () => true;
+
+    const Root = {
+      components: { CoordinatorUsageWearSubTab },
+      template: '<div style="padding: 12px;"><CoordinatorUsageWearSubTab ref="wear" /></div>'
+    };
+
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+    try {
+      const app = Vue.createApp(Root);
+      const root = app.mount('#app');
+      const vm = root.$refs.wear;
+
+      const deadline = Date.now() + 10000;
+      while ((vm.isLoading || vm.isLoadingRules) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      await nextFrame();
+      if (document.fonts?.ready) {
+        await document.fonts.ready;
+      }
+
+      window.__vm = vm;
+      window.__harness = {
+        async openDetail() {
+          await vm.openDetail(vm.items[0]);
+          await nextFrame();
+        },
+        async openReading() {
+          vm.openReading();
+          await nextFrame();
+        },
+        async openVoid() {
+          vm.openVoid(vm.detail.history[0]);
+          vm.reasonText = 'Lectura duplicada detectada en la revisión del turno; se conserva la original y se anula únicamente esta captura manual con evidencia del contador.';
+          await nextFrame();
+        },
+        async openReset() {
+          vm.openReset(vm.detail.components[0]);
+          vm.reasonText = 'Reseteo tras sustituir el grupo de café y validar el contador con el técnico de zona durante la visita programada.';
+          await nextFrame();
+        },
+        async openCancel() {
+          vm.openCancel(vm.detail.open_order);
+          vm.reasonText = 'Cancelación manual acordada con el cliente porque la máquina se traslada de sede esta semana y se reevaluará en destino.';
+          await nextFrame();
+        },
+        async openRule() {
+          vm.openRuleEdit(vm.rules[0]);
+          await nextFrame();
+        },
+        async scrollTables() {
+          for (const selector of ['[data-testid="usage-wear-machines-wrapper"]', '[data-testid="usage-wear-rules-wrapper"]']) {
+            const element = document.querySelector(selector);
+            if (element !== null) element.scrollLeft = element.scrollWidth;
+          }
+          await nextFrame();
+        },
+        closeAll() {
+          vm.closeReading();
+          vm.closeReason();
+          vm.closeRuleModal();
+          vm.closeDetail();
+        }
+      };
+      window.__harnessState = { machines: vm.items.length, rules: vm.rules.length, kpis: vm.safeKpis, error: null };
+      window.__harnessReady = true;
+    } catch (error) {
+      window.__harnessState = { error: error?.message ?? String(error) };
+      window.__harnessReady = true;
+    }
+  </script>
+</body>
+</html>

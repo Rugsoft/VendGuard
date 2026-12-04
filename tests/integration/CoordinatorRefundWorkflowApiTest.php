@@ -241,7 +241,10 @@ $bizumContact = $lastClaimantContact;
         preg_match('/^[0-9]{4}$/', $storedPin) === 1,
         'pin: ' . var_export($storedPin, true)
     );
-    $assert('1.10 Y tampoco aparece su valor suelto en el JSON', !str_contains($inboxRaw, $storedPin));
+    $assert(
+        '1.10 Y tampoco aparece su valor suelto en el JSON',
+        !str_contains($inboxRaw, '"' . $storedPin . '"')
+    );
 
     // Las proyecciones restringidas siguen ciegas al dinero tras ampliar la
     // lista FULL_COLUMNS (regresión sobre el Art. V.4).

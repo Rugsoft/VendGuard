@@ -130,6 +130,46 @@ class AuditLogger
     }
 
     /**
+     * Busca el hecho ya firmado por una mutación Offline concreta.
+     *
+     * La idempotencia de las transiciones de una orden `USAGE_WEAR` no puede
+     * apoyarse solo en el estado actual: si la respuesta se pierde después del
+     * `COMMIT`, el replay encuentra la orden ya iniciada o cerrada y un `409`
+     * lo enviaría a la bandeja de conflictos. El rastro inmutable conserva el
+     * `client_mutation_id` en `metadata`; esta consulta lo recupera para que el
+     * servicio devuelva la respuesta idempotente de la primera aplicación.
+     *
+     * Se filtra por entidad, acción, actor y destino para que un identificador
+     * reutilizado en otro destino siga siendo un conflicto real.
+     */
+    public function findClientMutationEvent(
+        string $entityType,
+        int $entityId,
+        string $action,
+        int $userId,
+        string $clientMutationId
+    ): ?AuditEvent {
+        $cleanMutationId = trim($clientMutationId);
+        if ($cleanMutationId === '') {
+            return null;
+        }
+
+        $normalizedAction = strtoupper(trim($action));
+        foreach ($this->auditRepo->findByEntity($entityType, $entityId) as $event) {
+            if ($event->getAction() !== $normalizedAction || $event->getUserId() !== $userId) {
+                continue;
+            }
+
+            $metadata = $event->getMetadata();
+            if (($metadata['client_mutation_id'] ?? null) === $cleanMutationId) {
+                return $event;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Registra un hecho de la Avería Oportunista In Situ (Módulo 16, Art. III).
      *
      * El módulo tiene seis hechos con nombre propio —alta, asunción, traspaso,

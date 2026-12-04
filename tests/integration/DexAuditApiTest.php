@@ -15,6 +15,8 @@ declare(strict_types=1);
  *   4. `/raw` con `text/plain`, `nosniff` y `DEX-AAAA-NNNN.dex`.
  *   5. Anulación lógica con motivo real y `export-csv` UTF-8 BOM.
  *   6. Volcado de conflicto Offline auditado.
+ *   7. Importación real de un `.dex` con retroceso, VA104 y vínculos M34/M35
+ *      verificada en el libro mayor M40, sin dobles de gateway ni de servicio.
  *
  * CATEGORÍA: `new_engine`. Exige PostgreSQL y trabaja en un esquema aislado; sin
  * motor responde código 2, nunca un verde silencioso. El esquema se retira con
@@ -580,6 +582,125 @@ try {
         '2.13 Una recaudación ya vinculada responde 409 DEX_AUDIT_ALREADY_LINKED',
         $occupiedCash->getStatusCode() === 409 && $errorCode($occupiedCash) === 'DEX_AUDIT_ALREADY_LINKED',
         $errorCode($occupiedCash)
+    );
+
+    echo "\n--- 2bis. Importación real .dex → M40 (retroceso, VA104 y vínculos) ---\n";
+
+    // Máquina y hechos M34/M35 propios: la prueba no comparte cadena DEX con
+    // las fixtures anteriores y puede comprobar el delta sin interferencias.
+    $m40MachineStmt = $pdo->prepare(
+        "INSERT INTO machines (location_id, code, model, machine_type, floor_wing)
+         VALUES (:location_id, :code, 'Modelo DEX 9 M40', 'PERISHABLE_FOOD', 'Planta baja')
+         RETURNING id"
+    );
+    $m40MachineStmt->execute([
+        ':location_id' => $locationId,
+        ':code' => 'DEX9-M40-01',
+    ]);
+    $m40MachineId = (int)$m40MachineStmt->fetchColumn();
+
+    $m40VisitStmt = $pdo->prepare(
+        "INSERT INTO machine_restock_visits (
+            visit_code, machine_id, restocker_id, status, started_at, completed_at,
+            cabin_temp_celsius, client_mutation_id
+         ) VALUES (
+            'MRV-2026-9401', :machine_id, :restocker_id, 'COMPLETED',
+            '2026-11-24 09:00:00+00', '2026-11-24 09:30:00+00', 4.0, 'dex09-m40-visit-0001'
+         ) RETURNING id"
+    );
+    $m40VisitStmt->execute([
+        ':machine_id' => $m40MachineId,
+        ':restocker_id' => $restockerId,
+    ]);
+    $m40VisitId = (int)$m40VisitStmt->fetchColumn();
+
+    $m40CashStmt = $pdo->prepare(
+        "INSERT INTO machine_cash_collections (
+            collection_code, machine_id, machine_code_snapshot, restocker_id,
+            restocker_name_snapshot, restocker_code_snapshot, bag_seal_code,
+            sales_counter_reading, previous_sales_counter_reading,
+            initial_baseline_reading_eur, expected_cashbox_eur, status,
+            collected_at, client_mutation_id
+         ) VALUES (
+            'MCC-2026-9401', :machine_id, 'DEX9-M40-01', :restocker_id,
+            'Reposición DEX 09', 'DX9-REPO', 'BAG-M40-001',
+            0.00, 0.00, 0.00, 0.00, 'SEALED_IN_ROUTE',
+            '2026-11-24 09:20:00+00', 'dex09-m40-cash-0001'
+         ) RETURNING id"
+    );
+    $m40CashStmt->execute([
+        ':machine_id' => $m40MachineId,
+        ':restocker_id' => $restockerId,
+    ]);
+    $m40CashCollectionId = (int)$m40CashStmt->fetchColumn();
+
+    $m40Baseline = $call('POST', '/api/restocker/machines/' . $m40MachineId . '/dex-audits', [
+        'raw_payload' => "DXS*COMM-DEX09-M40-BASE*VA*DEX 6.0\nID1*DEX9-M40-01\nID4*2\nVA1*2000*20\nDXE*FIN",
+        'original_filename' => 'm40-base.dex',
+        'captured_at' => '2026-11-24 08:30:00+00',
+        'client_mutation_id' => 'dex09-m40-base-0001',
+    ], $restockerToken);
+    $assert(
+        '2.14 La máquina M40 recibe su .dex base por la ruta real',
+        $m40Baseline->getStatusCode() === 201,
+        $errorCode($m40Baseline)
+    );
+
+    $m40Reset = $call('POST', '/api/restocker/machines/' . $m40MachineId . '/dex-audits', [
+        'raw_payload' => "DXS*COMM-DEX09-M40-RESET*VA*DEX 6.0\nID1*DEX9-M40-01\nID4*2\nVA1*1000*5*900*7\nDXE*FIN",
+        'original_filename' => 'm40-reset.dex',
+        'captured_at' => '2026-11-24 09:15:00+00',
+        'client_mutation_id' => 'dex09-m40-reset-0001',
+        'restock_visit_id' => $m40VisitId,
+        'cash_collection_id' => $m40CashCollectionId,
+    ], $restockerToken);
+    $m40ResetData = $data($m40Reset);
+    $m40AuditId = (int)($m40ResetData['audit']['id'] ?? 0);
+    $assert(
+        '2.15 El .dex con retroceso persiste VA104 y los vínculos M34/M35',
+        $m40Reset->getStatusCode() === 201 && $m40AuditId > 0,
+        $errorCode($m40Reset)
+    );
+
+    $m40DexStmt = $pdo->prepare(
+        'SELECT va1_reset_vend_units, restock_visit_id, cash_collection_id, incident_id
+           FROM machine_dex_audits
+          WHERE id = :id'
+    );
+    $m40DexStmt->execute([':id' => $m40AuditId]);
+    $m40DexRow = $m40DexStmt->fetch(PDO::FETCH_ASSOC);
+    $assert(
+        '2.16 El volcado guarda VA104=7 y los vínculos resueltos',
+        is_array($m40DexRow)
+            && (int)$m40DexRow['va1_reset_vend_units'] === 7
+            && (int)$m40DexRow['restock_visit_id'] === $m40VisitId
+            && (int)$m40DexRow['cash_collection_id'] === $m40CashCollectionId
+            && $m40DexRow['incident_id'] === null
+    );
+
+    // Sin dobles: el controlador real hidrata el volcado desde PostgreSQL y el
+    // integrador M40 crea la lectura en la misma transacción del alta.
+    $m40ReadingStmt = $pdo->prepare(
+        "SELECT source, counter_value, delta_cycles, delta_source, is_counter_reset,
+                dex_audit_id, restock_visit_id, cash_collection_id, incident_id
+           FROM machine_usage_readings
+          WHERE dex_audit_id = :dex_audit_id"
+    );
+    $m40ReadingStmt->execute([':dex_audit_id' => $m40AuditId]);
+    $m40ReadingRow = $m40ReadingStmt->fetch(PDO::FETCH_ASSOC);
+    $assert(
+        '2.17 La lectura M40 hereda contador, VA104, RESET_FALLBACK y vínculos sin dobles',
+        is_array($m40ReadingRow)
+            && $m40ReadingRow['source'] === 'DEX_AUDIT'
+            && (int)$m40ReadingRow['counter_value'] === 5
+            && (int)$m40ReadingRow['delta_cycles'] === 7
+            && $m40ReadingRow['delta_source'] === 'RESET_FALLBACK'
+            && in_array($m40ReadingRow['is_counter_reset'], [true, 't', '1'], true)
+            && (int)$m40ReadingRow['dex_audit_id'] === $m40AuditId
+            && (int)$m40ReadingRow['restock_visit_id'] === $m40VisitId
+            && (int)$m40ReadingRow['cash_collection_id'] === $m40CashCollectionId
+            && $m40ReadingRow['incident_id'] === null,
+        json_encode($m40ReadingRow)
     );
 
     echo "\n--- 3. Consola de Coordinación, detalle y carga manual ---\n";

@@ -20,18 +20,33 @@ declare(strict_types=1);
  * al canal de rendimiento remoto y no se declara cubierta aquí. Esta suite mide
  * el contrato local que exige `RNF-01` para el banco de certificación.
  *
+ * CONTRATO DE ENTORNO PROPIO: la suite declara `.env.local` para medir contra el
+ * PostgreSQL nativo local. El contenedor TLS del arnés añade el proxy de usuario
+ * de Docker al trasvase del payload y del COPY (~100 ms por importación en este
+ * equipo, variable con la carga del escritorio), un coste ajeno al camino de
+ * importación que desviaba el p95 sin que el código hubiera cambiado. El banco
+ * TLS sigue certificando el resto del canal; aquí solo se aísla la medición de
+ * latencia. El umbral de `RNF-01` no se toca.
+ *
+ * El contrato es **obligatorio**: la suite lo carga por sí misma antes de abrir
+ * la conexión y, si el fichero falta o no declara `PG_TEST_DSN`, sale con código
+ * 2. No reutiliza el `PG_TEST_DSN` TLS heredado del canal como sustituto.
+ *
  * CATEGORÍA: `new_engine`. Exige PostgreSQL real y trabaja en un esquema aislado;
  * sin motor responde código 2, nunca un verde silencioso. El esquema se retira con
  * `CASCADE` en el `finally`.
  *
  * Uso:
- *   source deploy/local/postgres/.env.docker-tls && php tests/integration/DexAuditPerformanceTest.php
+ *   php tests/integration/DexAuditPerformanceTest.php
+ *   # Carga .env.local por sí misma; sin él sale con código 2.
+ *   # El canal inyecta ese contrato solo en esta suite:
+ *   source deploy/local/postgres/.env.docker-tls && php tests/run_new_engine.php Dex
  *
  * Dogma Vanilla: PHP 8.2+ puro, PDO nativo, cero dependencias externas.
  * Dualismo Lingüístico: código en inglés, documentación y mensajes en castellano.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/../Support/NewEngineChannel.php';
 require_once __DIR__ . '/../Support/PostgresFixtureBuilder.php';
 require_once __DIR__ . '/../../src/Infrastructure/Database/SqlScriptSplitter.php';
 require_once __DIR__ . '/../../src/Infrastructure/Database/PostgresMigrationRunner.php';
@@ -46,6 +61,7 @@ use VendGuard\Infrastructure\Repository\PdoMachineDexAuditRepository;
 use VendGuard\Infrastructure\Repository\PdoNotificationOutboxRepository;
 
 const VENDGUARD_TEST_CATEGORY = 'new_engine';
+const VENDGUARD_TEST_ENV_CONTRACT = 'deploy/local/postgres/.env.local';
 const DEX11_PERFORMANCE_SCHEMA = 't_dex11_performance';
 const DEX11_ITERATIONS = 20;
 const DEX11_SELECTIONS = 500;
@@ -53,6 +69,32 @@ const DEX11_MAX_BYTES = 1048576;
 const DEX11_P95_BUDGET_MS = 250.0;
 
 $projectRoot = dirname(__DIR__, 2);
+
+// Puerta del contrato propio: se resuelve antes de `bootstrap.php` para que la
+// suite no pueda medir con el `PG_TEST_DSN` TLS que hereda del canal cuando el
+// fichero nativo falta. Sin contrato no hay conexión: código 2 y motivo explícito.
+$contractPath = $projectRoot . '/' . VENDGUARD_TEST_ENV_CONTRACT;
+if (!is_file($contractPath)) {
+    fwrite(STDERR, "\n[CATEGORÍA NO EJECUTABLE] Falta el contrato propio " . VENDGUARD_TEST_ENV_CONTRACT . ".\n");
+    fwrite(STDERR, "  Esta suite mide el PostgreSQL nativo y no reutiliza el PG_TEST_DSN TLS heredado.\n");
+    fwrite(STDERR, "  Genere el contrato con deploy/local/postgres/provision.sh y repita; el canal lo inyecta solo en esta suite.\n");
+    exit(2);
+}
+
+$contract = NewEngineChannel::readEnvironmentContract($contractPath, ['PG_TEST_DSN']);
+$nativeDsn = trim((string)($contract['PG_TEST_DSN'] ?? ''));
+if ($nativeDsn === '') {
+    fwrite(STDERR, "\n[CATEGORÍA NO EJECUTABLE] El contrato " . VENDGUARD_TEST_ENV_CONTRACT . " no declara PG_TEST_DSN.\n");
+    fwrite(STDERR, "  La suite no mide contra el PG_TEST_DSN TLS heredado; complete el contrato nativo.\n");
+    exit(2);
+}
+
+putenv('PG_TEST_DSN=' . $nativeDsn);
+$_ENV['PG_TEST_DSN'] = $nativeDsn;
+$_SERVER['PG_TEST_DSN'] = $nativeDsn;
+
+require_once __DIR__ . '/../bootstrap.php';
+
 $assertions = 0;
 $failures = 0;
 
@@ -129,9 +171,13 @@ try {
         new PdoTransactionManager($pdo)
     );
 
-    $makePayload = static function (int $iteration): string {
+    // El relleno se calcula y se construye una sola vez: el bucle anterior
+    // rehacía `implode()` sobre un array creciente en cada iteración (O(n²)) y
+    // quemaba ~15 s de CPU por payload. Ese coste no se medía, pero calentaba
+    // el equipo justo antes de las 20 muestras y alargaba la suite minutos.
+    $payloadTemplate = static function (): string {
         $lines = [
-            'DXS*COMM-PERF-' . $iteration . '*VA*DEX 6.0',
+            'DXS*COMM-PERF-0*VA*DEX 6.0',
             'ID1*DEX11-PERF-01',
             'ID4*2',
             'VA1*100000*1000',
@@ -143,14 +189,25 @@ try {
             $lines[] = 'PA2*1*100';
         }
 
-        while (strlen(implode("\n", $lines)) < 1_000_000) {
-            $lines[] = 'ZZ*RELLENO-DE-CARGA-PERF';
+        $fillerLine = 'ZZ*RELLENO-DE-CARGA-PERF';
+        $fillerCount = (int)ceil(
+            (1_000_000 - strlen(implode("\n", $lines))) / (strlen($fillerLine) + 1)
+        );
+        foreach (array_fill(0, $fillerCount, $fillerLine) as $line) {
+            $lines[] = $line;
         }
 
         $lines[] = 'DXE*FIN';
 
         return implode("\n", $lines);
     };
+
+    $template = $payloadTemplate();
+    $makePayload = static fn (int $iteration): string => str_replace(
+        'DXS*COMM-PERF-0*',
+        'DXS*COMM-PERF-' . $iteration . '*',
+        $template
+    );
 
     $import = static function (string $payload, int $iteration) use ($service, $machineId, $coordinatorId): array {
         $started = hrtime(true);
@@ -179,8 +236,8 @@ try {
         $auditIds[] = (int)($result['audit']['id'] ?? 0);
     }
 
-    $representativeBytes = strlen($makePayload(1));
-    $representativeSelections = substr_count($makePayload(1), "\nPA1*");
+    $representativeBytes = strlen($template);
+    $representativeSelections = substr_count($template, "\nPA1*");
     $assert(
         'El fixture es representativo: hasta 1 MB y 500 selecciones PA1/PA2',
         $representativeBytes <= DEX11_MAX_BYTES

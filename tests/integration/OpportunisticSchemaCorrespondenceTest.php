@@ -17,7 +17,7 @@ declare(strict_types=1);
  *      `opportunistic_origin_reason` se leen del catálogo vivo (`pg_enum`) y se
  *      comparan con la lista cerrada de la especificación, en su orden. De
  *      `notification_template` se certifica que las dos plantillas del módulo
- *      existen, que son las dos últimas del catálogo y que el catálogo tiene 21
+ *      existen, que preceden al cierre del catálogo y que el catálogo tiene 25
  *      valores: un alta que se olvidara de una plantilla dejaría el indicador en
  *      rojo, y una plantilla añadida sin especificación también.
  *
@@ -94,8 +94,8 @@ const OPPORTUNISTIC_NEW_TEMPLATES = [
     'INCIDENT_REOPENED_IN_SITU_SITE',
 ];
 
-/** Total esperado del catálogo cerrado tras los módulos 14, 16, 21 y 37. */
-const NOTIFICATION_TEMPLATE_TOTAL = 24;
+/** Total esperado del catálogo cerrado tras los módulos 14, 16, 21, 37 y 40. */
+const NOTIFICATION_TEMPLATE_TOTAL = 25;
 
 /** Combinaciones que la restricción debe admitir. */
 const COHERENCE_ACCEPTED = [
@@ -278,14 +278,15 @@ try {
     );
 
     $assert(
-        'Las dos plantillas del módulo 16 conservan su posición y los relevos y la alerta DEX se anexan después',
-        array_slice($templateLabels, -5, 2) === OPPORTUNISTIC_NEW_TEMPLATES
-            && array_slice($templateLabels, -3) === [
+        'Las dos plantillas del módulo 16 conservan su posición y los relevos, la alerta DEX y la de desgaste se anexan después',
+        array_slice($templateLabels, -6, 2) === OPPORTUNISTIC_NEW_TEMPLATES
+            && array_slice($templateLabels, -4) === [
                 'TELEGRAM_INCIDENT_ASSIGNMENT',
                 'RESTOCK_FEFO_STOP_SKIPPED_ALERT',
                 'DEX_THERMAL_EVENT_ALERT',
+                'USAGE_WEAR_PREVENTIVE_TRIGGERED',
             ],
-        'últimas: ' . implode('/', array_slice($templateLabels, -5))
+        'últimas: ' . implode('/', array_slice($templateLabels, -6))
     );
 
     // ─────────────────────────────────────────────────────────────────────

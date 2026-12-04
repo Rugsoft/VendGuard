@@ -39,6 +39,9 @@ class Incident implements ArrayAccess, JsonSerializable
     /** Los cinco objetivos de la matriz RF-01 que el motor admite. */
     private const VALID_SLA_TARGET_MINUTES = [240, 360, 480, 720, 1440];
 
+    /** Franja de deriva tolerada entre la marca de la base y el reloj de PHP. */
+    private const CLOCK_SKEW_TOLERANCE_SECONDS = 300;
+
     private ?int $id;
     private string $ticketCode;
     private int $machineId;
@@ -1276,7 +1279,10 @@ class Incident implements ArrayAccess, JsonSerializable
         $now = time();
         $diffSeconds = $now - $resolvedTime;
 
-        return $diffSeconds >= 0 && $diffSeconds <= ($hours * 3600);
+        // La marca puede adelantar unos segundos al reloj de PHP (deriva de
+        // contenedor); se tolera esa franja y se rechaza un futuro real.
+        return $diffSeconds >= -self::CLOCK_SKEW_TOLERANCE_SECONDS
+            && $diffSeconds <= ($hours * 3600);
     }
 
     /**

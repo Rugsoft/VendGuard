@@ -231,6 +231,34 @@ class AuditEvent implements JsonSerializable
     public const ENTITY_MACHINE_DEX_AUDIT = 'MACHINE_DEX_AUDIT';
 
     /**
+     * Regla de desgaste por modelo y componente (Módulo 40, Tabla 55).
+     *
+     * La regla tiene espacio de identificadores propio en
+     * `machine_wear_component_rules`: auditarla como `MACHINE` apuntaría a la
+     * máquina y no a la regla que fija el límite de ciclos (Art. III.3). El
+     * valor existe en el enum desde la migración 036.
+     */
+    public const ENTITY_WEAR_COMPONENT_RULE = 'WEAR_COMPONENT_RULE';
+
+    /**
+     * Lectura del contador de ciclos (Módulo 40, Tabla 56).
+     *
+     * El libro mayor de lecturas es append-only y su anulación lógica tiene
+     * identidad propia; reutilizar `MACHINE` perdería la traza de qué lectura
+     * concreta se capturó o se anuló (QA-2, Art. III.3).
+     */
+    public const ENTITY_MACHINE_USAGE_READING = 'MACHINE_USAGE_READING';
+
+    /**
+     * Estado vivo de desgaste por componente (Módulo 40, Tabla 57).
+     *
+     * El reseteo manual de Coordinación y el cierre de una orden modifican la
+     * pareja máquina/regla, no la máquina entera: auditarlo como `MACHINE`
+     * rompería la trazabilidad del componente (Art. III.3).
+     */
+    public const ENTITY_MACHINE_COMPONENT_WEAR = 'MACHINE_COMPONENT_WEAR';
+
+    /**
      * Whitelist completa de tipos de entidad admitidos por el dominio.
      *
      * Debe coincidir exactamente con el enum `audit_log.entity_type` de la base
@@ -268,6 +296,9 @@ class AuditEvent implements JsonSerializable
         self::ENTITY_MACHINE_RESTOCK_SCHEDULE,
         self::ENTITY_RESTOCK_ROUTE_DAILY_OVERRIDE,
         self::ENTITY_MACHINE_DEX_AUDIT,
+        self::ENTITY_WEAR_COMPONENT_RULE,
+        self::ENTITY_MACHINE_USAGE_READING,
+        self::ENTITY_MACHINE_COMPONENT_WEAR,
     ];
 
     /**

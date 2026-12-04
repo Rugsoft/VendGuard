@@ -31,11 +31,15 @@ class PdoPreventiveOrderRepository implements PreventiveOrderRepositoryInterface
     public function create(array $data): PreventiveOrder
     {
         $orderCode = $data['order_code'] ?? null;
-        if (empty($orderCode)) {
-            $stmtSeq = $this->pdo->query("SELECT COALESCE(MAX(id), 0) + 1 FROM preventive_orders");
-            $nextId = (int)$stmtSeq->fetchColumn();
-            $orderCode = sprintf('PREV-%s-%04d', date('Y'), $nextId);
-        }
+        $generatedCode = empty($orderCode);
+        // El código definitivo se deriva del id recién insertado. Calcularlo
+        // antes con MAX(id)+1 hacía que dos altas simultáneas compitieran por
+        // el mismo VARCHAR único; el perdedor quedaba con la transacción
+        // abortada por 23505. El código temporal solo vive dentro de esta
+        // transacción y se sustituye antes de devolver la orden.
+        $insertionCode = $generatedCode
+            ? 'TMP-' . bin2hex(random_bytes(10))
+            : (string)$orderCode;
 
         $sql = "
             INSERT INTO preventive_orders (
@@ -72,7 +76,7 @@ class PdoPreventiveOrderRepository implements PreventiveOrderRepositoryInterface
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
-            ':order_code' => $orderCode,
+            ':order_code' => $insertionCode,
             ':machine_id' => $data['machine_id'],
             ':location_id' => $data['location_id'],
             ':technician_id' => $data['assigned_technician_id'] ?? null,
@@ -84,6 +88,13 @@ class PdoPreventiveOrderRepository implements PreventiveOrderRepositoryInterface
         ]);
 
         $newId = (int)$this->pdo->lastInsertId();
+        if ($generatedCode) {
+            $orderCode = sprintf('PREV-%s-%04d', date('Y'), $newId);
+            $updateCode = $this->pdo->prepare(
+                'UPDATE preventive_orders SET order_code = :order_code WHERE id = :id'
+            );
+            $updateCode->execute([':order_code' => $orderCode, ':id' => $newId]);
+        }
         $order = $this->findById($newId, true);
         if (!$order) {
             throw new \RuntimeException("Error al recuperar la orden preventiva recién creada.");
@@ -137,6 +148,7 @@ class PdoPreventiveOrderRepository implements PreventiveOrderRepositoryInterface
             FROM preventive_orders
             WHERE machine_id = :machine_id
               AND status IN ('PENDING_ASSIGNMENT', 'SCHEDULED', 'IN_INSPECTION')
+              AND order_type <> 'USAGE_WEAR'
               AND deleted_at IS NULL
         ");
         $stmt->execute([':machine_id' => $machineId]);
@@ -293,7 +305,9 @@ class PdoPreventiveOrderRepository implements PreventiveOrderRepositoryInterface
 
     public function findForCoordinatorList(array $filters = []): array
     {
-        $sql = $this->getBaseSelectQuery() . " WHERE 1=1";
+        // QA-1/QA-5: el listado sanitario de Coordinación no expone órdenes
+        // `USAGE_WEAR`; estas viven en su propia consola y en su propio tipo.
+        $sql = $this->getBaseSelectQuery() . " WHERE po.order_type <> 'USAGE_WEAR'";
         $params = [];
 
         if (!empty($filters['status'])) {
@@ -363,7 +377,7 @@ class PdoPreventiveOrderRepository implements PreventiveOrderRepositoryInterface
             FROM preventive_orders po
             INNER JOIN machines m ON po.machine_id = m.id
             INNER JOIN locations l ON po.location_id = l.id
-            WHERE 1=1
+            WHERE po.order_type <> 'USAGE_WEAR'
         ";
         $params = [];
 
@@ -447,7 +461,8 @@ class PdoPreventiveOrderRepository implements PreventiveOrderRepositoryInterface
                 SUM(CASE WHEN status = 'EXPIRED' OR (status IN ('PENDING_ASSIGNMENT', 'SCHEDULED') AND due_date < CURRENT_DATE) THEN 1 ELSE 0 END) AS expired_orders,
                 SUM(CASE WHEN status IN ('PENDING_ASSIGNMENT', 'SCHEDULED') AND due_date BETWEEN CURRENT_DATE AND " . $this->dialect->addInterval('CURRENT_DATE', 5, 'DAY') . " THEN 1 ELSE 0 END) AS due_soon_orders
             FROM preventive_orders
-            WHERE deleted_at IS NULL";
+            WHERE deleted_at IS NULL
+              AND order_type <> 'USAGE_WEAR'";
         $stmtOrders = $this->pdo->query($ordersSql);
         $orderCounts = $stmtOrders->fetch(PDO::FETCH_ASSOC) ?: [];
 
@@ -465,7 +480,9 @@ class PdoPreventiveOrderRepository implements PreventiveOrderRepositoryInterface
                 inc.ticket_code AS active_incident_code
             FROM machines m
             INNER JOIN locations l ON m.location_id = l.id
-            LEFT JOIN preventive_orders po ON m.id = po.machine_id AND po.is_quarantine_triggered = " . $this->dialect->booleanLiteral(true) . "
+            LEFT JOIN preventive_orders po ON m.id = po.machine_id
+                AND po.is_quarantine_triggered = " . $this->dialect->booleanLiteral(true) . "
+                AND po.order_type <> 'USAGE_WEAR'
             LEFT JOIN incidents inc ON inc.machine_id = m.id AND " . $this->dialect->activeTicketCondition('inc') . "
             WHERE m.sanitary_status = 'QUARANTINE' AND m.deleted_at IS NULL
             ORDER BY po.completed_at DESC";

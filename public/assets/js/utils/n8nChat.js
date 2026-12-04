@@ -33,6 +33,77 @@ let pendingToken = null;
 let mountGeneration = 0;
 
 /**
+ * Identificador efímero de la sonda de disponibilidad.
+ * No se reutiliza como sesión del widget: solo comprueba que el webhook
+ * responde y que su CORS permite el origen actual.
+ * @returns {string}
+ */
+function probeSessionId() {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `vendguard-probe-${crypto.randomUUID()}`;
+    }
+  } catch (_) {}
+  return `vendguard-probe-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * Comprueba el webhook antes de inyectar el lanzador (H-40-UI-06).
+ *
+ * La petición replica la carga de sesión que hace `@n8n/chat` al arrancar:
+ * un `POST` JSON con `action=loadPreviousSession` y los mismos metadatos.
+ * Si la red falla, CORS bloquea la respuesta o el webhook devuelve un estado
+ * no satisfactorio, el asistente no se monta y no queda una burbuja muerta.
+ *
+ * @param {string} webhookUrl - Webhook configurado
+ * @param {{token?: string, timeoutMs?: number, fetcher?: Function}} [options]
+ * @returns {Promise<boolean>}
+ */
+export async function probeChatWebhook(webhookUrl, options = {}) {
+  const { token = '', timeoutMs = 4000, fetcher = globalThis.fetch } = options;
+  if (!webhookUrl || typeof fetcher !== 'function') return false;
+
+  const limit = Number(timeoutMs) > 0 ? Number(timeoutMs) : 4000;
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer = null;
+
+  const deadline = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      try {
+        controller?.abort();
+      } catch (_) {}
+      resolve(false);
+    }, limit);
+  });
+
+  const request = (async () => {
+    try {
+      const response = await fetcher(webhookUrl, {
+        method: 'POST',
+        mode: 'cors',
+        cache: 'no-cache',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'loadPreviousSession',
+          sessionId: probeSessionId(),
+          ...(token ? { metadata: { token } } : {})
+        }),
+        ...(controller ? { signal: controller.signal } : {})
+      });
+      return Boolean(response && response.ok);
+    } catch (_) {
+      return false;
+    }
+  })();
+
+  try {
+    return await Promise.race([request, deadline]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
+/**
  * ¿Puede este rol recibir el asistente?
  * @param {string|null|undefined} role - Rol del usuario autenticado
  * @returns {boolean}
@@ -131,6 +202,20 @@ function firstNameFrom(token, user) {
 async function performMount(generation, token, user, config) {
   if (generation !== mountGeneration) return;
 
+  const webhookReady = await probeChatWebhook(config.webhookUrl, {
+    token,
+    timeoutMs: Math.min(config.loadTimeoutMs, 4000)
+  });
+  if (generation !== mountGeneration) return;
+
+  if (!webhookReady) {
+    pendingToken = null;
+    console.warn(
+      'VendGuard: el asistente no está disponible (webhook inalcanzable o CORS bloqueado).'
+    );
+    return;
+  }
+
   const bundle = await loadChatBundle(config.bundleUrl, config.loadTimeoutMs);
   if (generation !== mountGeneration) return;
 
@@ -154,6 +239,9 @@ async function performMount(generation, token, user, config) {
     bundle.createChat({
       webhookUrl: config.webhookUrl,
       metadata: { token },
+      // H-40-UI-06: la sonda ya validó el webhook; el widget no repite la
+      // petición de sesión al cargar ni muestra una burbuja si aquella falló.
+      loadPreviousSession: false,
       defaultLanguage: 'en',
       initialMessages: [
         saludo,
@@ -174,6 +262,8 @@ async function performMount(generation, token, user, config) {
     currentToken = token;
   } catch (err) {
     console.warn('VendGuard: No se pudo inicializar el widget de chat n8n:', err);
+    // Si el bundle inyectó nodos antes de fallar, no se deja un lanzador muerto.
+    unmountChatWidget();
   }
 }
 

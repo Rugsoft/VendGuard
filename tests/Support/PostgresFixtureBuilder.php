@@ -11,7 +11,7 @@ use VendGuard\Infrastructure\Database\SqlScriptSplitter;
  * Las suites de la categoría `new_engine` necesitan lo mismo antes de certificar nada: una
  * conexión al motor nuevo por su contrato de entorno (`PG_TEST_DSN`, sin valor por defecto), un
  * esquema aislado con el DDL del repositorio aplicado y la capacidad de escribir **una fila
- * válida en cada una de las 51 tablas** respetando el grafo de claves foráneas.
+ * válida en cada una de las 58 tablas** respetando el grafo de claves foráneas.
  *
  * Lo último no se puede improvisar tabla por tabla: serían veinte fixtures escritos a mano que
  * se desincronizarían del DDL a la primera columna nueva, y el día que dejaran de insertar
@@ -88,6 +88,14 @@ final class PostgresFixtureBuilder
         // (`chk_machine_dex_selection_lines_match_coherence`). Sin declararlos, el
         // alta mínima mediría un rechazo legítimo del motor en lugar del CRUD.
         'machine_dex_selection_lines' => ['matched_slot_id', 'matched_slot_code_snapshot'],
+        // Los cinco primeros valores del enum son la primera etiqueta del motor: `DEX_AUDIT`
+        // exige vínculo a un volcado y el alta mínima no lo declara. Una lectura manual del
+        // técnico conserva la rama exacta (`counter_value` no nulo) sin inventar un `.dex`.
+        'machine_usage_readings' => ['source', 'delta_source', 'counter_value'],
+        // El ítem del Módulo 40 declara el umbral de aviso sin defecto y su código de
+        // componente está acotado por `^[A-Z0-9_]{3,40}$`: el valor sintético genérico
+        // violaría ambas restricciones.
+        'preventive_order_wear_items' => ['component_code_snapshot', 'warning_threshold_pct_snapshot'],
     ];
 
     /**
@@ -175,6 +183,10 @@ final class PostgresFixtureBuilder
         // cerrojo sanitario (Art. II) y son la identidad del saldo. El `UPDATE`
         // genérico certifica el CRUD sobre `quantity_available`.
         'restocker_van_product_stocks' => ['batch_code', 'expiration_date'],
+        // El código de componente del ítem es un snapshot inmutable y su formato está
+        // cerrado (`^[A-Z0-9_]{3,40}$`): el `UPDATE` genérico certifica el CRUD sobre el
+        // nombre, que sí admite texto libre mientras el dictamen siga `PENDING`.
+        'preventive_order_wear_items' => ['component_code_snapshot'],
     ];
 
     // ─────────────────────────────────────────────────────────────────────
@@ -453,6 +465,30 @@ final class PostgresFixtureBuilder
      */
     public static function insertMinimumRow(PDO $pdo, string $table, array $parents, string $suffix = '01'): array
     {
+        // El ítem del Módulo 40 solo cuelga de una orden `USAGE_WEAR` y la orden
+        // mínima del banco nace `ROUTINE` por defecto. Se promueve **la misma fila**
+        // a `USAGE_WEAR` en lugar de sembrar una orden extra: así el escenario sigue
+        // teniendo una fila por tabla y el plan de borrado del arnés la alcanza
+        // (Art. III.3, QA-4).
+        if ($table === 'preventive_order_wear_items') {
+            $orderRow = $parents['preventive_orders'] ?? null;
+            if (!is_array($orderRow)) {
+                throw new RuntimeException('El ítem de desgaste necesita la orden preventiva sembrada para colgar de ella.');
+            }
+
+            $promote = $pdo->prepare(
+                "UPDATE preventive_orders SET order_type = 'USAGE_WEAR' WHERE id = :id RETURNING *"
+            );
+            $promote->execute([':id' => $orderRow['id']]);
+            $promoted = $promote->fetch();
+
+            if (!is_array($promoted)) {
+                throw new RuntimeException('El motor nuevo no devolvió la orden promovida a USAGE_WEAR.');
+            }
+
+            $parents['preventive_orders'] = $promoted;
+        }
+
         $columns = self::columns($pdo, $table);
         $foreignKeys = self::foreignKeyTargets($pdo, $table);
         $targetColumns = [];
@@ -522,6 +558,199 @@ final class PostgresFixtureBuilder
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
+        $row = $stmt->fetch();
+
+        if (!is_array($row)) {
+            throw new RuntimeException("El motor nuevo no devolvió la fila insertada en «{$table}».");
+        }
+
+        return $row;
+    }
+
+    /**
+     * Siembra una regla de desgaste del Módulo 40 (Tabla 55).
+     *
+     * La identidad funcional es `(machine_model_key, component_code)` entre las reglas
+     * vivas: cada llamada debe usar una pareja distinta o el índice único parcial la
+     * rechazará (Art. V.3).
+     *
+     * @param array<string, mixed> $overrides columnas que la suite quiera fijar
+     * @return array<string, mixed> la fila tal como quedó en el motor
+     */
+    public static function insertWearRule(
+        PDO $pdo,
+        string $modelKey,
+        string $componentCode,
+        array $overrides = []
+    ): array {
+        return self::insertFixtureRow($pdo, 'machine_wear_component_rules', $overrides + [
+            'machine_model' => 'Fixture UWM ' . $componentCode,
+            'machine_model_key' => $modelKey,
+            'component_code' => $componentCode,
+            'component_name' => 'Componente de desgaste ' . $componentCode,
+            'cycle_limit' => 1000,
+            'warning_threshold_pct' => 90,
+            'max_interval_days' => 365,
+        ]);
+    }
+
+    /**
+     * Siembra una orden preventiva con el tipo y estado indicados (Tabla 14, Módulo 40).
+     *
+     * El tipo por defecto es `USAGE_WEAR`; una suite que certifique el rechazo de ítems
+     * ajenos puede pedir `ROUTINE` explícitamente. La sede se hereda de la máquina para
+     * no inventar una relación territorial que el esquema no declara.
+     *
+     * @param array<string, mixed> $overrides columnas que la suite quiera fijar
+     * @return array<string, mixed> la fila tal como quedó en el motor
+     */
+    public static function insertUsageWearOrder(
+        PDO $pdo,
+        int $machineId,
+        string $orderCode,
+        string $status = 'PENDING_ASSIGNMENT',
+        array $overrides = []
+    ): array {
+        $machine = $pdo->prepare('SELECT location_id FROM machines WHERE id = :id');
+        $machine->execute([':id' => $machineId]);
+        $machineRow = $machine->fetch();
+
+        if (!is_array($machineRow)) {
+            throw new RuntimeException('La máquina de la orden USAGE_WEAR no existe en el banco de pruebas.');
+        }
+
+        return self::insertFixtureRow($pdo, 'preventive_orders', $overrides + [
+            'order_code' => $orderCode,
+            'machine_id' => $machineId,
+            'location_id' => (int)$machineRow['location_id'],
+            'status' => $status,
+            'order_type' => 'USAGE_WEAR',
+            'scheduled_date' => '2026-11-30',
+            'due_date' => '2026-12-07',
+        ]);
+    }
+
+    /**
+     * Siembra una lectura del contador de ciclos (Tabla 56).
+     *
+     * Por defecto nace `MANUAL_TECHNICIAN` con `INITIAL_BASELINE`, que es la rama exacta
+     * que no exige vínculo a un `.dex` ni a una visita estimada. El código legible debe
+     * respetar `USR-AAAA-NNNN` y la pareja `(recorded_by, client_mutation_id)` es única
+     * cuando ambos se declaran (QA-5).
+     *
+     * @param array<string, mixed> $overrides columnas que la suite quiera fijar
+     * @return array<string, mixed> la fila tal como quedó en el motor
+     */
+    public static function insertUsageReading(
+        PDO $pdo,
+        int $machineId,
+        string $readingCode,
+        array $overrides = []
+    ): array {
+        $machine = $pdo->prepare('SELECT code FROM machines WHERE id = :id');
+        $machine->execute([':id' => $machineId]);
+        $machineCode = $machine->fetchColumn();
+
+        if (!is_string($machineCode) || trim($machineCode) === '') {
+            throw new RuntimeException('La máquina de la lectura no existe en el banco de pruebas.');
+        }
+
+        return self::insertFixtureRow($pdo, 'machine_usage_readings', $overrides + [
+            'reading_code' => $readingCode,
+            'machine_id' => $machineId,
+            'machine_code_snapshot' => $machineCode,
+            'source' => 'MANUAL_TECHNICIAN',
+            'counter_value' => 1000,
+            'delta_cycles' => 0,
+            'delta_source' => 'INITIAL_BASELINE',
+            'captured_at' => '2026-11-30 10:00:00+00',
+        ]);
+    }
+
+    /**
+     * Siembra el estado vivo de desgaste de una pareja máquina/regla (Tabla 57).
+     *
+     * @param array<string, mixed> $overrides columnas que la suite quiera fijar
+     * @return array<string, mixed> la fila tal como quedó en el motor
+     */
+    public static function insertWearState(
+        PDO $pdo,
+        int $machineId,
+        int $ruleId,
+        array $overrides = []
+    ): array {
+        return self::insertFixtureRow($pdo, 'machine_component_wear_states', $overrides + [
+            'machine_id' => $machineId,
+            'rule_id' => $ruleId,
+            'exact_cycles_since_reset' => 0,
+            'provisional_estimated_cycles' => 0,
+            // `has_exact_cycle_source` se deja en su defecto `FALSE`: el adaptador
+            // convierte un booleano enlazado a cadena vacía y PostgreSQL no lo acepta.
+            'last_reset_at' => '2026-11-01 00:00:00+00',
+            'last_reset_source' => 'INITIAL_BASELINE',
+        ]);
+    }
+
+    /**
+     * Siembra el dictamen de un componente dentro de una orden `USAGE_WEAR` (Tabla 58).
+     *
+     * Congela los snapshots desde la regla, que es lo que exige el contrato: el ítem
+     * conserva el límite y el umbral vigentes aunque la regla cambie después (Art. III.3).
+     *
+     * @param array<string, mixed> $overrides columnas que la suite quiera fijar
+     * @return array<string, mixed> la fila tal como quedó en el motor
+     */
+    public static function insertWearItem(
+        PDO $pdo,
+        int $orderId,
+        int $stateId,
+        int $ruleId,
+        array $overrides = []
+    ): array {
+        $rule = $pdo->prepare(
+            'SELECT component_code, component_name, cycle_limit, warning_threshold_pct, max_interval_days
+               FROM machine_wear_component_rules WHERE id = :id'
+        );
+        $rule->execute([':id' => $ruleId]);
+        $ruleRow = $rule->fetch();
+
+        if (!is_array($ruleRow)) {
+            throw new RuntimeException('La regla del ítem de desgaste no existe en el banco de pruebas.');
+        }
+
+        return self::insertFixtureRow($pdo, 'preventive_order_wear_items', $overrides + [
+            'preventive_order_id' => $orderId,
+            'machine_wear_state_id' => $stateId,
+            'rule_id' => $ruleId,
+            'component_code_snapshot' => (string)$ruleRow['component_code'],
+            'component_name_snapshot' => (string)$ruleRow['component_name'],
+            'cycle_limit_snapshot' => (int)$ruleRow['cycle_limit'],
+            'warning_threshold_pct_snapshot' => (int)$ruleRow['warning_threshold_pct'],
+            'max_interval_days_snapshot' => $ruleRow['max_interval_days'],
+            'cycles_at_trigger' => 950,
+            'days_since_reset_at_trigger' => 10,
+            'trigger_stage' => 'WARNING_90',
+            'outcome' => 'PENDING',
+        ]);
+    }
+
+    /**
+     * Inserta una fila con las columnas declaradas y devuelve lo que el motor escribió.
+     *
+     * @param array<string, mixed> $values columna => valor
+     * @return array<string, mixed>
+     */
+    private static function insertFixtureRow(PDO $pdo, string $table, array $values): array
+    {
+        $columns = array_keys($values);
+        $stmt = $pdo->prepare(
+            'INSERT INTO "' . $table . '" ('
+            . implode(', ', array_map(static fn (string $column): string => '"' . $column . '"', $columns))
+            . ') VALUES ('
+            . implode(', ', array_map(static fn (string $column): string => ':' . $column, $columns))
+            . ') RETURNING *'
+        );
+        $stmt->execute($values);
         $row = $stmt->fetch();
 
         if (!is_array($row)) {
@@ -940,6 +1169,39 @@ final class PostgresFixtureBuilder
             $table === 'incidents' && $column === 'category' => 'PAYMENT_SYSTEM',
             $table === 'incidents' && $column === 'sla_target_minutes'
                 => $variant === 'update' ? 720 : 1440,
+            // La regla del Módulo 40 declara el código de componente con formato
+            // cerrado y el modelo como texto mutable: el `UPDATE` genérico certifica
+            // el CRUD sobre `machine_model`, que no participa en la identidad única.
+            $table === 'machine_wear_component_rules' && $column === 'machine_model'
+                => $variant === 'update' ? 'Fixture UWM modelo actualizado' : 'Fixture UWM modelo base',
+            $table === 'machine_wear_component_rules' && $column === 'machine_model_key'
+                => $variant === 'update' ? 'fixture.uwm.update' : 'fixture.uwm.insert',
+            $table === 'machine_wear_component_rules' && $column === 'component_code'
+                => $variant === 'update' ? 'COMP_UWM_UPD' : 'COMP_UWM_INS',
+            $table === 'machine_wear_component_rules' && $column === 'component_name'
+                => $variant === 'update' ? 'Componente UWM actualizado' : 'Componente UWM base',
+            // La lectura del Módulo 40 nace manual y exacta: `DEX_AUDIT` exigiría un
+            // volcado y `RESTOCK_ESTIMATED` una visita, vínculos que el alta mínima no
+            // declara. El código legible respeta `USR-AAAA-NNNN`.
+            $table === 'machine_usage_readings' && $column === 'reading_code'
+                => $variant === 'update' ? 'USR-2026-9002' : 'USR-2026-9001',
+            $table === 'machine_usage_readings' && $column === 'source' => 'MANUAL_TECHNICIAN',
+            $table === 'machine_usage_readings' && $column === 'delta_source' => 'INITIAL_BASELINE',
+            $table === 'machine_usage_readings' && $column === 'delta_cycles' => 0,
+            $table === 'machine_usage_readings' && $column === 'machine_code_snapshot'
+                => $variant === 'update' ? 'FX-UWM-UPDATE' : 'FX-UWM-INSERT',
+            // El ítem del Módulo 40 congela el código de componente con formato
+            // cerrado y un umbral de aviso dentro de 50..99. El resto de snapshots
+            // son textos libres acotados por longitud.
+            $table === 'preventive_order_wear_items' && $column === 'component_code_snapshot'
+                => $variant === 'update' ? 'COMP_UWM_UPD' : 'COMP_UWM_INS',
+            $table === 'preventive_order_wear_items' && $column === 'component_name_snapshot'
+                => $variant === 'update' ? 'Componente UWM actualizado' : 'Componente UWM base',
+            $table === 'preventive_order_wear_items' && $column === 'warning_threshold_pct_snapshot' => 90,
+            $table === 'preventive_order_wear_items' && $column === 'cycle_limit_snapshot' => 1000,
+            $table === 'preventive_order_wear_items' && $column === 'cycles_at_trigger' => 900,
+            $table === 'preventive_order_wear_items' && $column === 'days_since_reset_at_trigger' => 10,
+            $table === 'preventive_order_wear_items' && $column === 'trigger_stage' => 'WARNING_90',
             in_array($udt, ['int2', 'int4', 'int8'], true) => $variant === 'update' ? 9 : 7,
             $udt === 'numeric', $udt === 'float4', $udt === 'float8' => $variant === 'update' ? '9.5000000' : '1.5000000',
             $udt === 'text' => $literal,
