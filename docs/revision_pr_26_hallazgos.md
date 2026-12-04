@@ -31,7 +31,7 @@
 | 8 | `PR26-08` | **Alta** | La migración 037 puede violar el índice único y perder ciclos | Fallo de despliegue o pérdida de contadores vivos | Corregido en la rama |
 | 9 | `PR26-09` | **Alta** | La última lectura del Reponedor puede ser una estimación sin contador | UI muestra el contador en blanco | Corregido en la rama |
 | 10 | `PR26-10` | **Media** | El traslado cancela la orden pero deja ítems `PENDING` | Registro huérfano; contrato Q4 a confirmar | Corregido en la rama |
-| 11 | `PR26-11` | **Menor** | KPIs de consola incompletos | `DEFERRED_WAIT_100` fuera de avisos y máquinas obsoletas contadas | Abierto |
+| 11 | `PR26-11` | **Menor** | KPIs de consola incompletos | `DEFERRED_WAIT_100` fuera de avisos y máquinas obsoletas contadas | Corregido en la rama |
 | 12 | `PR26-12` | **Menor** | Contador vacío convertido en 0 en Técnico/offline | Baseline 0 no introducido | Abierto |
 | 13 | `PR26-13` | **Menor** | Guarda de rol por defecto en `authorizeManualReading()` | Rol no allowlisted con cobertura podría pasar la guarda de dominio | Abierto |
 | 14 | `PR26-14` | **Documental** | `git diff --check` no está limpio | Trailing whitespace en `specs/`; probablemente saltos Markdown | Abierto |
@@ -341,7 +341,7 @@ Decidir explícitamente el contrato de los ítems en Q4. Si deben diferirse, usa
 
 ## PR26-11 · KPIs de la consola incompletos
 
-**Prioridad:** Menor · **Requisitos:** RF-07.1, QA-4.
+**Prioridad:** Menor · **Requisitos:** RF-07.1, QA-4 · **Estado:** Corregido en la rama.
 
 **Evidencia**
 
@@ -351,6 +351,12 @@ Decidir explícitamente el contrato de los ítems en Q4. Si deben diferirse, usa
 **Corrección recomendada**
 
 Incluir `DEFERRED_WAIT_100` en avisos y filtrar máquinas sin componentes activos, o corregir la consulta de ids.
+
+**Corrección aplicada (2026-12-04)**
+
+- `UsageWearConsoleService::overview()` incluye `DEFERRED_WAIT_100` en `warning_components`, junto a `WARNING_90` y `CALENDAR_DUE`; el estado sigue fuera de `critical_components`.
+- `buildMachines()` descarta las máquinas cuyo único estado pertenece a una regla inactiva o a otro modelo: la fila histórica se conserva, pero la máquina no entra en `items`, `monitored_machines` ni en el resto de KPIs de la consola.
+- Regresión añadida en `UsageWearOrderAndConsoleServiceTest`: una máquina con un estado de regla inactiva queda fuera del KPI y de la lista, y una máquina con `DEFERRED_WAIT_100` cuenta exactamente un aviso. La suite pasa a 76/76 aserciones.
 
 ---
 
@@ -432,15 +438,15 @@ Las siguientes no se han elevado a hallazgo definitivo, pero conviene revisarlas
 
 ## 8. Verificación y estado
 
-- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06`, `PR26-07`, `PR26-08`, `PR26-09` y `PR26-10` corregidos en commits locales sobre la rama; sin push ni fusión.
+- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06`, `PR26-07`, `PR26-08`, `PR26-09`, `PR26-10` y `PR26-11` corregidos en commits locales sobre la rama; sin push ni fusión.
 - `HEAD` original de la revisión: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
 - PR #26: `OPEN`, `MERGEABLE`, base `main`, sin fusionar.
-- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-10`: **472/472 suites, 18.908 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.190 aserciones, 0 fallos**.
+- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-11`: **472/472 suites, 18.910 aserciones, 0 fallos**; canal `new_engine`: **92 evaluadas, 91 verdes, 3.190 aserciones y 1 fallo externo** (`PoolerLatencyMeasurementTest`: medianas de 268,7–342,6 ms frente al presupuesto de 250 ms por la latencia del Supavisor remoto, ajeno a este cambio).
 - `git diff --check origin/main...HEAD`: **no limpio** por trailing whitespace documental.
 
 ## 9. Orden de corrección recomendado
 
-1. `PR26-11` a `PR26-13`: menores de consola/validación.
+1. `PR26-12` a `PR26-13`: menores de consola/validación.
 2. `PR26-14`: higiene documental de `git diff --check`.
 
 Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta cerrar los hallazgos restantes.**

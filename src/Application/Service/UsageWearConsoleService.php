@@ -97,7 +97,11 @@ final class UsageWearConsoleService
             $hasNoSource = false;
             foreach ($machine['components'] as $component) {
                 $stage = $component['stage'];
-                if (in_array($stage, [WearAlertStage::WARNING_90, WearAlertStage::CALENDAR_DUE], true)) {
+                if (in_array($stage, [
+                    WearAlertStage::WARNING_90,
+                    WearAlertStage::CALENDAR_DUE,
+                    WearAlertStage::DEFERRED_WAIT_100,
+                ], true)) {
                     $warning++;
                 }
                 if (in_array($stage, [WearAlertStage::CRITICAL_100, WearAlertStage::DEFERRED_MANUAL_ONLY], true)) {
@@ -298,6 +302,13 @@ final class UsageWearConsoleService
                     'calendar_due' => $evaluation['calendar_due'],
                     'deferred_at_stage' => $evaluation['deferred_at_stage'],
                 ];
+            }
+
+            // QA-4: una máquina cuyos únicos estados pertenecen a reglas
+            // inactivas o a otro modelo no está monitorizada. Se conserva la
+            // fila histórica, pero no entra en KPIs ni en la lista de consola.
+            if ($components === []) {
+                continue;
             }
 
             $machines[] = [

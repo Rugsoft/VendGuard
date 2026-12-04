@@ -929,6 +929,18 @@ $rules = new InMemoryRuleRepository();
 $rules->rules[1] = new MachineWearComponentRule(1, 'Necta Evoca', 'COFFEE_GROUP', 'Grupo de café', 1000, 90, null, 10);
 $rules->rules[2] = new MachineWearComponentRule(2, 'Necta Evoca', 'GRINDER', 'Molinillo', 500, 90, 30, 11);
 $rules->rules[3] = new MachineWearComponentRule(3, 'Necta Evoca', 'MILK_UNIT', 'Unidad de leche', 800, 90, null, 12);
+$rules->rules[99] = new MachineWearComponentRule(
+    99,
+    'Necta Evoca',
+    'OBSOLETE',
+    'Componente obsoleto',
+    1000,
+    90,
+    null,
+    null,
+    null,
+    false
+);
 
 $wear = new InMemoryWearRepository();
 $orders = new InMemoryOrderRepository();
@@ -952,6 +964,8 @@ $machineNames = [
     9 => 'Sede Sur',
     10 => '=SUM(A1:A2)',
     11 => 'Sede Centro',
+    12 => 'Sede Sur',
+    13 => 'Sede Centro',
 ];
 
 foreach ($machineNames as $machineId => $locationName) {
@@ -1039,6 +1053,13 @@ state($wear, 8, 8, 1, 1000, [
 state($wear, 9, 9, 1, 1000);
 state($wear, 10, 10, 2, 450);
 state($wear, 12, 11, 1, 950);
+state($wear, 13, 12, 99, 950);
+state($wear, 14, 13, 1, 950, [
+    'deferred_at_stage' => WearAlertStage::WARNING_90,
+    'deferred_at' => '2026-11-20 09:00:00+01:00',
+    'deferred_reason' => reason('Diferido a la espera del 100 por cien'),
+    'deferred_order_id' => 99,
+]);
 $gateway->perimeters[8][9] = [
     'machine_id' => 9,
     'is_covered_technician' => true,
@@ -1333,9 +1354,17 @@ assertCondition($gateway->findOpenUsageWearOrder(10) === null, 'La máquina ya n
 echo "\n[5] Consola, KPIs y CSV\n";
 
 $overview = $console->overview([], 'COORDINATOR', $now);
-assertCondition($overview['kpis']['monitored_machines'] >= 7, 'La consola agrega las máquinas monitorizadas');
+assertCondition($overview['kpis']['monitored_machines'] === 11, 'La consola agrega solo las máquinas con componentes activos');
+$overviewCodes = array_column($overview['items'], 'machine_code');
+assertCondition(!in_array('MAQ-012', $overviewCodes, true), 'La máquina con un estado obsoleto queda fuera del KPI y de la lista');
 assertCondition($overview['kpis']['open_usage_wear_orders'] === 2, 'El KPI cuenta la orden en inspección y la manual pendiente');
 assertCondition($overview['kpis']['warning_components'] > 0, 'El KPI de avisos cuenta componentes en alerta');
+
+$waitFilter = $console->overview(['wear_alert_stage' => 'DEFERRED_WAIT_100'], 'COORDINATOR', $now);
+assertCondition(
+    $waitFilter['kpis']['monitored_machines'] === 1 && $waitFilter['kpis']['warning_components'] === 1,
+    'DEFERRED_WAIT_100 cuenta como aviso en la consola'
+);
 assertCondition($overview['kpis']['critical_components'] > 0, 'El KPI crítico cuenta componentes en 100% o diferidos');
 
 $criticalFilter = $console->overview(['wear_alert_stage' => 'CRITICAL_100'], 'COORDINATOR', $now);
