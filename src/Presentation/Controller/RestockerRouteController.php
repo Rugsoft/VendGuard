@@ -1485,7 +1485,7 @@ final class RestockerRouteController
                 );
             }
 
-            $latest = $this->usageReadingRepository()->findLatestActiveByMachine($machineId);
+            $latest = $this->usageReadingRepository()->findLatestActiveExactByMachine($machineId);
 
             return Response::json([
                 'machine_id' => $machineId,

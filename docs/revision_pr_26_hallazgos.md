@@ -11,9 +11,9 @@
 | **Fecha de la revisión** | 2026-12-03 |
 | **Estado de la PR** | `OPEN`, no draft, `MERGEABLE`; **no fusionada** |
 | **Alcance** | Diff `origin/main...HEAD`: 151 archivos, +35.261 / −252. Puentes M39/M34/M40, superficie HTTP, migraciones 036/037, modelos/calculadores, repositorios PDO, consola de Coordinación, vistas móviles y cola Offline. Contraste con `specs/functional/usage_based_preventive_maintenance_spec.md`, `specs/40-usage-based-preventive-maintenance/spec.md` y sus suites. |
-| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 4 altos —uno de ellos a confirmar— y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. Los seis bloqueantes (`PR26-01` a `PR26-06`) y los hallazgos altos `PR26-07` y `PR26-08` están corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
+| **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 3 altos, 1 medio y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. Los seis bloqueantes (`PR26-01` a `PR26-06`) y los hallazgos altos `PR26-07`, `PR26-08` y `PR26-09` están corregidos en la rama con pruebas de regresión; el resto sigue abierto y la PR no se ha fusionado. |
 
-> **Veredicto:** no fusionar todavía. No quedan bloqueantes abiertos: `PR26-01` a `PR26-06` están corregidos y cubiertos por regresiones. Quedan los hallazgos altos y menores del informe.
+> **Veredicto:** no fusionar todavía. No quedan bloqueantes ni altos abiertos: `PR26-01` a `PR26-09` están corregidos y cubiertos por regresiones. Quedan el hallazgo medio `PR26-10` y los menores del informe.
 
 ---
 
@@ -29,7 +29,7 @@
 | 6 | `PR26-06` | **Bloqueante** | Los reseteos conservan el ancla exacta anterior | Sobreconteo de ciclos tras mantenimiento | Corregido en la rama |
 | 7 | `PR26-07` | **Alta** | `updateRule()` permite cambiar la identidad funcional de una regla viva | Estados e ítems se reidentifican como otro componente/modelo | Corregido en la rama |
 | 8 | `PR26-08` | **Alta** | La migración 037 puede violar el índice único y perder ciclos | Fallo de despliegue o pérdida de contadores vivos | Corregido en la rama |
-| 9 | `PR26-09` | **Alta** | La última lectura del Reponedor puede ser una estimación sin contador | UI muestra el contador en blanco | Abierto |
+| 9 | `PR26-09` | **Alta** | La última lectura del Reponedor puede ser una estimación sin contador | UI muestra el contador en blanco | Corregido en la rama |
 | 10 | `PR26-10` | **Media** | El traslado cancela la orden pero deja ítems `PENDING` | Registro huérfano; contrato Q4 a confirmar | Abierto / a confirmar |
 | 11 | `PR26-11` | **Menor** | KPIs de consola incompletos | `DEFERRED_WAIT_100` fuera de avisos y máquinas obsoletas contadas | Abierto |
 | 12 | `PR26-12` | **Menor** | Contador vacío convertido en 0 en Técnico/offline | Baseline 0 no introducido | Abierto |
@@ -298,12 +298,17 @@ La migración puede fallar en producción o perder contadores vivos de desgaste.
 
 **Impacto**
 
-El Reponedor ve «Último contador: unidades» sin número aunque el contrato pide el último contador exacto. `UsageWearApiTest` solo cubre el caso de una lectura exacta, no una estimación posterior.
+El Reponedor ve «Último contador: unidades» sin número aunque el contrato pide el último contador exacto. `UsageWearApiTest` no cubría una estimación posterior.
 
 **Corrección recomendada**
 
 - Usar `findLatestActiveExactByMachine()` en este endpoint, o etiquetar explícitamente la estimación y no presentarla como contador.
 - Añadir prueba con una estimación posterior a la última lectura exacta.
+
+**Corrección aplicada (2026-12-04)**
+
+- `RestockerRouteController::latestUsageReading()` consulta `findLatestActiveExactByMachine()`, por lo que la respuesta del Reponedor ignora las lecturas `RESTOCK_ESTIMATED` y muestra el último contador observado real. Si no hay ninguna lectura exacta, `has_reading` queda en `false` y no se inventa un contador.
+- Regresión añadida en `UsageWearApiTest` 6.6a: tras una lectura exacta del Reponedor se inserta una estimación M34 posterior con `counter_value = NULL`; el endpoint sigue devolviendo el contador exacto y `is_estimated = false`.
 
 ---
 
@@ -402,7 +407,7 @@ Limpiar el trailing whitespace o documentar que los dos espacios son saltos Mark
 
 - `UsageWearIntegrationsTest` 1.1 fija el payload DEX sin VA104 ni vínculos; 1.3 usa un booleano falso de lectura manual, no una lectura real.
 - `PdoUsageWearRepositoryTest` 4.9b ya espera `slot_code`; 4.9c solo prueba «sin lectura manual», no `VOIDED`/`out_of_order`. La regresión de dos carriles vive en `UsageWearIntegrationsTest` 1.7 y la de fallback en 1.8.
-- `UsageWearApiTest` prueba la última lectura exacta, no una estimada; el hueco de claim/listado fuera de perímetro queda cubierto desde `PR26-02` con las aserciones 5.3a–5.3c.
+- `UsageWearApiTest` 6.6a cubre la última lectura exacta frente a una estimación posterior; el hueco de claim/listado fuera de perímetro queda cubierto desde `PR26-02` con las aserciones 5.3a–5.3c.
 - `UsageWearOrderAndConsoleServiceTest` prueba el reseteo, pero no una lectura exacta posterior.
 - `UsageWearReadingAndRuleServiceTest` edita `cycle_limit` y umbral y ya cubre el rechazo de cambios de identidad con estados vivos; no prueba una migración explícita porque el flujo actual no la permite.
 - `UsageWearSeedRegressionTest` 4–5 cubre la migración 037 con claves legacy, colisiones por espacios internos, estados vivos y órdenes `PENDING`; no simula una base donde la versión anterior de 037 ya se hubiera aplicado.
@@ -421,15 +426,15 @@ Las siguientes no se han elevado a hallazgo definitivo, pero conviene revisarlas
 
 ## 8. Verificación y estado
 
-- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06`, `PR26-07` y `PR26-08` corregidos en commits locales sobre la rama; sin push ni fusión.
+- Estado local: `PR26-01`, `PR26-02`, `PR26-03`, `PR26-04`, `PR26-05`, `PR26-06`, `PR26-07`, `PR26-08` y `PR26-09` corregidos en commits locales sobre la rama; sin push ni fusión.
 - `HEAD` original de la revisión: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
 - PR #26: `OPEN`, `MERGEABLE`, base `main`, sin fusionar.
-- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-08`: **472/472 suites, 18.904 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.190 aserciones, 0 fallos**.
+- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-09`: **472/472 suites, 18.905 aserciones, 0 fallos**; canal `new_engine`: **92/92 suites, 3.190 aserciones, 0 fallos**.
 - `git diff --check origin/main...HEAD`: **no limpio** por trailing whitespace documental.
 
 ## 9. Orden de corrección recomendado
 
-1. `PR26-09` a `PR26-13`: altos restantes y menores de consola/validación.
+1. `PR26-10` a `PR26-13`: medio y menores de consola/validación.
 2. `PR26-14`: higiene documental de `git diff --check`.
 
-Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta revisar los hallazgos altos pendientes.**
+Tras corregir, repetir la batería global, el canal `new_engine` y añadir las pruebas de regresión indicadas. **No fusionar hasta cerrar los hallazgos restantes.**

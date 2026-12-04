@@ -165,6 +165,7 @@ $cleanup = static function () use ($pdo, $maxOrderId): void {
         $pdo->exec("DELETE FROM notification_outbox WHERE dedup_key IN (SELECT 'usage_wear_order_' || id FROM preventive_orders WHERE id > {$maxOrderId} AND order_type = 'USAGE_WEAR')");
         $pdo->exec("DELETE FROM machine_component_wear_states WHERE rule_id IN ({$ruleIds})");
         $pdo->exec("DELETE FROM machine_usage_readings WHERE client_mutation_id LIKE 'uwm10-%'");
+        $pdo->exec("DELETE FROM machine_restock_visits WHERE client_mutation_id LIKE 'uwm10-%'");
         $pdo->exec("DELETE FROM preventive_orders WHERE id > {$maxOrderId} AND order_type = 'USAGE_WEAR'");
         $pdo->exec("DELETE FROM machine_wear_component_rules WHERE component_code LIKE 'UWM10_%'");
     });
@@ -858,6 +859,60 @@ try {
         $res->getStatusCode() === 201
             && ($restockReading['status'] ?? '') === 'ACTIVE'
             && !array_key_exists('recorded_by', $restockReading),
+        (string)$res->getBody()
+    );
+
+    $restockVisitMutation = 'uwm10-visit-' . bin2hex(random_bytes(4));
+    $visitStmt = $pdo->prepare(
+        "INSERT INTO machine_restock_visits (
+            visit_code, machine_id, restocker_id, status, started_at, completed_at,
+            cabin_temp_celsius, hygiene_checklist_json, precautionary_seal_applied, client_mutation_id
+         ) VALUES (
+            :visit_code, :machine_id, :restocker_id, 'COMPLETED', NOW(), NOW(),
+            4.0, '{}'::jsonb, FALSE, :client_mutation_id
+         ) RETURNING id"
+    );
+    $visitStmt->execute([
+        ':visit_code' => 'MRV-2026-' . random_int(100000, 999999),
+        ':machine_id' => $machineId,
+        ':restocker_id' => $restocker->getId(),
+        ':client_mutation_id' => $restockVisitMutation,
+    ]);
+    $estimatedVisitId = (int)$visitStmt->fetchColumn();
+    $exactBeforeEstimateId = $readings->findLatestActiveExactByMachine($machineId)?->getId();
+    $estimatedMutation = 'uwm10-estimated-' . bin2hex(random_bytes(4));
+    $estimatedStmt = $pdo->prepare(
+        "INSERT INTO machine_usage_readings (
+            reading_code, machine_id, machine_code_snapshot, source, status,
+            counter_value, previous_reading_id, delta_cycles, delta_source,
+            is_estimated, restock_visit_id, recorded_by, recorded_by_role_snapshot,
+            recorded_by_name_snapshot, client_mutation_id, captured_at
+         ) VALUES (
+            :reading_code, :machine_id, :machine_code, 'RESTOCK_ESTIMATED', 'ACTIVE',
+            NULL, :previous_reading_id, 25, 'ESTIMATED_UNITS', TRUE, :restock_visit_id,
+            :recorded_by, 'RESTOCKER', :recorded_by_name, :client_mutation_id, NOW() + INTERVAL '1 minute'
+         )"
+    );
+    $estimatedStmt->execute([
+        ':reading_code' => 'USR-2026-9899',
+        ':machine_id' => $machineId,
+        ':machine_code' => (string)$machine['code'],
+        ':previous_reading_id' => $exactBeforeEstimateId,
+        ':restock_visit_id' => $estimatedVisitId,
+        ':recorded_by' => $restocker->getId(),
+        ':recorded_by_name' => $restocker->getName(),
+        ':client_mutation_id' => $estimatedMutation,
+    ]);
+
+    $res = $dispatch('GET', "/api/restocker/machines/{$machineId}/usage-readings", [], [], $restockToken, [
+        'machineId' => (string)$machineId,
+    ]);
+    $latestAfterEstimate = $res->getDecodedBody()['data'] ?? [];
+    $assert(
+        '6.6a GET última lectura del Reponedor ignora una estimación posterior',
+        $res->getStatusCode() === 200
+            && ($latestAfterEstimate['counter_value'] ?? null) === $restockCounter
+            && ($latestAfterEstimate['reading']['is_estimated'] ?? true) === false,
         (string)$res->getBody()
     );
 
