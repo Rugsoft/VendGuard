@@ -284,6 +284,15 @@ El desarrollo se rige incondicionalmente por la [Constitución del Proyecto](con
 * **Superficie de coordinación:** sub-vista **«📋 Visitas de Reposición In Situ y Control FEFO»** con KPIs, filtros, detalle de visita y coste de la merma comercial; el reponedor solo accede a su histórico y a su propio stock.
 * **Motor:** migración `030_in_situ_restock_visit_and_fefo.sql`, con el enumerado `restock_visit_status`.
 
+### 33. Recaudación, Sinergia SAT, Planificación de Carga y Mantenimiento por Uso (Módulos 35–40)
+
+* **M35 · Recaudación y arqueo ciego:** `machine_cash_collections` (Tabla 49) registra la retirada de efectivo con precinto único, lectura del contador y carga de tubos de cambio; la custodia avanza `SEALED_IN_ROUTE → DELIVERED_TO_VAULT → RECONCILED_OK | DISCREPANCY_FLAGGED`, con tolerancia de ±1,00 €, justificación Art. V.1 en descuadres, entrega en conserjería y opacidad financiera total para el reponedor (Art. V.4).
+* **M36 · Sinergia Reponedor ↔ SAT:** `incidents` distingue `L1_RESTOCKER` y `L2_SAT`; los avisos leves se despachan al reponedor de zona y pueden resolverse in situ o escalarse al SAT con foto y nota interna, con auto-escalado sanitario, relevo de turno, Coincidencia en Sede y cola Offline.
+* **M37 · Planificador de rutas de carga:** agendas versionadas por máquina y excepciones diarias (`SKIPPED`/`REASSIGNED`) calculan la ruta del día en `Europe/Madrid`, con prioridad FEFO, avisos L1, carriles agotados, optimización Haversine, modo de picking `TODAY_ROUTE` y mapa móvil Web Mercator.
+* **M38 · BI de reposición:** cuadro de mando de solo lectura con disponibilidad de surtido, roturas, mermas comerciales frente a APPCC, planogramas sobredimensionados, rendimiento de la plantilla y exactitud de arqueos; exportación CSV exclusiva de Coordinación.
+* **M39 · Auditoría EVA-DTS (`.dex`):** parser determinista de volcados DEX en ruta (Tablas 52–54, tipos #51–#55), con importación desde Técnico, Reponedor y Coordinación, líneas inmutables, anulación auditada, alertas térmicas y consola de auditoría con CSV y descarga del original.
+* **M40 · Mantenimiento preventivo por desgaste:** reglas por modelo y componente, lecturas híbridas (`.dex`, captura manual y reposiciones `UNIT` del M34) y órdenes `USAGE_WEAR` desacopladas del calendario sanitario; consola de Coordinación, ejecución móvil, cola Offline y PWA `vendguard-app-shell-v37`.
+
 ---
 
 ## 👥 Actores del Sistema y Credenciales de Demostración
@@ -293,9 +302,9 @@ La aplicación cuenta con un conmutador de perfiles en la barra superior para al
 | Perfil / Actor | Identificador / Email | Contraseña / Código | Función Principal |
 | :--- | :--- | :--- | :--- |
 | **🏢 1. Responsable de Sede** | `SEDE-BCN-01` *(Hospital del Mar)*<br>`SEDE-BCN-02` *(Torre Glòries)* | Código + `DEV-<site_code>` *(clave de desarrollo, ver nota)* | Supervisa máquinas del edificio, reporta averías (< 2 min), anexa evidencias y reabre en garantía. |
-| **📊 2. Coordinador de Operaciones** | `coordinacion@vendguard.internal` | `Password123!` | Triaje central, supervisión 24/7 de SLAs, administración del parque y personal, preventivos y certificados sanitarios, catálogo y analítica de repuestos, cuadro de mando de métricas y visor de auditoría, gobierno del catálogo de causas raíz y análisis Pareto 80/20 de garantías. Supervisa además la pausa de espera de sede (reanudación manual y cancelación por inactividad), la superficie operativa del barrido sanitario, la cadena de custodia, la bandeja de taller, el catálogo de guías de diagnóstico, el libro APPCC de mermas, los perfiles de SLA por sede, el cuadrante de reponedores, el catálogo de productos y planogramas, las órdenes de carga de producto y las visitas de reposición in situ. |
-| **📱 3. Técnico de Ruta de Campo** | `jordi.ruta@vendguard.internal`<br>`marta.ruta@vendguard.internal` | `Password123!` | Interfaz vertical *mobile-first*, gestión de averías en ruta, inicio de intervención, pausa estructurada por repuestos o por falta de acceso al inmueble (pausa de sede), resolución justificada con piezas sustituidas y causa raíz, guías rápidas de diagnóstico, hilo de conversación del expediente, inspecciones preventivas, consulta del historial de la máquina, insignia de SLA contractual de cada parada y métricas individuales. |
-| **🚚 4. Cargador / Reponedor de Ruta** | `lucia.repostaje@vendguard.internal` *(REP-01)*<br>`oscar.repostaje@vendguard.internal` *(REP-02)* | `Password123!` | Vista móvil de reposición: zonas de carga, jornada y horas propias, planograma sin importes, recepción de la orden de carga, liquidación al cierre y visita in situ con control FEFO, checklist de higiene y cola sin conexión. |
+| **📊 2. Coordinador de Operaciones** | `coordinacion@vendguard.internal` | `Password123!` | Triaje central, supervisión 24/7 de SLAs, administración del parque y personal, preventivos y certificados sanitarios, catálogo y analítica de repuestos, cuadro de mando de métricas y visor de auditoría, gobierno del catálogo de causas raíz y análisis Pareto 80/20 de garantías. Supervisa además la pausa de espera de sede (reanudación manual y cancelación por inactividad), la superficie operativa del barrido sanitario, la cadena de custodia, la bandeja de taller, el catálogo de guías de diagnóstico, el libro APPCC de mermas, los perfiles de SLA por sede, el cuadrante de reponedores, el catálogo de productos y planogramas, las órdenes de carga de producto, las visitas de reposición in situ, la recaudación y arqueo de caja, la sinergia L1 con el SAT, el planificador de rutas de carga, el cuadro de mando de reposición, la auditoría EVA-DTS y la consola de desgaste por uso. |
+| **📱 3. Técnico de Ruta de Campo** | `jordi.ruta@vendguard.internal`<br>`marta.ruta@vendguard.internal` | `Password123!` | Interfaz vertical *mobile-first*, gestión de averías en ruta, inicio de intervención, pausa estructurada por repuestos o por falta de acceso al inmueble (pausa de sede), resolución justificada con piezas sustituidas y causa raíz, guías rápidas de diagnóstico, hilo de conversación del expediente, inspecciones preventivas, consulta del historial de la máquina, insignia de SLA contractual de cada parada, métricas individuales, órdenes de desgaste por uso y auditoría DEX. |
+| **🚚 4. Cargador / Reponedor de Ruta** | `lucia.repostaje@vendguard.internal` *(REP-01)*<br>`oscar.repostaje@vendguard.internal` *(REP-02)* | `Password123!` | Vista móvil de reposición: zonas de carga, jornada y horas propias, planograma sin importes, recepción de la orden de carga, liquidación al cierre y visita in situ con control FEFO, checklist de higiene, cola sin conexión, recaudación con arqueo ciego, avisos L1 y planificador de ruta diaria. |
 | **🤳 5. Usuario / Consumidor Final** | Enlace QR (`?code=VEND-0101`) | *Público / Sin registro* | Reporte inmediato in situ escaneando la pegatina de la máquina, con feedback de estado si ya estaba reportada. |
 
 > **Clave de centro de desarrollo (cierre de S-4).** En pruebas, las semillas emiten una clave determinista por sede; para el trabajo manual en local hay que pedirla de forma explícita (`VENDGUARD_DEV_SITE_KEYS=1 php bin/seed.php`). La regla es `DEV-<site_code>` (p. ej. `DEV-SEDE-BCN-01`). En producción el campo no se siembra jamás: cada sede recibe su clave aleatoria al alta o al reemitirse desde coordinación, se muestra una sola vez y solo se guarda su huella bcrypt. Sin clave emitida, el acceso de la sede falla en cerrado.
@@ -732,6 +741,80 @@ Todas las respuestas cumplen con la envolvente canónica JSON (`{ success: true,
 | `GET` | `/api/coordinator/restock-visits` | `COORDINATOR` | Libro de visitas in situ con KPIs, filtros y coste de la merma comercial. |
 | `GET` | `/api/coordinator/restock-visits/{id}` | `COORDINATOR` | Detalle con snapshot contable por carril; el reponedor nunca recibe esos importes (Art. V.4). |
 
+#### Endpoints de los Módulos 35–40 por Rol
+
+Rutas nuevas incorporadas por los módulos 35–40. Las rutas compartidas con módulos anteriores ya figuran en las tablas precedentes y no se repiten aquí.
+
+##### Coordinación (`COORDINATOR`)
+
+| Módulo | Método | Endpoint | Descripción del Recurso |
+| :--- | :--- | :--- | :--- |
+| M35 | `GET` | `/api/coordinator/cash-collections` | Bandeja de recaudaciones con KPIs, filtros y estado de custodia. |
+| M35 | `GET` | `/api/coordinator/cash-collections/{id}` | Detalle de la bolsa y su trazabilidad, con cálculo privado del descuadre. |
+| M35 | `GET` | `/api/coordinator/cash-collections/{id}/reception-receipt` | Justificante de entrega en conserjería sin datos de recaudación ni PII. |
+| M35 | `GET` | `/api/coordinator/cash-collections/export-csv` | CSV UTF-8 BOM de recaudaciones, neutralizado y auditado. |
+| M35 | `POST` | `/api/coordinator/cash-collections/{id}/deliver-to-vault` | Recepción física de la bolsa precintada en Caja Central. |
+| M35 | `POST` | `/api/coordinator/cash-collections/{id}/reconcile` | Arqueo ciego con tolerancia de ±1,00 € y justificación del descuadre. |
+| M36 | `GET` | `/api/coordinator/incidents/{id}/suggested-restockers` | Ranking de reponedores elegibles para el despacho L1 con cobertura viva. |
+| M36 | `POST` | `/api/coordinator/incidents/{id}/dispatch-level` | Conmuta el expediente entre `L1_RESTOCKER` y `L2_SAT` antes de asignar. |
+| M37 | `GET/POST` | `/api/coordinator/restock-schedules` | **GET:** lista las agendas periódicas por máquina; **POST:** crea o versiona una agenda. |
+| M37 | `POST` | `/api/coordinator/restock-schedules/bulk` | Alta o actualización masiva de agendas de reposición. |
+| M37 | `PUT` | `/api/coordinator/restock-schedules/machine/{machineId}` | Reemplaza la agenda vigente de una máquina conservando el histórico. |
+| M37 | `PATCH` | `/api/coordinator/restock-schedules/{id}/deactivate` | Baja lógica de una versión de agenda. |
+| M37 | `GET` | `/api/coordinator/restock-route/day` | Ruta diaria calculada con inyecciones FEFO, avisos L1 y carriles agotados. |
+| M37 | `POST` | `/api/coordinator/restock-route/overrides` | Omisión o desvío puntual de una parada para una fecha. |
+| M37 | `POST` | `/api/coordinator/restock-route/overrides/{id}/revoke` | Revoca una excepción diaria y restaura la ruta efectiva. |
+| M38 | `GET` | `/api/coordinator/metrics/restocking` | Cuadro BI de disponibilidad, roturas, mermas, planogramas y rendimiento. |
+| M38 | `GET` | `/api/coordinator/metrics/restocking/export` | CSV auditado del cuadro de reposición bajo el filtro activo. |
+| M39 | `GET` | `/api/coordinator/dex-audits` | Listado paginado de volcados `.dex` con KPIs y filtros. |
+| M39 | `GET` | `/api/coordinator/dex-audits/export-csv` | CSV UTF-8 BOM de auditorías DEX, neutralizado y auditado. |
+| M39 | `GET` | `/api/coordinator/dex-audits/{id}` | Detalle completo del volcado, sus deltas y cruces M34/M35. |
+| M39 | `GET` | `/api/coordinator/dex-audits/{id}/raw` | Descarga segura del fichero `.dex` original. |
+| M39 | `POST` | `/api/coordinator/dex-audits/{id}/void` | Anulación lógica del volcado con motivo Art. V.1. |
+| M39 | `POST` | `/api/coordinator/machines/{machineId}/dex-audits` | Importación manual de un `.dex` desde Coordinación. |
+| M40 | `GET/POST` | `/api/coordinator/wear-rules` | **GET:** lista las reglas de desgaste; **POST:** crea una regla por modelo y componente. |
+| M40 | `PUT` | `/api/coordinator/wear-rules/{id}` | Edición de límites o baja/reactivación lógica de la regla. |
+| M40 | `GET` | `/api/coordinator/usage-wear/overview` | KPIs del parque y máquinas/componentes con su etapa de desgaste. |
+| M40 | `GET` | `/api/coordinator/usage-wear/export-csv` | CSV UTF-8 BOM de desgaste, neutralizado y auditado. |
+| M40 | `POST` | `/api/coordinator/preventive-orders/generate-usage-wear` | Barrido programado de ciclos y vencimientos por intervalo. |
+| M40 | `POST` | `/api/coordinator/usage-wear/orders/{id}/cancel` | Cancelación lógica de una orden `USAGE_WEAR` no iniciada. |
+| M40 | `POST` | `/api/coordinator/usage-readings/{id}/void` | Anulación lógica de una lectura manual con motivo Art. V.1. |
+| M40 | `GET` | `/api/coordinator/machines/{machineId}/usage-wear` | Ficha de desgaste e historial de lecturas de la máquina. |
+| M40 | `POST` | `/api/coordinator/machines/{machineId}/usage-readings` | Captura manual de contador desde Coordinación. |
+| M40 | `POST` | `/api/coordinator/machines/{machineId}/wear/{ruleId}/reset` | Reseteo auditado del componente y resolución externa de la orden. |
+| M40 | `POST` | `/api/coordinator/machines/{machineId}/usage-wear/trigger` | Emisión manual de una orden sobre componentes en alerta. |
+
+##### Técnico (`TECHNICIAN`)
+
+| Módulo | Método | Endpoint | Descripción del Recurso |
+| :--- | :--- | :--- | :--- |
+| M39 | `GET/POST` | `/api/technician/machines/{machineId}/dex-audits` | **GET:** devuelve los volcados `ACTIVE` sin importes; **POST:** importa un `.dex` in situ, admitido en cuarentena para diagnóstico. |
+| M39 | `POST` | `/api/technician/dex-audits/conflict-dump` | Volcado auditado de un `.dex` fallido en la cola Offline. |
+| M40 | `GET` | `/api/technician/usage-wear/orders/{id}` | Detalle de la orden `USAGE_WEAR` con componentes y stock sin costes. |
+| M40 | `POST` | `/api/technician/usage-wear/orders/{id}/start` | Inicio de la inspección de desgaste, bloqueado en cuarentena. |
+| M40 | `POST` | `/api/technician/usage-wear/orders/{id}/complete` | Cierre con dictamen de todos los componentes pendientes. |
+| M40 | `POST` | `/api/technician/machines/{machineId}/usage-readings` | Captura manual idempotente del contador en unidades. |
+
+##### Reponedor (`RESTOCKER`)
+
+| Módulo | Método | Endpoint | Descripción del Recurso |
+| :--- | :--- | :--- | :--- |
+| M35 | `GET` | `/api/restocker/cash-collections` | Histórico propio de recaudaciones bajo arqueo ciego. |
+| M35 | `POST` | `/api/restocker/cash-collections/conflict-dump` | Volcado auditado de una recaudación Offline en conflicto. |
+| M35 | `GET` | `/api/restocker/cash-collections/{id}/reception-receipt` | Justificante de entrega en conserjería sin datos sensibles. |
+| M35 | `POST` | `/api/restocker/machines/{machineId}/cash-collections` | Captura independiente de recaudación, cambio o entrega en conserjería. |
+| M36 | `POST` | `/api/restocker/incidents/{id}/start` | Inicio de un aviso `L1_RESTOCKER` asignado. |
+| M36 | `POST` | `/api/restocker/incidents/{id}/resolve` | Resolución L1 con diagnóstico y acción de 20 caracteres reales. |
+| M36 | `POST` | `/api/restocker/incidents/{id}/escalate-to-sat` | Escalado al SAT con categoría, foto y nota interna de taller. |
+| M36 | `POST` | `/api/restocker/machines/{machineId}/escalate-to-sat` | Escalado directo de una máquina de sus zonas sin aviso L1 previo. |
+| M36 | `POST` | `/api/restocker/incidents/upload-photo` | Evidencia fotográfica del escalado (≤ 5 MB, magic bytes). |
+| M36 | `POST` | `/api/restocker/incidents/conflict-dump` | Volcado auditado de un aviso L1 en conflicto Offline. |
+| M37 | `POST` | `/api/restocker/route/override-conflict-dump` | Volcado de una excepción de ruta Offline en conflicto. |
+| M37 | `POST` | `/api/restocker/route/stops/{machineId}/skip` | Omisión de la parada con causa tipificada y motivo Art. V.1. |
+| M39 | `GET/POST` | `/api/restocker/machines/{machineId}/dex-audits` | **GET:** devuelve los últimos volcados `ACTIVE` sin `prefill_sales_counter_reading_eur`; **POST:** importa un `.dex` en ruta, online o desde la cola Offline, y devuelve el prefill solo en la respuesta inmediata de esa importación. |
+| M39 | `POST` | `/api/restocker/dex-audits/conflict-dump` | Volcado auditado de un `.dex` fallido en la cola Offline. |
+| M40 | `GET/POST` | `/api/restocker/machines/{machineId}/usage-readings` | **GET:** devuelve la última lectura `ACTIVE` y el contador vigente; **POST:** registra la captura manual opcional del contador en ruta. |
+
 ---
 
 ## 🧪 Batería Completa de Pruebas Automatizadas (T-39)
@@ -743,7 +826,7 @@ La integridad de VendGuard está certificada mediante un ejecutor de pruebas aut
 php tests/run_all.php
 ```
 
-### Resumen de Ejecución Global (Noviembre 2026)
+### Resumen de Ejecución Global (Diciembre 2026)
 
 La cifra vigente se declara una sola vez y la propia batería la audita (`tests/Support/DocMetricsGuard.php`), de modo que un desfase documental la pone en rojo:
 
@@ -805,6 +888,8 @@ php tests/run_new_engine.php Zone           # filtra por subcadena del nombre
 ```
 
 El canal lee `PG_TEST_DSN` del entorno y **falla cerrado**: sin la variable, o con el motor inalcanzable, sale con código `2` y un mensaje explícito en lugar de omitir suites en silencio. Cada suite corre en su propio proceso y el resumen publica verdes, aserciones y fallos. La medición de latencia contra el motor remoto (`PoolerLatencyMeasurementTest.php`) declara su **contrato de entorno propio** (`VENDGUARD_TEST_ENV_CONTRACT` → `deploy/local/supabase/.env.local`, ignorado por git); el canal lo resuelve solo para ese proceso hijo e inyecta `DATABASE_URL` y `DB_SSL_ROOT_CERT` sin publicar sus valores, mientras el resto de suites sigue midiendo el banco del arnés. Si el fichero falta, la suite declara `exit 2` y el informe la lista como **no ejecutable** con su motivo, sin contarla como fallo ni omitirla. La medición del pooler remoto sigue siendo la evidencia de RNF-01: si el enlace del proveedor incumple el presupuesto de 250 ms en alguna operación, el canal publica el fallo con su mediana y su p95, sin convertirlo en omisión.
+
+> **Corrida final del 4 de diciembre de 2026 (92 suites):** **92 evaluadas · 92 en verde · 3.190 aserciones · 0 fallos · `exit=0`**, 0 no ejecutables bajo `.env.docker-tls`; `PoolerLatencyMeasurementTest` **30/30**. Esta corrida certifica el cierre pre-merge del Módulo 40.
 
 Corrida histórica del 18 de noviembre de 2026 (canal cerrado · **70/70 suites en verde**, 0 no ejecutables bajo `.env.docker-tls`):
 
