@@ -13,7 +13,7 @@
 | **Alcance** | Diff `origin/main...HEAD`: 151 archivos, +35.261 / −252. Puentes M39/M34/M40, superficie HTTP, migraciones 036/037, modelos/calculadores, repositorios PDO, consola de Coordinación, vistas móviles y cola Offline. Contraste con `specs/functional/usage_based_preventive_maintenance_spec.md`, `specs/40-usage-based-preventive-maintenance/spec.md` y sus suites. |
 | **Resultado** | **13 hallazgos funcionales/de seguridad** (6 bloqueantes, 3 altos, 1 medio y 3 menores), 1 hallazgo documental y 2 sospechas no concluyentes. Los hallazgos `PR26-01` a `PR26-14` están corregidos en la rama con pruebas de regresión y `git diff --check` limpio; la PR no se ha fusionado. |
 
-> **Veredicto:** no quedan hallazgos abiertos. `PR26-01` a `PR26-13` están corregidos y cubiertos por regresiones, y `PR26-14` deja `git diff --check` limpio. La PR sigue sin fusionar.
+> **Veredicto:** no quedan hallazgos abiertos. `PR26-01` a `PR26-14` están corregidos y cubiertos por regresiones; `git diff --check` queda limpio. La PR sigue sin fusionar.
 
 ---
 
@@ -458,7 +458,7 @@ Las siguientes no se han elevado a hallazgo definitivo, pero conviene revisarlas
 - Estado local: `PR26-01` a `PR26-14` corregidos en commits locales sobre la rama; sin push ni fusión.
 - `HEAD` original de la revisión: `74d9d9bc442ee1b0cd29f9d8b7afded58a322f1c`.
 - PR #26: `OPEN`, `MERGEABLE`, base `main`, sin fusionar.
-- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-13`: **472/472 suites, 18.913 aserciones, 0 fallos**; canal `new_engine`: **92 evaluadas, 91 verdes, 3.190 aserciones y 1 fallo externo** (`PoolerLatencyMeasurementTest`: medianas de 268,7–342,6 ms frente al presupuesto de 250 ms por la latencia del Supavisor remoto, ajeno a este cambio).
+- Última ejecución completa registrada tras las correcciones de `PR26-01` a `PR26-14`: **472/472 suites, 18.913 aserciones, 0 fallos**; canal `new_engine`: **92 evaluadas, 92 verdes, 3.190 aserciones y 0 fallos** (`PoolerLatencyMeasurementTest` 30/30).
 - `git diff --check origin/main...HEAD`: **limpio** (`exit=0`).
 
 ## 9. Cierre
