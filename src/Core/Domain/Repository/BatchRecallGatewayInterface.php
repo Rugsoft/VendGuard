@@ -62,7 +62,8 @@ interface BatchRecallGatewayInterface
     public function findMachineContext(int $machineId): ?array;
 
     /**
-     * Bloquea la máquina (`FOR UPDATE OF m`) y devuelve su contexto.
+     * Bloquea la máquina (`FOR UPDATE OF m`) y devuelve su contexto, incluido
+     * `machine_type` para validar el techo térmico de reapertura (M29).
      *
      * @return array<string, mixed>|null
      */

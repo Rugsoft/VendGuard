@@ -41,6 +41,8 @@ final class BatchRecallValidationException extends DomainException
     public const INVALID_CAMPAIGN_ALLOCATIONS = 'INVALID_CAMPAIGN_ALLOCATIONS';
     public const INVALID_EVIDENCE_PHOTO = 'INVALID_EVIDENCE_PHOTO';
     public const INVALID_TEMPERATURE = 'INVALID_TEMPERATURE';
+    public const EXECUTOR_USER_REQUIRED = 'EXECUTOR_USER_REQUIRED';
+    public const INVALID_DISPOSAL_METHOD = 'INVALID_DISPOSAL_METHOD';
 
     private string $errorCode;
 
@@ -206,5 +208,20 @@ final class BatchRecallValidationException extends DomainException
     public static function invalidTemperature(string $message): self
     {
         return new self($message, self::INVALID_TEMPERATURE, [], 'restored_stabilized_temp_c');
+    }
+
+    public static function executorUserRequired(): self
+    {
+        return new self(
+            'Coordinación debe indicar un executor_user_id activo con rol RESTOCKER o TECHNICIAN (422 EXECUTOR_USER_REQUIRED).',
+            self::EXECUTOR_USER_REQUIRED,
+            [],
+            'executor_user_id'
+        );
+    }
+
+    public static function invalidDisposalMethod(string $message): self
+    {
+        return new self($message, self::INVALID_DISPOSAL_METHOD, [], 'disposal_method');
     }
 }

@@ -38,6 +38,11 @@ final class BatchRecallConflictException extends DomainException
     public const ACTIVE_BATCH_RECALL_BLOCKS_TRANSFER = 'ACTIVE_BATCH_RECALL_BLOCKS_TRANSFER';
     public const ACTIVE_BATCH_RECALL_PENDING = 'ACTIVE_BATCH_RECALL_PENDING';
     public const OFFLINE_VISIT_CONFLICT = 'OFFLINE_VISIT_CONFLICT';
+    public const NO_ACTIVE_BATCH_RECALL_FOR_MACHINE = 'NO_ACTIVE_BATCH_RECALL_FOR_MACHINE';
+    public const MACHINE_INACTIVE = 'MACHINE_INACTIVE';
+    public const OPEN_CORRECTIVE_INCIDENT_BLOCKS_RELEASE = 'OPEN_CORRECTIVE_INCIDENT_BLOCKS_RELEASE';
+    public const VAN_TARGET_NOT_APPLICABLE = 'VAN_TARGET_NOT_APPLICABLE';
+    public const ORDER_NOT_PURGEABLE = 'ORDER_NOT_PURGEABLE';
 
     private string $errorCode;
 
@@ -164,6 +169,56 @@ final class BatchRecallConflictException extends DomainException
             self::PRIOR_NON_RECALL_QUARANTINE_REQUIRES_TECHNICIAN,
             ['machine_id' => $machineId],
             'executor_user_id'
+        );
+    }
+
+    public static function machineInactive(int $machineId): self
+    {
+        return new self(
+            sprintf('La máquina %d está inactiva o dada de baja: no puede ejecutar una retirada sanitaria.', $machineId),
+            self::MACHINE_INACTIVE,
+            ['machine_id' => $machineId],
+            'machine_id'
+        );
+    }
+
+    public static function noActiveRecallForMachine(int $machineId): self
+    {
+        return new self(
+            sprintf('La máquina %d no está en cuarentena con objetivos PENDING de una campaña ACTIVE (409 NO_ACTIVE_BATCH_RECALL_FOR_MACHINE).', $machineId),
+            self::NO_ACTIVE_BATCH_RECALL_FOR_MACHINE,
+            ['machine_id' => $machineId],
+            'machine_id'
+        );
+    }
+
+    public static function openCorrectiveIncidentBlocksRelease(int $machineId): self
+    {
+        return new self(
+            sprintf('La máquina %d conserva una avería L2_SAT abierta: resuélvala antes de levantar la cuarentena por retirada (409 OPEN_CORRECTIVE_INCIDENT_BLOCKS_RELEASE, Q6=A).', $machineId),
+            self::OPEN_CORRECTIVE_INCIDENT_BLOCKS_RELEASE,
+            ['machine_id' => $machineId],
+            'machine_id'
+        );
+    }
+
+    public static function vanTargetNotApplicable(int $targetId, string $reason): self
+    {
+        return new self(
+            sprintf('El objetivo de furgoneta %d no admite esta retirada: %s (409 VAN_TARGET_NOT_APPLICABLE).', $targetId, $reason),
+            self::VAN_TARGET_NOT_APPLICABLE,
+            ['target_id' => $targetId, 'reason' => $reason],
+            'target_id'
+        );
+    }
+
+    public static function orderNotPurgeable(int $orderId, string $status): self
+    {
+        return new self(
+            sprintf('La orden M33 %d está en %s y no admite depuración de línea (409 ORDER_NOT_PURGEABLE).', $orderId, $status),
+            self::ORDER_NOT_PURGEABLE,
+            ['order_id' => $orderId, 'status' => $status],
+            'order_id'
         );
     }
 

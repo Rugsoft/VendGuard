@@ -289,12 +289,28 @@ final class FakeTargetRepository implements BatchRecallTargetRepositoryInterface
 
     public function resolveMachineTarget(BatchRecallMachineTarget $target): bool
     {
-        return true;
+        foreach ($this->machineTargets as $index => $stored) {
+            if ($stored->getId() === $target->getId()) {
+                $this->machineTargets[$index] = $target;
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function resolveVanTarget(BatchRecallVanTarget $target): bool
     {
-        return true;
+        foreach ($this->vanTargets as $index => $stored) {
+            if ($stored->getId() === $target->getId()) {
+                $this->vanTargets[$index] = $target;
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function updateMachineTargetLoss(int $targetId, float $estimatedLossEur): bool
@@ -321,9 +337,12 @@ final class FakeTargetRepository implements BatchRecallTargetRepositoryInterface
         return $released;
     }
 
+    /** @var array<int, int> */
+    public array $deactivatedItems = [];
+
     public function deactivateLoadingOrderItem(int $itemId): ?int
     {
-        return 60;
+        return $this->deactivatedItems[$itemId] ?? 60;
     }
 
     public function countActiveLoadingOrderItems(int $orderId): int
@@ -344,6 +363,28 @@ final class FakeGateway implements BatchRecallGatewayInterface
     public array $machineStatuses = [];
     /** @var list<array{machine_id:int, status:string}> */
     public array $statusChanges = [];
+    /** @var array<int, array<string, mixed>> */
+    public array $machineContexts = [];
+    /** @var array<int, int> */
+    public array $coverage = [];
+    /** @var array<int, bool> */
+    public array $openL2Sat = [];
+    /** @var array<int, list<array<string, mixed>>> */
+    public array $priorEpisodes = [];
+    /** @var array<int, array<string, mixed>> */
+    public array $vanStockLocks = [];
+    /** @var array<int, array<string, mixed>> */
+    public array $orderLocks = [];
+    /** @var array<int, list<string>> */
+    public array $vacuumed = [];
+    /** @var list<int> */
+    public array $zeroedVanStocks = [];
+    /** @var array<int, int> */
+    public array $remainingActiveItems = [];
+    /** @var list<array{order_id:int, user_id:int, reason:string, cancelled_at:string}> */
+    public array $cancelledOrders = [];
+    /** @var array<int, bool> */
+    public array $cancelOrderResults = [];
 
     public function findRadarCandidates(int $productId, string $batchCode): array
     {
@@ -362,22 +403,22 @@ final class FakeGateway implements BatchRecallGatewayInterface
 
     public function findMachineCoverage(int $machineId): ?int
     {
-        return null;
+        return $this->coverage[$machineId] ?? null;
     }
 
     public function findMachineContext(int $machineId): ?array
     {
-        return null;
+        return $this->machineContexts[$machineId] ?? null;
     }
 
     public function lockMachine(int $machineId): ?array
     {
-        return ['machine_id' => $machineId];
+        return $this->machineContexts[$machineId] ?? ['machine_id' => $machineId];
     }
 
     public function lockMachines(array $machineIds): array
     {
-        return array_map(static fn (int $id): array => ['machine_id' => $id], $machineIds);
+        return array_map(fn (int $id): array => $this->machineContexts[$id] ?? ['machine_id' => $id], $machineIds);
     }
 
     public function lockCampaign(int $campaignId): ?array
@@ -387,22 +428,22 @@ final class FakeGateway implements BatchRecallGatewayInterface
 
     public function lockVanStock(int $vanStockId): ?array
     {
-        return ['id' => $vanStockId];
+        return $this->vanStockLocks[$vanStockId] ?? ['id' => $vanStockId];
     }
 
     public function lockLoadingOrder(int $orderId): ?array
     {
-        return ['id' => $orderId];
+        return $this->orderLocks[$orderId] ?? ['id' => $orderId];
     }
 
     public function hasOpenL2SatIncident(int $machineId): bool
     {
-        return false;
+        return $this->openL2Sat[$machineId] ?? false;
     }
 
     public function findPriorNonRecallQuarantineEpisodes(int $machineId): array
     {
-        return [];
+        return $this->priorEpisodes[$machineId] ?? [];
     }
 
     public function setMachineSanitaryStatus(int $machineId, string $sanitaryStatus): bool
@@ -415,22 +456,33 @@ final class FakeGateway implements BatchRecallGatewayInterface
 
     public function vacuumSlots(int $machineId, array $slotCodes): int
     {
-        return 0;
+        $this->vacuumed[$machineId] = array_values($slotCodes);
+
+        return count($slotCodes);
     }
 
     public function zeroVanStock(int $vanStockId): bool
     {
+        $this->zeroedVanStocks[] = $vanStockId;
+
         return true;
     }
 
     public function countRemainingActiveOrderItems(int $orderId): int
     {
-        return 0;
+        return $this->remainingActiveItems[$orderId] ?? 0;
     }
 
     public function cancelLoadingOrder(int $orderId, int $userId, string $reason, string $cancelledAt): bool
     {
-        return true;
+        $this->cancelledOrders[] = [
+            'order_id' => $orderId,
+            'user_id' => $userId,
+            'reason' => $reason,
+            'cancelled_at' => $cancelledAt,
+        ];
+
+        return $this->cancelOrderResults[$orderId] ?? true;
     }
 }
 

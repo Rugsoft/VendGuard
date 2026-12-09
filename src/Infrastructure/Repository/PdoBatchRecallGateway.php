@@ -252,7 +252,7 @@ final class PdoBatchRecallGateway implements BatchRecallGatewayInterface
 
         $stmt = $this->pdo->prepare(
             "SELECT m.id AS machine_id, m.code AS machine_code, m.location_id,
-                    l.name AS location_name, m.sanitary_status, m.is_active,
+                    m.machine_type, l.name AS location_name, m.sanitary_status, m.is_active,
                     m.deleted_at, m.is_seasonal_pause, m.is_blocked_no_access
                FROM machines m
                INNER JOIN locations l ON l.id = m.location_id
@@ -266,6 +266,7 @@ final class PdoBatchRecallGateway implements BatchRecallGatewayInterface
             'machine_id' => (int)$row['machine_id'],
             'machine_code' => (string)$row['machine_code'],
             'location_id' => (int)$row['location_id'],
+            'machine_type' => (string)$row['machine_type'],
             'location_name' => (string)$row['location_name'],
             'sanitary_status' => (string)$row['sanitary_status'],
             'is_active' => (bool)$row['is_active'],
@@ -448,7 +449,7 @@ final class PdoBatchRecallGateway implements BatchRecallGatewayInterface
         }
 
         $sql = 'SELECT m.id AS machine_id, m.code AS machine_code, m.location_id,
-                       l.name AS location_name, m.sanitary_status, m.is_active,
+                       m.machine_type, l.name AS location_name, m.sanitary_status, m.is_active,
                        m.deleted_at, m.is_seasonal_pause, m.is_blocked_no_access
                   FROM machines m
                   INNER JOIN locations l ON l.id = m.location_id
@@ -469,6 +470,7 @@ final class PdoBatchRecallGateway implements BatchRecallGatewayInterface
             'machine_id' => (int)$row['machine_id'],
             'machine_code' => (string)$row['machine_code'],
             'location_id' => (int)$row['location_id'],
+            'machine_type' => (string)$row['machine_type'],
             'location_name' => (string)$row['location_name'],
             'sanitary_status' => (string)$row['sanitary_status'],
             'is_active' => (bool)$row['is_active'],
