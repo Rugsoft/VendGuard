@@ -37,6 +37,7 @@ import { TechnicianChecklistModal } from '../components/TechnicianChecklistModal
 import { TechnicianReinspectionModal } from '../components/TechnicianReinspectionModal.js';
 import { SanitarySpoilageLiftModal } from '../components/SanitarySpoilageLiftModal.js';
 import { SanitarySpoilageOfficialActModal } from '../components/SanitarySpoilageOfficialActModal.js';
+import { BatchRecallExecutionModal } from '../components/BatchRecallExecutionModal.js';
 import { TechnicianSparePartsPauseModal } from '../components/TechnicianSparePartsPauseModal.js';
 import { TechnicianResolutionPartsBlock } from '../components/TechnicianResolutionPartsBlock.js';
 import { TechnicianResolutionRefundBlock } from '../components/TechnicianResolutionRefundBlock.js';
@@ -111,6 +112,7 @@ export const TechnicianRouteView = {
     TechnicianReinspectionModal,
     SanitarySpoilageLiftModal,
     SanitarySpoilageOfficialActModal,
+    BatchRecallExecutionModal,
     TechnicianSparePartsPauseModal,
     TechnicianResolutionPartsBlock,
     TechnicianResolutionRefundBlock,
@@ -183,6 +185,13 @@ export const TechnicianRouteView = {
       spoilageIncidentId: null,
       showSpoilageOfficialActModal: false,
       spoilageOfficialActRecordId: null,
+      // Módulo 41: respaldo SAT de la retirada sanitaria de lotes (T-BRC-13).
+      // La campaña la resuelve el servidor cuando solo hay una pendiente; con
+      // varias, el modal devuelve el rechazo y la retirada la ejecuta el Reponedor.
+      showBatchRecallBackupModal: false,
+      batchRecallMachine: null,
+      batchRecallIncident: null,
+      batchRecallPhotoReference: '',
       // Declaraciones sanitarias del cierre (RF-03.5.2, Art. II): la puerta se abre
       // cuando la ruta publica `sanitary_resolution_required` o cuando el servidor
       // la exige al intentar cerrar (el reloj biológico pudo vencer entre medias).
@@ -3056,6 +3065,36 @@ export const TechnicianRouteView = {
       this.spoilageOfficialActRecordId = null;
     },
 
+    /** Abre el respaldo SAT de retirada de lote sobre la máquina de la parada. */
+    openBatchRecallBackup(incident) {
+      const machineId = Number(incident?.machine?.id ?? incident?.machine_id ?? 0);
+      if (!(machineId > 0)) return;
+
+      this.batchRecallIncident = incident || null;
+      this.batchRecallMachine = {
+        id: machineId,
+        code: incident?.machine?.code || incident?.machine_code || '',
+        machine_code: incident?.machine?.code || incident?.machine_code || '',
+        machine_type: incident?.machine?.machine_type || incident?.machine_type || 'COMBO',
+        location_name: incident?.location?.name || incident?.location_name || ''
+      };
+      // La ruta ya trae la evidencia del aviso: se referencia sin pedir otra foto.
+      this.batchRecallPhotoReference = String(incident?.photo_path || '').trim();
+      this.showBatchRecallBackupModal = true;
+    },
+
+    handleBatchRecallBackupCompleted(result) {
+      const recordCode = String(result?.spoilage_record?.record_code || '').trim();
+      this.feedbackMessage = recordCode
+        ? `Retirada de lote registrada. Acta APPCC ${recordCode}.`
+        : 'Retirada de lote registrada.';
+      this.showBatchRecallBackupModal = false;
+      this.batchRecallIncident = null;
+      this.batchRecallMachine = null;
+      this.batchRecallPhotoReference = '';
+      this.loadRoute();
+    },
+
     /**
      * Contador total de mensajes de una parada para la insignia de conversación
      * (RF-01.1). El técnico contabiliza públicos y notas internas de taller.
@@ -5195,6 +5234,19 @@ export const TechnicianRouteView = {
                 >
                   🧾 Acta de Merma APPCC y reapertura sanitaria
                 </button>
+                <button
+                  type="button"
+                  class="vg-btn vg-btn-secondary"
+                  style="width: 100%; margin-top: 6px;"
+                  data-testid="btn-technician-batch-recall"
+                  @click="openBatchRecallBackup(incident)"
+                >
+                  🚨 Retirada de lote (respaldo SAT)
+                </button>
+                <p style="font-size: 11px; color: var(--color-ink-muted); margin: 4px 0 0 0;">
+                  Respaldo SAT para máquinas en cuarentena por retirada de lote. El servidor resuelve
+                  la campaña única pendiente; con varias campañas, ejecútala desde el Reponedor.
+                </p>
               </div>
             </div>
           </div>
@@ -6258,6 +6310,20 @@ export const TechnicianRouteView = {
         v-model="showSpoilageOfficialActModal"
         :record-id="spoilageOfficialActRecordId"
         @close="closeSpoilageOfficialAct"
+      />
+
+      <!-- =================================================================== -->
+      <!-- MODAL 41: RESPALDO SAT DE RETIRADA SANITARIA DE LOTE (T-BRC-13)     -->
+      <!-- =================================================================== -->
+      <BatchRecallExecutionModal
+        v-model="showBatchRecallBackupModal"
+        mode="machine"
+        :machine="batchRecallMachine"
+        :targets="[]"
+        user-role="TECHNICIAN"
+        :allow-single-campaign-fallback="true"
+        :photo-reference="batchRecallPhotoReference"
+        @completed="handleBatchRecallBackupCompleted"
       />
     </div>
   `

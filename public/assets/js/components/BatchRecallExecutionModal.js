@@ -52,7 +52,12 @@ export const BatchRecallExecutionModal = {
      * pueden inyectar otro uploader autorizado. Sin uploader se exige
      * `photoReference`.
      */
-    photoUploader: { type: Function, default: null }
+    photoUploader: { type: Function, default: null },
+    /**
+     * Respaldo SAT: sin objetivos precargados, el servidor resuelve la
+     * campaña única pendiente a partir de `discarded_units_count`.
+     */
+    allowSingleCampaignFallback: { type: Boolean, default: false }
   },
   emits: ['update:modelValue', 'close', 'completed'],
   data() {
@@ -63,6 +68,7 @@ export const BatchRecallExecutionModal = {
       cabinTempInput: '',
       restoredTempInput: '',
       withdrawnUnitsInput: '',
+      discardedUnitsInput: '',
       disposalMethod: 'ON_SITE_ORGANIC_SEALED',
       sanitaryNotes: '',
       photoFile: null,
@@ -88,7 +94,10 @@ export const BatchRecallExecutionModal = {
       return this.userRole === 'RESTOCKER';
     },
     modalTitle() {
-      return this.isVan ? 'Retirada sanitaria de furgoneta' : 'Retirada sanitaria unificada';
+      if (this.isVan) return 'Retirada sanitaria de furgoneta';
+      return this.usesSingleCampaignFallback
+        ? 'Retirada de lote (respaldo SAT)'
+        : 'Retirada sanitaria unificada';
     },
     modalSubtitle() {
       if (this.isVan) {
@@ -128,6 +137,18 @@ export const BatchRecallExecutionModal = {
         const value = Number(String(row.units).replace(',', '.'));
         return sum + (Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0);
       }, 0);
+    },
+    usesSingleCampaignFallback() {
+      return this.isMachine
+        && this.normalizedTargets.length === 0
+        && this.allowSingleCampaignFallback === true;
+    },
+    effectiveTotal() {
+      if (this.usesSingleCampaignFallback) {
+        const value = Number(String(this.discardedUnitsInput ?? '').replace(',', '.').trim());
+        return Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0;
+      }
+      return this.allocationTotal;
     },
     targetQuantityLabel() {
       const qty = Number(this.target?.detected_qty ?? this.target?.quantity_detected ?? 0);
@@ -233,22 +254,36 @@ export const BatchRecallExecutionModal = {
         return 'Selecciona el ejecutor de la retirada antes de continuar.';
       }
       if (this.isMachine) {
-        if (!this.machine || this.normalizedTargets.length === 0) {
+        if (!this.machine) {
+          return 'No hay una máquina seleccionada para la retirada.';
+        }
+        if (this.normalizedTargets.length === 0 && !this.usesSingleCampaignFallback) {
           return 'No hay campañas pendientes de retirada en esta máquina.';
         }
-        for (const row of this.allocationRows) {
-          if (row.units === '') {
-            return `Indica las unidades retiradas de la campaña ${row.recallCode} (0 si no quedan).`;
+        if (this.usesSingleCampaignFallback) {
+          const raw = String(this.discardedUnitsInput ?? '').trim();
+          if (raw === '') {
+            return 'Indica las unidades retiradas de la campaña pendiente (0 si no quedan).';
           }
-          const units = Number(String(row.units).replace(',', '.'));
+          const units = Number(raw.replace(',', '.'));
           if (!Number.isInteger(units) || units < 0 || units > MAX_ALLOCATED_UNITS) {
-            return `Las unidades de ${row.recallCode} deben ser un entero entre 0 y ${MAX_ALLOCATED_UNITS}.`;
+            return `Las unidades retiradas deben ser un entero entre 0 y ${MAX_ALLOCATED_UNITS}.`;
+          }
+        } else {
+          for (const row of this.allocationRows) {
+            if (row.units === '') {
+              return `Indica las unidades retiradas de la campaña ${row.recallCode} (0 si no quedan).`;
+            }
+            const units = Number(String(row.units).replace(',', '.'));
+            if (!Number.isInteger(units) || units < 0 || units > MAX_ALLOCATED_UNITS) {
+              return `Las unidades de ${row.recallCode} deben ser un entero entre 0 y ${MAX_ALLOCATED_UNITS}.`;
+            }
           }
         }
-        if (this.allocationTotal > MAX_ALLOCATED_UNITS) {
+        if (this.effectiveTotal > MAX_ALLOCATED_UNITS) {
           return `El total retirado no puede superar ${MAX_ALLOCATED_UNITS} unidades.`;
         }
-        if (this.allocationTotal === 0) {
+        if (this.effectiveTotal === 0) {
           if (!this.emptyMachineConfirmed) {
             return 'Confirma que la máquina no conserva unidades del lote antes de cerrar la retirada.';
           }
@@ -296,12 +331,18 @@ export const BatchRecallExecutionModal = {
         payload.executor_user_id = Number(this.executorUserId);
       }
       if (this.isMachine) {
-        payload.campaign_allocations = this.allocationRows.map((row) => ({
-          campaign_id: row.campaignId,
-          units: Number(String(row.units).replace(',', '.'))
-        }));
         payload.empty_machine_confirmed = this.emptyMachineConfirmed;
-        if (this.allocationTotal > 0) {
+        if (this.usesSingleCampaignFallback) {
+          // Respaldo SAT: el servidor resuelve la única campaña pendiente y
+          // rechaza el envío si hay varias (no se inventan repartos).
+          payload.discarded_units_count = Number(String(this.discardedUnitsInput).replace(',', '.'));
+        } else {
+          payload.campaign_allocations = this.allocationRows.map((row) => ({
+            campaign_id: row.campaignId,
+            units: Number(String(row.units).replace(',', '.'))
+          }));
+        }
+        if (this.effectiveTotal > 0) {
           payload.cabin_temp_at_removal = this.parseDecimal(this.cabinTempInput);
           payload.restored_stabilized_temp_c = this.parseDecimal(this.restoredTempInput);
         } else {
@@ -429,8 +470,30 @@ export const BatchRecallExecutionModal = {
                 />
               </label>
             </div>
+            <div
+              v-if="usesSingleCampaignFallback"
+              data-testid="batch-recall-single-campaign"
+              style="border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 8px;"
+            >
+              <p style="font-size: 11px; color: var(--color-ink-muted); margin: 0 0 6px 0;">
+                Respaldo SAT: el servidor resolverá la campaña única pendiente. Si hay varias
+                campañas activas, la retirada se rechazará y deberá ejecutarla el Reponedor.
+              </p>
+              <label class="batch-recall-field">
+                <span>Unidades retiradas de la campaña</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="500"
+                  step="1"
+                  inputmode="numeric"
+                  v-model="discardedUnitsInput"
+                  data-testid="batch-recall-single-campaign-units"
+                />
+              </label>
+            </div>
             <p class="batch-recall-total">
-              Total retirado: <strong>{{ formatUnits(allocationTotal) }} ud.</strong>
+              Total retirado: <strong>{{ formatUnits(effectiveTotal) }} ud.</strong>
             </p>
           </section>
 
@@ -456,7 +519,7 @@ export const BatchRecallExecutionModal = {
           <section class="batch-recall-section">
             <h4>Destino y lecturas térmicas</h4>
 
-            <template v-if="isMachine && allocationTotal === 0">
+            <template v-if="isMachine && effectiveTotal === 0">
               <label class="batch-recall-check">
                 <input type="checkbox" v-model="emptyMachineConfirmed" data-testid="batch-recall-empty-machine" />
                 <span>Confirmo que la máquina no conserva unidades del lote afectado.</span>
@@ -470,7 +533,7 @@ export const BatchRecallExecutionModal = {
               </label>
             </template>
 
-            <template v-if="!isVan && allocationTotal > 0">
+            <template v-if="!isVan && effectiveTotal > 0">
               <div class="batch-recall-grid">
                 <label class="batch-recall-field">
                   <span>Temperatura de cabina (°C)</span>
@@ -522,6 +585,10 @@ export const BatchRecallExecutionModal = {
             <p v-if="photoError" class="batch-recall-error" role="alert">{{ photoError }}</p>
             <p v-if="photoReference && !photoFile" class="batch-recall-hint">
               Evidencia ya subida: {{ photoReference }}
+            </p>
+            <p v-if="!effectiveUploader && !photoReference" class="batch-recall-hint">
+              Este aviso no trae fotografía de evidencia y este rol no puede subirla.
+              Solicita la retirada al Reponedor (Art. V.5).
             </p>
           </section>
 
