@@ -133,7 +133,10 @@ final class SanitarySpoilageController
      */
     public function getOfficialAct(Request $request): Response
     {
-        $actor = $this->authorize($request, self::INTERNAL_ROLES);
+        // QA-6: el Reponedor puede leer el Acta A4 de una retirada BATCH_RECALL
+        // que certificó o que cubre su perímetro. El servicio aplica el alcance
+        // exacto y devuelve la proyección sin importes (Art. V.4).
+        $actor = $this->authorize($request, ['TECHNICIAN', 'COORDINATOR', 'RESTOCKER']);
         if ($actor instanceof Response) {
             return $actor;
         }

@@ -9,6 +9,8 @@ use InvalidArgumentException;
 use PDO;
 use Throwable;
 use VendGuard\Application\Service\AuditLogger;
+use VendGuard\Application\Service\BatchRecallCampaignService;
+use VendGuard\Application\Service\BatchRecallExecutionService;
 use VendGuard\Application\Service\DexAuditLinker;
 use VendGuard\Application\Service\MachinePlanogramService;
 use VendGuard\Application\Service\MachineCashCollectionService;
@@ -24,6 +26,9 @@ use VendGuard\Application\Service\ShiftLifecycleService;
 use VendGuard\Application\Service\SuggestedTechniciansService;
 use VendGuard\Core\Domain\Enum\CashCollectionStatus;
 use VendGuard\Core\Domain\Exception\BatchRecallConflictException;
+use VendGuard\Core\Domain\Exception\BatchRecallForbiddenException;
+use VendGuard\Core\Domain\Exception\BatchRecallNotFoundException;
+use VendGuard\Core\Domain\Exception\BatchRecallValidationException;
 use VendGuard\Core\Domain\Exception\InvalidUploadException;
 use VendGuard\Core\Domain\Exception\MachineCashCollectionValidationException;
 use VendGuard\Core\Domain\Exception\MachineNotFoundException;
@@ -57,6 +62,10 @@ use VendGuard\Infrastructure\Database\PdoTransactionManager;
 use VendGuard\Infrastructure\UsageWearIntegrationFactory;
 use VendGuard\Infrastructure\Notification\NotificationOutboxEnqueuerFactory;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
+use VendGuard\Infrastructure\Repository\PdoBatchRecallCampaignRepository;
+use VendGuard\Infrastructure\Repository\PdoBatchRecallGateway;
+use VendGuard\Infrastructure\Repository\PdoBatchRecallTargetRepository;
+use VendGuard\Infrastructure\Repository\PdoSanitarySpoilageRecordRepository;
 use VendGuard\Infrastructure\Repository\PdoInSituRestockVisitGateway;
 use VendGuard\Infrastructure\Repository\PdoIncidentRepository;
 use VendGuard\Infrastructure\Repository\PdoLocationRepository;
@@ -148,6 +157,10 @@ final class RestockerRouteController
 
     private ?UsageWearGatewayInterface $usageWearGateway;
 
+    private ?BatchRecallCampaignService $batchRecallCampaigns;
+
+    private ?BatchRecallExecutionService $batchRecallExecution;
+
     public function __construct(
         ?PDO $pdo = null,
         ?UserRepositoryInterface $userRepo = null,
@@ -167,7 +180,9 @@ final class RestockerRouteController
         ?AuditLogger $auditLogger = null,
         ?MachineUsageReadingService $usageWearReadingService = null,
         ?MachineUsageReadingRepositoryInterface $usageReadingRepository = null,
-        ?UsageWearGatewayInterface $usageWearGateway = null
+        ?UsageWearGatewayInterface $usageWearGateway = null,
+        ?BatchRecallCampaignService $batchRecallCampaigns = null,
+        ?BatchRecallExecutionService $batchRecallExecution = null
     ) {
         $pdo ??= ConnectionFactory::getConnection();
         $this->pdo = $pdo;
@@ -250,6 +265,8 @@ final class RestockerRouteController
         $this->usageWearReadingService = $usageWearReadingService;
         $this->usageReadingRepository = $usageReadingRepository;
         $this->usageWearGateway = $usageWearGateway;
+        $this->batchRecallCampaigns = $batchRecallCampaigns;
+        $this->batchRecallExecution = $batchRecallExecution;
 
         $this->visitService = $visitService ?? new MachineRestockVisitService(
             $this->visitRepository,
@@ -639,6 +656,62 @@ final class RestockerRouteController
                 ),
                 201,
                 'Conflicto offline del planificador archivado en auditoría.'
+            );
+        });
+    }
+
+    /**
+     * GET /api/restocker/batch-recalls/pending
+     *
+     * Objetivos PENDING de la propia furgoneta y de las máquinas de su perímetro
+     * vigente. La proyección no contiene costes ni importes (Art. V.4).
+     */
+    public function pendingBatchRecalls(Request $request): Response
+    {
+        return $this->runBatchRecall(function () use ($request): Response {
+            return Response::json(
+                $this->batchCampaigns()->pendingForRestocker($this->authenticatedRestockerId($request)),
+                200
+            );
+        });
+    }
+
+    /** POST /api/restocker/batch-recalls/machines/{machineId}/execute */
+    public function executeBatchRecallMachine(Request $request): Response
+    {
+        return $this->runBatchRecall(function () use ($request): Response {
+            $actor = $this->actor($request);
+
+            return Response::json(
+                $this->batchExecution()->executeMachineRecall(
+                    $this->positiveMachineId($request),
+                    $request->getParsedBody(),
+                    $actor['id'],
+                    'RESTOCKER',
+                    $actor['name']
+                ),
+                200,
+                'Retirada sanitaria de máquina registrada.'
+            );
+        });
+    }
+
+    /** POST /api/restocker/batch-recalls/van-targets/{targetId}/execute */
+    public function executeBatchRecallVanTarget(Request $request): Response
+    {
+        return $this->runBatchRecall(function () use ($request): Response {
+            $actor = $this->actor($request);
+
+            return Response::json(
+                $this->batchExecution()->executeVanStockRecall(
+                    $this->positiveBatchTargetId($request),
+                    $request->getParsedBody(),
+                    $actor['id'],
+                    'RESTOCKER',
+                    $actor['name']
+                ),
+                200,
+                'Retirada de furgoneta registrada.'
             );
         });
     }
@@ -1330,6 +1403,83 @@ final class RestockerRouteController
 
             return Response::error('INTERNAL_SERVER_ERROR', 'No se pudo completar la visita de reposición in situ.', 500);
         }
+    }
+
+    private function batchCampaigns(): BatchRecallCampaignService
+    {
+        if ($this->batchRecallCampaigns !== null) {
+            return $this->batchRecallCampaigns;
+        }
+
+        $pdo = $this->pdo;
+        $audit = new AuditLogger(new PdoAuditLogRepository($pdo));
+
+        return $this->batchRecallCampaigns = new BatchRecallCampaignService(
+            new PdoBatchRecallCampaignRepository($pdo),
+            new PdoBatchRecallTargetRepository($pdo),
+            new PdoBatchRecallGateway($pdo),
+            new PdoVendingProductRepository($pdo),
+            $this->userRepo,
+            new PdoLocationRepository($pdo),
+            new PdoTransactionManager($pdo),
+            NotificationOutboxEnqueuerFactory::create($pdo),
+            $audit
+        );
+    }
+
+    private function batchExecution(): BatchRecallExecutionService
+    {
+        if ($this->batchRecallExecution !== null) {
+            return $this->batchRecallExecution;
+        }
+
+        $pdo = $this->pdo;
+        $audit = new AuditLogger(new PdoAuditLogRepository($pdo));
+
+        return $this->batchRecallExecution = new BatchRecallExecutionService(
+            new PdoBatchRecallCampaignRepository($pdo),
+            new PdoBatchRecallTargetRepository($pdo),
+            new PdoBatchRecallGateway($pdo),
+            $this->userRepo,
+            new PdoSanitarySpoilageRecordRepository($pdo),
+            new PdoTransactionManager($pdo),
+            $audit
+        );
+    }
+
+    private function runBatchRecall(callable $operation): Response
+    {
+        try {
+            return $operation();
+        } catch (BatchRecallConflictException|BatchRecallForbiddenException|BatchRecallValidationException|BatchRecallNotFoundException $exception) {
+            $details = $exception->getDetails();
+            if ($exception->getField() !== null) {
+                $details['field'] = $exception->getField();
+            }
+
+            return Response::error(
+                $exception->getErrorCode(),
+                $exception->getMessage(),
+                $exception->getHttpStatusCode(),
+                $details !== [] ? $details : null
+            );
+        } catch (InvalidArgumentException $exception) {
+            return Response::error('INVALID_REQUEST', $exception->getMessage(), 422);
+        } catch (Throwable $exception) {
+            error_log('[vendguard] Fallo en la retirada sanitaria del reponedor: ' . $exception);
+
+            return Response::error('INTERNAL_SERVER_ERROR', 'No se pudo completar la retirada sanitaria.', 500);
+        }
+    }
+
+    private function positiveBatchTargetId(Request $request): int
+    {
+        $raw = $request->getRouteParam('targetId');
+        if ($raw === null || !ctype_digit((string)$raw) || (int)$raw <= 0) {
+            throw new InvalidArgumentException('El identificador de objetivo debe ser un número entero positivo.');
+        }
+
+        return (int)$raw;
     }
 
     private function positiveMachineId(Request $request): int

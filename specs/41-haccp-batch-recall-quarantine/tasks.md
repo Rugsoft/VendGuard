@@ -115,11 +115,12 @@ flowchart LR
 
 ### Fase 5 · Capa HTTP REST, Blindaje Constitucional y Concurrencia
 
-- [ ] **T-BRC-10 · Crear `CoordinatorBatchRecallController` y extender `RestockerRouteController`, `TechnicianController`, `SanitarySpoilageController` y `AppRouter`**
+- [x] **T-BRC-10 · Crear `CoordinatorBatchRecallController` y extender `RestockerRouteController`, `TechnicianController`, `SanitarySpoilageController` y `AppRouter`**
   - **Requisitos:** `RF-02`–`RF-08`, `RNF-01`–`RNF-04`, `Q1`, `Q2`, `QA-1`, `QA-6`, `Art. V.4`.
   - **Ficheros:** `src/Presentation/Controller/CoordinatorBatchRecallController.php` (crear), `src/Presentation/Controller/RestockerRouteController.php`, `TechnicianController.php`, `SanitarySpoilageController.php`, `src/Presentation/Routing/AppRouter.php`, `tests/integration/BatchRecallApiTest.php` (crear).
   - **Notas técnicas:** Registrar rutas estáticas (`preview`, `export-csv`) antes de segmentos dinámicos `{id}`; habilitar acceso acotado `RESTOCKER` a A4 en `SanitarySpoilageController` (`QA-6`); certificar RBAC de los 15 endpoints propios + M29/M04, códigos `403`/`404`/`409`/`422`, Informe A4 sin importes y CSV UTF-8 BOM.
   - **Verificación:** `php tests/integration/BatchRecallApiTest.php`
+  - **Cierre (2026-12-09):** `BatchRecallApiTest` 44/44 aserciones `exit=0`: RBAC de los 15 endpoints propios y M29 (18 casos `401`/`403`), rutas estáticas antes de `{id}`, `404 BATCH_RECALL_NOT_FOUND`, `409 BATCH_RECALL_ALREADY_ACTIVE`/`RECALL_HAS_PENDING_TARGETS`/`VAN_TARGET_NOT_APPLICABLE`/`RECALL_TERMINAL`, `422 INVALID_BATCH_CODE`/`INVALID_REQUEST`/`EXECUTOR_USER_REQUIRED`, `403 MACHINE_OUTSIDE_TECHNICIAN_SCOPE`, retirada real por Reponedor y Técnico, furgoneta y línea M33, Informe A4 sin importes, Acta A4 QA-6 para Reponedor, CSV UTF-8 BOM y pendientes sin costes. Regresión directa: `BatchRecallCampaignServiceTest` 31/31, `RestockerRbacConstitutionalTest` 27/27, `SanitarySpoilageApiIntegrationTest` 69/69, `TechnicianRouteEndpointTest` 57/57, `RouterTest` 18/18 y `BatchRecallM29M33M34IntegrationsTest` 9/9 aserciones `exit=0` (211). `php -l` sin errores en los 7 ficheros; `git diff --check` limpio; sin esquemas de prueba residuales (`t_brc41_api` destruido con CASCADE).
 
 - [ ] **T-BRC-11 · Crear y certificar `BatchRecallConstitutionalTest.php` y `BatchRecallConcurrencyTest.php`**
   - **Requisitos:** `RF-01`–`RF-08`, `RNF-01`, `RNF-02`, `Q1`–`Q6`, `QA-1`–`QA-9`, `Art. I.3`, `Art. II`, `Art. III.1`, `Art. III.3`, `Art. V.1`, `Art. V.4`, `Art. V.5`.

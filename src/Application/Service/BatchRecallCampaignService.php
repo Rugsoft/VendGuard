@@ -410,6 +410,82 @@ final class BatchRecallCampaignService
     }
 
     /**
+     * Objetivos PENDING visibles para el Reponedor en su perímetro y furgoneta.
+     *
+     * La proyección omite costes, importes y motivos internos (Art. V.4). El
+     * perímetro de máquina usa la misma cobertura M31/M37 que la ejecución, de
+     * modo que la lista no promete una retirada que el servicio vaya a rechazar.
+     *
+     * @return array{machines:list<array<string, mixed>>,van_targets:list<array<string, mixed>>,total:int}
+     */
+    public function pendingForRestocker(int $restockerId): array
+    {
+        if ($restockerId <= 0) {
+            throw BatchRecallForbiddenException::restockerRequired('');
+        }
+
+        $campaignRows = $this->campaigns->listCampaigns(['status' => 'ACTIVE'], 200, 0);
+        $campaigns = [];
+        foreach ($campaignRows as $row) {
+            $campaignId = (int)($row['id'] ?? 0);
+            if ($campaignId <= 0) {
+                continue;
+            }
+            $campaigns[$campaignId] = $this->campaignBrief($row);
+        }
+
+        $machines = [];
+        foreach (array_keys($campaigns) as $campaignId) {
+            foreach ($this->targets->findPendingMachineTargetsByCampaign($campaignId) as $target) {
+                if ($this->gateway->findMachineCoverage($target->getMachineId()) !== $restockerId) {
+                    continue;
+                }
+                $row = $target->toRestockerArray();
+                $row['campaign'] = $campaigns[$campaignId];
+                $machines[] = $row;
+            }
+        }
+
+        $vanTargets = [];
+        foreach ($this->targets->findPendingVanTargetsByRestocker($restockerId) as $target) {
+            $campaignId = $target->getCampaignId();
+            if (!isset($campaigns[$campaignId])) {
+                continue;
+            }
+            $row = $target->toRestockerArray();
+            $row['campaign'] = $campaigns[$campaignId];
+            $vanTargets[] = $row;
+        }
+
+        usort($machines, static fn (array $a, array $b): int => [(int)($a['campaign_id'] ?? 0), (int)($a['id'] ?? 0)] <=> [(int)($b['campaign_id'] ?? 0), (int)($b['id'] ?? 0)]);
+        usort($vanTargets, static fn (array $a, array $b): int => [(int)($a['campaign_id'] ?? 0), (int)($a['id'] ?? 0)] <=> [(int)($b['campaign_id'] ?? 0), (int)($b['id'] ?? 0)]);
+
+        return [
+            'machines' => $machines,
+            'van_targets' => $vanTargets,
+            'total' => count($machines) + count($vanTargets),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $campaign
+     * @return array<string, mixed>
+     */
+    private function campaignBrief(array $campaign): array
+    {
+        return [
+            'id' => (int)($campaign['id'] ?? 0),
+            'recall_code' => (string)($campaign['recall_code'] ?? ''),
+            'product_id' => (int)($campaign['product_id'] ?? 0),
+            'product_sku_snapshot' => (string)($campaign['product_sku_snapshot'] ?? ''),
+            'product_name_snapshot' => (string)($campaign['product_name_snapshot'] ?? ''),
+            'batch_code' => (string)($campaign['batch_code'] ?? ''),
+            'status' => (string)($campaign['status'] ?? ''),
+            'created_at' => $campaign['created_at'] ?? null,
+        ];
+    }
+
+    /**
      * @return array{active_campaigns:int, quarantined_machines:int, pending_van_targets:int, total_estimated_loss_eur:float}
      */
     public function kpis(): array

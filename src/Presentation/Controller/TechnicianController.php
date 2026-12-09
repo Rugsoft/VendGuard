@@ -6,6 +6,7 @@ namespace VendGuard\Presentation\Controller;
 
 use DateTimeImmutable;
 use DomainException;
+use PDO;
 use InvalidArgumentException;
 use Throwable;
 use VendGuard\Application\DTO\IncidentPauseRequestDto;
@@ -13,6 +14,7 @@ use VendGuard\Application\DTO\RootCauseCatalogItemDto;
 use VendGuard\Application\DTO\TechnicianRefundInspectionDTO;
 use VendGuard\Application\DTO\TechnicianRefundViewDTO;
 use VendGuard\Application\Service\AuditLogger;
+use VendGuard\Application\Service\BatchRecallExecutionService;
 use VendGuard\Application\Service\MachineDexAuditService;
 use VendGuard\Application\Service\MachineUsageReadingService;
 use VendGuard\Application\Service\IncidentCommentService;
@@ -25,6 +27,10 @@ use VendGuard\Application\Service\SparePartTraceabilityService;
 use VendGuard\Application\Service\VanStockReadinessCalculator;
 use VendGuard\Application\Service\VanStockService;
 use VendGuard\Application\Service\TechnicianRefundService;
+use VendGuard\Core\Domain\Exception\BatchRecallConflictException;
+use VendGuard\Core\Domain\Exception\BatchRecallForbiddenException;
+use VendGuard\Core\Domain\Exception\BatchRecallNotFoundException;
+use VendGuard\Core\Domain\Exception\BatchRecallValidationException;
 use VendGuard\Core\Domain\Exception\ConversationSealedException;
 use VendGuard\Core\Domain\Exception\IncompatibleSparePartException;
 use VendGuard\Core\Domain\Exception\InvalidCommentLengthException;
@@ -71,6 +77,7 @@ use VendGuard\Core\Domain\Repository\SparePartRequestBatchRepositoryInterface;
 use VendGuard\Core\Domain\Repository\SparePartRequestRepositoryInterface;
 use VendGuard\Core\Domain\Repository\TechnicianRouteBoardRepositoryInterface;
 use VendGuard\Core\Domain\Repository\TechnicianShiftRepositoryInterface;
+use VendGuard\Core\Domain\Repository\UsageWearGatewayInterface;
 use VendGuard\Core\Domain\Repository\UserRepositoryInterface;
 use VendGuard\Core\Domain\Repository\VanStockRepositoryInterface;
 use VendGuard\Core\Domain\ValueObject\IncidentCategory;
@@ -82,6 +89,11 @@ use VendGuard\Core\Service\ResolutionValidator;
 use VendGuard\Core\Service\SlaTargetCalculator;
 use VendGuard\Infrastructure\Notification\NotificationOutboxEnqueuerFactory;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
+use VendGuard\Infrastructure\Repository\PdoBatchRecallCampaignRepository;
+use VendGuard\Infrastructure\Repository\PdoBatchRecallGateway;
+use VendGuard\Infrastructure\Repository\PdoBatchRecallTargetRepository;
+use VendGuard\Infrastructure\Repository\PdoSanitarySpoilageRecordRepository;
+use VendGuard\Infrastructure\Repository\PdoUsageWearGateway;
 use VendGuard\Infrastructure\Repository\PdoIncidentReplacedPartRepository;
 use VendGuard\Infrastructure\Repository\PdoIncidentRepository;
 use VendGuard\Infrastructure\Repository\PdoMachineDexAuditGateway;
@@ -166,6 +178,12 @@ class TechnicianController
     /** Libro mayor de lecturas de desgaste (Módulo 40); se resuelve bajo demanda. */
     private ?MachineUsageReadingService $usageWearReadingService = null;
 
+    private ?PDO $pdo;
+
+    private ?BatchRecallExecutionService $batchRecallExecution;
+
+    private ?UsageWearGatewayInterface $usageWearGateway;
+
     public function __construct(
         ?IncidentRepositoryInterface $incidentRepo = null,
         ?MachineRepositoryInterface $machineRepo = null,
@@ -188,7 +206,10 @@ class TechnicianController
         ?OfflineSyncService $offlineSyncService = null,
         ?RootCauseRepositoryInterface $rootCauseRepo = null,
         ?MachineDexAuditService $dexAuditService = null,
-        ?MachineUsageReadingService $usageWearReadingService = null
+        ?MachineUsageReadingService $usageWearReadingService = null,
+        ?PDO $pdo = null,
+        ?BatchRecallExecutionService $batchRecallExecution = null,
+        ?UsageWearGatewayInterface $usageWearGateway = null
     ) {
         $this->incidentRepo = $incidentRepo ?? new PdoIncidentRepository();
         $this->machineRepo  = $machineRepo ?? new PdoMachineRepository();
@@ -230,6 +251,9 @@ class TechnicianController
         $this->rootCauseRepo = $rootCauseRepo;
         $this->dexAuditService = $dexAuditService;
         $this->usageWearReadingService = $usageWearReadingService;
+        $this->pdo = $pdo;
+        $this->batchRecallExecution = $batchRecallExecution;
+        $this->usageWearGateway = $usageWearGateway;
     }
 
     private ?NotificationOutboxEnqueuerService $notificationEnqueuer = null;
@@ -653,6 +677,94 @@ class TechnicianController
     private function safeguards(): SanitaryReportSafeguardService
     {
         return $this->sanitarySafeguard ??= new SanitaryReportSafeguardService();
+    }
+
+    /**
+     * POST /api/technician/batch-recalls/machines/{machineId}/execute
+     *
+     * Respaldo SAT de una retirada unificada. El perímetro se comprueba antes
+     * de abrir la transacción: una máquina ajena al técnico responde 403 y una
+     * máquina inexistente, 404.
+     */
+    public function executeBatchRecallMachine(Request $request): Response
+    {
+        try {
+            $actor = $this->extractActor($request);
+            if ((int)$actor['id'] <= 0) {
+                return Response::error('UNAUTHORIZED', 'No se pudo identificar al técnico autenticado.', 401);
+            }
+
+            $machineId = $this->positiveDexMachineId($request);
+            if ($this->machineRepo->findById($machineId) === null) {
+                throw BatchRecallNotFoundException::machine($machineId);
+            }
+
+            $perimeter = $this->usageWearGateway()->findActorPerimeter((int)$actor['id'], $machineId);
+            if ($perimeter === null || !(bool)($perimeter['is_covered_technician'] ?? false)) {
+                return Response::error(
+                    'MACHINE_OUTSIDE_TECHNICIAN_SCOPE',
+                    'La máquina queda fuera del ámbito del técnico.',
+                    403,
+                    ['machine_id' => $machineId]
+                );
+            }
+
+            return Response::json(
+                $this->batchExecution()->executeMachineRecall(
+                    $machineId,
+                    $request->getParsedBody(),
+                    (int)$actor['id'],
+                    'TECHNICIAN',
+                    (string)$actor['name']
+                ),
+                200,
+                'Retirada sanitaria de máquina registrada.'
+            );
+        } catch (BatchRecallConflictException|BatchRecallForbiddenException|BatchRecallValidationException|BatchRecallNotFoundException $exception) {
+            $details = $exception->getDetails();
+            if ($exception->getField() !== null) {
+                $details['field'] = $exception->getField();
+            }
+
+            return Response::error(
+                $exception->getErrorCode(),
+                $exception->getMessage(),
+                $exception->getHttpStatusCode(),
+                $details !== [] ? $details : null
+            );
+        } catch (InvalidArgumentException $exception) {
+            return Response::error('INVALID_REQUEST', $exception->getMessage(), 422);
+        }
+    }
+
+    private function batchExecution(): BatchRecallExecutionService
+    {
+        if ($this->batchRecallExecution !== null) {
+            return $this->batchRecallExecution;
+        }
+
+        $pdo = $this->pdo();
+        $audit = new AuditLogger(new PdoAuditLogRepository($pdo));
+
+        return $this->batchRecallExecution = new BatchRecallExecutionService(
+            new PdoBatchRecallCampaignRepository($pdo),
+            new PdoBatchRecallTargetRepository($pdo),
+            new PdoBatchRecallGateway($pdo),
+            $this->userRepo,
+            new PdoSanitarySpoilageRecordRepository($pdo),
+            new PdoTransactionManager($pdo),
+            $audit
+        );
+    }
+
+    private function usageWearGateway(): UsageWearGatewayInterface
+    {
+        return $this->usageWearGateway ??= new PdoUsageWearGateway($this->pdo());
+    }
+
+    private function pdo(): PDO
+    {
+        return $this->pdo ??= \VendGuard\Infrastructure\Database\ConnectionFactory::getConnection();
     }
 
     /**
