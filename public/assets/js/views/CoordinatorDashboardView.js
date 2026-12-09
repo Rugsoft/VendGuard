@@ -53,6 +53,7 @@ import { CoordinatorUsageWearSubTab } from '../components/CoordinatorUsageWearSu
 import { CoordinatorPreventiveSettingsModal } from '../components/CoordinatorPreventiveSettingsModal.js';
 import { CoordinatorSanitarySweepPanel } from '../components/CoordinatorSanitarySweepPanel.js';
 import { CoordinatorSanitarySpoilageTab } from '../components/CoordinatorSanitarySpoilageTab.js';
+import { CoordinatorBatchRecallSubTab } from '../components/CoordinatorBatchRecallSubTab.js';
 import { CoordinatorSparePartsTab } from '../components/CoordinatorSparePartsTab.js';
 import { CoordinatorSparePartsAnalyticsTab } from '../components/CoordinatorSparePartsAnalyticsTab.js';
 import { CoordinatorTroubleshootingGuidesTab } from '../components/CoordinatorTroubleshootingGuidesTab.js';
@@ -95,6 +96,7 @@ export const CoordinatorDashboardView = {
     CoordinatorPreventiveSettingsModal,
     CoordinatorSanitarySweepPanel,
     CoordinatorSanitarySpoilageTab,
+    CoordinatorBatchRecallSubTab,
     CoordinatorSparePartsTab,
     CoordinatorSparePartsAnalyticsTab,
     CoordinatorTroubleshootingGuidesTab,
@@ -117,7 +119,7 @@ export const CoordinatorDashboardView = {
       activeAdminSubTab: 'locations', // 'locations' | 'zones' | 'machines' | 'users'
       sparePartsSubTab: 'catalog', // 'catalog' | 'workshop' | 'guides'
       workshopActiveUnits: null, // badge de la sub-pestaña de taller (QA 2)
-      activePreventiveSubTab: 'dashboard', // 'dashboard' | 'orders' | 'spoilage' | 'sweep' | 'usage-wear'
+      activePreventiveSubTab: 'dashboard', // 'dashboard' | 'orders' | 'spoilage' | 'batch-recall' | 'sweep' | 'usage-wear'
       showPreventiveSettingsModal: false,
 
       // Login Form
@@ -2796,6 +2798,15 @@ export const CoordinatorDashboardView = {
                 <button
                   type="button"
                   class="vg-btn"
+                  :class="activePreventiveSubTab === 'batch-recall' ? 'vg-btn-primary' : 'vg-btn-secondary'"
+                  @click="activePreventiveSubTab = 'batch-recall'"
+                  data-testid="subtab-preventive-batch-recall"
+                >
+                  🚨 Retiradas Sanitarias de Lotes
+                </button>
+                <button
+                  type="button"
+                  class="vg-btn"
                   :class="activePreventiveSubTab === 'usage-wear' ? 'vg-btn-primary' : 'vg-btn-secondary'"
                   @click="activePreventiveSubTab = 'usage-wear'"
                   data-testid="subtab-preventive-usage-wear"
@@ -2850,6 +2861,13 @@ export const CoordinatorDashboardView = {
              registro filtrable. Reutiliza los modales de alta y de Acta Oficial de T-12. -->
         <CoordinatorSanitarySpoilageTab
           v-else-if="activePreventiveSubTab === 'spoilage'"
+        />
+
+        <!-- Sub-pestaña de Retirada Sanitaria Transversal de Lotes (Módulo 41, T-BRC-14).
+             Consola exclusiva de Coordinación: KPIs globales, doble radar, activación,
+             ejecución, depuración M33, cierre/anulación, A4 y CSV BOM. -->
+        <CoordinatorBatchRecallSubTab
+          v-else-if="activePreventiveSubTab === 'batch-recall'"
         />
 
         <!-- Subpestaña 4: Superficie Operativa del Barrido Sanitario (T-PAUSE-41, RF-07).

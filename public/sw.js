@@ -112,6 +112,7 @@ const APP_SHELL_ASSETS = [
   '/assets/js/components/CoordinatorRestockingBiTab.js',
   '/assets/js/components/CoordinatorSanitarySweepPanel.js',
   '/assets/js/components/CoordinatorSanitarySpoilageTab.js',
+  '/assets/js/components/CoordinatorBatchRecallSubTab.js',
   '/assets/js/components/CoordinatorSparePartsAnalyticsTab.js',
   '/assets/js/components/CoordinatorSparePartsTab.js',
   '/assets/js/components/CoordinatorTerritorialMapTab.js',

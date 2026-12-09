@@ -94,6 +94,19 @@ const PRINT_STYLES = `
   margin-bottom: 12px;
   font-size: 11px;
 }
+.vg-batch-recall-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 12px;
+}
+.vg-batch-recall-table-scroll > .vg-batch-recall-table {
+  min-width: 520px;
+  margin-bottom: 0;
+}
+@media (max-width: 560px) {
+  .vg-batch-recall-sheet { padding: 4mm; }
+  .vg-batch-recall-sheet__meta { grid-template-columns: 1fr; }
+}
 .vg-batch-recall-table th,
 .vg-batch-recall-table td {
   border: 1px solid var(--color-hairline);
@@ -178,6 +191,9 @@ export const BatchRecallReportModal = {
     hasReport() {
       return this.reportData !== null;
     }
+  },
+  mounted() {
+    ensurePrintStyles();
   },
   watch: {
     modelValue(open) {
@@ -276,6 +292,7 @@ export const BatchRecallReportModal = {
           </div>
 
           <h3>Resumen consolidado</h3>
+          <div class="vg-batch-recall-table-scroll">
           <table class="vg-batch-recall-table">
             <thead>
               <tr>
@@ -296,10 +313,12 @@ export const BatchRecallReportModal = {
               </tr>
             </tbody>
           </table>
+          </div>
 
           <h3>Máquinas afectadas</h3>
           <p v-if="machines.length === 0" class="vg-batch-recall-empty">Sin máquinas en esta campaña.</p>
-          <table v-else class="vg-batch-recall-table">
+          <div v-else class="vg-batch-recall-table-scroll">
+          <table class="vg-batch-recall-table">
             <thead>
               <tr>
                 <th>Máquina</th>
@@ -323,10 +342,12 @@ export const BatchRecallReportModal = {
               </tr>
             </tbody>
           </table>
+          </div>
 
           <h3>Furgonetas afectadas</h3>
           <p v-if="vans.length === 0" class="vg-batch-recall-empty">Sin furgonetas en esta campaña.</p>
-          <table v-else class="vg-batch-recall-table">
+          <div v-else class="vg-batch-recall-table-scroll">
+          <table class="vg-batch-recall-table">
             <thead>
               <tr>
                 <th>Tipo</th>
@@ -350,6 +371,7 @@ export const BatchRecallReportModal = {
               </tr>
             </tbody>
           </table>
+          </div>
 
           <div v-if="campaign.closure_notes" class="vg-batch-recall-note">
             <strong>Cierre:</strong> {{ campaign.closure_notes }}
