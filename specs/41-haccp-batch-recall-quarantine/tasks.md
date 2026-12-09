@@ -72,11 +72,12 @@ flowchart LR
 
 ### Fase 3 · Capa de Infraestructura PDO
 
-- [ ] **T-BRC-05 · Implementar interfaces y repositorios PDO (`PdoBatchRecallCampaignRepository`, `PdoBatchRecallTargetRepository`, `PdoBatchRecallGateway`)**
+- [x] **T-BRC-05 · Implementar interfaces y repositorios PDO (`PdoBatchRecallCampaignRepository`, `PdoBatchRecallTargetRepository`, `PdoBatchRecallGateway`)**
   - **Requisitos:** `RF-01.2`, `RF-02`–`RF-08`, `RNF-01`, `D2`, `D3`, `Q1`–`Q6`, `QA-1`, `QA-4`, `QA-7`, `QA-9`.
   - **Ficheros:** `src/Core/Domain/Repository/BatchRecallCampaignRepositoryInterface.php`, `BatchRecallTargetRepositoryInterface.php`, `BatchRecallGatewayInterface.php`, `src/Infrastructure/Repository/PdoBatchRecallCampaignRepository.php`, `PdoBatchRecallTargetRepository.php`, `PdoBatchRecallGateway.php`, `tests/integration/PdoBatchRecallRepositoryTest.php` (crear).
   - **Notas técnicas:** Implementar consulta SQL del doble radar (`DIRECT_LIVE_SLOT` + `MIXED_RECENT_LOAD` posterior al último `qty_after = 0`, incluyendo máquinas activas en `SEASONAL_PAUSE` y `is_blocked_no_access`, `Q4=A`), bloqueos `FOR UPDATE` ordenados estrictamente por `id ASC` (`RNF-01`), reserva de `RET-AAAA-NNNN` con `pg_advisory_xact_lock` + reintento `23505`, detección de `L2_SAT` abierta (`Q6=A`) y origen de cuarentena previa (`QA-1`), vaciado atómico de carriles (`Q3=A`), puesta a `0` de `restocker_van_product_stocks`, depuración de `product_loading_order_items` (`Q2=A`) y consultas de KPIs/A4/CSV.
   - **Verificación:** `php tests/integration/PdoBatchRecallRepositoryTest.php`
+  - **Cierre (2026-12-09):** `PdoBatchRecallRepositoryTest` 34/34 aserciones `exit=0` (GREEN directo; esquema aislado borrado con `CASCADE` y `residuo=null`). Regresión directa: `BatchRecallDomainModelsTest` 64/64, `BatchRecallValidatorAndCalculatorTest` 60/60 y `PostgresBatchRecallSchemaTest` 42/42 aserciones `exit=0` (166). `php -l` sin errores en los tres PDO y la suite; `git diff --check` limpio.
 
 ---
 
