@@ -61,11 +61,12 @@ flowchart LR
   - **Verificación:** `php tests/unit/BatchRecallDomainModelsTest.php`
   - **Cierre (2026-12-09):** `BatchRecallDomainModelsTest` 64/64 aserciones `exit=0` (RED inicial observado por clases ausentes, luego GREEN). Regresión directa M29: `SanitarySpoilageValidatorTest` 68/68, `PostgresSanitarySpoilageSchemaTest` 29/29 y `SanitarySpoilageServiceIntegrationTest` 55/55 aserciones `exit=0` (152). `git diff --check` limpio.
 
-- [ ] **T-BRC-04 · Crear `BatchRecallImpactCalculator` y `BatchRecallValidator` (+ actualizar `SanitarySpoilageValidator`)**
+- [x] **T-BRC-04 · Crear `BatchRecallImpactCalculator` y `BatchRecallValidator` (+ actualizar `SanitarySpoilageValidator`)**
   - **Requisitos:** `RF-02.1`, `RF-03.1`, `RF-03.2`, `RF-04.1`, `RF-04.2`, `RF-07.1`, `RF-07.2`, `D2`, `Q1`–`Q3`, `Q6`, `QA-1`, `Art. V.1`, `Art. V.4`, `Art. V.5`.
   - **Ficheros:** `src/Core/Service/BatchRecallImpactCalculator.php` (crear), `src/Core/Service/BatchRecallValidator.php` (crear), `src/Core/Service/SanitarySpoilageValidator.php`, `tests/unit/BatchRecallValidatorAndCalculatorTest.php` (crear).
   - **Notas técnicas:** Cubrir clasificación pura `DIRECT_LIVE_SLOT` vs. `MIXED_RECENT_LOAD`, rechazo de `'SIN-LOTE'`, `campaign_allocations[]` (`Q1=A`), motivos reales Art. V.1 (`alert_reason`, `cancel_reason`, `purge_reason`, `sanitary_notes`), techos térmicos por tipología, foto Art. V.5, cálculo de pérdidas con respaldo `2,50 €/ud.` en M29 si `unit_cost_snapshot_eur = 0.00`, y neutralización CSV de `= + - @ \t \r`.
   - **Verificación:** `php tests/unit/BatchRecallValidatorAndCalculatorTest.php`
+  - **Cierre (2026-12-09):** `BatchRecallValidatorAndCalculatorTest` 58/58 aserciones `exit=0` (RED inicial por clases ausentes, luego GREEN). Regresión directa: `SanitarySpoilageValidatorTest` 68/68, `BatchRecallDomainModelsTest` 64/64, `PostgresSanitarySpoilageSchemaTest` 29/29 y `SanitarySpoilageServiceIntegrationTest` 55/55 aserciones `exit=0` (216). `git diff --check` limpio.
 
 ---
 

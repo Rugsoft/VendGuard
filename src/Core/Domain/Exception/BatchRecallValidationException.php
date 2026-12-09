@@ -38,6 +38,9 @@ final class BatchRecallValidationException extends DomainException
     public const INVALID_RESOLUTION = 'INVALID_RESOLUTION';
     public const INVALID_TARGET = 'INVALID_TARGET';
     public const INVALID_CAMPAIGN = 'INVALID_CAMPAIGN';
+    public const INVALID_CAMPAIGN_ALLOCATIONS = 'INVALID_CAMPAIGN_ALLOCATIONS';
+    public const INVALID_EVIDENCE_PHOTO = 'INVALID_EVIDENCE_PHOTO';
+    public const INVALID_TEMPERATURE = 'INVALID_TEMPERATURE';
 
     private string $errorCode;
 
@@ -160,7 +163,7 @@ final class BatchRecallValidationException extends DomainException
     public static function invalidUnits(string $field, int $value, int $min, int $max): self
     {
         return new self(
-            sprintf('El campo %s = %d queda fuera del rango %d..%d.', $field, $value, $min, $max),
+            sprintf('Las unidades del campo %s = %d quedan fuera del rango %d..%d.', $field, $value, $min, $max),
             self::INVALID_UNITS,
             ['field' => $field, 'value' => $value, 'min' => $min, 'max' => $max],
             $field
@@ -185,5 +188,23 @@ final class BatchRecallValidationException extends DomainException
     public static function invalidCampaign(string $message, array $details = []): self
     {
         return new self($message, self::INVALID_CAMPAIGN, $details);
+    }
+
+    /**
+     * @param array<string, mixed> $details
+     */
+    public static function invalidCampaignAllocations(string $message, array $details = []): self
+    {
+        return new self($message, self::INVALID_CAMPAIGN_ALLOCATIONS, $details, 'campaign_allocations');
+    }
+
+    public static function invalidEvidencePhoto(string $message): self
+    {
+        return new self($message, self::INVALID_EVIDENCE_PHOTO, [], 'evidence_photo');
+    }
+
+    public static function invalidTemperature(string $message): self
+    {
+        return new self($message, self::INVALID_TEMPERATURE, [], 'restored_stabilized_temp_c');
     }
 }

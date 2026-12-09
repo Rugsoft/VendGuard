@@ -157,6 +157,16 @@ final class BatchRecallConflictException extends DomainException
         );
     }
 
+    public static function priorNonRecallQuarantineRequiresTechnician(int $machineId): self
+    {
+        return new self(
+            'La cuarentena de la máquina existía antes de la retirada y no la aplicó esta campaña: exige un TECHNICIAN activo (409 PRIOR_NON_RECALL_QUARANTINE_REQUIRES_TECHNICIAN, QA-1).',
+            self::PRIOR_NON_RECALL_QUARANTINE_REQUIRES_TECHNICIAN,
+            ['machine_id' => $machineId],
+            'executor_user_id'
+        );
+    }
+
     public static function recalledBatchForbidden(string $batchCode, string $scope): self
     {
         return new self(
