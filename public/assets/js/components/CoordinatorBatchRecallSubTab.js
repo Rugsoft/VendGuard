@@ -637,14 +637,15 @@ export const CoordinatorBatchRecallSubTab = {
               <input v-model="activationForm.external_authority_ref" class="vg-input" maxlength="120" data-testid="batch-recall-authority-reference" style="width: 100%; min-height: 40px; margin-top: 3px;" />
             </label>
           </div>
-          <button
-            type="button"
-            class="vg-btn vg-btn-ghost-danger"
-            data-testid="batch-recall-activate"
-            :disabled="!canActivate"
-            style="margin-top: 8px;"
-            @click="activateRecall"
-          >{{ isActivating ? 'Activando…' : '🚨 Activar retirada y cuarentena' }}</button>
+          <div style="margin-top: 8px;">
+            <button
+              type="button"
+              class="vg-btn vg-btn-ghost-danger"
+              data-testid="batch-recall-activate"
+              :disabled="!canActivate"
+              @click="activateRecall"
+            >{{ isActivating ? 'Activando…' : '🚨 Activar retirada y cuarentena' }}</button>
+          </div>
         </div>
       </section>
 
@@ -747,7 +748,6 @@ export const CoordinatorBatchRecallSubTab = {
                       class="vg-btn vg-btn-ghost-danger vg-btn-sm"
                       :data-testid="'batch-recall-execute-' + target.id"
                       :disabled="!canExecuteMachine"
-                      style="white-space: nowrap;"
                       @click="openMachineExecution(target)"
                     >🚨 Retirar</button>
                     <span v-else style="font-size: 11px; color: var(--color-ink-muted);">{{ target.resolved_at ? formatDate(target.resolved_at) : '—' }}</span>
@@ -777,7 +777,6 @@ export const CoordinatorBatchRecallSubTab = {
                       type="button"
                       class="vg-btn vg-btn-ghost-danger vg-btn-sm"
                       :data-testid="'batch-recall-purge-' + target.id"
-                      style="white-space: nowrap;"
                       @click="openPurge(target)"
                     >🧹 Depurar línea</button>
                     <span v-else style="font-size: 11px; color: var(--color-ink-muted);">—</span>

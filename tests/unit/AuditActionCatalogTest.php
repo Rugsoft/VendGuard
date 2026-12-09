@@ -159,6 +159,11 @@ const KNOWN_DYNAMIC_ACTIONS = [
 ];
 
 const AUDIT_WRITER_METHOD_SITES = [
+    // Módulo 41: la consola de retiradas compone su `AuditEvent` en un helper
+    // privado que recibe la acción como primer argumento (`auditEvent($action, ...)`).
+    // Las seis acciones se declaran como constantes `self::ACTION_*`, así que la
+    // guarda las resuelve sin abrir un censo ajeno al módulo.
+    'src/Application/Service/BatchRecallCampaignService.php::auditEvent' => 0,
     'src/Application/Service/WearComponentRuleService.php::audit' => 1,
     'src/Application/Service/MachineUsageReadingService.php::audit' => 1,
     'src/Application/Service/UsageWearEvaluationService.php::audit' => 1,

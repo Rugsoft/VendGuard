@@ -94,8 +94,8 @@ const OPPORTUNISTIC_NEW_TEMPLATES = [
     'INCIDENT_REOPENED_IN_SITU_SITE',
 ];
 
-/** Total esperado del catálogo cerrado tras los módulos 14, 16, 21, 37 y 40. */
-const NOTIFICATION_TEMPLATE_TOTAL = 25;
+/** Total esperado del catálogo cerrado tras los módulos 14, 16, 21, 37, 40 y 41. */
+const NOTIFICATION_TEMPLATE_TOTAL = 27;
 
 /** Combinaciones que la restricción debe admitir. */
 const COHERENCE_ACCEPTED = [
@@ -278,15 +278,17 @@ try {
     );
 
     $assert(
-        'Las dos plantillas del módulo 16 conservan su posición y los relevos, la alerta DEX y la de desgaste se anexan después',
-        array_slice($templateLabels, -6, 2) === OPPORTUNISTIC_NEW_TEMPLATES
-            && array_slice($templateLabels, -4) === [
+        'Las dos plantillas del módulo 16 conservan su posición y los relevos, la alerta DEX, la de desgaste y las dos de retirada sanitaria se anexan después',
+        array_slice($templateLabels, -8, 2) === OPPORTUNISTIC_NEW_TEMPLATES
+            && array_slice($templateLabels, -6) === [
                 'TELEGRAM_INCIDENT_ASSIGNMENT',
                 'RESTOCK_FEFO_STOP_SKIPPED_ALERT',
                 'DEX_THERMAL_EVENT_ALERT',
                 'USAGE_WEAR_PREVENTIVE_TRIGGERED',
+                'BATCH_RECALL_INTERNAL_ALERT',
+                'BATCH_RECALL_SITE_QUARANTINE_NOTICE',
             ],
-        'últimas: ' . implode('/', array_slice($templateLabels, -6))
+        'últimas: ' . implode('/', array_slice($templateLabels, -8))
     );
 
     // ─────────────────────────────────────────────────────────────────────
