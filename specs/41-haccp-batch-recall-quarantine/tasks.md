@@ -54,11 +54,12 @@ flowchart LR
 
 ### Fase 2 · Capa de Dominio y Motores Puros
 
-- [ ] **T-BRC-03 · Crear enums `#62`–`#67`, entidades inmutables (`BatchRecallCampaign`, `BatchRecallMachineTarget`, `BatchRecallVanTarget`), excepciones tipadas y extender `SanitarySpoilageRecord`**
+- [x] **T-BRC-03 · Crear enums `#62`–`#67`, entidades inmutables (`BatchRecallCampaign`, `BatchRecallMachineTarget`, `BatchRecallVanTarget`), excepciones tipadas y extender `SanitarySpoilageRecord`**
   - **Requisitos:** `RF-01.1`, `RF-08.1`, `D1`–`D4`, `Q1`, `QA-4`, `Art. III.3`, `Art. V.4`.
   - **Ficheros:** `src/Core/Domain/Enum/BatchRecallCampaignStatus.php`, `BatchRecallTargetOrigin.php`, `BatchRecallMachineTargetStatus.php`, `BatchRecallVanTargetType.php`, `BatchRecallVanTargetStatus.php`, `BatchRecallDisposalMethod.php`, `src/Core/Domain/Model/BatchRecallCampaign.php`, `BatchRecallMachineTarget.php`, `BatchRecallVanTarget.php`, `src/Core/Domain/Exception/BatchRecallValidationException.php`, `BatchRecallConflictException.php`, `BatchRecallForbiddenException.php`, `src/Core/Domain/Model/SanitarySpoilageRecord.php`, `tests/unit/BatchRecallDomainModelsTest.php` (crear).
   - **Notas técnicas:** Implementar proyecciones cerradas por rol (omitiendo `unit_cost_snapshot_eur` y `estimated_loss_eur` para `RESTOCKER`, `TECHNICIAN` y A4 oficial); incorporar `QUARANTINE_ORIGIN_BATCH_RECALL` en `SanitarySpoilageRecord`.
   - **Verificación:** `php tests/unit/BatchRecallDomainModelsTest.php`
+  - **Cierre (2026-12-09):** `BatchRecallDomainModelsTest` 64/64 aserciones `exit=0` (RED inicial observado por clases ausentes, luego GREEN). Regresión directa M29: `SanitarySpoilageValidatorTest` 68/68, `PostgresSanitarySpoilageSchemaTest` 29/29 y `SanitarySpoilageServiceIntegrationTest` 55/55 aserciones `exit=0` (152). `git diff --check` limpio.
 
 - [ ] **T-BRC-04 · Crear `BatchRecallImpactCalculator` y `BatchRecallValidator` (+ actualizar `SanitarySpoilageValidator`)**
   - **Requisitos:** `RF-02.1`, `RF-03.1`, `RF-03.2`, `RF-04.1`, `RF-04.2`, `RF-07.1`, `RF-07.2`, `D2`, `Q1`–`Q3`, `Q6`, `QA-1`, `Art. V.1`, `Art. V.4`, `Art. V.5`.

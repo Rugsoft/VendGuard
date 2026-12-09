@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+namespace VendGuard\Core\Domain\Exception;
+
+use DomainException;
+use Throwable;
+
+/**
+ * BatchRecallConflictException
+ *
+ * Conflicto de estado de la retirada sanitaria de lotes (Módulo 41, RF-02,
+ * RF-05–RF-08, QA-4, QA-5, QA-9, Art. II y Art. III.3).
+ *
+ * El dato puede ser válido y el choque nace del estado: una segunda campaña
+ * activa para el mismo producto y lote, un cierre con objetivos pendientes, una
+ * cancelación con retiradas resueltas, una campaña terminal, un objetivo ya
+ * cerrado o una carga de lote retirado. Todos se traducen a `409 Conflict` con
+ * código funcional estable.
+ *
+ * Dogma Vanilla: PHP 8.2+ puro, excepción de dominio sin dependencias.
+ * Dualismo Lingüístico: código en inglés, mensajes en castellano.
+ */
+final class BatchRecallConflictException extends DomainException
+{
+    public const HTTP_STATUS = 409;
+    public const ERROR_CODE = 'BATCH_RECALL_CONFLICT';
+
+    public const BATCH_RECALL_ALREADY_ACTIVE = 'BATCH_RECALL_ALREADY_ACTIVE';
+    public const RECALL_HAS_PENDING_TARGETS = 'RECALL_HAS_PENDING_TARGETS';
+    public const RECALL_HAS_RESOLVED_TARGETS = 'RECALL_HAS_RESOLVED_TARGETS';
+    public const RECALL_TERMINAL = 'RECALL_TERMINAL';
+    public const BATCH_RECALL_TARGET_ALREADY_CLOSED = 'BATCH_RECALL_TARGET_ALREADY_CLOSED';
+    public const RECALLED_BATCH_FORBIDDEN = 'RECALLED_BATCH_FORBIDDEN';
+    public const PRIOR_NON_RECALL_QUARANTINE_REQUIRES_TECHNICIAN = 'PRIOR_NON_RECALL_QUARANTINE_REQUIRES_TECHNICIAN';
+    public const MULTI_CAMPAIGN_RECALL_ACT_NOT_ADJUSTABLE = 'MULTI_CAMPAIGN_RECALL_ACT_NOT_ADJUSTABLE';
+    public const ACTIVE_BATCH_RECALL_BLOCKS_TRANSFER = 'ACTIVE_BATCH_RECALL_BLOCKS_TRANSFER';
+    public const ACTIVE_BATCH_RECALL_PENDING = 'ACTIVE_BATCH_RECALL_PENDING';
+    public const OFFLINE_VISIT_CONFLICT = 'OFFLINE_VISIT_CONFLICT';
+
+    private string $errorCode;
+
+    private int $httpStatusCode;
+
+    private ?string $field;
+
+    /** @var array<string, mixed> */
+    private array $details;
+
+    /**
+     * @param array<string, mixed> $details Contexto del conflicto, nunca secretos.
+     */
+    public function __construct(
+        string $message,
+        string $errorCode = self::ERROR_CODE,
+        array $details = [],
+        ?string $field = null,
+        int $httpStatusCode = self::HTTP_STATUS,
+        ?Throwable $previous = null
+    ) {
+        parent::__construct($message, $httpStatusCode, $previous);
+        $this->errorCode = $errorCode;
+        $this->httpStatusCode = $httpStatusCode;
+        $this->field = $field;
+        $this->details = $details;
+    }
+
+    public function getErrorCode(): string
+    {
+        return $this->errorCode;
+    }
+
+    public function getHttpStatusCode(): int
+    {
+        return $this->httpStatusCode;
+    }
+
+    public function getField(): ?string
+    {
+        return $this->field;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getDetails(): array
+    {
+        return $this->details;
+    }
+
+    public static function alreadyActive(int $productId, string $batchCode): self
+    {
+        return new self(
+            sprintf(
+                'Ya existe una campaña ACTIVE para el producto %d y el lote «%s» (409 BATCH_RECALL_ALREADY_ACTIVE).',
+                $productId,
+                $batchCode
+            ),
+            self::BATCH_RECALL_ALREADY_ACTIVE,
+            ['product_id' => $productId, 'batch_code' => $batchCode],
+            'batch_code'
+        );
+    }
+
+    /**
+     * @param list<int> $pendingTargetIds
+     */
+    public static function hasPendingTargets(array $pendingTargetIds): self
+    {
+        return new self(
+            'La campaña no puede cerrarse mientras existan objetivos PENDING (409 RECALL_HAS_PENDING_TARGETS).',
+            self::RECALL_HAS_PENDING_TARGETS,
+            ['pending_target_ids' => $pendingTargetIds],
+            'status'
+        );
+    }
+
+    /**
+     * @param list<int> $resolvedTargetIds
+     */
+    public static function hasResolvedTargets(array $resolvedTargetIds): self
+    {
+        return new self(
+            'La campaña no puede anularse por falsa alarma si ya tiene retiradas resueltas (409 RECALL_HAS_RESOLVED_TARGETS).',
+            self::RECALL_HAS_RESOLVED_TARGETS,
+            ['resolved_target_ids' => $resolvedTargetIds],
+            'status'
+        );
+    }
+
+    public static function terminal(string $recallCode, string $status): self
+    {
+        return new self(
+            sprintf(
+                'La campaña «%s» está en estado terminal %s: no admite ninguna transición (Art. III.3).',
+                $recallCode,
+                $status
+            ),
+            self::RECALL_TERMINAL,
+            ['recall_code' => $recallCode, 'status' => $status],
+            'status'
+        );
+    }
+
+    public static function targetAlreadyClosed(int $targetId, string $status): self
+    {
+        return new self(
+            sprintf(
+                'El objetivo %d ya está en %s: solo PENDING admite resolución (Art. III.3).',
+                $targetId,
+                $status
+            ),
+            self::BATCH_RECALL_TARGET_ALREADY_CLOSED,
+            ['target_id' => $targetId, 'status' => $status],
+            'status'
+        );
+    }
+
+    public static function recalledBatchForbidden(string $batchCode, string $scope): self
+    {
+        return new self(
+            sprintf(
+                'El lote «%s» está retirado: su carga o incremento queda bloqueado en %s (409 RECALLED_BATCH_FORBIDDEN).',
+                $batchCode,
+                $scope
+            ),
+            self::RECALLED_BATCH_FORBIDDEN,
+            ['batch_code' => $batchCode, 'scope' => $scope],
+            'batch_code'
+        );
+    }
+}
