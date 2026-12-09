@@ -55,6 +55,7 @@ final class RestockRoutePlannerService
     ];
 
     public const TRIGGER_LABELS = [
+        RestockRouteOptimizer::TRIGGER_BATCH_RECALL_ALERT => 'Retirada sanitaria de lote pendiente',
         RestockRouteOptimizer::TRIGGER_FEFO_ALERT => 'FEFO próximo o vencido',
         RestockRouteOptimizer::TRIGGER_L1_INCIDENT => 'Aviso L1 abierto',
         RestockRouteOptimizer::TRIGGER_EMPTY_SLOT => 'Carril vacío',
@@ -451,12 +452,13 @@ final class RestockRoutePlannerService
     public function blockedReasons(array $machine, string $serviceDate): array
     {
         $reasons = [];
+        $recall = ($machine['has_pending_batch_recall'] ?? false) === true;
 
         if (!$machine['is_active'] || !$machine['location_active']) {
             $reasons[] = 'MACHINE_INACTIVE';
         }
 
-        if (($machine['sanitary_status'] ?? '') === 'QUARANTINE') {
+        if (!$recall && ($machine['sanitary_status'] ?? '') === 'QUARANTINE') {
             $reasons[] = 'SANITARY_QUARANTINE';
         }
 
@@ -474,7 +476,7 @@ final class RestockRoutePlannerService
             $serviceDate
         );
 
-        if ($paused && !$this->hasFefoAlert($machine, $serviceDate)) {
+        if (!$recall && $paused && !$this->hasFefoAlert($machine, $serviceDate)) {
             $reasons[] = 'SEASONAL_PAUSE';
         }
 
@@ -555,6 +557,7 @@ final class RestockRoutePlannerService
         $hasSchedule = $schedule !== null
             && RestockCadenceEvaluator::appliesOnDate($schedule, $serviceDate, $slaTier, $paused);
 
+        $recall = ($machine['has_pending_batch_recall'] ?? false) === true;
         $fefo = $this->hasFefoAlert($machine, $serviceDate);
         $l1 = is_array($machine['active_l1_incident'] ?? null);
         $empty = ((int)($machine['empty_slots_count'] ?? 0)) > 0;
@@ -578,6 +581,11 @@ final class RestockRoutePlannerService
         }
 
         $triggers = [];
+        if ($recall) {
+            // La retirada sanitaria encabeza la ruta aunque la máquina esté en
+            // pausa estacional o en cuarentena (Q4=A, D6).
+            $triggers[] = RestockRouteOptimizer::TRIGGER_BATCH_RECALL_ALERT;
+        }
         if ($fefo) {
             $triggers[] = RestockRouteOptimizer::TRIGGER_FEFO_ALERT;
         }
@@ -653,6 +661,8 @@ final class RestockRoutePlannerService
                 'schedule_id' => is_array($schedule) ? (int)$schedule['id'] : null,
                 'triggers' => $classification['triggers'],
                 'has_fefo_alert' => $classification['has_fefo_alert'],
+                'has_batch_recall_alert' => (bool)($machine['has_pending_batch_recall'] ?? false),
+                'batch_recall_codes' => array_values((array)($machine['batch_recall_codes'] ?? [])),
                 'has_expired_cold_batch' => (bool)$machine['has_expired_cold_batch'],
                 'empty_slots_count' => (int)$machine['empty_slots_count'],
                 'active_l1_incident' => is_array($machine['active_l1_incident'] ?? null)
@@ -755,7 +765,8 @@ final class RestockRoutePlannerService
     private function buildUncoveredStop(array $machine, array $classification): array
     {
         $block = RestockRouteOptimizer::BLOCK_SCHEDULED_CADENCE;
-        if ($classification['has_fefo_alert']) {
+        if (in_array(RestockRouteOptimizer::TRIGGER_BATCH_RECALL_ALERT, $classification['triggers'], true)
+            || $classification['has_fefo_alert']) {
             $block = RestockRouteOptimizer::BLOCK_FEFO_SANITARY;
         } elseif ($classification['has_demand']) {
             $block = RestockRouteOptimizer::BLOCK_DEMAND_L1_STOCKOUT;

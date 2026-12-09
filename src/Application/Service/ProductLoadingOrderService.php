@@ -1055,7 +1055,8 @@ final class ProductLoadingOrderService
 
             foreach ($stop['machines'] ?? [] as $machine) {
                 $machineId = (int)($machine['machine_id'] ?? 0);
-                if ($machineId > 0) {
+                $triggers = array_map('strval', (array)($machine['triggers'] ?? []));
+                if ($machineId > 0 && !in_array('BATCH_RECALL_ALERT', $triggers, true)) {
                     $pending[$machineId] = $machineId;
                 }
             }

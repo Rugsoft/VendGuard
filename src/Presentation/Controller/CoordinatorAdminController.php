@@ -30,6 +30,7 @@ use VendGuard\Core\Domain\Exception\RoleChangeForbiddenException;
 use VendGuard\Core\Domain\Exception\UserNotFoundException;
 use VendGuard\Core\Domain\Exception\ZoneValidationException;
 use VendGuard\Core\Domain\Model\User;
+use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Database\PdoTransactionManager;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
 use VendGuard\Infrastructure\Repository\PdoLocationRepository;
@@ -77,7 +78,13 @@ class CoordinatorAdminController
         );
 
         $this->locationService = $locationService ?? new AdminLocationService($locationRepo, $auditLogger);
-        $this->machineService = $machineService ?? new AdminMachineService($machineRepo, $locationRepo, $auditLogger);
+        $this->machineService = $machineService ?? new AdminMachineService(
+            $machineRepo,
+            $locationRepo,
+            $auditLogger,
+            null,
+            ConnectionFactory::getConnection()
+        );
         $this->userService = $userService ?? new AdminUserService($userRepo, $auditLogger, null, $synergy);
         $this->staffService = $staffService ?? new AdminStaffService(
             $this->userService,

@@ -143,6 +143,11 @@ final class IntegrationUsageWearGateway implements UsageWearGatewayInterface
         return $this->previousVisit;
     }
 
+    public function findRecallEmptiedSlotCodesBetweenVisits(int $previousVisitId, int $currentVisitId): array
+    {
+        return [];
+    }
+
     public function hasManualUsageReadingForRestockVisit(int $restockVisitId): bool
     {
         return $this->hasManualReading;
