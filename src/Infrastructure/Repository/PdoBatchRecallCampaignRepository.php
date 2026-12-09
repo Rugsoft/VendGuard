@@ -65,6 +65,12 @@ final class PdoBatchRecallCampaignRepository implements BatchRecallCampaignRepos
         $recallCode = $campaign->getRecallCode();
 
         for ($attempt = 1; $attempt <= self::CODE_RETRY_ATTEMPTS; $attempt++) {
+            $savepoint = 'batch_recall_create_' . $attempt;
+            $inTransaction = $this->pdo->inTransaction();
+            if ($inTransaction) {
+                $this->pdo->exec('SAVEPOINT ' . $savepoint);
+            }
+
             try {
                 $stmt = $this->pdo->prepare(
                     'INSERT INTO batch_recall_campaigns
@@ -93,8 +99,17 @@ final class PdoBatchRecallCampaignRepository implements BatchRecallCampaignRepos
 
                 $id = (int)$stmt->fetchColumn();
 
+                if ($inTransaction) {
+                    $this->pdo->exec('RELEASE SAVEPOINT ' . $savepoint);
+                }
+
                 return $this->findById($id) ?? $campaign->withId($id);
             } catch (PDOException $exception) {
+                if ($inTransaction && $this->pdo->inTransaction()) {
+                    $this->pdo->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+                    $this->pdo->exec('RELEASE SAVEPOINT ' . $savepoint);
+                }
+
                 $state = (string)$exception->getCode();
                 $message = $exception->getMessage();
 

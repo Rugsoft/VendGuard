@@ -562,6 +562,37 @@ try {
         );
 
         // ─────────────────────────────────────────────────────────────────
+        // Colisión real de numeración dentro de la misma transacción
+        // ─────────────────────────────────────────────────────────────────
+        $collisionCampaign = $campaignRepository->create(new BatchRecallCampaign(
+            null,
+            $code1,
+            (int)$product['id'],
+            (string)$product['sku'],
+            (string)$product['name'],
+            'L-RECALL-COLISION',
+            1.85,
+            \VendGuard\Core\Domain\Enum\BatchRecallCampaignStatus::ACTIVE,
+            'Colisión forzada del código ya usado por la primera campaña.',
+            null,
+            null,
+            (int)$coordinator['id'],
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+        ));
+        $assert(
+            'Un 23505 del código se reintenta sin abortar la transacción',
+            $collisionCampaign->getRecallCode() === 'RET-2026-9003'
+                && $pdo->inTransaction()
+                && $campaignRepository->countCampaigns(['status' => 'ACTIVE']) === 2,
+            'recall_code=' . $collisionCampaign->getRecallCode()
+        );
+
+        // ─────────────────────────────────────────────────────────────────
         // Escrituras atómicas del gateway
         // ─────────────────────────────────────────────────────────────────
         $assert(
