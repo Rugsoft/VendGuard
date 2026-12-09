@@ -225,8 +225,8 @@ try {
     sort($sqlTemplates);
 
     $assert(
-        'NotificationTemplate declara las 25 plantillas del enum, sin sobrantes ni ausentes',
-        count($phpTemplates) === 25 && $phpTemplates === $sqlTemplates,
+        'NotificationTemplate declara las 27 plantillas del enum, sin sobrantes ni ausentes',
+        count($phpTemplates) === 27 && $phpTemplates === $sqlTemplates,
         sprintf('PHP=%d · SQL=%d · solo PHP: %s · solo SQL: %s',
             count($phpTemplates),
             count($sqlTemplates),

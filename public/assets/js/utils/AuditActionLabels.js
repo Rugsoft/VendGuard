@@ -117,7 +117,13 @@ export const AUDIT_ENTITY_LABELS = Object.freeze({
   // perdería esas filas del historial preventivo (`Art. III.3`).
   WEAR_COMPONENT_RULE: 'Regla de Desgaste por Componente',
   MACHINE_USAGE_READING: 'Lectura de Ciclos',
-  MACHINE_COMPONENT_WEAR: 'Estado de Desgaste del Componente'
+  MACHINE_COMPONENT_WEAR: 'Estado de Desgaste del Componente',
+  // Entidades del Módulo 41: la campaña de retirada, su objetivo en máquina y
+  // su objetivo en furgoneta u orden se auditan con tipo propio; sin etiqueta
+  // el filtro del visor perdería esas filas sanitarias (`Art. III.3`).
+  BATCH_RECALL_CAMPAIGN: 'Retirada Sanitaria de Lote',
+  BATCH_RECALL_MACHINE_TARGET: 'Objetivo de Retirada en Máquina',
+  BATCH_RECALL_VAN_TARGET: 'Objetivo de Retirada en Furgoneta'
 });
 
 /**

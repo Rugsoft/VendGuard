@@ -244,7 +244,7 @@ echo "\n--- 4. Catálogo de plantillas ---\n";
 
 $assert(
     '4.1 El catálogo cerrado declara 25 plantillas',
-    count(NotificationTemplate::cases()) === 25,
+    count(NotificationTemplate::cases()) === 27,
     (string)count(NotificationTemplate::cases())
 );
 

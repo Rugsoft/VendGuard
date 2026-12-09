@@ -794,6 +794,10 @@ $expectedBusinessTemplates = array_values(array_filter(
         NotificationTemplate::DEX_THERMAL_EVENT_ALERT->value,
         NotificationTemplate::RESTOCK_FEFO_STOP_SKIPPED_ALERT->value,
         NotificationTemplate::USAGE_WEAR_PREVENTIVE_TRIGGERED->value,
+        // M41: la campaña de retirada se certifica en `PostgresBatchRecallSchemaTest`
+        // y en su servicio; esta suite no la encola.
+        NotificationTemplate::BATCH_RECALL_INTERNAL_ALERT->value,
+        NotificationTemplate::BATCH_RECALL_SITE_QUARANTINE_NOTICE->value,
     ], true)
 ));
 $observedTemplates = array_map(
@@ -804,8 +808,8 @@ sort($expectedBusinessTemplates);
 sort($observedTemplates);
 
 $assert(
-    'T-NOTIF-10: el catálogo cerrado mantiene exactamente 25 plantillas',
-    count(NotificationTemplate::cases()) === 25
+    'T-NOTIF-10: el catálogo cerrado mantiene exactamente 27 plantillas',
+    count(NotificationTemplate::cases()) === 27
 );
 $assert(
     'T-NOTIF-10: los 17 eventos de negocio del catálogo quedan encolados por esta suite',

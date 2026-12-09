@@ -586,6 +586,53 @@ final class NotificationMessageRenderer
                 warningTone: 'warning',
             ),
 
+            // Módulo 41 · La alerta interna puede nombrar el lote y el motivo porque
+            // va a Coordinación y a los reponedores afectados; aun así omite los
+            // importes, que el Art. V.4 reserva a Coordinación en la consola.
+            NotificationTemplate::BATCH_RECALL_INTERNAL_ALERT => $this->draft(
+                subject: '🚨 Retirada sanitaria de lote activada' . $ticketSuffix,
+                eyebrow: 'ALERTA SANITARIA CRÍTICA',
+                title: 'Un lote entra en retirada sanitaria transversal',
+                intro: 'Coordinación ha activado una retirada sanitaria de lote. Las máquinas afectadas quedan '
+                    . 'en cuarentena preventiva hasta que el lote se retire y el acta APPCC quede firmada. '
+                    . 'Prioridad máxima (Art. II): la retirada adelanta a cualquier trabajo ordinario.',
+                details: $this->mergeRows(
+                    $this->dossierRows($payload, false),
+                    [
+                        $this->row('Campaña', $this->text($payload, 'recall_code')),
+                        $this->row('Producto', trim((string)$this->text($payload, 'product_sku') . ' · ' . (string)$this->text($payload, 'product_name'), ' ·')),
+                        $this->row('Lote retirado', $this->text($payload, 'batch_code')),
+                        $this->row('Motivo sanitario', $this->text($payload, 'alert_reason')),
+                        $this->row('Máquinas afectadas', $this->countText($payload, 'affected_machines_count')),
+                        $this->row('Furgonetas afectadas', $this->countText($payload, 'affected_van_targets_count')),
+                    ]
+                ),
+                warning: 'Cuarentena activa: no se debe reponer ni vender el lote retirado hasta completar el acta.',
+                warningTone: 'danger',
+                warningInSubject: true,
+                note: 'Aviso interno. No difunda el código de lote ni el motivo sanitario fuera de los canales internos (Art. V.4).',
+            ),
+
+            // QA-7 / Art. V.4 · aviso a la sede estrictamente sanitizado: solo
+            // nombre de sede, códigos y ubicación física de las máquinas bloqueadas.
+            // No usa `dossierRows()` ni nombra lote, proveedor, motivo o importes.
+            NotificationTemplate::BATCH_RECALL_SITE_QUARANTINE_NOTICE => $this->draft(
+                subject: 'Aviso sanitario: máquina bloqueada por precaución',
+                eyebrow: 'AVISO PREVENTIVO A LA SEDE',
+                title: 'Máquinas bloqueadas por precaución sanitaria',
+                intro: 'Por precaución sanitaria, una o varias máquinas de su centro han quedado bloqueadas '
+                    . 'hasta su higienización y verificación técnica. No es necesario que realice ninguna '
+                    . 'acción en este momento; el servicio técnico coordinará la reapertura.',
+                details: $this->compact([
+                    $this->row('Sede', $this->text($payload, 'location_name')),
+                    $this->row('Dirección', $this->text($payload, 'address')),
+                    $this->row('Máquinas bloqueadas', $this->text($payload, 'machine_codes')),
+                    $this->row('Total de máquinas', $this->countText($payload, 'machines_count')),
+                    $this->row('Bloqueo activo desde', $this->dateText($payload, 'event_at')),
+                ]),
+                note: 'La máquina permanecerá bloqueada hasta su higienización y verificación técnica. Gracias por su colaboración.',
+            ),
+
             NotificationTemplate::USAGE_WEAR_PREVENTIVE_TRIGGERED => $this->draft(
                 subject: '🔧 Orden preventiva abierta por desgaste real' . $ticketSuffix,
                 eyebrow: 'MANTENIMIENTO · DESGASTE',

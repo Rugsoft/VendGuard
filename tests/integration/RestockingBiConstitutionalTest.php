@@ -51,10 +51,10 @@ use VendGuard\Infrastructure\Repository\PdoUserRepository;
 use VendGuard\Presentation\Http\Request;
 use VendGuard\Presentation\Routing\AppRouter;
 
-const RBI05_EXPECTED_TABLES = 58;
-const RBI05_EXPECTED_ENUMS = 61;
-const RBI05_EXPECTED_ENUM_COLUMNS = 71;
-const RBI05_EXPECTED_MIGRATIONS = 37;
+const RBI05_EXPECTED_TABLES = 61;
+const RBI05_EXPECTED_ENUMS = 67;
+const RBI05_EXPECTED_ENUM_COLUMNS = 78;
+const RBI05_EXPECTED_MIGRATIONS = 38;
 const RBI05_AUDIT_ACTION = 'EXPORT_RESTOCKING_BI_CSV';
 
 /** Huellas normalizadas (LF) de los ficheros que el Art. VI declara intactos. */
