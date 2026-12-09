@@ -6,11 +6,13 @@ declare(strict_types=1);
  * BatchRecallCrossModuleIntegrationsTest · T-BRC-09
  *
  * Certifica las integraciones transversales de la retirada sanitaria:
- *   M37 · BATCH_RECALL_ALERT encabeza el Bloque 1 y vence a la pausa/cuarentena.
+ *   M37 · BATCH_RECALL_ALERT encabeza el Bloque 1 y vence a la pausa/cuarentena,
+ *         a un aviso L1 abierto y a una parada FEFO.
  *   M04 · bloqueo de traslado con targets PENDING y cuarentena cautelar al
  *         reactivar una máquina con lote retirado (Q4=A, QA-9).
  *   M38 · la merma térmica excluye las actas BATCH_RECALL (Q5=A).
- *   M40 · RESTOCK_ESTIMATED ignora los carriles vaciados por recall (QA-8).
+ *   M40 · RESTOCK_ESTIMATED ignora los carriles vaciados por recall (QA-8)
+ *         y conserva el ciclo de un carril no afectado.
  *
  * AISLAMIENTO: esquema propio creado y borrado con CASCADE.
  *
@@ -85,6 +87,11 @@ try {
         'latitude' => 40.4200,
         'longitude' => -3.7100,
     ]);
+    $locationC = PostgresFixtureBuilder::insertMinimumRow($pdo, 'locations', [], '43', [
+        'zone_id' => $zoneId,
+        'latitude' => 40.4300,
+        'longitude' => -3.7200,
+    ]);
     $coordinator = PostgresFixtureBuilder::insertMinimumRow($pdo, 'users', [], '41', [
         'role' => 'COORDINATOR',
         'name' => 'Coordinación T-BRC-09',
@@ -115,8 +122,13 @@ try {
     ]);
     $pdo->prepare('UPDATE machines SET is_active = FALSE WHERE id = :id')
         ->execute([':id' => (int)$machineB['id']]);
+    $machineC = PostgresFixtureBuilder::insertMinimumRow($pdo, 'machines', ['locations' => $locationC], '43', [
+        'machine_type' => 'COMBO',
+        'sanitary_status' => 'OK',
+    ]);
     $machineId = (int)$machine['id'];
     $machineBId = (int)$machineB['id'];
+    $machineCId = (int)$machineC['id'];
     $locationId = (int)$location['id'];
     $locationBId = (int)$locationB['id'];
     $productId = (int)$product['id'];
@@ -180,6 +192,32 @@ try {
         'current_estimated_qty' => 5,
         'current_batch_code' => $batchCode,
     ]);
+    PostgresFixtureBuilder::insertMinimumRow($pdo, 'machine_planogram_slots', [
+        'machines' => ['id' => $machineCId],
+        'vending_products' => $product,
+    ], '43', [
+        'slot_code' => 'A1',
+        'max_capacity' => 10,
+        'current_estimated_qty' => 5,
+        'current_batch_code' => 'BRC09-FEFO',
+        'current_expiration_date' => $serviceDate,
+    ]);
+
+    $pdo->prepare(
+        "UPDATE machines
+            SET is_seasonal_pause = TRUE, seasonal_pause_until = '2026-12-31',
+                seasonal_pause_reason = 'Pausa estacional de prueba T-BRC-09'
+          WHERE id = :id"
+    )->execute([':id' => $machineId]);
+    PostgresFixtureBuilder::insertIncident($pdo, 'INC-BRC09-L1', $locationId, $machineId, [
+        'category' => 'PRODUCT_JAM',
+        'status' => 'ASSIGNED',
+        'urgency' => 'MEDIUM',
+        'description' => 'Aviso L1 abierto de prueba T-BRC-09.',
+        'dispatch_level' => 'L1_RESTOCKER',
+        'assigned_technician_id' => $restockerId,
+        'assigned_at' => $serviceDate . ' 07:00:00+01',
+    ]);
 
     $targetRepository->insertMachineTarget(new BatchRecallMachineTarget(
         null,
@@ -222,6 +260,35 @@ try {
         in_array('BATCH_RECALL_ALERT', $stopMachine['triggers'] ?? [], true)
         && ($stopMachine['has_batch_recall_alert'] ?? false) === true
         && (int)($route['route_plan']['blocked_stops'] === [] ? 1 : 0) === 1
+    );
+    $assert(
+        'El recall sigue pendiente con pausa estacional y aviso L1 abierto',
+        ($stopMachine['triggers'] ?? []) === ['BATCH_RECALL_ALERT']
+        && ($stopMachine['has_fefo_alert'] ?? true) === false
+    );
+
+    $stopIndexByMachine = static function (array $stops, int $machineId): ?int {
+        foreach ($stops as $index => $candidate) {
+            foreach ((array)($candidate['machines'] ?? []) as $candidateMachine) {
+                if ((int)($candidateMachine['machine_id'] ?? 0) === $machineId) {
+                    return (int)$index;
+                }
+            }
+        }
+
+        return null;
+    };
+    $stops = $route['route_plan']['stops'];
+    $recallIndex = $stopIndexByMachine($stops, $machineId);
+    $fefoIndex = $stopIndexByMachine($stops, $machineCId);
+    $fefoStop = $fefoIndex !== null ? $stops[$fefoIndex] : [];
+    $fefoMachine = $fefoStop['machines'][0] ?? [];
+    $assert(
+        'El recall se ordena antes de una parada FEFO del mismo bloque',
+        $recallIndex !== null && $fefoIndex !== null && $recallIndex < $fefoIndex
+        && (string)($fefoStop['priority_block'] ?? '') === 'FEFO_SANITARY'
+        && in_array('FEFO_ALERT', $fefoMachine['triggers'] ?? [], true),
+        'recall=' . var_export($recallIndex, true) . ' · fefo=' . var_export($fefoIndex, true)
     );
 
     echo "\n--- 2. M04: traslado bloqueado y reactivación cautelar ---\n";
@@ -286,10 +353,22 @@ try {
         $serviceDate
     );
     $assert(
-        'TODAY_ROUTE excluye las paradas de retirada sanitaria',
-        ($proposal['items'] ?? null) === [] && ($proposal['route_machine_ids'] ?? null) === [],
-        json_encode($proposal, JSON_UNESCAPED_UNICODE) ?: ''
+        'TODAY_ROUTE excluye las retiradas y conserva la parada FEFO normal',
+        ($proposal['route_machine_ids'] ?? null) === [$machineCId]
+        && !in_array($machineId, $proposal['route_machine_ids'] ?? [], true)
+        && !in_array($machineBId, $proposal['route_machine_ids'] ?? [], true),
+        json_encode($proposal['route_machine_ids'] ?? null) ?: ''
     );
+
+    PostgresFixtureBuilder::insertMinimumRow($pdo, 'machine_planogram_slots', [
+        'machines' => ['id' => $machineId],
+        'vending_products' => $product,
+    ], '44', [
+        'slot_code' => 'B1',
+        'max_capacity' => 10,
+        'current_estimated_qty' => 2,
+        'current_batch_code' => null,
+    ]);
 
     echo "\n--- 3. M38: la merma térmica excluye actas BATCH_RECALL (Q5=A) ---\n";
     $insertRecord = static function (string $code, string $origin) use ($pdo, $machineId, $technicianId): void {
@@ -356,18 +435,30 @@ try {
         "SELECT id FROM machine_planogram_slots WHERE machine_id = {$machineId} AND slot_code = 'A1'"
     )->fetch(PDO::FETCH_ASSOC);
     $slotId = (int)$slotRow['id'];
+    $slotBRow = $pdo->query(
+        "SELECT id FROM machine_planogram_slots WHERE machine_id = {$machineId} AND slot_code = 'B1'"
+    )->fetch(PDO::FETCH_ASSOC);
+    $slotBId = (int)$slotBRow['id'];
     $insertItem = $pdo->prepare(
         "INSERT INTO machine_restock_visit_items
             (visit_id, slot_id, slot_code, product_id, qty_before, qty_added, qty_after, loaded_batch_code)
-         VALUES (:visit, :slot, 'A1', :product, :before, 0, :after, :batch)"
+         VALUES (:visit, :slot, :slot_code, :product, :before, 0, :after, :batch)"
     );
     $insertItem->execute([
-        ':visit' => $previousVisitId, ':slot' => $slotId, ':product' => $productId,
+        ':visit' => $previousVisitId, ':slot' => $slotId, ':slot_code' => 'A1', ':product' => $productId,
         ':before' => 10, ':after' => 10, ':batch' => $batchCode,
     ]);
     $insertItem->execute([
-        ':visit' => $currentVisitId, ':slot' => $slotId, ':product' => $productId,
+        ':visit' => $currentVisitId, ':slot' => $slotId, ':slot_code' => 'A1', ':product' => $productId,
         ':before' => 0, ':after' => 0, ':batch' => null,
+    ]);
+    $insertItem->execute([
+        ':visit' => $previousVisitId, ':slot' => $slotBId, ':slot_code' => 'B1', ':product' => $productId,
+        ':before' => 7, ':after' => 7, ':batch' => null,
+    ]);
+    $insertItem->execute([
+        ':visit' => $currentVisitId, ':slot' => $slotBId, ':slot_code' => 'B1', ':product' => $productId,
+        ':before' => 2, ':after' => 2, ':batch' => null,
     ]);
 
     // El objetivo de M37 ya ocupa la pareja campaña/máquina en este escenario;
@@ -444,21 +535,32 @@ try {
         }
     };
     $integrator = new UsageWearReadingIntegrator($recorder, $gateway);
-    $integrator->recordRestockEstimate($currentVisitId, $machineId, null, [[
-        'slot_code' => 'A1',
-        'product_id' => $productId,
-        'qty_before' => 0,
-        'qty_after' => 0,
-        'unit_type' => 'UNIT',
-    ]]);
+    $integrator->recordRestockEstimate($currentVisitId, $machineId, null, [
+        [
+            'slot_code' => 'A1',
+            'product_id' => $productId,
+            'qty_before' => 0,
+            'qty_after' => 0,
+            'unit_type' => 'UNIT',
+        ],
+        [
+            'slot_code' => 'B1',
+            'product_id' => $productId,
+            'qty_before' => 2,
+            'qty_after' => 2,
+            'unit_type' => 'UNIT',
+        ],
+    ]);
     $assert(
         'El gateway detecta A1 como carril vaciado por recall',
         $emptied === ['A1'],
         json_encode($emptied) ?: ''
     );
     $assert(
-        'El respaldo M40 no registra ciclos sobre el género destruido',
-        $recorder->estimatedInputs === [],
+        'El respaldo M40 ignora A1 y conserva el ciclo no afectado de B1',
+        count($recorder->estimatedInputs) === 1
+        && (int)($recorder->estimatedInputs[0]['delta_cycles'] ?? 0) === 5
+        && !in_array('B1', $emptied, true),
         json_encode($recorder->estimatedInputs) ?: ''
     );
 } catch (Throwable $exception) {
