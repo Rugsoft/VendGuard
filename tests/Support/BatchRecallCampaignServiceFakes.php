@@ -287,6 +287,23 @@ final class FakeTargetRepository implements BatchRecallTargetRepositoryInterface
         ));
     }
 
+    public function findMachineTargetsBySpoilageRecordId(int $spoilageRecordId): array
+    {
+        return array_values(array_filter(
+            $this->machineTargets,
+            static fn (BatchRecallMachineTarget $target): bool => $target->getSpoilageRecordId() === $spoilageRecordId
+        ));
+    }
+
+    public function findPendingVanTargetsByOrderId(int $orderId): array
+    {
+        return array_values(array_filter(
+            $this->vanTargets,
+            static fn (BatchRecallVanTarget $target): bool => $target->getLoadingOrderId() === $orderId
+                && $target->getStatus() === BatchRecallVanTargetStatus::PENDING
+        ));
+    }
+
     public function resolveMachineTarget(BatchRecallMachineTarget $target): bool
     {
         foreach ($this->machineTargets as $index => $stored) {

@@ -222,8 +222,45 @@ final class BatchRecallConflictException extends DomainException
         );
     }
 
+    public static function activeBatchRecallPending(int $machineId): self
+    {
+        return new self(
+            sprintf(
+                'La máquina %d tiene objetivos PENDING de una campaña ACTIVE: el levantamiento genérico de cuarentena queda bloqueado (409 ACTIVE_BATCH_RECALL_PENDING).',
+                $machineId
+            ),
+            self::ACTIVE_BATCH_RECALL_PENDING,
+            ['machine_id' => $machineId],
+            'machine_id'
+        );
+    }
+
+    public static function multiCampaignActNotAdjustable(int $recordId): self
+    {
+        return new self(
+            sprintf(
+                'El acta %d está vinculada a más de una campaña de retirada: su pérdida no se puede ajustar desde M29 (409 MULTI_CAMPAIGN_RECALL_ACT_NOT_ADJUSTABLE, QA-4).',
+                $recordId
+            ),
+            self::MULTI_CAMPAIGN_RECALL_ACT_NOT_ADJUSTABLE,
+            ['spoilage_record_id' => $recordId],
+            'estimated_merchandise_loss_eur'
+        );
+    }
+
+    public static function offlineVisitConflict(string $reason, array $context = []): self
+    {
+        return new self(
+            'La visita offline no puede aplicarse: ' . $reason . ' (409 OFFLINE_VISIT_CONFLICT).',
+            self::OFFLINE_VISIT_CONFLICT,
+            $context,
+            'client_mutation_id'
+        );
+    }
+
     public static function recalledBatchForbidden(string $batchCode, string $scope): self
     {
+
         return new self(
             sprintf(
                 'El lote «%s» está retirado: su carga o incremento queda bloqueado en %s (409 RECALLED_BATCH_FORBIDDEN).',

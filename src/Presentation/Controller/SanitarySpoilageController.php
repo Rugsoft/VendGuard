@@ -6,6 +6,7 @@ namespace VendGuard\Presentation\Controller;
 
 use Throwable;
 use VendGuard\Application\Service\SanitarySpoilageService;
+use VendGuard\Core\Domain\Exception\BatchRecallConflictException;
 use VendGuard\Core\Domain\Exception\InvalidUploadException;
 use VendGuard\Core\Domain\Exception\SanitarySpoilageValidationException;
 use VendGuard\Core\Domain\Model\User;
@@ -109,6 +110,9 @@ final class SanitarySpoilageController
                 $evidencePhotoUrl,
                 $actor
             );
+        } catch (BatchRecallConflictException $exception) {
+            $this->discardUploadedEvidence($uploadedPath);
+            return $this->conflictFailure($exception);
         } catch (SanitarySpoilageValidationException $exception) {
             $this->discardUploadedEvidence($uploadedPath);
             return $this->domainFailure($exception);
@@ -141,6 +145,8 @@ final class SanitarySpoilageController
 
         try {
             $officialAct = $this->service()->getOfficialAct($recordId, $actor);
+        } catch (BatchRecallConflictException $exception) {
+            return $this->conflictFailure($exception);
         } catch (SanitarySpoilageValidationException $exception) {
             return $this->domainFailure($exception);
         }
@@ -271,6 +277,8 @@ final class SanitarySpoilageController
 
         try {
             $result = $this->service()->adjustLossEstimate($recordId, $request->getParsedBody(), $actor);
+        } catch (BatchRecallConflictException $exception) {
+            return $this->conflictFailure($exception);
         } catch (SanitarySpoilageValidationException $exception) {
             return $this->domainFailure($exception);
         }
@@ -449,6 +457,21 @@ final class SanitarySpoilageController
      * Traduce un rechazo de negocio conservando el código y el estado exactos
      * que el contrato REST exige.
      */
+    private function conflictFailure(BatchRecallConflictException $exception): Response
+    {
+        $details = $exception->getDetails();
+        if ($exception->getField() !== null) {
+            $details['field'] = $exception->getField();
+        }
+
+        return Response::error(
+            $exception->getErrorCode(),
+            $exception->getMessage(),
+            $exception->getHttpStatusCode(),
+            $details !== [] ? $details : null
+        );
+    }
+
     private function domainFailure(SanitarySpoilageValidationException $exception): Response
     {
         $details = [];

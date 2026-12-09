@@ -23,6 +23,7 @@ use VendGuard\Application\Service\RestockerVanStockService;
 use VendGuard\Application\Service\ShiftLifecycleService;
 use VendGuard\Application\Service\SuggestedTechniciansService;
 use VendGuard\Core\Domain\Enum\CashCollectionStatus;
+use VendGuard\Core\Domain\Exception\BatchRecallConflictException;
 use VendGuard\Core\Domain\Exception\InvalidUploadException;
 use VendGuard\Core\Domain\Exception\MachineCashCollectionValidationException;
 use VendGuard\Core\Domain\Exception\MachineNotFoundException;
@@ -265,7 +266,8 @@ final class RestockerRouteController
             $routeGateway,
             $routeReadModel,
             $dexAuditLinks,
-            UsageWearIntegrationFactory::readingIntegrator($pdo)
+            UsageWearIntegrationFactory::readingIntegrator($pdo),
+            new \VendGuard\Infrastructure\Repository\PdoBatchRecallCampaignRepository($pdo)
         );
     }
 
@@ -1281,6 +1283,18 @@ final class RestockerRouteController
     {
         try {
             return $operation();
+        } catch (BatchRecallConflictException $exception) {
+            $details = array_merge(
+                $exception->getField() !== null ? ['field' => $exception->getField()] : [],
+                $exception->getDetails()
+            );
+
+            return Response::error(
+                $exception->getErrorCode(),
+                $exception->getMessage(),
+                $exception->getHttpStatusCode(),
+                $details !== [] ? $details : null
+            );
         } catch (MachineRestockVisitValidationException $exception) {
             $details = $exception->getField() === null
                 ? null
@@ -1401,6 +1415,18 @@ final class RestockerRouteController
     {
         try {
             return $operation();
+        } catch (BatchRecallConflictException $exception) {
+            $details = array_merge(
+                $exception->getField() !== null ? ['field' => $exception->getField()] : [],
+                $exception->getDetails()
+            );
+
+            return Response::error(
+                $exception->getErrorCode(),
+                $exception->getMessage(),
+                $exception->getHttpStatusCode(),
+                $details !== [] ? $details : null
+            );
         } catch (ProductLoadingValidationException $exception) {
             $details = $exception->getField() === null
                 ? null

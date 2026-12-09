@@ -64,6 +64,20 @@ interface BatchRecallTargetRepositoryInterface
     public function findPendingVanTargetsByRestocker(int $restockerId): array;
 
     /**
+     * Objetivos de máquina vinculados al acta M29 (QA-4).
+     *
+     * @return list<BatchRecallMachineTarget>
+     */
+    public function findMachineTargetsBySpoilageRecordId(int $spoilageRecordId): array;
+
+    /**
+     * Objetivos `PENDING` de línea de carga de la orden M33 (cierre por cancelación).
+     *
+     * @return list<BatchRecallVanTarget>
+     */
+    public function findPendingVanTargetsByOrderId(int $orderId): array;
+
+    /**
      * Resuelve el objetivo solo si sigue `PENDING`.
      */
     public function resolveMachineTarget(BatchRecallMachineTarget $target): bool;

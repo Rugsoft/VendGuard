@@ -13,6 +13,7 @@ use VendGuard\Application\Service\ProductLoadingOrderService;
 use VendGuard\Application\Service\RestockRoutePlannerService;
 use VendGuard\Application\Service\RestockerVanStockService;
 use VendGuard\Core\Domain\Enum\CashCollectionStatus;
+use VendGuard\Core\Domain\Exception\BatchRecallConflictException;
 use VendGuard\Core\Domain\Exception\MachineCashCollectionValidationException;
 use VendGuard\Core\Domain\Exception\ProductLoadingValidationException;
 use VendGuard\Core\Domain\Model\User;
@@ -491,6 +492,18 @@ final class CoordinatorProductLoadingController
                 $exception->getMessage(),
                 $exception->getHttpStatusCode(),
                 $details
+            );
+        } catch (BatchRecallConflictException $exception) {
+            $details = array_merge(
+                $exception->getField() !== null ? ['field' => $exception->getField()] : [],
+                $exception->getDetails()
+            );
+
+            return Response::error(
+                $exception->getErrorCode(),
+                $exception->getMessage(),
+                $exception->getHttpStatusCode(),
+                $details !== [] ? $details : null
             );
         } catch (ProductLoadingValidationException $exception) {
             $details = $exception->getField() === null

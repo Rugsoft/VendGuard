@@ -201,6 +201,36 @@ final class PdoBatchRecallTargetRepository implements BatchRecallTargetRepositor
         );
     }
 
+    public function findMachineTargetsBySpoilageRecordId(int $spoilageRecordId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT * FROM batch_recall_machine_targets
+              WHERE spoilage_record_id = :record_id
+              ORDER BY campaign_id ASC, id ASC'
+        );
+        $stmt->execute([':record_id' => $spoilageRecordId]);
+
+        return array_map(
+            fn (array $row): BatchRecallMachineTarget => $this->hydrateMachine($row),
+            $stmt->fetchAll(PDO::FETCH_ASSOC)
+        );
+    }
+
+    public function findPendingVanTargetsByOrderId(int $orderId): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT * FROM batch_recall_van_targets
+              WHERE loading_order_id = :order_id AND status = 'PENDING'
+              ORDER BY id ASC"
+        );
+        $stmt->execute([':order_id' => $orderId]);
+
+        return array_map(
+            fn (array $row): BatchRecallVanTarget => $this->hydrateVan($row),
+            $stmt->fetchAll(PDO::FETCH_ASSOC)
+        );
+    }
+
     public function resolveMachineTarget(BatchRecallMachineTarget $target): bool
     {
         if ($target->getId() === null) {

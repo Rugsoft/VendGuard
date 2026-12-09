@@ -7,6 +7,7 @@ namespace VendGuard\Application\Service;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use VendGuard\Core\Domain\Enum\RestockVisitStatus;
+use VendGuard\Core\Domain\Exception\BatchRecallConflictException;
 use VendGuard\Core\Domain\Exception\InvalidUploadException;
 use VendGuard\Core\Domain\Exception\MachineRestockVisitValidationException;
 use VendGuard\Core\Domain\Model\DailyHygieneChecklist;
@@ -16,6 +17,7 @@ use VendGuard\Core\Domain\Model\MachineRestockVisitItem;
 use VendGuard\Core\Domain\Model\MachineType;
 use VendGuard\Core\Domain\Model\RestockerVanProductStock;
 use VendGuard\Core\Domain\Repository\CashCollectionRegistrarInterface;
+use VendGuard\Core\Domain\Repository\BatchRecallCampaignRepositoryInterface;
 use VendGuard\Core\Domain\Repository\InSituRestockVisitGatewayInterface;
 use VendGuard\Core\Domain\Repository\MachinePlanogramRepositoryInterface;
 use VendGuard\Core\Domain\Repository\MachineRestockVisitRepositoryInterface;
@@ -85,6 +87,8 @@ final class MachineRestockVisitService
 
     private ?UsageWearReadingIntegrator $usageWearReadings;
 
+    private ?BatchRecallCampaignRepositoryInterface $recallCampaigns;
+
     public function __construct(
         MachineRestockVisitRepositoryInterface $visits,
         MachinePlanogramRepositoryInterface $planograms,
@@ -97,7 +101,8 @@ final class MachineRestockVisitService
         ?RestockRoutePlannerGatewayInterface $routeGateway = null,
         ?RestockRouteReadModelInterface $routeReadModel = null,
         ?DexAuditLinker $dexAuditLinks = null,
-        ?UsageWearReadingIntegrator $usageWearReadings = null
+        ?UsageWearReadingIntegrator $usageWearReadings = null,
+        ?BatchRecallCampaignRepositoryInterface $recallCampaigns = null
     ) {
         $this->visits = $visits;
         $this->planograms = $planograms;
@@ -111,6 +116,7 @@ final class MachineRestockVisitService
         $this->routeReadModel = $routeReadModel;
         $this->dexAuditLinks = $dexAuditLinks;
         $this->usageWearReadings = $usageWearReadings;
+        $this->recallCampaigns = $recallCampaigns;
     }
 
     /**
@@ -188,6 +194,7 @@ final class MachineRestockVisitService
 
             if ($status->isCompleted()) {
                 $lines = $this->buildLines($payload, $slots);
+                $this->assertNoRecalledBatches($machineId, $lines, $mutationId);
                 $addedTotal = array_sum(array_column($lines, 'qty_added'));
                 $withdrawnTotal = array_sum(array_column($lines, 'qty_withdrawn_expired'))
                     + array_sum(array_column($lines, 'qty_withdrawn_damaged'));
@@ -706,6 +713,57 @@ final class MachineRestockVisitService
         }
 
         return $lines;
+    }
+
+    /**
+     * Bloquea la carga de un lote retirado (M41, RF-05).
+     *
+     * Una visita diferida que choca con una campaña ACTIVE/CLOSED no se aplica:
+     * se devuelve `409 OFFLINE_VISIT_CONFLICT` para que el móvil la vuelque a M24.
+     * Una visita online recibe `409 RECALLED_BATCH_FORBIDDEN`.
+     *
+     * @param list<array<string, mixed>> $lines
+     */
+    private function assertNoRecalledBatches(int $machineId, array $lines, string $mutationId): void
+    {
+        if ($this->recallCampaigns === null) {
+            return;
+        }
+
+        foreach ($lines as $line) {
+            if ((int)$line['qty_added'] <= 0) {
+                continue;
+            }
+
+            $batchCode = $line['loaded_batch_code'] !== null
+                ? strtoupper(trim((string)$line['loaded_batch_code']))
+                : '';
+            if ($batchCode === '') {
+                continue;
+            }
+
+            $campaign = $this->recallCampaigns->findBlockingByProductBatch(
+                (int)$line['product_id'],
+                $batchCode
+            );
+            if ($campaign === null) {
+                continue;
+            }
+
+            if ($mutationId !== '') {
+                throw BatchRecallConflictException::offlineVisitConflict(
+                    sprintf('el lote «%s» está retirado y la visita se registró offline', $batchCode),
+                    [
+                        'machine_id' => $machineId,
+                        'batch_code' => $batchCode,
+                        'recall_code' => $campaign->getRecallCode(),
+                        'client_mutation_id' => $mutationId,
+                    ]
+                );
+            }
+
+            throw BatchRecallConflictException::recalledBatchForbidden($batchCode, 'M34.visit');
+        }
     }
 
     /**
