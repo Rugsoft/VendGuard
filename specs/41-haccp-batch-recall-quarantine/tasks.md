@@ -2,7 +2,7 @@
 
 **Módulo:** `41-haccp-batch-recall-quarantine` (Feature 30 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))<br>
 **Versión:** 1.2 (Alineado con `spec.md` v1.2 y `plan.md` v1.2; incorpora `D1`–`D6`, Enfoque Técnico 1, `Q1`–`Q6` y `QA-1`–`QA-9`)<br>
-**Estado:** Pendiente de ejecución · 0/15 tareas (`T-BRC-01` a `T-BRC-15`)<br>
+**Estado:** En ejecución · 1/15 tareas (`T-BRC-01` cerrada)<br>
 **Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema y Diseño<br>
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -36,11 +36,12 @@ flowchart LR
 
 ### Fase 1 · Esquema PostgreSQL y Contratos de Datos
 
-- [ ] **T-BRC-01 · Crear migración `038_haccp_batch_recall_quarantine.sql`, converger `supabase_init.sql` y verificar compatibilidad de semillas (`supabase_seeds.sql` / `SeedRunner.php`)**
+- [x] **T-BRC-01 · Crear migración `038_haccp_batch_recall_quarantine.sql`, converger `supabase_init.sql` y verificar compatibilidad de semillas (`supabase_seeds.sql` / `SeedRunner.php`)**
   - **Requisitos:** `RF-01.1`, `RF-01.2`, `RNF-02`, `D1`–`D4`, `Q1`, `Q2`, `Q3`, `QA-4`, `QA-5`, `Art. II`, `Art. III.1`, `Art. III.3`, `Art. V.1`.
   - **Ficheros:** `database/supabase_migrations/038_haccp_batch_recall_quarantine.sql` (crear), `database/supabase_init.sql`, `database/supabase_seeds.sql`, `src/Infrastructure/Database/SeedRunner.php`.
   - **Notas técnicas:** Crear tipos `#62`–`#67`; ampliar `audit_entity_type`, `notification_template` y `chk_spoilage_records_origin` (`+'BATCH_RECALL'`); crear Tablas 59–61 con índices únicos parciales y de radar (`idx_machine_restock_visit_items_slot_batch`); evitar literales de enum añadidos con `ALTER TYPE` en la misma transacción (`55P04`); registrar `prevent_hard_delete()`, `enforce_batch_recall_campaign_immutability()`, `enforce_batch_recall_machine_target_immutability()` (permitiendo únicamente `estimated_loss_eur` y `updated_at` en `'RESOLVED'` cuando `discarded_units_count > 0` para `QA-4`), `enforce_batch_recall_van_target_immutability()`, y triggers SQL de bloqueo en M33/M34 (`enforce_no_recalled_batch_in_restock_visit()`, `enforce_no_recalled_batch_in_loading_order()` acotado por `QA-5`, `enforce_no_recalled_batch_increase_in_van()`). Mantener semillas base intactas sin dejar máquinas demo en cuarentena activa.
   - **Verificación:** `php tests/integration/SchemaConvergenceParityTest.php && php tests/integration/SeedRunnerSingleEngineTest.php`
+  - **Cierre (2026-12-09):** `SchemaConvergenceParityTest` 42/42 aserciones `exit=0` + `SeedRunnerSingleEngineTest` 26/26 aserciones `exit=0` (68 en total). Regresión directa: `PostgresSchemaTest` 189/189 `exit=0` y `PostgresConstitutionalTest` 98/98 `exit=0`. Esquema de prueba sin residuos (solo `public` en el banco; las suites aíslan y retiran su esquema). `git diff --check` limpio.
 
 - [ ] **T-BRC-02 · Actualizar contratos de esquema (61 tablas, 67 tipos `ENUM`), `PostgresFixtureBuilder`, `TestDataCleaner`, `AuditEvent`, `NotificationTemplate`, `NotificationMessageRenderer`, `AuditActionLabels.js` y crear `PostgresBatchRecallSchemaTest.php`**
   - **Requisitos:** `RF-01.1`, `RF-01.2`, `RF-02.2`, `RNF-02`, `D5`, `QA-4`, `QA-5`, `QA-7`, `Art. III.1`, `Art. III.3`, `Art. V.4`.

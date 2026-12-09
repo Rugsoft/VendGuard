@@ -60,7 +60,7 @@ use VendGuard\Infrastructure\Database\PostgresMigrationRunner;
 /** Marca de categoría: `run_all.php` la lee para no confundir esta suite con la batería hermética. */
 const VENDGUARD_TEST_CATEGORY = 'new_engine';
 
-/** Las 58 tablas del contrato de correspondencia (§2.1, Módulos 14 a 40). */
+/** Las 61 tablas del contrato de correspondencia (§2.1, Módulos 14 a 41). */
 const CONTRACT_TABLES = [
     'locations', 'machines', 'users', 'incidents', 'incident_history', 'incident_comments',
     'incident_replaced_parts', 'refund_requests', 'unclaimed_cash_findings', 'spare_parts',
@@ -100,6 +100,9 @@ const CONTRACT_TABLES = [
     // Módulo 40 · reglas de desgaste, libro de lecturas, estado vivo e ítems.
     'machine_wear_component_rules', 'machine_usage_readings',
     'machine_component_wear_states', 'preventive_order_wear_items',
+    // Módulo 41 · campaña de retirada sanitaria, objetivo en máquina y objetivo
+    // en furgoneta u orden.
+    'batch_recall_campaigns', 'batch_recall_machine_targets', 'batch_recall_van_targets',
 ];
 
 /**
@@ -139,6 +142,12 @@ const APPEND_ONLY_TABLES = [
     // lectura manual, que tiene su propia sonda en `PostgresUsageWearSchemaTest`
     // (Art. III.3, QA-2).
     'machine_usage_readings',
+    // Las tres tablas del Módulo 41 son por etapas: el `UPDATE` genérico toca un
+    // metadato congelado y el motor lo rechaza con 45000 (Art. III.3). Las
+    // transiciones legales tienen su propia sonda en `PostgresBatchRecallSchemaTest`.
+    'batch_recall_campaigns',
+    'batch_recall_machine_targets',
+    'batch_recall_van_targets',
 ];
 
 $projectRoot = dirname(__DIR__, 2);

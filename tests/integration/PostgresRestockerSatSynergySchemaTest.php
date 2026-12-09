@@ -569,8 +569,8 @@ try {
 
     $tables = PostgresFixtureBuilder::tables($pgPdo);
     $assert(
-        'El Módulo 40 añade sus cuatro tablas y el esquema declara hoy 58 tablas (Art. IV)',
-        count($tables) === 58,
+        'El Módulo 41 añade sus tres tablas y el esquema declara hoy 61 tablas (Art. IV)',
+        count($tables) === 61,
         'tablas: ' . count($tables)
     );
 

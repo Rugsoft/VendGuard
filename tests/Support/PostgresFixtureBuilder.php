@@ -96,6 +96,9 @@ final class PostgresFixtureBuilder
         // componente está acotado por `^[A-Z0-9_]{3,40}$`: el valor sintético genérico
         // violaría ambas restricciones.
         'preventive_order_wear_items' => ['component_code_snapshot', 'warning_threshold_pct_snapshot'],
+        // Los objetivos de furgoneta del Módulo 41 nacen `VAN_STOCK`, cuya rama
+        // exige `van_stock_id` (`chk_batch_recall_van_targets_origin_coherence`).
+        'batch_recall_van_targets' => ['van_stock_id'],
     ];
 
     /**
@@ -187,6 +190,10 @@ final class PostgresFixtureBuilder
         // cerrado (`^[A-Z0-9_]{3,40}$`): el `UPDATE` genérico certifica el CRUD sobre el
         // nombre, que sí admite texto libre mientras el dictamen siga `PENDING`.
         'preventive_order_wear_items' => ['component_code_snapshot'],
+        // El objetivo de furgoneta del Módulo 41 congela sus metadatos y su
+        // evidencia: el `UPDATE` genérico toca un nombre de reponedor congelado y
+        // el motor lo rechaza con 45000 (Art. III.3).
+        'batch_recall_van_targets' => ['sanitary_notes', 'evidence_photo_url'],
     ];
 
     // ─────────────────────────────────────────────────────────────────────
@@ -1183,6 +1190,13 @@ final class PostgresFixtureBuilder
             // La lectura del Módulo 40 nace manual y exacta: `DEX_AUDIT` exigiría un
             // volcado y `RESTOCK_ESTIMATED` una visita, vínculos que el alta mínima no
             // declara. El código legible respeta `USR-AAAA-NNNN`.
+            // La campaña del Módulo 41 declara dos formatos cerrados: el código
+            // legible (`RET-AAAA-NNNN`) y el lote (`^[A-Z0-9_-]{2,40}$`, distinto de
+            // `SIN-LOTE`). El texto sintético genérico violaría ambos `CHECK`.
+            $table === 'batch_recall_campaigns' && $column === 'recall_code'
+                => $variant === 'update' ? 'RET-2026-9002' : 'RET-2026-9001',
+            $table === 'batch_recall_campaigns' && $column === 'batch_code'
+                => $variant === 'update' ? 'L-FIXTURE-UPDATE' : 'L-FIXTURE-INSERT',
             $table === 'machine_usage_readings' && $column === 'reading_code'
                 => $variant === 'update' ? 'USR-2026-9002' : 'USR-2026-9001',
             $table === 'machine_usage_readings' && $column === 'source' => 'MANUAL_TECHNICIAN',
