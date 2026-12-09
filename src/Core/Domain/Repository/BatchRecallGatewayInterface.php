@@ -33,6 +33,7 @@ interface BatchRecallGatewayInterface
      *     is_blocked_no_access:bool,
      *     covering_restocker_id:int|null,
      *     slot_code:string,
+     *     estimated_units:int,
      *     impact_origin:string
      * }>
      */

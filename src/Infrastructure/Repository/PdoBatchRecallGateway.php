@@ -58,7 +58,8 @@ final class PdoBatchRecallGateway implements BatchRecallGatewayInterface
                    l.name AS location_name, m.sanitary_status,
                    m.is_seasonal_pause, m.is_blocked_no_access,
                    {$coverage} AS covering_restocker_id,
-                   mps.slot_code, 'DIRECT_LIVE_SLOT' AS impact_origin
+                   mps.slot_code, mps.current_estimated_qty AS estimated_units,
+                   'DIRECT_LIVE_SLOT' AS impact_origin
               FROM machine_planogram_slots mps
               INNER JOIN machines m ON m.id = mps.machine_id
               INNER JOIN locations l ON l.id = m.location_id
@@ -75,7 +76,8 @@ final class PdoBatchRecallGateway implements BatchRecallGatewayInterface
                    l.name AS location_name, m.sanitary_status,
                    m.is_seasonal_pause, m.is_blocked_no_access,
                    {$coverage} AS covering_restocker_id,
-                   mps.slot_code, 'MIXED_RECENT_LOAD' AS impact_origin
+                   mps.slot_code, mps.current_estimated_qty AS estimated_units,
+                   'MIXED_RECENT_LOAD' AS impact_origin
               FROM machine_planogram_slots mps
               INNER JOIN machines m ON m.id = mps.machine_id
               INNER JOIN locations l ON l.id = m.location_id
@@ -126,6 +128,7 @@ final class PdoBatchRecallGateway implements BatchRecallGatewayInterface
             'is_blocked_no_access' => (bool)$row['is_blocked_no_access'],
             'covering_restocker_id' => $row['covering_restocker_id'] !== null ? (int)$row['covering_restocker_id'] : null,
             'slot_code' => (string)$row['slot_code'],
+            'estimated_units' => max(0, (int)$row['estimated_units']),
             'impact_origin' => (string)$row['impact_origin'],
         ], $rows);
     }

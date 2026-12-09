@@ -83,11 +83,12 @@ flowchart LR
 
 ### Fase 4 · Capa de Aplicación e Integraciones Transversales
 
-- [ ] **T-BRC-06 · Implementar `BatchRecallCampaignService` (preview, activación atómica, outbox `CRITICAL_SANITARY`, cierre, falsa alarma, Informe A4 y CSV)**
+- [x] **T-BRC-06 · Implementar `BatchRecallCampaignService` (preview, activación atómica, outbox `CRITICAL_SANITARY`, cierre, falsa alarma, Informe A4 y CSV)**
   - **Requisitos:** `RF-02.1`, `RF-02.2`, `RF-07.1`, `RF-07.2`, `RF-08.1`, `D2`–`D6`, `Q4`, `Q6`, `QA-7`, `Art. II`, `Art. III.3`, `Art. V.1`, `Art. V.4`.
   - **Ficheros:** `src/Application/Service/BatchRecallCampaignService.php` (crear), `src/Application/Service/NotificationOutboxEnqueuerService.php`, `tests/unit/BatchRecallCampaignServiceTest.php` (crear).
   - **Notas técnicas:** Preview *dry-run* sin mutaciones; activación atómica (`409 BATCH_RECALL_ALREADY_ACTIVE`, admisión de `0` targets, cuarentena y encolado `CRITICAL_SANITARY` en `notification_outbox` respetando `quarantine_applied_by_recall = TRUE` para `BATCH_RECALL_SITE_QUARANTINE_NOTICE` y fallback Telegram → Email → Webhook+banner `QA-7`); cierre (`409 RECALL_HAS_PENDING_TARGETS`); cancelación falsa alarma (`409 RECALL_HAS_RESOLVED_TARGETS`, sin correos extra); Informe Consolidado A4 sin importes y CSV UTF-8 BOM.
   - **Verificación:** `php tests/unit/BatchRecallCampaignServiceTest.php`
+  - **Cierre (2026-12-09):** `BatchRecallCampaignServiceTest` 31/31 aserciones `exit=0` (GREEN directo; preview sin mutaciones, activación con dos objetivos de máquina + furgoneta + M33, cuarentena, aviso `CRITICAL_SANITARY`, cero objetivos, cierre, falsa alarma, A4 sin importes y CSV BOM). Regresión directa: `PdoBatchRecallRepositoryTest` 35/35, `NotificationOutboxEnqueueIntegrationTest` 69/69, `NotificationMessageRendererTest` 138/138, `BatchRecallDomainModelsTest` 64/64, `BatchRecallValidatorAndCalculatorTest` 60/60 y `PostgresBatchRecallSchemaTest` 42/42 aserciones `exit=0` (408). `php -l` sin errores; `git diff --check` limpio; sin residuos de esquema.
 
 - [ ] **T-BRC-07 · Implementar `BatchRecallExecutionService` (retirada unificada en máquina, `VAN_STOCK` y `purge-order-item`)**
   - **Requisitos:** `RF-03.1`, `RF-03.2`, `RF-04.1`, `RF-04.2`, `D1`, `D4`, `Q1`–`Q3`, `Q6`, `QA-1`, `QA-5`, `Art. II`, `Art. III.3`, `Art. V.1`, `Art. V.4`, `Art. V.5`.
