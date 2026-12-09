@@ -135,7 +135,7 @@
 
 ## 5. Notas y límites de la certificación
 
-1. **Rendimiento local.** Las cifras de `BatchRecallPerformanceTest` se midieron sobre el PostgreSQL 16 local del arnés. No sustituyen una prueba de carga contra el agrupador de producción; el presupuesto de 250 ms queda certificado con margen amplio (peor p95 23,6 ms).
+1. **Rendimiento local.** Las cifras de `BatchRecallPerformanceTest` se midieron sobre el PostgreSQL 16 local del arnés. No sustituyen una prueba de carga contra el agrupador de producción; el presupuesto de 250 ms queda certificado con margen amplio (peor p95 15,1 ms).
 2. **Layout en navegador real.** `BatchRecallLayoutBrowserTest` usa Chromium headless a `360 × 800` y `1440 × 900`. No se probó en un dispositivo físico; la verificación visual final corresponde a la revisión humana.
 3. **Costes.** Los importes solo aparecen en las respuestas de `COORDINATOR` y en el CSV. El Informe A4 y las respuestas móviles los omiten; `BatchRecallConstitutionalTest` lo certifica.
 4. **Datos de certificación.** Todas las suites propias usan esquemas aislados con `CASCADE`; la batería global restituye el catálogo canónico y no deja sedes ni máquinas fuera del sembrador.
