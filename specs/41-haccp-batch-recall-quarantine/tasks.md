@@ -66,7 +66,7 @@ flowchart LR
   - **Ficheros:** `src/Core/Service/BatchRecallImpactCalculator.php` (crear), `src/Core/Service/BatchRecallValidator.php` (crear), `src/Core/Service/SanitarySpoilageValidator.php`, `tests/unit/BatchRecallValidatorAndCalculatorTest.php` (crear).
   - **Notas técnicas:** Cubrir clasificación pura `DIRECT_LIVE_SLOT` vs. `MIXED_RECENT_LOAD`, rechazo de `'SIN-LOTE'`, `campaign_allocations[]` (`Q1=A`), motivos reales Art. V.1 (`alert_reason`, `cancel_reason`, `purge_reason`, `sanitary_notes`), techos térmicos por tipología, foto Art. V.5, cálculo de pérdidas con respaldo `2,50 €/ud.` en M29 si `unit_cost_snapshot_eur = 0.00`, y neutralización CSV de `= + - @ \t \r`.
   - **Verificación:** `php tests/unit/BatchRecallValidatorAndCalculatorTest.php`
-  - **Cierre (2026-12-09):** `BatchRecallValidatorAndCalculatorTest` 58/58 aserciones `exit=0` (RED inicial por clases ausentes, luego GREEN). Regresión directa: `SanitarySpoilageValidatorTest` 68/68, `BatchRecallDomainModelsTest` 64/64, `PostgresSanitarySpoilageSchemaTest` 29/29 y `SanitarySpoilageServiceIntegrationTest` 55/55 aserciones `exit=0` (216). `git diff --check` limpio.
+  - **Cierre (2026-12-09):** `BatchRecallValidatorAndCalculatorTest` 60/60 aserciones `exit=0` (RED inicial por clases ausentes, luego GREEN; incluye las dos pruebas de borde del techo de 10.000 unidades). Regresión directa: `SanitarySpoilageValidatorTest` 68/68, `BatchRecallDomainModelsTest` 64/64, `PostgresSanitarySpoilageSchemaTest` 29/29 y `SanitarySpoilageServiceIntegrationTest` 55/55 aserciones `exit=0` (216). `git diff --check` limpio.
 
 ---
 

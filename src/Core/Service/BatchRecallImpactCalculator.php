@@ -6,6 +6,7 @@ namespace VendGuard\Core\Service;
 
 use VendGuard\Core\Domain\Enum\BatchRecallTargetOrigin;
 use VendGuard\Core\Domain\Exception\BatchRecallValidationException;
+use VendGuard\Core\Domain\Model\BatchRecallMachineTarget;
 
 /**
  * BatchRecallImpactCalculator
@@ -36,6 +37,14 @@ final class BatchRecallImpactCalculator
     public const DEFAULT_UNIT_LOSS_EUR = 2.50;
 
     public const MAX_UNITS = 99999;
+
+    /**
+     * Techo de unidades estimadas de un objetivo en máquina. Se ancla al límite
+     * de `BatchRecallMachineTarget` para que el resumen del radar nunca genere un
+     * valor que la entidad o el CHECK de la Tabla 60 rechacen.
+     */
+    public const MAX_MACHINE_IMPACT_UNITS = BatchRecallMachineTarget::MAX_ESTIMATED_UNITS;
+
     public const MAX_UNIT_COST_EUR = 9999.99;
     public const MAX_SLOT_CODE_LENGTH = 24;
 
@@ -127,7 +136,7 @@ final class BatchRecallImpactCalculator
                 ? BatchRecallTargetOrigin::DIRECT_LIVE_SLOT
                 : ($hasMixed ? BatchRecallTargetOrigin::MIXED_RECENT_LOAD : null),
             'slot_codes' => $slotCodes,
-            'estimated_units' => min($estimatedUnits, self::MAX_UNITS),
+            'estimated_units' => min($estimatedUnits, self::MAX_MACHINE_IMPACT_UNITS),
         ];
     }
 

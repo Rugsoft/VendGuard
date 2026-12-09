@@ -41,6 +41,7 @@ require_once __DIR__ . '/../bootstrap.php';
 use VendGuard\Core\Domain\Enum\BatchRecallTargetOrigin;
 use VendGuard\Core\Domain\Exception\BatchRecallConflictException;
 use VendGuard\Core\Domain\Exception\BatchRecallValidationException;
+use VendGuard\Core\Domain\Model\BatchRecallMachineTarget;
 use VendGuard\Core\Domain\Model\MachineType;
 use VendGuard\Core\Service\BatchRecallImpactCalculator;
 use VendGuard\Core\Service\BatchRecallValidator;
@@ -116,6 +117,25 @@ $assert(
         && $directSummary['slot_codes'] === ['A1', 'A2']
         && $directSummary['estimated_units'] === 9,
     'origen=' . ($directSummary['origin']?->value ?? 'null') . ' · carriles=' . implode(',', $directSummary['slot_codes'])
+);
+
+$boundarySummary = BatchRecallImpactCalculator::summarizeMachineSlots([
+    ['slot_code' => 'B1', 'current_batch_code' => 'L-2026-0041', 'current_estimated_qty' => 10000, 'has_recent_recalled_load' => false],
+], 'L-2026-0041');
+$assert(
+    'El impacto de la máquina conserva el techo exacto de 10.000 unidades',
+    $boundarySummary['estimated_units'] === 10000
+        && BatchRecallImpactCalculator::MAX_MACHINE_IMPACT_UNITS === BatchRecallMachineTarget::MAX_ESTIMATED_UNITS
+);
+
+$overflowSummary = BatchRecallImpactCalculator::summarizeMachineSlots([
+    ['slot_code' => 'B1', 'current_batch_code' => 'L-2026-0041', 'current_estimated_qty' => 6000, 'has_recent_recalled_load' => false],
+    ['slot_code' => 'B2', 'current_batch_code' => 'L-2026-0041', 'current_estimated_qty' => 4001, 'has_recent_recalled_load' => false],
+], 'L-2026-0041');
+$assert(
+    'Un impacto de 10.001 unidades se recorta a 10.000 y nunca llega a 99.999',
+    $overflowSummary['estimated_units'] === 10000,
+    'unidades=' . $overflowSummary['estimated_units']
 );
 
 $noImpact = BatchRecallImpactCalculator::summarizeMachineSlots([
