@@ -133,11 +133,12 @@ flowchart LR
 
 ### Fase 6 · Frontend Vue 3 ESM y Verificación Chromium (`360 × 800 px` y `1440 × 900 px`)
 
-- [ ] **T-BRC-12 · Actualizar `api.js` y `public/sw.js` (`vendguard-app-shell-v38`), y crear `BatchRecallExecutionModal.js` y `BatchRecallReportModal.js`**
+- [x] **T-BRC-12 · Actualizar `api.js` y `public/sw.js` (`vendguard-app-shell-v38`), y crear `BatchRecallExecutionModal.js` y `BatchRecallReportModal.js`**
   - **Requisitos:** `RF-03.2`, `RF-04.1`, `RF-05.2`, `RF-07.2`, `RNF-03`, `Q1`, `QA-2`, `Art. IV`, `Art. V.4`, `Art. V.5`.
   - **Ficheros:** `public/assets/js/api.js`, `public/sw.js`, `public/assets/js/components/BatchRecallExecutionModal.js` (crear), `public/assets/js/components/BatchRecallReportModal.js` (crear), `tests/frontend/batch_recall_modals.test.mjs` (crear).
   - **Notas técnicas:** Añadir métodos `api.*` para las 15 rutas; `BatchRecallExecutionModal.js` soporta retirada unificada multi-campaña (`campaign_allocations[]`, `Q1=A`) y retirada `VAN_STOCK`, muestra aviso expreso Art. V.4 junto a `sanitary_notes` (`QA-2`), bloquea envío sin conexión (`C3`) y valida foto $\le 5\text{ MB}$; `BatchRecallReportModal.js` presenta el Informe Consolidado A4 imprimible (`window.print()`) sin importes económicos; bump de Service Worker a `vendguard-app-shell-v38`.
   - **Verificación:** `node tests/frontend/batch_recall_modals.test.mjs && node tests/unit/OfflinePwaAssetsAndUiGuardTest.mjs`
+  - **Cierre (2026-12-09):** `batch_recall_modals.test.mjs` 19/19 aserciones `exit=0` y `OfflinePwaAssetsAndUiGuardTest` 45/45 aserciones `exit=0` (64 en total): 11 métodos `api.coordinator`, 3 `api.restocker`, 1 `api.technician`; retirada unificada `Q1=A` con `campaign_allocations[]` y `executor_user_id`, `VAN_STOCK`, aviso QA-2 junto a `sanitary_notes`, bloqueo `C3` sin conexión, foto ≤5 MB (Art. V.5), Informe A4 con `window.print()` sin importes y `vendguard-app-shell-v38` con ambos modales precacheados. Regresión directa de los pines de versión y suites afectadas 503/503 aserciones `exit=0` (`CoordinatorProductLoadingTab` 80, `RestockerRouteView` 276, `RestockingBiTab` 55, `EvaDtsOfflineQueue` 26, `N8nChatScope` 38, `UsageWearOfflineQueue` 28); `node --check public/sw.js` limpio; `git diff --check` limpio.
 
 - [ ] **T-BRC-13 · Integrar flujo móvil en `RestockerRouteView.js` y `TechnicianRouteView.js`, y actualizar `CoordinatorProductLoadingTab.js` y `CoordinatorSanitarySpoilageTab.js`**
   - **Requisitos:** `RF-03`, `RF-04.1`, `RF-06.1`, `RF-08.1`, `RNF-03`, `Q1`, `QA-1`, `QA-3`, `QA-6`, `Art. V.4`.

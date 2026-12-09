@@ -200,7 +200,7 @@ assert(
 const swSource = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
 assert(
   '1.11 El App Shell v37 precachea el pre-filtro y la cola .dex',
-  /const CACHE_NAME = 'vendguard-app-shell-v37'/.test(swSource)
+  /const CACHE_NAME = 'vendguard-app-shell-v38'/.test(swSource)
     && swSource.includes("'/assets/js/utils/EvaDtsClientPreview.js'")
     && swSource.includes("'/assets/js/utils/DexAuditOfflineQueue.js'")
 );

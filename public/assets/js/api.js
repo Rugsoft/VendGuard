@@ -1913,6 +1913,50 @@ export class ApiClient {
       );
     },
 
+    // Retirada sanitaria transversal de lotes (Módulo 41, RF-02 a RF-08,
+    // Q1=A, Q2=A, QA-3, QA-6, Art. V.4). Coordinación activa, cierra, anula,
+    // depura la línea M33 y ejecuta en nombre de un actor designado; el cliente
+    // nunca envía importes.
+    getBatchRecallPreview: (params = {}) => {
+      const q = new URLSearchParams(params).toString();
+      return this.get(`/coordinator/batch-recalls/preview${q ? `?${q}` : ''}`);
+    },
+    getBatchRecalls: (params = {}) => {
+      const q = new URLSearchParams(params).toString();
+      return this.get(`/coordinator/batch-recalls${q ? `?${q}` : ''}`);
+    },
+    getBatchRecall: (campaignId) => {
+      return this.get(`/coordinator/batch-recalls/${encodeURIComponent(campaignId)}`);
+    },
+    createBatchRecall: (payload) => {
+      return this.post('/coordinator/batch-recalls', payload);
+    },
+    closeBatchRecall: (campaignId, payload = {}) => {
+      return this.post(`/coordinator/batch-recalls/${encodeURIComponent(campaignId)}/close`, payload);
+    },
+    cancelBatchRecall: (campaignId, payload = {}) => {
+      return this.post(`/coordinator/batch-recalls/${encodeURIComponent(campaignId)}/cancel`, payload);
+    },
+    getBatchRecallReport: (campaignId) => {
+      return this.get(`/coordinator/batch-recalls/${encodeURIComponent(campaignId)}/report`);
+    },
+    exportBatchRecallCsv: (campaignId) => {
+      return this.downloadFile(
+        '/coordinator/batch-recalls/export-csv',
+        'retiradas_sanitarias_lotes.csv',
+        { campaign_id: campaignId }
+      );
+    },
+    executeBatchRecallMachine: (machineId, payload) => {
+      return this.post(`/coordinator/batch-recalls/machines/${encodeURIComponent(machineId)}/execute`, payload);
+    },
+    executeBatchRecallVanTarget: (targetId, payload) => {
+      return this.post(`/coordinator/batch-recalls/van-targets/${encodeURIComponent(targetId)}/execute`, payload);
+    },
+    purgeBatchRecallOrderItem: (targetId, payload) => {
+      return this.post(`/coordinator/batch-recalls/van-targets/${encodeURIComponent(targetId)}/purge-order-item`, payload);
+    },
+
     // Gestión de Repuestos (Módulo 06 - RF-REP-01, RF-REP-02, RF-REP-08, RF-REP-09)
     getSparePartsCatalog: (params = {}) => {
       const q = new URLSearchParams(params).toString();
@@ -2373,6 +2417,19 @@ export class ApiClient {
      */
     createRestockVisit: (machineId, payload) => {
       return this.post(`/restocker/machines/${encodeURIComponent(machineId)}/visits`, payload);
+    },
+
+    // Retirada sanitaria de lotes del reponedor (Módulo 41, RF-03 a RF-06,
+    // C3, QA-1, QA-6, Art. V.4 y Art. V.5). El actor sale del token y la
+    // ejecución exige conexión; la foto se sube por el canal de evidencias.
+    getPendingBatchRecalls: () => {
+      return this.get('/restocker/batch-recalls/pending');
+    },
+    executeBatchRecallMachine: (machineId, payload) => {
+      return this.post(`/restocker/batch-recalls/machines/${encodeURIComponent(machineId)}/execute`, payload);
+    },
+    executeBatchRecallVanTarget: (targetId, payload) => {
+      return this.post(`/restocker/batch-recalls/van-targets/${encodeURIComponent(targetId)}/execute`, payload);
     },
 
     /**
@@ -2879,6 +2936,12 @@ export class ApiClient {
     },
     getActiveSanitaryQuarantines: () => {
       return this.get('/sanitary-quarantines/active');
+    },
+
+    // Respaldo SAT de la retirada sanitaria de lotes (Módulo 41, RF-07, QA-1).
+    // Exige cuarentena previa ajena a la campaña y actor técnico identificable.
+    executeBatchRecallMachine: (machineId, payload) => {
+      return this.post(`/technician/batch-recalls/machines/${encodeURIComponent(machineId)}/execute`, payload);
     },
 
     // Gestión de Repuestos en Movilidad (Módulo 06: RF-REP-03, RF-REP-04)

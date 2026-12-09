@@ -22,7 +22,7 @@
 'use strict';
 
 /** Nombre de caché versionado (contratos §2.2). Subirlo es lo que invalida el shell. */
-const CACHE_NAME = 'vendguard-app-shell-v37';
+const CACHE_NAME = 'vendguard-app-shell-v38';
 
 /** Prefijo de la superficie HTTP que jamás entra en caché (Art. V.4). */
 const API_PATH_PREFIX = '/api/';
@@ -144,6 +144,8 @@ const APP_SHELL_ASSETS = [
   '/assets/js/components/SanitaryCertificateModal.js',
   '/assets/js/components/SanitarySpoilageLiftModal.js',
   '/assets/js/components/SanitarySpoilageOfficialActModal.js',
+  '/assets/js/components/BatchRecallExecutionModal.js',
+  '/assets/js/components/BatchRecallReportModal.js',
   '/assets/js/components/SatisfactionSurveyModal.js',
   '/assets/js/components/ServiceSheetModal.js',
   '/assets/js/components/SiteGlobalCertificateModal.js',
