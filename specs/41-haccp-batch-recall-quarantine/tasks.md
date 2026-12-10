@@ -2,7 +2,7 @@
 
 **Módulo:** `41-haccp-batch-recall-quarantine` (Feature 30 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))<br>
 **Versión:** 1.2 (Alineado con `spec.md` v1.2 y `plan.md` v1.2; incorpora `D1`–`D6`, Enfoque Técnico 1, `Q1`–`Q6` y `QA-1`–`QA-9`)<br>
-**Estado:** En ejecución · 1/15 tareas (`T-BRC-01` cerrada)<br>
+**Estado:** ✅ Cerrado · 15/15 tareas (`T-BRC-01` a `T-BRC-15`)<br>
 **Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema y Diseño<br>
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
