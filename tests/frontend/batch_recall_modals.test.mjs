@@ -65,6 +65,7 @@ const apiSource = readPublic('/assets/js/api.js');
 const swSource = readPublic('/sw.js');
 const executionSource = readPublic('/assets/js/components/BatchRecallExecutionModal.js');
 const reportSource = readPublic('/assets/js/components/BatchRecallReportModal.js');
+const stylesSource = readPublic('/assets/css/styles.css');
 
 const machine = { id: 7, code: 'VEND-0701', machine_type: 'COMBO', location_name: 'Hospital del Mar' };
 const machineTargets = [
@@ -264,6 +265,33 @@ const vanVm = buildVm(BatchRecallExecutionModal, {
   userRole: 'RESTOCKER',
   photoUploader: uploader
 });
+const nestedVanVm = buildVm(BatchRecallExecutionModal, {
+  mode: 'van',
+  target: {
+    id: 22,
+    campaign: {
+      recall_code: 'RET-2026-9002',
+      batch_code: 'L-SAND-2602'
+    },
+    target_type: 'VAN_STOCK',
+    detected_qty: 12,
+    restocker_name: 'Reponedor de prueba'
+  },
+  userRole: 'RESTOCKER',
+  photoUploader: uploader
+});
+assert(
+  'El modal de furgoneta resuelve campaña y lote anidados',
+  nestedVanVm.modalSubtitle === 'RET-2026-9002 · lote L-SAND-2602'
+    && nestedVanVm.vanRecallCode === 'RET-2026-9002'
+    && nestedVanVm.vanBatchLabel === 'lote L-SAND-2602'
+    && vanVm.modalSubtitle === 'RET-2026-9001 · lote LOTE-2026-11A'
+);
+assert(
+  'La plantilla de furgoneta usa los campos normalizados',
+  executionSource.includes('Furgoneta · {{ vanRecallCode }}')
+    && executionSource.includes('del {{ vanBatchLabel }}')
+);
 vanVm.isOnline = true;
 vanVm.withdrawnUnitsInput = '0';
 vanVm.emptyStockConfirmed = false;
@@ -352,6 +380,11 @@ assert(
   typeof BatchRecallExecutionModal.template === 'string'
     && BatchRecallExecutionModal.template.includes('data-testid="batch-recall-execution-modal"')
     && BatchRecallExecutionModal.template.includes('data-testid="batch-recall-submit"')
+);
+assert(
+  'El campo de notas apila etiqueta y textarea a ancho completo',
+  /\.batch-recall-field\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/s.test(stylesSource)
+    && /\.batch-recall-field textarea\s*\{[^}]*width:\s*100%/s.test(stylesSource)
 );
 assert(
   'El Informe declara una hoja A4 imprimible',

@@ -19,6 +19,7 @@
     window.Vue = Vue;
     const { api } = await import('/assets/js/api.js');
     const { CoordinatorBatchRecallSubTab } = await import('/assets/js/components/CoordinatorBatchRecallSubTab.js');
+    const { BatchRecallExecutionModal } = await import('/assets/js/components/BatchRecallExecutionModal.js');
 
     const campaigns = [
       {
@@ -271,9 +272,23 @@
       }
     });
 
+    const vanTarget = {
+      id: 71,
+      campaign: {
+        recall_code: 'RET-2026-0005',
+        batch_code: 'LOTE-2026-11A'
+      },
+      target_type: 'VAN_STOCK',
+      detected_qty: 12,
+      restocker_name: 'Marta Reponedora'
+    };
+
     const Root = {
-      components: { CoordinatorBatchRecallSubTab },
-      template: '<div style="padding: 12px;"><CoordinatorBatchRecallSubTab ref="recall" /></div>'
+      components: { CoordinatorBatchRecallSubTab, BatchRecallExecutionModal },
+      data() {
+        return { showVanModal: false, vanTarget };
+      },
+      template: '<div style="padding: 12px;"><CoordinatorBatchRecallSubTab ref="recall" /><BatchRecallExecutionModal v-model="showVanModal" mode="van" :target="vanTarget" user-role="RESTOCKER" /></div>'
     };
 
     const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -341,6 +356,10 @@
           vm.openReport(vm.campaigns[0]);
           await nextFrame();
         },
+        async openVanExecution() {
+          root.showVanModal = true;
+          await nextFrame();
+        },
         async scrollTables() {
           for (const selector of [
             '[data-testid="batch-recall-table-wrapper"]',
@@ -353,6 +372,7 @@
           await nextFrame();
         },
         async closeAll() {
+          root.showVanModal = false;
           vm.showReportModal = false;
           vm.showExecutionModal = false;
           vm.showPurgeModal = false;

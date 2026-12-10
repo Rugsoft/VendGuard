@@ -448,6 +448,42 @@ async function measureDialog(surface) {
   })()`);
 }
 
+async function measureNotesField(surface) {
+  return surface.evaluate(`(() => {
+    const notes = document.querySelector('[data-testid="batch-recall-notes"]');
+    if (notes === null) return { found: false };
+    const field = notes.closest('label.batch-recall-field');
+    const label = field === null ? null : field.querySelector(':scope > span');
+    const title = notes.closest('section')?.querySelector('h4') ?? null;
+    const rect = (element) => {
+      if (element === null) return null;
+      const box = element.getBoundingClientRect();
+      return {
+        left: Number(box.left.toFixed(1)),
+        top: Number(box.top.toFixed(1)),
+        right: Number(box.right.toFixed(1)),
+        bottom: Number(box.bottom.toFixed(1)),
+        width: Number(box.width.toFixed(1)),
+        height: Number(box.height.toFixed(1))
+      };
+    };
+    return { found: true, notes: rect(notes), field: rect(field), label: rect(label), title: rect(title) };
+  })()`);
+}
+
+function notesFieldContained(measure) {
+  return measure.found === true
+    && measure.notes !== null
+    && measure.field !== null
+    && measure.label !== null
+    && measure.title !== null
+    && measure.notes.width >= measure.field.width - 2
+    && measure.notes.left >= measure.field.left - 0.5
+    && measure.notes.right <= measure.field.right + 0.5
+    && measure.notes.top >= measure.label.bottom - 0.5
+    && measure.notes.top >= measure.title.bottom - 0.5;
+}
+
 async function waitForSelector(surface, selector, timeoutMs = 5000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -679,10 +715,37 @@ try {
     JSON.stringify({ executionDialog, allocation })
   );
 
+  const notesLayout = await measureNotesField(mobile);
+  emitMeasurement('notas 360', notesLayout);
+  assert(
+    '3.3 El textarea de notas ocupa el campo y no se solapa con etiqueta ni título',
+    notesFieldContained(notesLayout),
+    JSON.stringify(notesLayout)
+  );
+
+  await mobile.evaluate('window.__harness.closeAll()');
+  await mobile.evaluate('window.__harness.openVanExecution()');
+  await waitForSelector(mobile, '[data-testid="batch-recall-execution-modal"]');
+  const vanText = await mobile.evaluate(`(() => {
+    const dialog = [...document.querySelectorAll('.vg-modal')]
+      .find((node) => node.textContent.includes('Retirada sanitaria de furgoneta'));
+    return (dialog?.textContent ?? '').replace(/\\s+/g, ' ').trim();
+  })()`);
+  emitMeasurement('furgoneta 360', vanText);
+  assert(
+    '3.4 El modal de furgoneta muestra campaña y lote anidados',
+    vanText.includes('RET-2026-0005 · lote LOTE-2026-11A')
+      && vanText.includes('Furgoneta · RET-2026-0005')
+      && vanText.includes('12 ud. detectadas del lote LOTE-2026-11A')
+      && !vanText.includes('Campaña · lote afectado')
+      && !vanText.includes('del lote .'),
+    vanText
+  );
+
   await mobile.evaluate('window.__harness.closeAll()');
   await mobile.evaluate('window.__harness.openPurge()');
   const purgeReady = await waitForSelector(mobile, '[data-testid="batch-recall-purge-reason"]');
-  assert('3.3 El modal de depuración Q2=A se abre con su motivo', purgeReady === true);
+  assert('3.5 El modal de depuración Q2=A se abre con su motivo', purgeReady === true);
 
   const purgeDialog = await measureDialog(mobile);
   const purgeReason = await measureElement(mobile, '[data-testid="batch-recall-purge-reason"]');
@@ -690,7 +753,7 @@ try {
   const purgeConfirm = await measureElement(mobile, '[data-testid="batch-recall-purge-confirm"]');
   emitMeasurement('depuración 360', { purgeDialog, purgeReason, purgeConfirm });
   assert(
-    '3.4 La depuración cabe en 360 px y su confirmación es alcanzable',
+    '3.6 La depuración cabe en 360 px y su confirmación es alcanzable',
     dialogContained(purgeDialog, 360)
       && purgeReason.found === true
       && purgeReason.right <= 360
@@ -710,7 +773,7 @@ try {
   const closeNotes = await measureElement(mobile, '[data-testid="batch-recall-close-notes"]');
   emitMeasurement('cierre 360', { closeDialog, closeNotes });
   assert(
-    '3.5 El cierre cabe en 360 px y sus notas no desbordan',
+    '3.7 El cierre cabe en 360 px y sus notas no desbordan',
     dialogContained(closeDialog, 360) && closeNotes.found === true && closeNotes.right <= 360,
     JSON.stringify({ closeDialog, closeNotes })
   );
@@ -722,7 +785,7 @@ try {
   const cancelReason = await measureElement(mobile, '[data-testid="batch-recall-cancel-reason"]');
   emitMeasurement('anulación 360', { cancelDialog, cancelReason });
   assert(
-    '3.6 La anulación por falsa alarma cabe en 360 px y su motivo no desborda',
+    '3.8 La anulación por falsa alarma cabe en 360 px y su motivo no desborda',
     dialogContained(cancelDialog, 360) && cancelReason.found === true && cancelReason.right <= 360,
     JSON.stringify({ cancelDialog, cancelReason })
   );
@@ -852,6 +915,17 @@ try {
     dialogContained(desktopReport, 1440)
       && desktopReport.dialog.width <= 1120,
     JSON.stringify(desktopReport)
+  );
+
+  await desktop.evaluate('window.__harness.closeAll()');
+  await desktop.evaluate('window.__harness.openExecution()');
+  await waitForSelector(desktop, '[data-testid="batch-recall-notes"]');
+  const desktopNotesLayout = await measureNotesField(desktop);
+  emitMeasurement('notas 1440', desktopNotesLayout);
+  assert(
+    '5.7 El textarea de notas tampoco se solapa en escritorio',
+    notesFieldContained(desktopNotesLayout),
+    JSON.stringify(desktopNotesLayout)
   );
 
   await desktop.evaluate('window.__harness.closeAll()');

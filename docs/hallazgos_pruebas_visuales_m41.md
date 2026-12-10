@@ -9,7 +9,7 @@
 - **Entorno:** app local `http://127.0.0.1:8000` contra PostgreSQL local `127.0.0.1:55770`, base `vendguard_battery`.
 - **Alcance:** recorrido manual en Chromium a `1280 × 900 px` y `390 × 844 px` como Coordinación, Técnico (Jordi) y Reponedor (Lucía): login, panel de Coordinación, sub-pestaña M41, detalle de campaña, Informe A4, ruta del Técnico, modal de respaldo, stock del Reponedor, banner de retiradas y modal de furgoneta.
 - **Naturaleza:** acta de verificación visual y de UI sobre la aplicación ensamblada. **No sustituye** las suites automatizadas del M41 ni la matriz de trazabilidad.
-- **Árbol:** la corrida no modificó código, esquema ni datos. Este documento es el único artefacto nuevo; no se ha hecho commit.
+- **Árbol:** la revisión visual original no modificó código. La corrección de los dos hallazgos altos se aplicó después en `BatchRecallExecutionModal.js`, `styles.css` y las pruebas de regresión; este acta se actualiza con su evidencia.
 
 > Se registran **10 hallazgos**: 2 de prioridad alta, 5 media y 3 baja. Ninguno es P1: no hay bloqueo sin workaround ni pérdida de datos. Los dos hallazgos altos afectan a la identificación del lote en el modal de furgoneta y a la legibilidad del campo de notas; los demás son de estado de interfaz, jerarquía móvil, responsive y copy.
 
@@ -19,8 +19,8 @@
 
 | Orden | ID | Prioridad | Hallazgo | Estado |
 |---:|---|---|---|---|
-| 1 | **H-41-UI-01** | **Alta** | El modal de furgoneta pierde la campaña y el lote que sí muestra el banner | **Abierto** |
-| 2 | **H-41-UI-02** | **Alta** | El textarea de notas se solapa con su etiqueta y el título de la sección | **Abierto** |
+| 1 | **H-41-UI-01** | **Alta** | El modal de furgoneta pierde la campaña y el lote que sí muestra el banner | **Cerrado (2026-12-10)** |
+| 2 | **H-41-UI-02** | **Alta** | El textarea de notas se solapa con su etiqueta y el título de la sección | **Cerrado (2026-12-10)** |
 | 3 | **H-41-UI-03** | **Media** | «Cerrar campaña» está habilitado con objetivos pendientes | **Abierto** |
 | 4 | **H-41-UI-04** | **Media** | La fila de furgoneta no ofrece acción de ejecución a Coordinación | **Abierto** |
 | 5 | **H-41-UI-05** | **Media** | El banner de retiradas del Reponedor no está al inicio de su ruta | **Abierto** |
@@ -31,6 +31,8 @@
 | 10 | **H-41-UI-10** | **Baja** | Detalles menores de copy y tipografía | **Abierto** |
 
 **Lectura de prioridades:** Alta = dato esencial ausente en la confirmación o formulario principal visualmente roto, con workaround; Media = estado de interfaz engañoso, acción ausente o jerarquía móvil deficiente; Baja = copy, truncado o tipografía sin impacto funcional.
+
+> **Cierre 2026-12-10:** H-41-UI-01 y H-41-UI-02 están corregidos y cubiertos por pruebas de regresión. Los otros ocho hallazgos siguen abiertos.
 
 ---
 
@@ -48,7 +50,7 @@
 
 ## 3. Hallazgos detallados
 
-### H-41-UI-01 · Alta · Abierto · El modal de furgoneta pierde la campaña y el lote
+### H-41-UI-01 · Alta · Cerrado (2026-12-10) · El modal de furgoneta pierde la campaña y el lote
 
 **Qué ocurre.** El banner del Reponedor muestra la campaña, el lote y las unidades:
 
@@ -87,6 +89,12 @@ El usuario no puede verificar el lote dentro del formulario de confirmación. El
 2. Mostrar campaña, lote y unidades detectadas en el encabezado, para que la confirmación sea inequívoca.
 3. Añadir una prueba de regresión que compare el texto del banner con el subtítulo del modal para un target anidado.
 
+**Corrección aplicada (2026-12-10).** El modal resuelve `target.campaign.recall_code` y `target.campaign.batch_code`, y conserva los campos planos como respaldo. `modalSubtitle`, el encabezado «Furgoneta · …» y el texto «del lote …» usan `vanRecallCode`, `vanBatchCode` y `vanBatchLabel`. La prueba frontend cubre un target anidado y otro plano.
+
+**Evidencia.** `node tests/frontend/batch_recall_modals.test.mjs` → **22/22** aserciones, incluidas «El modal de furgoneta resuelve campaña y lote anidados» y «La plantilla de furgoneta usa los campos normalizados». `php tests/integration/BatchRecallLayoutBrowserTest.php` → **31/31**, incluida la aserción 3.4 que abre el modal real de furgoneta con un target anidado y comprueba campaña, lote y unidades.
+
+**Estado:** Cerrado (2026-12-10).
+
 **Archivos relacionados.**
 
 - `public/assets/js/components/BatchRecallExecutionModal.js`
@@ -94,7 +102,7 @@ El usuario no puede verificar el lote dentro del formulario de confirmación. El
 
 ---
 
-### H-41-UI-02 · Alta · Abierto · El textarea de notas se solapa con la etiqueta y el título
+### H-41-UI-02 · Alta · Cerrado (2026-12-10) · El textarea de notas se solapa con la etiqueta y el título
 
 **Qué ocurre.** En el modal de retirada (máquina y furgoneta), el campo «Notas sanitarias» no ocupa la columna del formulario. El textarea queda a la derecha, más arriba que su etiqueta, y se monta sobre el título «Notas sanitarias y evidencia». El contador se parte en dos líneas.
 
@@ -127,6 +135,12 @@ El grupo `.batch-recall-field` es un `<label>` en línea; el textarea es `inline
 2. Aplicar `textarea { width: 100%; min-height: 96px; resize: vertical; }`.
 3. Colocar el contador debajo, alineado a la izquierda, con `display: block`.
 4. Añadir una comprobación de layout a 1280 y 390 px que verifique que el textarea no se solapa con la etiqueta.
+
+**Corrección aplicada (2026-12-10).** Se añadió el bloque `.batch-recall-field` en `styles.css`: etiqueta y control en columna, control al 100% del ancho, textarea de 96 px mínimo y contador debajo. La rejilla térmica pasa a una columna por debajo de 560 px. El textarea mide **286 × 96 px a 360 px** y **678 × 96 px a 1440 px**, sin solapar la etiqueta ni el título.
+
+**Evidencia.** `php tests/integration/BatchRecallLayoutBrowserTest.php` → **31/31** aserciones, con las nuevas 3.3, 3.4 y 5.7; `node tests/frontend/batch_recall_modals.test.mjs` → **22/22**, incluida la regla CSS.
+
+**Estado:** Cerrado (2026-12-10).
 
 **Archivos relacionados.**
 
@@ -358,4 +372,4 @@ El detalle muestra 2 objetivos de máquina pendientes. El cierre solo es válido
 
 Este acta se actualizará cuando cada hallazgo se corrija: el estado pasará de **Abierto** a **Cerrado (fecha)** y se añadirá la evidencia focalizada que lo demuestre, incluida la comprobación manual reproducible o la prueba de regresión. No se declarará cerrado un hallazgo de prioridad alta sin una comprobación que reproduzca el caso original y pase en verde.
 
-**Estado del árbol:** rama `feat/haccp-batch-recall-quarantine`, HEAD `a7fcba5a`. La corrida no modificó código; este documento es el único artefacto nuevo. Los datos demo se restauraron al terminar.
+**Estado del árbol:** rama `feat/haccp-batch-recall-quarantine`. La revisión visual original no modificó código. La corrección posterior toca `public/assets/css/styles.css`, `public/assets/js/components/BatchRecallExecutionModal.js`, `tests/Support/BatchRecallLayoutBrowserRunner.mjs` y `tests/frontend/batch_recall_modals.test.mjs`. Los datos demo se restauraron al terminar la revisión.

@@ -101,7 +101,7 @@ export const BatchRecallExecutionModal = {
     },
     modalSubtitle() {
       if (this.isVan) {
-        return `${this.target?.recall_code || 'Campaña'} · ${this.target?.batch_code || 'lote afectado'}`;
+        return `${this.vanRecallCode} · ${this.vanBatchLabel}`;
       }
       const code = this.machine?.code || this.machine?.machine_code || this.machine?.id || '';
       const count = this.pendingCampaignCount;
@@ -110,6 +110,15 @@ export const BatchRecallExecutionModal = {
         ? ' (la resolverá el servidor)'
         : '';
       return `${code} · ${count} ${label}${resolvedByServer}`;
+    },
+    vanRecallCode() {
+      return this.target?.campaign?.recall_code || this.target?.recall_code || 'Campaña';
+    },
+    vanBatchCode() {
+      return this.target?.campaign?.batch_code || this.target?.batch_code || '';
+    },
+    vanBatchLabel() {
+      return this.vanBatchCode ? `lote ${this.vanBatchCode}` : 'lote afectado';
     },
     pendingCampaignCount() {
       if (this.usesSingleCampaignFallback) return 1;
@@ -507,9 +516,9 @@ export const BatchRecallExecutionModal = {
           </section>
 
           <section v-if="isVan" class="batch-recall-section">
-            <h4>Furgoneta · {{ target?.recall_code }}</h4>
+            <h4>Furgoneta · {{ vanRecallCode }}</h4>
             <p class="batch-recall-hint">
-              {{ targetQuantityLabel }} del lote {{ target?.batch_code }}.
+              {{ targetQuantityLabel }} del {{ vanBatchLabel }}.
               La retirada deja el stock de la furgoneta a cero.
             </p>
             <label class="batch-recall-field">
