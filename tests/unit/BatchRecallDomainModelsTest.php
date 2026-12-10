@@ -464,6 +464,21 @@ $assert(
         && $vanResolved->getDisposalMethod() === BatchRecallDisposalMethod::RETURN_TO_CENTRAL_BIOHAZARD
         && $vanTarget->getStatus() === BatchRecallVanTargetStatus::PENDING
 );
+$vanLocalEvidence = $baseVanTarget()->resolveVanStock(
+    4,
+    false,
+    BatchRecallDisposalMethod::ON_SITE_ORGANIC_SEALED,
+    '/uploads/0123456789abcdef0123456789abcdef.png',
+    'Retirada completa del lote con evidencia interna y precinto sanitario.',
+    9,
+    8,
+    '2026-12-09T13:10:00+00:00'
+);
+$assert(
+    'resolveVanStock() acepta la ruta interna /uploads/ que devuelve el uploader',
+    $vanLocalEvidence->getStatus() === BatchRecallVanTargetStatus::RESOLVED
+        && $vanLocalEvidence->getEvidencePhotoUrl() === '/uploads/0123456789abcdef0123456789abcdef.png'
+);
 $expectFailure(
     static fn () => $vanTarget->resolveVanStock(
         4,

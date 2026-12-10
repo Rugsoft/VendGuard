@@ -14,6 +14,7 @@ use VendGuard\Core\Domain\Exception\BatchRecallConflictException;
 use VendGuard\Core\Domain\Exception\BatchRecallForbiddenException;
 use VendGuard\Core\Domain\Exception\BatchRecallNotFoundException;
 use VendGuard\Core\Domain\Exception\BatchRecallValidationException;
+use VendGuard\Core\Domain\Exception\InvalidUploadException;
 use VendGuard\Core\Domain\Exception\ProductNotFoundException;
 use VendGuard\Core\Domain\Model\User;
 use VendGuard\Infrastructure\Database\ConnectionFactory;
@@ -27,6 +28,7 @@ use VendGuard\Infrastructure\Repository\PdoLocationRepository;
 use VendGuard\Infrastructure\Repository\PdoSanitarySpoilageRecordRepository;
 use VendGuard\Infrastructure\Repository\PdoUserRepository;
 use VendGuard\Infrastructure\Repository\PdoVendingProductRepository;
+use VendGuard\Infrastructure\Storage\LocalFileUploader;
 use VendGuard\Presentation\Http\Request;
 use VendGuard\Presentation\Http\Response;
 
@@ -50,12 +52,16 @@ final class CoordinatorBatchRecallController
 
     private BatchRecallExecutionService $execution;
 
+    private LocalFileUploader $photoUploader;
+
     public function __construct(
         ?PDO $pdo = null,
         ?BatchRecallCampaignService $campaigns = null,
-        ?BatchRecallExecutionService $execution = null
+        ?BatchRecallExecutionService $execution = null,
+        ?LocalFileUploader $photoUploader = null
     ) {
         $pdo ??= ConnectionFactory::getConnection();
+        $this->photoUploader = $photoUploader ?? new LocalFileUploader();
         $campaignRepository = new PdoBatchRecallCampaignRepository($pdo);
         $targetRepository = new PdoBatchRecallTargetRepository($pdo);
         $gateway = new PdoBatchRecallGateway($pdo);
@@ -265,6 +271,40 @@ final class CoordinatorBatchRecallController
 
             return Response::json($result, 200, 'Retirada de furgoneta registrada.');
         });
+    }
+
+    /** POST /api/coordinator/batch-recalls/evidence-photo */
+    public function uploadEvidencePhoto(Request $request): Response
+    {
+        $file = $request->getFile('photo')
+            ?? $request->getFile('image')
+            ?? $request->getFile('file');
+
+        if ($file === null) {
+            return Response::error(
+                'NO_FILE_PROVIDED',
+                'No se ha recibido ninguna fotografía de evidencia.',
+                400
+            );
+        }
+
+        try {
+            return Response::json(
+                ['photo_evidence_url' => $this->photoUploader->upload($file)],
+                201,
+                'Fotografía de evidencia almacenada.'
+            );
+        } catch (InvalidUploadException $exception) {
+            return Response::error(
+                $exception->getErrorCode(),
+                $exception->getMessage(),
+                $exception->getHttpStatusCode()
+            );
+        } catch (Throwable $exception) {
+            error_log('[vendguard] Fallo al subir la evidencia de retirada desde Coordinación: ' . $exception);
+
+            return Response::error('INTERNAL_SERVER_ERROR', 'No se pudo almacenar la fotografía de evidencia.', 500);
+        }
     }
 
     /** POST /api/coordinator/batch-recalls/van-targets/{targetId}/purge-order-item */

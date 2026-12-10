@@ -601,12 +601,13 @@ final class BatchRecallVanTarget implements JsonSerializable
     {
         $photo = $photoUrl !== null ? trim($photoUrl) : '';
         $length = mb_strlen($photo);
-        $valid = filter_var($photo, FILTER_VALIDATE_URL) !== false
+        $isHttpUrl = filter_var($photo, FILTER_VALIDATE_URL) !== false
             && preg_match('#^https?://#i', $photo) === 1;
+        $isInternalUpload = preg_match('#^/uploads/[a-f0-9]{32}\.(?:jpg|jpeg|png|webp)$#i', $photo) === 1;
 
-        if (!$valid || $length < self::MIN_PHOTO_LENGTH || $length > self::MAX_PHOTO_LENGTH) {
+        if ((!$isHttpUrl && !$isInternalUpload) || $length < self::MIN_PHOTO_LENGTH || $length > self::MAX_PHOTO_LENGTH) {
             throw BatchRecallValidationException::invalidResolution(
-                'La foto de evidencia debe ser una URL http(s) válida de 5 a 255 caracteres (Art. V.5).'
+                'La foto de evidencia debe ser una URL http(s) o una ruta /uploads/ válida de 5 a 255 caracteres (Art. V.5).'
             );
         }
     }

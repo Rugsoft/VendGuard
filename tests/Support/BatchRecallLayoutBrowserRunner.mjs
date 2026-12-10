@@ -678,7 +678,9 @@ try {
     close: document.querySelector('[data-testid="batch-recall-open-close"]') !== null,
     closeDisabled: document.querySelector('[data-testid="batch-recall-open-close"]')?.disabled ?? null,
     closeBlocked: document.querySelector('[data-testid="batch-recall-close-blocked"]') !== null,
-    cancel: document.querySelector('[data-testid="batch-recall-open-cancel"]') !== null
+    cancel: document.querySelector('[data-testid="batch-recall-open-cancel"]') !== null,
+    vanActions: document.querySelectorAll('[data-testid^="batch-recall-execute-van-"]:not([disabled])').length,
+    vanExecutorNote: document.querySelector('[data-testid="batch-recall-van-executor-note"]') !== null
   }))()`);
   emitMeasurement('filas de detalle 360', detailRows);
   assert(
@@ -695,6 +697,29 @@ try {
     detailDocument.documentScrollWidth <= 360 && detailDocument.bodyScrollWidth <= 360,
     JSON.stringify(detailDocument)
   );
+
+  assert(
+    '2.6 La fila de furgoneta ofrece retirada y explica quién la ejecuta',
+    detailRows.vanActions === 2 && detailRows.vanExecutorNote === true,
+    JSON.stringify(detailRows)
+  );
+
+  await mobile.evaluate(`document.querySelector('[data-testid="batch-recall-execute-van-62"]').click()`);
+  const coordinatorVanReady = await waitForSelector(mobile, '[data-testid="batch-recall-van-executor"]');
+  const coordinatorVanText = await mobile.evaluate(`(() => {
+    const dialog = [...document.querySelectorAll('.vg-modal')]
+      .find((node) => node.textContent.includes('Retirada sanitaria de furgoneta'));
+    return (dialog?.textContent ?? '').replace(/\\s+/g, ' ').trim();
+  })()`);
+  emitMeasurement('furgoneta desde detalle 360', coordinatorVanText);
+  assert(
+    '2.7 La acción de la fila abre el modal van con campaña, lote y ejecutor titular',
+    coordinatorVanReady === true
+      && coordinatorVanText.includes('RET-2026-0005 · lote LOTE-2026-11A')
+      && coordinatorVanText.includes('Ejecutor: Marta Reponedora (reponedor titular).'),
+    coordinatorVanText
+  );
+  await mobile.evaluate('window.__harness.closeAll()');
 
   // ───────────────────────────────────────────────────────────────────────
   // 3. Ejecución, depuración, cierre y anulación

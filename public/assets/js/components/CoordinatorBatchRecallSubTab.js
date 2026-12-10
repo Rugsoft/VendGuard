@@ -134,8 +134,11 @@ export const CoordinatorBatchRecallSubTab = {
       isCancelling: false,
 
       showExecutionModal: false,
+      executionMode: 'machine',
       executionMachine: null,
       executionTargets: [],
+      executionVanTarget: null,
+      executionExecutorId: '',
 
       showReportModal: false,
       reportCampaignId: null
@@ -219,6 +222,9 @@ export const CoordinatorBatchRecallSubTab = {
     },
     pendingVanTargets() {
       return this.vanTargets.filter((target) => target.status === 'PENDING');
+    },
+    pendingVanStockTargets() {
+      return this.pendingVanTargets.filter((target) => target.target_type === 'VAN_STOCK');
     },
     purgeableTargets() {
       return this.pendingVanTargets.filter((target) => target.target_type === 'LOADING_ORDER_ITEM');
@@ -407,6 +413,9 @@ export const CoordinatorBatchRecallSubTab = {
     openMachineExecution(target) {
       const machineId = Number(target?.machine_id ?? 0);
       if (machineId < 1 || !this.detailCampaign) return;
+      this.executionMode = 'machine';
+      this.executionVanTarget = null;
+      this.executionExecutorId = String(this.selectedExecutorId || '');
       this.executionMachine = {
         id: machineId,
         code: target.machine_code_snapshot || '',
@@ -426,6 +435,34 @@ export const CoordinatorBatchRecallSubTab = {
           quarantine_applied_by_recall: row.quarantine_applied_by_recall === true,
           status: row.status
         }));
+      this.showExecutionModal = true;
+    },
+    canExecuteVan(target) {
+      return target?.target_type === 'VAN_STOCK'
+        && target.status === 'PENDING'
+        && Number(target.restocker_id) > 0;
+    },
+    uploadEvidencePhoto(file, name) {
+      return api.coordinator.uploadBatchRecallEvidence(file, name);
+    },
+    openVanExecution(target) {
+      if (!this.canExecuteVan(target)) return;
+      const campaign = this.detailCampaign;
+      this.executionMode = 'van';
+      this.executionMachine = null;
+      this.executionTargets = [];
+      this.executionVanTarget = {
+        ...target,
+        recall_code: target.recall_code || campaign?.recall_code || '',
+        batch_code: target.batch_code || campaign?.batch_code || '',
+        product_name: target.product_name || campaign?.product_name_snapshot || '',
+        campaign: target.campaign || {
+          recall_code: campaign?.recall_code || '',
+          batch_code: campaign?.batch_code || '',
+          product_name: campaign?.product_name_snapshot || ''
+        }
+      };
+      this.executionExecutorId = String(target.restocker_id);
       this.showExecutionModal = true;
     },
     async handleExecutionCompleted() {
@@ -727,7 +764,7 @@ export const CoordinatorBatchRecallSubTab = {
           </div>
 
           <label v-if="pendingMachineTargets.length > 0" style="display: block; font-size: 11px; color: var(--color-ink-muted); margin-bottom: 8px;">
-            Ejecutor designado (Reponedor o Técnico SAT)
+            Ejecutor designado para las máquinas (Reponedor o Técnico SAT)
             <select v-model="selectedExecutorId" class="vg-select" data-testid="batch-recall-executor" style="width: 100%; max-width: 360px; min-height: 40px; margin-top: 3px;">
               <option value="">Selecciona el ejecutor…</option>
               <option v-for="user in executorOptions" :key="user.id" :value="String(user.id)">
@@ -782,7 +819,16 @@ export const CoordinatorBatchRecallSubTab = {
                   <td>{{ target.status_label || target.status }}</td>
                   <td>
                     <button
-                      v-if="target.target_type === 'LOADING_ORDER_ITEM' && target.status === 'PENDING'"
+                      v-if="target.target_type === 'VAN_STOCK' && target.status === 'PENDING'"
+                      type="button"
+                      class="vg-btn vg-btn-ghost-danger vg-btn-sm"
+                      :data-testid="'batch-recall-execute-van-' + target.id"
+                      :disabled="!canExecuteVan(target)"
+                      :title="canExecuteVan(target) ? 'Retirar la furgoneta de ' + (target.restocker_name_snapshot || 'su reponedor titular') : 'El objetivo no tiene un reponedor titular que pueda ejecutar la retirada'"
+                      @click="openVanExecution(target)"
+                    >🚨 Retirar furgoneta</button>
+                    <button
+                      v-else-if="target.target_type === 'LOADING_ORDER_ITEM' && target.status === 'PENDING'"
                       type="button"
                       class="vg-btn vg-btn-ghost-danger vg-btn-sm"
                       :data-testid="'batch-recall-purge-' + target.id"
@@ -795,6 +841,9 @@ export const CoordinatorBatchRecallSubTab = {
               </tbody>
             </table>
           </div>
+          <p v-if="pendingVanStockTargets.length > 0" data-testid="batch-recall-van-executor-note" style="font-size: 11px; color: var(--color-ink-muted); margin: 6px 0 0 0;">
+            La retirada de furgoneta la ejecuta el reponedor titular; Coordinación la registra en su nombre.
+          </p>
 
           <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px;">
             <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" :data-testid="'batch-recall-detail-report'" @click="openReport(detailCampaign)">📄 Informe A4</button>
@@ -859,11 +908,13 @@ export const CoordinatorBatchRecallSubTab = {
 
       <BatchRecallExecutionModal
         v-model="showExecutionModal"
-        mode="machine"
+        :mode="executionMode"
         :machine="executionMachine"
         :targets="executionTargets"
+        :target="executionVanTarget"
         user-role="COORDINATOR"
-        :executor-user-id="selectedExecutorId"
+        :executor-user-id="executionExecutorId"
+        :photo-uploader="uploadEvidencePhoto"
         @completed="handleExecutionCompleted"
       />
 

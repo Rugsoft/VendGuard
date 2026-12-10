@@ -6,11 +6,11 @@ declare(strict_types=1);
  * BatchRecallApiTest · T-BRC-10
  *
  * Certifica la capa HTTP de la retirada sanitaria de lotes (Módulo 41):
- * 11 rutas de Coordinación, 3 de Reponedor, 1 de Técnico y la lectura A4
+ * 12 rutas de Coordinación, 3 de Reponedor, 1 de Técnico y la lectura A4
  * acotada de M29 (QA-6), sobre PostgreSQL real y esquema aislado.
  *
  * Cubre:
- *   1. RBAC de los 15 endpoints propios: 401 sin sesión y 403 con rol ajeno.
+ *   1. RBAC de los 16 endpoints propios: 401 sin sesión y 403 con rol ajeno.
  *   2. Rutas estáticas antes de `{id}` (`preview`, `export-csv`) y 404 real.
  *   3. Contrato de errores 403/404/409/422 con códigos de dominio.
  *   4. Retirada de máquina por Reponedor, furgoneta, depuración M33 y Técnico.
@@ -18,6 +18,7 @@ declare(strict_types=1);
  *   6. CSV UTF-8 BOM, cabecera de descarga y neutralización de fórmulas.
  *   7. Pendientes del Reponedor sin costes.
  *   8. Acta Oficial A4 de una retirada leída por el Reponedor (QA-6).
+ *   9. Coordinación ejecuta VAN_STOCK con ejecutor y evidencia real subida por HTTP.
  *
  * AISLAMIENTO: esquema `t_brc41_api` creado y borrado con CASCADE.
  *
@@ -55,6 +56,8 @@ $assert = static function (bool $ok, string $what, string $detail = '') use (&$a
 PostgresFixtureBuilder::gateOrExit();
 $pdo = ConnectionFactory::getConnection();
 $residue = null;
+$tempPhoto = null;
+$uploadedPhotoPath = null;
 
 try {
     PostgresFixtureBuilder::createIsolationSchema($pdo, BATCH_RECALL_API_SCHEMA);
@@ -153,7 +156,7 @@ try {
 
     $stmt = $pdo->prepare(
         'INSERT INTO restocker_van_product_stocks (restocker_id, product_id, batch_code, expiration_date, quantity_available)
-         VALUES (:restocker, :product, :batch, :expiration, 3)
+         VALUES (:restocker, :product, :batch, :expiration, :quantity)
          RETURNING id'
     );
     $stmt->execute([
@@ -161,8 +164,17 @@ try {
         ':product' => $productId,
         ':batch' => 'BRC10-LOTE-A',
         ':expiration' => '2027-01-10',
+        ':quantity' => 3,
     ]);
     $vanStockId = (int)$stmt->fetchColumn();
+    $stmt->execute([
+        ':restocker' => $restockerId,
+        ':product' => $productId,
+        ':batch' => 'BRC10-LOTE-B',
+        ':expiration' => '2027-02-10',
+        ':quantity' => 2,
+    ]);
+    $vanStockBId = (int)$stmt->fetchColumn();
 
     $order = PostgresFixtureBuilder::insertMinimumRow($pdo, 'product_loading_orders', [
         'users' => $restocker,
@@ -191,10 +203,17 @@ try {
 
     $router = AppRouter::create();
 
-    $dispatch = static function (string $method, string $url, array $query, array $body, ?string $token) use ($router): Response {
+    $dispatch = static function (
+        string $method,
+        string $url,
+        array $query,
+        array $body,
+        ?string $token,
+        array $files = []
+    ) use ($router): Response {
         $headers = $token === null ? [] : ['Authorization' => 'Bearer ' . $token];
 
-        return $router->dispatch(new Request($method, $url, $query, $body, $headers));
+        return $router->dispatch(new Request($method, $url, $query, $body, $headers, $files));
     };
     $json = static function (Response $response): array {
         $decoded = json_decode($response->getBody(), true);
@@ -219,7 +238,7 @@ try {
         return false;
     };
 
-    echo "--- 1. RBAC de los 15 endpoints propios y M29 ---\n";
+    echo "--- 1. RBAC de los 16 endpoints propios y M29 ---\n";
 
     $protectionCases = [
         ['GET', '/api/coordinator/batch-recalls/preview', $technicianToken, 403],
@@ -233,6 +252,8 @@ try {
         ['POST', '/api/coordinator/batch-recalls/machines/999999/execute', $restockerToken, 403],
         ['POST', '/api/coordinator/batch-recalls/van-targets/999999/execute', $technicianToken, 403],
         ['POST', '/api/coordinator/batch-recalls/van-targets/999999/purge-order-item', $restockerToken, 403],
+        ['POST', '/api/coordinator/batch-recalls/evidence-photo', $restockerToken, 403],
+        ['POST', '/api/coordinator/batch-recalls/evidence-photo', null, 401],
         ['GET', '/api/restocker/batch-recalls/pending', $coordinatorToken, 403],
         ['POST', '/api/restocker/batch-recalls/machines/999999/execute', $technicianToken, 403],
         ['POST', '/api/restocker/batch-recalls/van-targets/999999/execute', $coordinatorToken, 403],
@@ -249,6 +270,13 @@ try {
             'status=' . $response->getStatusCode() . ' code=' . $errorCode($response)
         );
     }
+
+    $evidenceWithoutFile = $dispatch('POST', '/api/coordinator/batch-recalls/evidence-photo', [], [], $coordinatorToken);
+    $assert(
+        $evidenceWithoutFile->getStatusCode() === 400 && $errorCode($evidenceWithoutFile) === 'NO_FILE_PROVIDED',
+        'La ruta de evidencia de Coordinación rechaza una subida sin archivo (400)',
+        'status=' . $evidenceWithoutFile->getStatusCode() . ' code=' . $errorCode($evidenceWithoutFile)
+    );
 
     echo "--- 2. Preview y activación de la campaña ---\n";
 
@@ -534,6 +562,139 @@ try {
         'La anulación por falsa alarma responde 200 CANCELLED',
         'status=' . $cancel->getStatusCode()
     );
+
+    echo "--- 6. Coordinación ejecuta VAN_STOCK con evidencia real ---\n";
+
+    $tempPhoto = tempnam(sys_get_temp_dir(), 'vg_brc41_photo_');
+    $png = base64_decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        true
+    );
+    if ($tempPhoto === false || !is_string($png) || $png === '') {
+        throw new RuntimeException('No se pudo preparar la fotografía real de la prueba.');
+    }
+    if (file_put_contents($tempPhoto, $png) === false) {
+        throw new RuntimeException('No se pudo escribir la fotografía temporal de la prueba.');
+    }
+
+    $photoUpload = $dispatch('POST', '/api/coordinator/batch-recalls/evidence-photo', [], [], $coordinatorToken, [
+        'photo' => [
+            'name' => 'retirada-coordinacion.png',
+            'type' => 'image/png',
+            'tmp_name' => $tempPhoto,
+            'error' => UPLOAD_ERR_OK,
+            'size' => (int)filesize($tempPhoto),
+        ],
+    ]);
+    $photoUploadData = $data($photoUpload);
+    $photoUrl = (string)($photoUploadData['photo_evidence_url'] ?? '');
+    if (preg_match('#^/uploads/[a-f0-9]{32}\.png$#', $photoUrl) === 1) {
+        $uploadedPhotoPath = $projectRoot . '/public' . $photoUrl;
+    }
+    $assert(
+        $photoUpload->getStatusCode() === 201
+        && $photoUrl !== '',
+        'Coordinación sube una fotografía real y recibe su URL de evidencia',
+        'status=' . $photoUpload->getStatusCode() . ' url=' . $photoUrl
+    );
+    $imageInfo = $uploadedPhotoPath !== null && is_file($uploadedPhotoPath)
+        ? getimagesize($uploadedPhotoPath)
+        : false;
+    $assert(
+        $uploadedPhotoPath !== null
+        && is_file($uploadedPhotoPath)
+        && is_array($imageInfo)
+        && ($imageInfo[2] ?? null) === IMAGETYPE_PNG
+        && (int)filesize($uploadedPhotoPath) > 0,
+        'La evidencia real queda almacenada como PNG en uploads',
+        'path=' . var_export($uploadedPhotoPath, true)
+    );
+
+    $coordinatorVanCampaign = $dispatch('POST', '/api/coordinator/batch-recalls', [], [
+        'product_id' => $productId,
+        'batch_code' => 'BRC10-LOTE-B',
+        'alert_reason' => 'Alerta de proveedor para retirada de furgoneta con evidencia',
+    ], $coordinatorToken);
+    $coordinatorVanCampaignData = $data($coordinatorVanCampaign);
+    $coordinatorVanCampaignId = (int)($coordinatorVanCampaignData['campaign']['id'] ?? 0);
+    $coordinatorVanTarget = $coordinatorVanCampaignData['van_targets'][0] ?? [];
+    $coordinatorVanTargetId = (int)($coordinatorVanTarget['id'] ?? 0);
+    $assert(
+        $coordinatorVanCampaign->getStatusCode() === 201
+        && $coordinatorVanCampaignId > 0
+        && ($coordinatorVanTarget['target_type'] ?? null) === 'VAN_STOCK'
+        && $coordinatorVanTargetId > 0,
+        'La campaña de furgoneta B se activa con un objetivo VAN_STOCK',
+        'status=' . $coordinatorVanCampaign->getStatusCode() . ' target=' . $coordinatorVanTargetId
+    );
+
+    $coordinatorVanExecute = $dispatch(
+        'POST',
+        '/api/coordinator/batch-recalls/van-targets/' . $coordinatorVanTargetId . '/execute',
+        [],
+        [
+            'executor_user_id' => $restockerId,
+            'withdrawn_units_count' => 2,
+            'empty_stock_confirmed' => false,
+            'disposal_method' => 'ON_SITE_ORGANIC_SEALED',
+            'evidence_photo_url' => $photoUrl,
+            'sanitary_notes' => 'Retirada coordinada con evidencia real y bolsa precintada',
+        ],
+        $coordinatorToken
+    );
+    $coordinatorVanExecuteData = $data($coordinatorVanExecute);
+    $coordinatorVanResult = $coordinatorVanExecuteData['target'] ?? [];
+    $assert(
+        $coordinatorVanExecute->getStatusCode() === 200
+        && ($coordinatorVanResult['status'] ?? null) === 'RESOLVED'
+        && (int)($coordinatorVanResult['executed_by'] ?? 0) === $restockerId
+        && (int)($coordinatorVanResult['registered_by'] ?? 0) === $coordinatorId
+        && ($coordinatorVanResult['evidence_photo_url'] ?? null) === $photoUrl,
+        'Coordinación resuelve el VAN_STOCK con el ejecutor titular registrado',
+        'status=' . $coordinatorVanExecute->getStatusCode()
+        . ' code=' . $errorCode($coordinatorVanExecute)
+        . ' target=' . json_encode($coordinatorVanTarget)
+        . ' body=' . $coordinatorVanExecute->getBody()
+    );
+
+    $stmt = $pdo->prepare(
+        'SELECT status, executed_by, registered_by, evidence_photo_url
+           FROM batch_recall_van_targets
+          WHERE id = :id'
+    );
+    $stmt->execute([':id' => $coordinatorVanTargetId]);
+    $coordinatorVanRow = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+    $assert(
+        ($coordinatorVanRow['status'] ?? null) === 'RESOLVED'
+        && (int)($coordinatorVanRow['executed_by'] ?? 0) === $restockerId
+        && (int)($coordinatorVanRow['registered_by'] ?? 0) === $coordinatorId
+        && ($coordinatorVanRow['evidence_photo_url'] ?? null) === $photoUrl,
+        'La base conserva RESOLVED, executed_by y registered_by del VAN_STOCK',
+        'row=' . json_encode($coordinatorVanRow)
+    );
+
+    $stmt = $pdo->prepare('SELECT quantity_available FROM restocker_van_product_stocks WHERE id = :id');
+    $stmt->execute([':id' => $vanStockBId]);
+    $vanStockBRow = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+    $assert(
+        (int)($vanStockBRow['quantity_available'] ?? -1) === 0,
+        'La retirada de Coordinación deja el stock de la furgoneta B a cero',
+        'row=' . json_encode($vanStockBRow)
+    );
+
+    $closeCoordinatorVan = $dispatch(
+        'POST',
+        '/api/coordinator/batch-recalls/' . $coordinatorVanCampaignId . '/close',
+        [],
+        [],
+        $coordinatorToken
+    );
+    $assert(
+        $closeCoordinatorVan->getStatusCode() === 200
+        && ($data($closeCoordinatorVan)['campaign']['status'] ?? null) === 'CLOSED',
+        'La campaña B se cierra tras la retirada de furgoneta de Coordinación',
+        'status=' . $closeCoordinatorVan->getStatusCode()
+    );
 } catch (Throwable $exception) {
     $failures++;
     fwrite(STDERR, "\n[FAIL] Excepción no controlada: " . $exception->getMessage() . "\n" . $exception->getTraceAsString() . "\n");
@@ -546,6 +707,12 @@ try {
     } catch (Throwable $exception) {
         $residue = 1;
         fwrite(STDERR, "\n[FAIL] No se pudo limpiar el esquema aislado: " . $exception->getMessage() . "\n");
+    }
+    if (is_string($uploadedPhotoPath) && is_file($uploadedPhotoPath)) {
+        @unlink($uploadedPhotoPath);
+    }
+    if (is_string($tempPhoto) && is_file($tempPhoto)) {
+        @unlink($tempPhoto);
     }
     ConnectionFactory::reset();
 }

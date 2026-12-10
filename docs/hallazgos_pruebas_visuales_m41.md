@@ -9,7 +9,7 @@
 - **Entorno:** app local `http://127.0.0.1:8000` contra PostgreSQL local `127.0.0.1:55770`, base `vendguard_battery`.
 - **Alcance:** recorrido manual en Chromium a `1280 × 900 px` y `390 × 844 px` como Coordinación, Técnico (Jordi) y Reponedor (Lucía): login, panel de Coordinación, sub-pestaña M41, detalle de campaña, Informe A4, ruta del Técnico, modal de respaldo, stock del Reponedor, banner de retiradas y modal de furgoneta.
 - **Naturaleza:** acta de verificación visual y de UI sobre la aplicación ensamblada. **No sustituye** las suites automatizadas del M41 ni la matriz de trazabilidad.
-- **Árbol:** la revisión visual original no modificó código. Las correcciones posteriores se aplicaron en `BatchRecallExecutionModal.js`, `CoordinatorBatchRecallSubTab.js`, `styles.css` y las pruebas de regresión; este acta se actualiza con su evidencia.
+- **Árbol:** la revisión visual original no modificó código. Las correcciones posteriores se aplicaron en los componentes, la API, el dominio y las pruebas de regresión; este acta se actualiza con su evidencia.
 
 > Se registran **10 hallazgos**: 2 de prioridad alta, 5 media y 3 baja. Ninguno es P1: no hay bloqueo sin workaround ni pérdida de datos. Los dos hallazgos altos afectan a la identificación del lote en el modal de furgoneta y a la legibilidad del campo de notas; los demás son de estado de interfaz, jerarquía móvil, responsive y copy.
 
@@ -22,7 +22,7 @@
 | 1 | **H-41-UI-01** | **Alta** | El modal de furgoneta pierde la campaña y el lote que sí muestra el banner | **Cerrado (2026-12-10)** |
 | 2 | **H-41-UI-02** | **Alta** | El textarea de notas se solapa con su etiqueta y el título de la sección | **Cerrado (2026-12-10)** |
 | 3 | **H-41-UI-03** | **Media** | «Cerrar campaña» está habilitado con objetivos pendientes | **Cerrado (2026-12-10)** |
-| 4 | **H-41-UI-04** | **Media** | La fila de furgoneta no ofrece acción de ejecución a Coordinación | **Abierto** |
+| 4 | **H-41-UI-04** | **Media** | La fila de furgoneta no ofrece acción de ejecución a Coordinación | **Cerrado (2026-12-10)** |
 | 5 | **H-41-UI-05** | **Media** | El banner de retiradas del Reponedor no está al inicio de su ruta | **Abierto** |
 | 6 | **H-41-UI-06** | **Media** | En móvil, el andamiaje de demo empuja el contenido y duplica identidad y «Salir» | **Abierto** |
 | 7 | **H-41-UI-07** | **Media** | El Informe A4 no se adapta al ancho móvil | **Abierto** |
@@ -183,25 +183,35 @@ El detalle muestra 2 objetivos de máquina pendientes. El cierre solo es válido
 
 ---
 
-### H-41-UI-04 · Media · Abierto · La fila de furgoneta no ofrece acción a Coordinación
+### H-41-UI-04 · Media · Cerrado (2026-12-10) · La fila de furgoneta ofrece retirada a Coordinación
 
-**Qué ocurre.** En «Furgonetas y órdenes de carga», la fila de stock de furgoneta muestra «—» en la columna de acción. Las máquinas sí tienen «🚨 Retirar». La API permite a Coordinación ejecutar un objetivo de furgoneta (`POST /api/coordinator/batch-recalls/van-targets/{targetId}/execute`), pero la interfaz no ofrece el botón.
+**Decisión.** Coordinación **sí** ejecuta la retirada de furgoneta. La especificación D1 le permite tramitarla indicando el ejecutor activo y la ruta `POST /api/coordinator/batch-recalls/van-targets/{targetId}/execute` ya la admite. El ejecutor es el Reponedor titular del objetivo, que el servicio exige activo y con rol `RESTOCKER`; Coordinación la registra en su nombre. La depuración de líneas M33 sigue siendo una acción separada.
 
-**Impacto.** El coordinador no puede completar desde la consola una retirada de furgoneta que la API sí admite. Si el flujo espera que la ejecute siempre el Reponedor, la interfaz debería explicarlo; si no, falta la acción.
+**Corrección aplicada.** La tabla de «Furgonetas y órdenes de carga» pinta «🚨 Retirar furgoneta» solo para objetivos `VAN_STOCK` en `PENDING`. El botón abre `BatchRecallExecutionModal` en modo `van` con el target completo, la campaña y el lote normalizados, y `executor_user_id` del Reponedor titular. La misma fila conserva «🧹 Depurar línea» para `LOADING_ORDER_ITEM` y muestra una nota que explica quién ejecuta la retirada. Si el objetivo no tiene Reponedor titular, el botón queda deshabilitado.
 
-**Causa.** La tabla de objetivos solo pinta acción para `LOADING_ORDER_ITEM` (depuración); no hay rama para `VAN_STOCK`.
+El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se añadió el canal `POST /api/coordinator/batch-recalls/evidence-photo` y el uploader correspondiente, de modo que Coordinación puede adjuntar la fotografía Art. V.5 y completar la ejecución sin depender de que el Reponedor esté presente. La validación de la furgoneta acepta tanto una URL http(s) como la ruta interna `/uploads/<hash>.<ext>` que devuelve el uploader.
 
-**Corrección propuesta.**
+**Evidencia.**
 
-1. Decidir el flujo: ejecución por Coordinación con ejecutor designado o delegación explícita al Reponedor.
-2. Si se permite, añadir «Retirar» en la fila `VAN_STOCK` y abrir el modal con el target completo.
-3. Si no se permite, sustituir «—» por un texto como «Pendiente de retirada por el Reponedor».
-4. Cubrir ambos casos con una prueba de la tabla de detalle.
+- `node tests/frontend/coordinator_batch_recall_tab.test.mjs` → **28/28**: la fila ofrece la acción, el modal abre en modo `van` con el target y el ejecutor titular, y el uploader de Coordinación transporta el archivo.
+- `node tests/frontend/batch_recall_modals.test.mjs` → **24/24**: Coordinación envía `executor_user_id` y evidencia a la ruta de furgoneta; el modal identifica al ejecutor titular.
+- `php tests/integration/BatchRecallLayoutBrowserTest.php` → **33/33**: Chromium real comprueba la acción de la fila y el modal con campaña, lote y ejecutor (aserciones 2.6 y 2.7).
+- `php tests/integration/BatchRecallApiTest.php` → **54/54**: la ruta de evidencia responde `403`/`401` a roles ajenos y `400 NO_FILE_PROVIDED` sin archivo; además, sube un PNG real, comprueba que queda en `public/uploads/`, ejecuta un `VAN_STOCK` como Coordinación con `executor_user_id` y verifica en la respuesta y en la base `RESOLVED`, `executed_by`, `registered_by` y el stock a cero.
+- `php tests/unit/BatchRecallDomainModelsTest.php` → incluye la aceptación de la ruta interna `/uploads/<hash>.<ext>` en `resolveVanStock()`.
 
 **Archivos relacionados.**
 
 - `public/assets/js/components/CoordinatorBatchRecallSubTab.js`
+- `public/assets/js/components/BatchRecallExecutionModal.js`
+- `public/assets/js/api.js`
+- `src/Presentation/Controller/CoordinatorBatchRecallController.php`
 - `src/Presentation/Routing/AppRouter.php`
+- `tests/frontend/coordinator_batch_recall_tab.test.mjs`
+- `tests/frontend/batch_recall_modals.test.mjs`
+- `tests/Support/BatchRecallLayoutBrowserRunner.mjs`
+- `tests/Support/batch_recall_layout_browser.html`
+
+**Estado:** Cerrado (2026-12-10).
 
 ---
 

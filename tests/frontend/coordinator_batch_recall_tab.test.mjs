@@ -352,6 +352,61 @@ assert(
 );
 vm.showExecutionModal = false;
 
+const vanStockTarget = {
+  ...DETAIL.van_targets[0],
+  id: 62,
+  target_type: 'VAN_STOCK',
+  target_type_label: 'Stock de furgoneta',
+  restocker_id: 44,
+  loading_order_code_snapshot: null,
+  detected_qty: 6
+};
+const detailBeforeVan = vm.detail;
+vm.detail = { ...DETAIL, machine_targets: [], van_targets: [vanStockTarget] };
+assert(
+  'El detalle ofrece a Coordinación retirar el stock de una furgoneta',
+  vm.canExecuteVan(vanStockTarget) === true
+    && componentSource.includes('batch-recall-execute-van-')
+    && componentSource.includes('Retirar furgoneta')
+    && componentSource.includes('La retirada de furgoneta la ejecuta el reponedor titular')
+    && componentSource.includes(':mode="executionMode"')
+    && componentSource.includes(':target="executionVanTarget"')
+    && componentSource.includes(':photo-uploader="uploadEvidencePhoto"')
+    && componentSource.includes('uploadBatchRecallEvidence')
+);
+vm.openVanExecution(vanStockTarget);
+assert(
+  'La retirada de furgoneta abre el modal van con el reponedor titular como ejecutor',
+  vm.showExecutionModal === true
+    && vm.executionMode === 'van'
+    && vm.executionVanTarget?.id === 62
+    && vm.executionVanTarget?.campaign?.recall_code === 'RET-2026-9005'
+    && vm.executionVanTarget?.campaign?.batch_code === 'LOTE-2026-11A'
+    && vm.executionExecutorId === '44'
+    && vm.executionMachine === null
+    && vm.executionTargets.length === 0
+);
+vm.showExecutionModal = false;
+vm.executionMode = 'machine';
+vm.executionVanTarget = null;
+vm.executionExecutorId = '';
+vm.detail = detailBeforeVan;
+
+const originalEvidenceUpload = api.coordinator.uploadBatchRecallEvidence;
+let evidenceUpload = null;
+api.coordinator.uploadBatchRecallEvidence = async (file, name) => {
+  evidenceUpload = { file, name };
+  return { data: { photo_evidence_url: '/uploads/evidencia-coordinacion.png' } };
+};
+const evidenceResponse = await vm.uploadEvidencePhoto({ name: 'evidencia.png' }, 'evidencia.png');
+assert(
+  'Coordinación sube la evidencia por su propio canal antes de ejecutar la retirada',
+  evidenceUpload?.file?.name === 'evidencia.png'
+    && evidenceUpload?.name === 'evidencia.png'
+    && evidenceResponse.data.photo_evidence_url === '/uploads/evidencia-coordinacion.png'
+);
+api.coordinator.uploadBatchRecallEvidence = originalEvidenceUpload;
+
 const originalPurge = api.coordinator.purgeBatchRecallOrderItem;
 let purgePayload = null;
 api.coordinator.purgeBatchRecallOrderItem = async (targetId, payload) => {

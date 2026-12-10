@@ -519,6 +519,7 @@ class AppRouter
         $router->get('/api/coordinator/batch-recalls/export-csv', [CoordinatorBatchRecallController::class, 'exportCsv'], [$coordinatorAuth]);
         $router->get('/api/coordinator/batch-recalls', [CoordinatorBatchRecallController::class, 'index'], [$coordinatorAuth]);
         $router->post('/api/coordinator/batch-recalls', [CoordinatorBatchRecallController::class, 'store'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/batch-recalls/evidence-photo', [CoordinatorBatchRecallController::class, 'uploadEvidencePhoto'], [$coordinatorAuth]);
         $router->post('/api/coordinator/batch-recalls/machines/{machineId}/execute', [CoordinatorBatchRecallController::class, 'executeMachine'], [$coordinatorAuth]);
         $router->post('/api/coordinator/batch-recalls/van-targets/{targetId}/execute', [CoordinatorBatchRecallController::class, 'executeVanTarget'], [$coordinatorAuth]);
         $router->post('/api/coordinator/batch-recalls/van-targets/{targetId}/purge-order-item', [CoordinatorBatchRecallController::class, 'purgeOrderItem'], [$coordinatorAuth]);

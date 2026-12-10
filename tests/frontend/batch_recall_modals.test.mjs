@@ -98,7 +98,7 @@ const validNotes = 'Retirada completa con guantes y doble bolsa sanitaria precin
 // 1. Contrato api.* y Service Worker v38
 // ─────────────────────────────────────────────────────────────────────────────
 assert(
-  'api.coordinator publica las 11 rutas de campañas del Módulo 41',
+  'api.coordinator publica las 12 rutas de campañas del Módulo 41',
   typeof api.coordinator.getBatchRecallPreview === 'function'
     && typeof api.coordinator.getBatchRecalls === 'function'
     && typeof api.coordinator.getBatchRecall === 'function'
@@ -110,8 +110,10 @@ assert(
     && typeof api.coordinator.executeBatchRecallMachine === 'function'
     && typeof api.coordinator.executeBatchRecallVanTarget === 'function'
     && typeof api.coordinator.purgeBatchRecallOrderItem === 'function'
+    && typeof api.coordinator.uploadBatchRecallEvidence === 'function'
     && apiSource.includes('/coordinator/batch-recalls/preview')
     && apiSource.includes('/coordinator/batch-recalls/export-csv')
+    && apiSource.includes('/coordinator/batch-recalls/evidence-photo')
 );
 assert(
   'api.restocker y api.technician publican las rutas móviles de retirada',
@@ -320,6 +322,48 @@ assert(
     && vanPayload?.payload.evidence_photo_url === '/uploads/evidence-batch-recall.jpg'
 );
 api.restocker.executeBatchRecallVanTarget = originalVanExecute;
+
+const coordinatorVanVm = buildVm(BatchRecallExecutionModal, {
+  mode: 'van',
+  target: {
+    id: 23,
+    campaign_id: 5,
+    recall_code: 'RET-2026-9005',
+    batch_code: 'LOTE-2026-11A',
+    target_type: 'VAN_STOCK',
+    restocker_id: 44,
+    restocker_name_snapshot: 'Marta Reponedora',
+    detected_qty: 6
+  },
+  userRole: 'COORDINATOR',
+  executorUserId: 44,
+  photoUploader: uploader
+});
+coordinatorVanVm.isOnline = true;
+coordinatorVanVm.withdrawnUnitsInput = '1';
+coordinatorVanVm.sanitaryNotes = validNotes;
+coordinatorVanVm.photoFile = { size: 1024, type: 'image/png', name: 'furgoneta-coordinacion.png' };
+const originalCoordinatorVanExecute = api.coordinator.executeBatchRecallVanTarget;
+let coordinatorVanPayload = null;
+api.coordinator.executeBatchRecallVanTarget = async (targetId, payload) => {
+  coordinatorVanPayload = { targetId, payload };
+  return { data: { target: { status: 'RESOLVED' } } };
+};
+coordinatorVanVm.loadPending = async () => {};
+await coordinatorVanVm.submit();
+assert(
+  'Coordinación ejecuta la furgoneta con el reponedor titular como executor_user_id',
+  coordinatorVanPayload?.targetId === 23
+    && coordinatorVanPayload?.payload.executor_user_id === 44
+    && coordinatorVanPayload?.payload.evidence_photo_url === '/uploads/evidence-batch-recall.jpg'
+    && coordinatorVanVm.result?.target?.status === 'RESOLVED'
+);
+assert(
+  'La plantilla de furgoneta identifica al ejecutor titular',
+  executionSource.includes('data-testid="batch-recall-van-executor"')
+    && executionSource.includes('Ejecutor: {{ target.restocker_name_snapshot }}')
+);
+api.coordinator.executeBatchRecallVanTarget = originalCoordinatorVanExecute;
 
 assert(
   'El aviso QA-2 aparece junto a las notas sanitarias en ambos modos',

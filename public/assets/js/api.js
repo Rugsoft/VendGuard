@@ -1953,6 +1953,11 @@ export class ApiClient {
     executeBatchRecallVanTarget: (targetId, payload) => {
       return this.post(`/coordinator/batch-recalls/van-targets/${encodeURIComponent(targetId)}/execute`, payload);
     },
+    uploadBatchRecallEvidence: (photo, photoName = null) => {
+      const formData = new FormData();
+      formData.append('photo', photo, photoName || photo?.name || 'batch-recall-evidence');
+      return this.upload('/coordinator/batch-recalls/evidence-photo', formData);
+    },
     purgeBatchRecallOrderItem: (targetId, payload) => {
       return this.post(`/coordinator/batch-recalls/van-targets/${encodeURIComponent(targetId)}/purge-order-item`, payload);
     },

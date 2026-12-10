@@ -521,6 +521,9 @@ export const BatchRecallExecutionModal = {
               {{ targetQuantityLabel }} del {{ vanBatchLabel }}.
               La retirada deja el stock de la furgoneta a cero.
             </p>
+            <p v-if="isCoordinator && target?.restocker_name_snapshot" class="batch-recall-hint" data-testid="batch-recall-van-executor">
+              Ejecutor: {{ target.restocker_name_snapshot }} (reponedor titular).
+            </p>
             <label class="batch-recall-field">
               <span>Unidades retiradas</span>
               <input
