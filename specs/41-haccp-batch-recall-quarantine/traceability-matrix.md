@@ -10,7 +10,7 @@
 
 **Ampliaciones H-41-UI-07 a H-41-UI-10 (2026-12-10):** Informe A4 adaptado al ancho móvil (resumen en tarjetas etiquetadas, aviso de desplazamiento y códigos de máquina sin partir), etiqueta del filtro de estado acortada para caber en su control, KPI de furgonetas renombrado para incluir las líneas M33 y copy/formato de distancia de la ruta unificados. Suites focalizadas: `BatchRecallLayoutBrowserTest` 37/37, `batch_recall_modals.test.mjs` 25/25, `coordinator_batch_recall_tab.test.mjs` 30/30 y `restocker_route_view.test.mjs` 279/279.
 
-**Estado:** ✅ Módulo 41 cerrado · **15/15 tareas** (`T-BRC-01` a `T-BRC-15`) · **16 suites propias con 526 aserciones verdes** + regresiones de esquema, servicios, rutas y superficies · **DoD 1–4 cumplidos** · DDL previo intacto · ampliaciones H-41-UI-04, H-41-UI-05 y H-41-UI-06 verificadas en suites focalizadas.
+**Estado:** ✅ Módulo 41 cerrado · **15/15 tareas** (`T-BRC-01` a `T-BRC-15`) · **16 suites propias con 526 aserciones verdes** + regresiones de esquema, servicios, rutas y superficies · **DoD 1–4 cumplidos** · DDL previo intacto · ampliaciones H-41-UI-04 a H-41-UI-10 verificadas en suites focalizadas.
 
 ---
 
