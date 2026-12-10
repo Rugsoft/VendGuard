@@ -286,4 +286,3 @@ if ($failures === 0) {
 echo " RESULT: FALLOS EN EL SERVICIO DE CAMPAÑAS DEL MÓDULO 41.\n";
 echo "======================================================================\n";
 exit(1);
-
