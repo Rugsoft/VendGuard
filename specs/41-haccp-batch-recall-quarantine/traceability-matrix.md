@@ -8,7 +8,9 @@
 
 **Ampliación H-41-UI-04 (2026-12-10):** nueva ruta `POST /api/coordinator/batch-recalls/evidence-photo` y aceptación de `/uploads/<hash>.<ext>` en la validación de la retirada `VAN_STOCK`. Suites focalizadas: `BatchRecallApiTest` 54/54, `BatchRecallDomainModelsTest` 65/65, `coordinator_batch_recall_tab.test.mjs` 28/28, `batch_recall_modals.test.mjs` 24/24 y `BatchRecallLayoutBrowserTest` 33/33.
 
-**Estado:** ✅ Módulo 41 cerrado · **15/15 tareas** (`T-BRC-01` a `T-BRC-15`) · **16 suites propias con 519 aserciones verdes** + regresiones de esquema, servicios, rutas y superficies · **DoD 1–4 cumplidos** · DDL previo intacto · ampliaciones H-41-UI-04, H-41-UI-05 y H-41-UI-06 verificadas en suites focalizadas.
+**Ampliaciones H-41-UI-07 a H-41-UI-10 (2026-12-10):** Informe A4 adaptado al ancho móvil (resumen en tarjetas etiquetadas, aviso de desplazamiento y códigos de máquina sin partir), etiqueta del filtro de estado acortada para caber en su control, KPI de furgonetas renombrado para incluir las líneas M33 y copy/formato de distancia de la ruta unificados. Suites focalizadas: `BatchRecallLayoutBrowserTest` 37/37, `batch_recall_modals.test.mjs` 25/25, `coordinator_batch_recall_tab.test.mjs` 30/30 y `restocker_route_view.test.mjs` 279/279.
+
+**Estado:** ✅ Módulo 41 cerrado · **15/15 tareas** (`T-BRC-01` a `T-BRC-15`) · **16 suites propias con 526 aserciones verdes** + regresiones de esquema, servicios, rutas y superficies · **DoD 1–4 cumplidos** · DDL previo intacto · ampliaciones H-41-UI-04, H-41-UI-05 y H-41-UI-06 verificadas en suites focalizadas.
 
 ---
 
@@ -67,11 +69,11 @@
 | `BatchRecallConstitutionalTest` | [`tests/integration/BatchRecallConstitutionalTest.php`](../../tests/integration/BatchRecallConstitutionalTest.php) | 32/32 |
 | `BatchRecallConcurrencyTest` | [`tests/integration/BatchRecallConcurrencyTest.php`](../../tests/integration/BatchRecallConcurrencyTest.php) | 19/19 · 4 carreras multiproceso |
 | `BatchRecallPerformanceTest` | [`tests/integration/BatchRecallPerformanceTest.php`](../../tests/integration/BatchRecallPerformanceTest.php) | 24/24 · 5 rutas, 20 muestras y p95 < 250 ms |
-| `batch_recall_modals.test.mjs` | [`tests/frontend/batch_recall_modals.test.mjs`](../../tests/frontend/batch_recall_modals.test.mjs) | 24/24 |
+| `batch_recall_modals.test.mjs` | [`tests/frontend/batch_recall_modals.test.mjs`](../../tests/frontend/batch_recall_modals.test.mjs) | 25/25 |
 | `restocker_and_technician_batch_recall_ui.test.mjs` | [`tests/frontend/restocker_and_technician_batch_recall_ui.test.mjs`](../../tests/frontend/restocker_and_technician_batch_recall_ui.test.mjs) | 23/23 |
-| `coordinator_batch_recall_tab.test.mjs` | [`tests/frontend/coordinator_batch_recall_tab.test.mjs`](../../tests/frontend/coordinator_batch_recall_tab.test.mjs) | 28/28 |
-| `BatchRecallLayoutBrowserTest` | [`tests/integration/BatchRecallLayoutBrowserTest.php`](../../tests/integration/BatchRecallLayoutBrowserTest.php) | 33/33 · Chromium real `360 × 800` y `1440 × 900` |
-| **Total propio** | **16 suites** | **519/519** |
+| `coordinator_batch_recall_tab.test.mjs` | [`tests/frontend/coordinator_batch_recall_tab.test.mjs`](../../tests/frontend/coordinator_batch_recall_tab.test.mjs) | 30/30 |
+| `BatchRecallLayoutBrowserTest` | [`tests/integration/BatchRecallLayoutBrowserTest.php`](../../tests/integration/BatchRecallLayoutBrowserTest.php) | 37/37 · Chromium real `360 × 800` y `1440 × 900` |
+| **Total propio** | **16 suites** | **526/526** |
 | `PostgresSchemaTest` | [`tests/integration/PostgresSchemaTest.php`](../../tests/integration/PostgresSchemaTest.php) | Convergencia de 61 tablas y 67 ENUM |
 | `PostgresConstitutionalTest` | [`tests/integration/PostgresConstitutionalTest.php`](../../tests/integration/PostgresConstitutionalTest.php) | Disparadores y guardas constitucionales |
 | `PostgresRestockVisitSchemaTest` | [`tests/integration/PostgresRestockVisitSchemaTest.php`](../../tests/integration/PostgresRestockVisitSchemaTest.php) | 61 tablas y guardas M34 |
