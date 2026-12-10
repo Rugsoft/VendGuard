@@ -338,6 +338,11 @@
         },
         async openClose() {
           await vm.openDetail(vm.campaigns[0]);
+          vm.detail = {
+            ...vm.detail,
+            machine_targets: vm.detail.machine_targets.map((target) => ({ ...target, status: 'RESOLVED' })),
+            van_targets: vm.detail.van_targets.map((target) => ({ ...target, status: 'RESOLVED' }))
+          };
           vm.showDetailModal = false;
           await nextFrame();
           vm.openClose();

@@ -676,13 +676,16 @@ try {
     vans: document.querySelectorAll('[data-testid="batch-recall-vans-table"] tbody tr:not([style*="text-align"])').length,
     executor: document.querySelector('[data-testid="batch-recall-executor"]') !== null,
     close: document.querySelector('[data-testid="batch-recall-open-close"]') !== null,
+    closeDisabled: document.querySelector('[data-testid="batch-recall-open-close"]')?.disabled ?? null,
+    closeBlocked: document.querySelector('[data-testid="batch-recall-close-blocked"]') !== null,
     cancel: document.querySelector('[data-testid="batch-recall-open-cancel"]') !== null
   }))()`);
   emitMeasurement('filas de detalle 360', detailRows);
   assert(
     '2.4 El detalle muestra máquinas, órdenes, ejecutor y acciones de estado',
     detailRows.machines === 3 && detailRows.vans === 3 && detailRows.executor === true
-      && detailRows.close === true && detailRows.cancel === true,
+      && detailRows.close === true && detailRows.closeDisabled === true
+      && detailRows.closeBlocked === true && detailRows.cancel === true,
     JSON.stringify(detailRows)
   );
 

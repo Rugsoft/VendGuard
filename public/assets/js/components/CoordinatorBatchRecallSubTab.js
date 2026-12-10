@@ -227,8 +227,17 @@ export const CoordinatorBatchRecallSubTab = {
       return this.machineTargets.filter((target) => target.status === 'RESOLVED').length
         + this.vanTargets.filter((target) => target.status === 'RESOLVED').length;
     },
+    pendingDetailTargets() {
+      return this.pendingMachineTargets.length + this.pendingVanTargets.length;
+    },
     detailCanClose() {
-      return this.detailCampaign?.status === 'ACTIVE';
+      return this.detailCampaign?.status === 'ACTIVE' && this.pendingDetailTargets === 0;
+    },
+    closeBlockedReason() {
+      if (this.detailCampaign?.status !== 'ACTIVE') return '';
+      const pending = this.pendingDetailTargets;
+      if (pending === 0) return '';
+      return `Resuelve ${pending} ${pending === 1 ? 'objetivo pendiente' : 'objetivos pendientes'} antes de cerrar la campaña.`;
     },
     detailCanCancel() {
       return this.detailCampaign?.status === 'ACTIVE' && this.detailResolvedCount === 0;
@@ -456,7 +465,7 @@ export const CoordinatorBatchRecallSubTab = {
       }
     },
     openClose() {
-      if (!this.detailCampaign) return;
+      if (!this.detailCampaign || !this.detailCanClose) return;
       this.closeNotes = '';
       this.closeError = '';
       this.showCloseModal = true;
@@ -790,9 +799,12 @@ export const CoordinatorBatchRecallSubTab = {
           <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px;">
             <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" :data-testid="'batch-recall-detail-report'" @click="openReport(detailCampaign)">📄 Informe A4</button>
             <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" :data-testid="'batch-recall-detail-csv'" @click="exportCsv(detailCampaign)">⬇️ CSV BOM</button>
-            <button v-if="detailCanClose" type="button" class="vg-btn vg-btn-primary vg-btn-sm" data-testid="batch-recall-open-close" @click="openClose">Cerrar campaña</button>
+            <button v-if="detailCampaign?.status === 'ACTIVE'" type="button" class="vg-btn vg-btn-primary vg-btn-sm" data-testid="batch-recall-open-close" :disabled="!detailCanClose" :title="closeBlockedReason" @click="openClose">Cerrar campaña</button>
             <button v-if="detailCanCancel" type="button" class="vg-btn vg-btn-ghost-danger vg-btn-sm" data-testid="batch-recall-open-cancel" @click="openCancel">Anular por falsa alarma</button>
           </div>
+          <p v-if="closeBlockedReason" data-testid="batch-recall-close-blocked" style="font-size: 11px; color: var(--color-ink-muted); margin: 8px 0 0 0;">
+            {{ closeBlockedReason }}
+          </p>
         </div>
 
         <template #footer>

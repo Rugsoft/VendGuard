@@ -323,12 +323,22 @@ assert(
     && vm.selectedExecutorId === '44'
 );
 assert(
-  'El detalle calcula pendientes, pérdida y permisos de cierre/anulación',
+  'El detalle calcula pendientes y bloquea el cierre con objetivos abiertos',
   vm.pendingMachineTargets.length === 1
+    && vm.pendingVanTargets.length === 1
+    && vm.pendingDetailTargets === 2
     && vm.purgeableTargets.length === 1
     && vm.detailEstimatedLoss.includes('22,50')
-    && vm.detailCanClose === true
+    && vm.detailCanClose === false
+    && vm.closeBlockedReason.includes('2 objetivos pendientes')
     && vm.detailCanCancel === true
+);
+vm.openClose();
+assert(
+  'El cierre no se abre mientras haya objetivos pendientes',
+  vm.showCloseModal === false
+    && componentSource.includes(':disabled="!detailCanClose"')
+    && componentSource.includes('data-testid="batch-recall-close-blocked"')
 );
 
 vm.openMachineExecution(DETAIL.machine_targets[0]);
@@ -374,6 +384,19 @@ api.coordinator.closeBatchRecall = async (campaignId, payload) => {
   closePayload = { campaignId, payload };
   return { data: {} };
 };
+const resolvedDetail = {
+  ...DETAIL,
+  machine_targets: [{ ...DETAIL.machine_targets[0], status: 'RESOLVED' }],
+  van_targets: [{ ...DETAIL.van_targets[0], status: 'RESOLVED' }]
+};
+api.coordinator.getBatchRecall = async () => ({ data: resolvedDetail });
+await vm.openDetail(CAMPAIGNS[0]);
+assert(
+  'El cierre se habilita cuando todos los objetivos están resueltos',
+  vm.pendingDetailTargets === 0
+    && vm.detailCanClose === true
+    && vm.closeBlockedReason === ''
+);
 vm.openClose();
 vm.closeNotes = 'Cierre tras verificar todas las máquinas y furgonetas afectadas.';
 await vm.closeCampaign();
@@ -389,6 +412,7 @@ api.coordinator.cancelBatchRecall = async (campaignId, payload) => {
   cancelPayload = { campaignId, payload };
   return { data: {} };
 };
+api.coordinator.getBatchRecall = async () => ({ data: DETAIL });
 await vm.openDetail(CAMPAIGNS[0]);
 vm.openCancel();
 vm.cancelReason = 'corto';

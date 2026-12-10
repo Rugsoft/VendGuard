@@ -9,7 +9,7 @@
 - **Entorno:** app local `http://127.0.0.1:8000` contra PostgreSQL local `127.0.0.1:55770`, base `vendguard_battery`.
 - **Alcance:** recorrido manual en Chromium a `1280 × 900 px` y `390 × 844 px` como Coordinación, Técnico (Jordi) y Reponedor (Lucía): login, panel de Coordinación, sub-pestaña M41, detalle de campaña, Informe A4, ruta del Técnico, modal de respaldo, stock del Reponedor, banner de retiradas y modal de furgoneta.
 - **Naturaleza:** acta de verificación visual y de UI sobre la aplicación ensamblada. **No sustituye** las suites automatizadas del M41 ni la matriz de trazabilidad.
-- **Árbol:** la revisión visual original no modificó código. La corrección de los dos hallazgos altos se aplicó después en `BatchRecallExecutionModal.js`, `styles.css` y las pruebas de regresión; este acta se actualiza con su evidencia.
+- **Árbol:** la revisión visual original no modificó código. Las correcciones posteriores se aplicaron en `BatchRecallExecutionModal.js`, `CoordinatorBatchRecallSubTab.js`, `styles.css` y las pruebas de regresión; este acta se actualiza con su evidencia.
 
 > Se registran **10 hallazgos**: 2 de prioridad alta, 5 media y 3 baja. Ninguno es P1: no hay bloqueo sin workaround ni pérdida de datos. Los dos hallazgos altos afectan a la identificación del lote en el modal de furgoneta y a la legibilidad del campo de notas; los demás son de estado de interfaz, jerarquía móvil, responsive y copy.
 
@@ -21,7 +21,7 @@
 |---:|---|---|---|---|
 | 1 | **H-41-UI-01** | **Alta** | El modal de furgoneta pierde la campaña y el lote que sí muestra el banner | **Cerrado (2026-12-10)** |
 | 2 | **H-41-UI-02** | **Alta** | El textarea de notas se solapa con su etiqueta y el título de la sección | **Cerrado (2026-12-10)** |
-| 3 | **H-41-UI-03** | **Media** | «Cerrar campaña» está habilitado con objetivos pendientes | **Abierto** |
+| 3 | **H-41-UI-03** | **Media** | «Cerrar campaña» está habilitado con objetivos pendientes | **Cerrado (2026-12-10)** |
 | 4 | **H-41-UI-04** | **Media** | La fila de furgoneta no ofrece acción de ejecución a Coordinación | **Abierto** |
 | 5 | **H-41-UI-05** | **Media** | El banner de retiradas del Reponedor no está al inicio de su ruta | **Abierto** |
 | 6 | **H-41-UI-06** | **Media** | En móvil, el andamiaje de demo empuja el contenido y duplica identidad y «Salir» | **Abierto** |
@@ -32,7 +32,7 @@
 
 **Lectura de prioridades:** Alta = dato esencial ausente en la confirmación o formulario principal visualmente roto, con workaround; Media = estado de interfaz engañoso, acción ausente o jerarquía móvil deficiente; Baja = copy, truncado o tipografía sin impacto funcional.
 
-> **Cierre 2026-12-10:** H-41-UI-01 y H-41-UI-02 están corregidos y cubiertos por pruebas de regresión. Los otros ocho hallazgos siguen abiertos.
+> **Cierre 2026-12-10:** H-41-UI-01, H-41-UI-02 y H-41-UI-03 están corregidos y cubiertos por pruebas de regresión. Los otros siete hallazgos siguen abiertos.
 
 ---
 
@@ -149,7 +149,7 @@ El grupo `.batch-recall-field` es un `<label>` en línea; el textarea es `inline
 
 ---
 
-### H-41-UI-03 · Media · Abierto · «Cerrar campaña» está habilitado con objetivos pendientes
+### H-41-UI-03 · Media · Cerrado (2026-12-10) · «Cerrar campaña» está habilitado con objetivos pendientes
 
 **Qué ocurre.** En el detalle de una campaña con **2 objetivos de máquina pendientes**, el botón «Cerrar campaña» aparece como acción primaria azul y está habilitado. No se pulsó el botón. El contrato de cierre rechaza la operación con `409 RECALL_HAS_PENDING_TARGETS`: no se puede cerrar hasta resolver todos los objetivos.
 
@@ -170,6 +170,12 @@ El detalle muestra 2 objetivos de máquina pendientes. El cierre solo es válido
 1. Deshabilitar «Cerrar campaña» mientras `pending_machines + pending_van_targets > 0`.
 2. Añadir un texto o tooltip: «Resuelve los objetivos pendientes antes de cerrar».
 3. Añadir una prueba de regresión del estado del botón con objetivos pendientes y con todos resueltos.
+
+**Corrección aplicada (2026-12-10).** `detailCanClose` exige una campaña `ACTIVE` y cero objetivos pendientes de máquina, furgoneta u orden. El botón sigue visible para campañas activas, queda deshabilitado y muestra el motivo «Resuelve N objetivos pendientes antes de cerrar la campaña». `openClose()` también rechaza la apertura mientras quede alguno.
+
+**Evidencia.** `node tests/frontend/coordinator_batch_recall_tab.test.mjs` → **25/25** aserciones: bloqueo con 2 pendientes, guarda de apertura y habilitación con 0. `php tests/integration/BatchRecallLayoutBrowserTest.php` → **31/31**; la aserción 2.4 comprueba en Chromium real que el botón está deshabilitado y que el aviso existe.
+
+**Estado:** Cerrado (2026-12-10).
 
 **Archivos relacionados.**
 
@@ -372,4 +378,4 @@ El detalle muestra 2 objetivos de máquina pendientes. El cierre solo es válido
 
 Este acta se actualizará cuando cada hallazgo se corrija: el estado pasará de **Abierto** a **Cerrado (fecha)** y se añadirá la evidencia focalizada que lo demuestre, incluida la comprobación manual reproducible o la prueba de regresión. No se declarará cerrado un hallazgo de prioridad alta sin una comprobación que reproduzca el caso original y pase en verde.
 
-**Estado del árbol:** rama `feat/haccp-batch-recall-quarantine`. La revisión visual original no modificó código. La corrección posterior toca `public/assets/css/styles.css`, `public/assets/js/components/BatchRecallExecutionModal.js`, `tests/Support/BatchRecallLayoutBrowserRunner.mjs` y `tests/frontend/batch_recall_modals.test.mjs`. Los datos demo se restauraron al terminar la revisión.
+**Estado del árbol:** rama `feat/haccp-batch-recall-quarantine`. La revisión visual original no modificó código. Las correcciones posteriores tocan `public/assets/css/styles.css`, `public/assets/js/components/BatchRecallExecutionModal.js`, `public/assets/js/components/CoordinatorBatchRecallSubTab.js`, `tests/Support/BatchRecallLayoutBrowserRunner.mjs`, `tests/Support/batch_recall_layout_browser.html`, `tests/frontend/batch_recall_modals.test.mjs` y `tests/frontend/coordinator_batch_recall_tab.test.mjs`. Los datos demo se restauraron al terminar la revisión.
