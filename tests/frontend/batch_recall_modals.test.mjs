@@ -135,7 +135,7 @@ assert(
   'El modal declara allocationes multi-campaña, aviso QA-2 y bloqueo sin conexión',
   executionSource.includes('campaign_allocations')
     && executionSource.includes('data-testid="batch-recall-privacy-notice"')
-    && executionSource.includes('se imprimirá en el Acta Oficial A4')
+    && executionSource.includes('se imprimirán en el Acta Oficial A4')
     && executionSource.includes('Sin conexión')
     && executionSource.includes('5 * 1024 * 1024')
 );
@@ -332,10 +332,13 @@ assert(
   printed === true
 );
 assert(
-  'El Informe A4 no declara ni pinta campos económicos',
+  'El Informe A4 etiqueta furgonetas y órdenes y no declara campos económicos',
   !reportSource.includes('unit_cost')
     && !reportSource.includes('estimated_loss')
     && !reportSource.includes('Pérdida Económica')
+    && reportSource.includes('<th>Furgonetas / órdenes</th>')
+    && reportSource.includes('Furgonetas y órdenes afectadas')
+    && reportSource.includes('Sin furgonetas ni órdenes en esta campaña.')
     && reportSource.includes('window.print')
     && reportSource.includes('data-testid="batch-recall-report-print"')
 );

@@ -297,7 +297,7 @@ export const BatchRecallReportModal = {
             <thead>
               <tr>
                 <th>Máquinas</th>
-                <th>Furgonetas</th>
+                <th>Furgonetas / órdenes</th>
                 <th>Unidades afectadas</th>
                 <th>Unidades destruidas</th>
                 <th>Unidades retiradas</th>
@@ -344,8 +344,8 @@ export const BatchRecallReportModal = {
           </table>
           </div>
 
-          <h3>Furgonetas afectadas</h3>
-          <p v-if="vans.length === 0" class="vg-batch-recall-empty">Sin furgonetas en esta campaña.</p>
+          <h3>Furgonetas y órdenes afectadas</h3>
+          <p v-if="vans.length === 0" class="vg-batch-recall-empty">Sin furgonetas ni órdenes en esta campaña.</p>
           <div v-else class="vg-batch-recall-table-scroll">
           <table class="vg-batch-recall-table">
             <thead>

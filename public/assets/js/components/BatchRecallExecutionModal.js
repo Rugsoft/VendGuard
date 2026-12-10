@@ -570,7 +570,7 @@ export const BatchRecallExecutionModal = {
             </label>
 
             <p class="batch-recall-privacy" data-testid="batch-recall-privacy-notice">
-              Aviso Art. V.4 (QA-2): las notas se imprimirá en el Acta Oficial A4 / Informe Consolidado A4
+              Aviso Art. V.4 (QA-2): las notas se imprimirán en el Acta Oficial A4 / Informe Consolidado A4
               sin importes. No incluya importes económicos, teléfonos personales ni notas internas:
               estos datos no forman parte del expediente sanitario.
             </p>
