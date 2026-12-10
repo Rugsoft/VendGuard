@@ -74,7 +74,11 @@ try {
     PostgresFixtureBuilder::createIsolationSchema($pdo);
     PostgresFixtureBuilder::applyRepositorySchema($pdo, $projectRoot);
 
-    $serviceDate = '2026-12-09';
+    $madrid = new DateTimeZone('Europe/Madrid');
+    $today = new DateTimeImmutable('today', $madrid);
+    $serviceDate = $today->format('Y-m-d');
+    $previousServiceDate = $today->modify('-1 day')->format('Y-m-d');
+    $seasonalPauseUntil = $today->modify('+30 days')->format('Y-m-d');
     $zone = PostgresFixtureBuilder::insertMinimumRow($pdo, 'operational_zones', [], '41');
     $zoneId = (int)$zone['id'];
     $location = PostgresFixtureBuilder::insertMinimumRow($pdo, 'locations', [], '41', [
@@ -205,10 +209,10 @@ try {
 
     $pdo->prepare(
         "UPDATE machines
-            SET is_seasonal_pause = TRUE, seasonal_pause_until = '2026-12-31',
+            SET is_seasonal_pause = TRUE, seasonal_pause_until = :until,
                 seasonal_pause_reason = 'Pausa estacional de prueba T-BRC-09'
           WHERE id = :id"
-    )->execute([':id' => $machineId]);
+    )->execute([':id' => $machineId, ':until' => $seasonalPauseUntil]);
     PostgresFixtureBuilder::insertIncident($pdo, 'INC-BRC09-L1', $locationId, $machineId, [
         'category' => 'PRODUCT_JAM',
         'status' => 'ASSIGNED',
@@ -371,16 +375,16 @@ try {
     ]);
 
     echo "\n--- 3. M38: la merma térmica excluye actas BATCH_RECALL (Q5=A) ---\n";
-    $insertRecord = static function (string $code, string $origin) use ($pdo, $machineId, $technicianId): void {
+    $insertRecord = static function (string $code, string $origin) use ($pdo, $machineId, $technicianId, $serviceDate): void {
         $stmt = $pdo->prepare(
             "INSERT INTO sanitary_spoilage_records
                 (record_code, machine_id, technician_id, registered_by, quarantine_origin,
                  discarded_units_count, empty_machine_confirmed, affected_batch_codes,
                  cabin_temp_at_removal, restored_stabilized_temp_c, disposal_method,
-                 evidence_photo_url, sanitary_notes, estimated_merchandise_loss_eur, certificate_code)
+                 evidence_photo_url, sanitary_notes, estimated_merchandise_loss_eur, certificate_code, created_at)
              VALUES (:record_code, :machine_id, :technician_id, :registered_by, :origin,
                  2, FALSE, 'BRC09-LOTE-A', 7.5, 3.5, 'ON_SITE_ORGANIC_SEALED',
-                 :photo, :notes, 5.00, :certificate)"
+                 :photo, :notes, 5.00, :certificate, :created_at)"
         );
         $stmt->execute([
             ':record_code' => $code,
@@ -391,6 +395,7 @@ try {
             ':photo' => 'https://example.test/' . strtolower($code) . '.jpg',
             ':notes' => 'Acta de prueba T-BRC-09 con notas sanitarias reales.',
             ':certificate' => 'CERT-' . $code,
+            ':created_at' => $serviceDate . ' 12:00:00+01',
         ]);
     };
     $insertRecord('ACTA-MERMA-2026-9101', 'BATCH_RECALL');
@@ -417,8 +422,8 @@ try {
         ':machine' => $machineId,
         ':restocker' => $restockerId,
         ':mutation' => 'brc09-m40-prev-0001',
-        ':started' => '2026-12-08 09:00:00+01',
-        ':completed' => '2026-12-08 09:30:00+01',
+        ':started' => $previousServiceDate . ' 09:00:00+01',
+        ':completed' => $previousServiceDate . ' 09:30:00+01',
     ]);
     $previousVisitId = (int)$visitStmt->fetchColumn();
     $visitStmt->execute([
@@ -426,8 +431,8 @@ try {
         ':machine' => $machineId,
         ':restocker' => $restockerId,
         ':mutation' => 'brc09-m40-curr-0001',
-        ':started' => '2026-12-09 09:00:00+01',
-        ':completed' => '2026-12-09 09:30:00+01',
+        ':started' => $serviceDate . ' 09:00:00+01',
+        ':completed' => $serviceDate . ' 09:30:00+01',
     ]);
     $currentVisitId = (int)$visitStmt->fetchColumn();
 
@@ -506,13 +511,14 @@ try {
         "UPDATE batch_recall_machine_targets
             SET status = 'RESOLVED', spoilage_record_id = :record_id,
                 discarded_units_count = 10, estimated_loss_eur = 20.00,
-                resolved_by = :resolved_by, resolved_at = '2026-12-08 12:00:00+01'
+                resolved_by = :resolved_by, resolved_at = :resolved_at
           WHERE id = :id AND status = 'PENDING'"
     )->execute([
         ':record_id' => (int)$pdo->query(
             "SELECT id FROM sanitary_spoilage_records WHERE record_code = 'ACTA-MERMA-2026-9101'"
         )->fetchColumn(),
         ':resolved_by' => $technicianId,
+        ':resolved_at' => $previousServiceDate . ' 12:00:00+01',
         ':id' => (int)$m40Target->getId(),
     ]);
 
