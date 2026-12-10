@@ -73,6 +73,11 @@ export const AppNavbar = {
     isTechnicianSession() {
       return Boolean(store.state.user && store.state.user.role === 'TECHNICIAN');
     },
+    /** En móvil la identidad de campo vive en la cabecera de su vista, no duplicada aquí. */
+    isFieldSession() {
+      const role = store.state.user?.role;
+      return role === 'TECHNICIAN' || role === 'RESTOCKER';
+    },
     /** Operaciones que impiden cerrar sesión: pendientes, en envío o en conflicto. */
     pendingOfflineCount() {
       return Math.max(0, Number(this.offlineQueue?.total) || 0);
@@ -175,6 +180,7 @@ export const AppNavbar = {
   template: `
     <header
       class="vg-navbar"
+      :class="{ 'vg-navbar--field-session': isFieldSession }"
       style="background-color: #ffffff; border-bottom: 1px solid var(--color-hairline, #c8cfda); position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);"
     >
       <!-- Loading progress indicator bar -->

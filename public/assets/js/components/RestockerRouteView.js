@@ -4300,26 +4300,17 @@ export const RestockerRouteView = {
           data-testid="restocker-header"
           style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 14px; margin-top: 16px;"
         >
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
-            <div>
-              <h1 style="font-family: var(--font-display); font-size: 20px; margin: 0 0 2px 0;">
-                {{ restocker?.name || currentUser?.name || 'Reponedor' }}
-              </h1>
-              <p style="margin: 0; font-size: 12px; color: var(--color-ink-muted);">
-                Código de operario:
-                <strong data-testid="restocker-operator-code" style="font-family: var(--font-display); color: var(--color-slate);">{{ operatorCode }}</strong>
-              </p>
-            </div>
-            <button
-              type="button"
-              class="vg-btn vg-btn-ghost vg-btn-sm"
-              @click="handleLogout"
-            >
-              Salir
-            </button>
-          </div>
+          <h1 style="font-family: var(--font-display); font-size: 18px; margin: 0; display: flex; align-items: baseline; gap: 6px; min-width: 0;">
+            <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              {{ restocker?.name || currentUser?.name || 'Reponedor' }}
+            </span>
+            <span style="flex: 0 0 auto; font-family: var(--font-body); font-size: 12px; font-weight: 400; color: var(--color-ink-muted); white-space: nowrap;">
+              · Código
+              <strong data-testid="restocker-operator-code" style="font-family: var(--font-display); color: var(--color-slate);">{{ operatorCode }}</strong>
+            </span>
+          </h1>
 
-          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px;">
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;">
             <span
               v-if="primaryZone"
               data-testid="zone-badge-primary"

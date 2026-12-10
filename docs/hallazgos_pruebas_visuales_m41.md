@@ -24,7 +24,7 @@
 | 3 | **H-41-UI-03** | **Media** | «Cerrar campaña» está habilitado con objetivos pendientes | **Cerrado (2026-12-10)** |
 | 4 | **H-41-UI-04** | **Media** | La fila de furgoneta no ofrece acción de ejecución a Coordinación | **Cerrado (2026-12-10)** |
 | 5 | **H-41-UI-05** | **Media** | El banner de retiradas del Reponedor no está al inicio de su ruta | **Cerrado (2026-12-10)** |
-| 6 | **H-41-UI-06** | **Media** | En móvil, el andamiaje de demo empuja el contenido y duplica identidad y «Salir» | **Abierto** |
+| 6 | **H-41-UI-06** | **Media** | En móvil, el andamiaje de demo empuja el contenido y duplica identidad y «Salir» | **Cerrado (2026-12-10)** |
 | 7 | **H-41-UI-07** | **Media** | El Informe A4 no se adapta al ancho móvil | **Abierto** |
 | 8 | **H-41-UI-08** | **Baja** | El filtro «Todos los estados» aparece cortado | **Abierto** |
 | 9 | **H-41-UI-09** | **Baja** | El KPI «Furgonetas pendientes» mezcla furgonetas y líneas de orden M33 | **Abierto** |
@@ -32,7 +32,7 @@
 
 **Lectura de prioridades:** Alta = dato esencial ausente en la confirmación o formulario principal visualmente roto, con workaround; Media = estado de interfaz engañoso, acción ausente o jerarquía móvil deficiente; Baja = copy, truncado o tipografía sin impacto funcional.
 
-> **Cierre 2026-12-10:** H-41-UI-01 a H-41-UI-05 están corregidos y cubiertos por pruebas de regresión. Los otros cinco hallazgos siguen abiertos.
+> **Cierre 2026-12-10:** H-41-UI-01 a H-41-UI-06 están corregidos y cubiertos por pruebas de regresión. Los otros cuatro hallazgos siguen abiertos.
 
 ---
 
@@ -242,7 +242,7 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 
 ---
 
-### H-41-UI-06 · Media · Abierto · En móvil, el andamiaje de demo empuja el contenido y duplica identidad y «Salir»
+### H-41-UI-06 · Media · Cerrado (2026-12-10) · En móvil, el andamiaje de demo empuja el contenido y duplica identidad y «Salir»
 
 **Qué ocurre.** A `390 × 844 px`, el selector de perfil, el panel de credenciales demo y la cabecera global ocupan la primera parte de la pantalla. En la vista del Técnico, la tarjeta «Jordi Técnico Ruta BCN» sí entra en el primer viewport; la ruta de trabajo queda debajo. La identidad y «Salir» aparecen dos veces: en el header global y en la tarjeta del rol.
 
@@ -259,12 +259,24 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 3. Reducir la cabecera del rol a una línea con nombre y estado.
 4. Añadir una prueba de layout a 390 px que mida la posición del contenido operativo.
 
+**Corrección aplicada (2026-12-10).** `app.js` escucha el cambio del breakpoint `(min-width: 701px)` y cierra el panel de credenciales demo al entrar en móvil. El navbar oculta la identidad de campo duplicada y conserva un único «Salir»; las cabeceras de Técnico y Reponedor eliminan su botón local y muestran nombre y estado en una línea. En móvil se oculta el botón de guía del Técnico porque «Ayuda» ya está en el navbar; con esa acción menos, la cabecera del rol cabe en una fila.
+
+**Evidencia.**
+
+- `node tests/unit/MobileShellLayoutGuardTest.mjs` → **16/16**: colapso al cruzar el breakpoint, un solo «Salir», identidad de campo oculta en el navbar móvil y guía duplicada oculta.
+- `node tests/frontend/technician_route_view.test.mjs` → **25/25**; `node tests/frontend/restocker_route_view.test.mjs` → **276/276**.
+- Chromium real con el shell montado: a **1280 × 900 px** el panel demo está abierto y hay un solo «Salir»; al pasar a **390 × 844 px** el panel queda cerrado (`Ver credenciales demo`), la identidad del navbar se oculta, queda un solo «Salir», la cabecera del Técnico mide **70 px** y nombre/estado comparten línea. La barra de turno empieza en **372,8 px**, dentro del primer viewport, con `scrollY=0` y sin scroll horizontal (`scrollWidth=390`).
+
+**Estado:** Cerrado (2026-12-10).
+
 **Archivos relacionados.**
 
 - `public/assets/js/app.js`
 - `public/assets/js/components/AppNavbar.js`
+- `public/assets/css/styles.css`
 - `public/assets/js/views/TechnicianRouteView.js`
 - `public/assets/js/components/RestockerRouteView.js`
+- `tests/unit/MobileShellLayoutGuardTest.mjs`
 
 ---
 
@@ -367,7 +379,7 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 
 ## 5. No verificado
 
-- Carga inicial limpia a 390 px para confirmar si el panel de credenciales demo nace plegado; la observación se hizo tras redimensionar desde escritorio.
+- Carga inicial a 390 px en navegador real; el valor inicial queda cubierto por `MobileShellLayoutGuardTest` y la sonda midió el cruce 1280 → 390 px.
 - Ejecución completa de una retirada desde el modal con foto real; el aviso de prueba no tenía foto y el rol Técnico no puede subirla.
 - Envío del formulario de notas; solo se revisó su presentación.
 - Lector de pantalla, contraste sistemático y navegación solo con teclado.
@@ -395,4 +407,4 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 
 Este acta se actualizará cuando cada hallazgo se corrija: el estado pasará de **Abierto** a **Cerrado (fecha)** y se añadirá la evidencia focalizada que lo demuestre, incluida la comprobación manual reproducible o la prueba de regresión. No se declarará cerrado un hallazgo de prioridad alta sin una comprobación que reproduzca el caso original y pase en verde.
 
-**Estado del árbol:** rama `feat/haccp-batch-recall-quarantine`. La revisión visual original no modificó código. Las correcciones posteriores tocan `public/assets/css/styles.css`, `public/assets/js/components/BatchRecallExecutionModal.js`, `public/assets/js/components/CoordinatorBatchRecallSubTab.js`, `public/assets/js/components/RestockerRouteView.js`, `tests/Support/BatchRecallLayoutBrowserRunner.mjs`, `tests/Support/batch_recall_layout_browser.html`, `tests/frontend/batch_recall_modals.test.mjs`, `tests/frontend/coordinator_batch_recall_tab.test.mjs` y `tests/frontend/restocker_and_technician_batch_recall_ui.test.mjs`. Los datos demo se restauraron al terminar la revisión.
+**Estado del árbol:** rama `feat/haccp-batch-recall-quarantine`. La revisión visual original no modificó código. Las correcciones posteriores tocan `public/assets/css/styles.css`, `public/assets/js/app.js`, `public/assets/js/components/AppNavbar.js`, `public/assets/js/components/BatchRecallExecutionModal.js`, `public/assets/js/components/CoordinatorBatchRecallSubTab.js`, `public/assets/js/components/RestockerRouteView.js`, `public/assets/js/views/TechnicianRouteView.js`, `tests/Support/BatchRecallLayoutBrowserRunner.mjs`, `tests/Support/batch_recall_layout_browser.html`, `tests/frontend/batch_recall_modals.test.mjs`, `tests/frontend/coordinator_batch_recall_tab.test.mjs`, `tests/frontend/restocker_and_technician_batch_recall_ui.test.mjs` y `tests/unit/MobileShellLayoutGuardTest.mjs`. Los datos demo se restauraron al terminar la revisión.

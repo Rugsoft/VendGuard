@@ -8,7 +8,7 @@
 
 **Ampliación H-41-UI-04 (2026-12-10):** nueva ruta `POST /api/coordinator/batch-recalls/evidence-photo` y aceptación de `/uploads/<hash>.<ext>` en la validación de la retirada `VAN_STOCK`. Suites focalizadas: `BatchRecallApiTest` 54/54, `BatchRecallDomainModelsTest` 65/65, `coordinator_batch_recall_tab.test.mjs` 28/28, `batch_recall_modals.test.mjs` 24/24 y `BatchRecallLayoutBrowserTest` 33/33.
 
-**Estado:** ✅ Módulo 41 cerrado · **15/15 tareas** (`T-BRC-01` a `T-BRC-15`) · **16 suites propias con 519 aserciones verdes** + regresiones de esquema, servicios, rutas y superficies · **DoD 1–4 cumplidos** · DDL previo intacto · ampliaciones H-41-UI-04 y H-41-UI-05 verificadas en suites focalizadas.
+**Estado:** ✅ Módulo 41 cerrado · **15/15 tareas** (`T-BRC-01` a `T-BRC-15`) · **16 suites propias con 519 aserciones verdes** + regresiones de esquema, servicios, rutas y superficies · **DoD 1–4 cumplidos** · DDL previo intacto · ampliaciones H-41-UI-04, H-41-UI-05 y H-41-UI-06 verificadas en suites focalizadas.
 
 ---
 

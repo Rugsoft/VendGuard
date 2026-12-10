@@ -2108,6 +2108,16 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
     width: 100%;
   }
 
+  /* H-41-UI-06: la identidad de campo ya está en la cabecera de la vista. */
+  .vg-navbar--field-session .vg-navbar__session {
+    display: none;
+  }
+
+  /* La guía por rol ya está en «Ayuda» del navbar; se evita duplicar la acción. */
+  .vg-tech-route-actions [data-testid="btn-role-guide-technician"] {
+    display: none !important;
+  }
+
   .vg-profile-bar__inner {
     gap: 6px;
   }

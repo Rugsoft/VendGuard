@@ -4239,12 +4239,20 @@ export const TechnicianRouteView = {
             >
               🧑‍🔧
             </div>
-            <div>
-              <div style="font-weight: 700; font-size: 14px; color: var(--color-slate, #2c333f); line-height: 1.2;">
-                {{ currentUser?.name || 'Técnico de Ruta' }}
-              </div>
-              <div style="font-size: 11px; color: var(--color-ink-muted, #6c7e9d);">
-                {{ routeMetrics.total }} avería(s) en tu ruta
+            <div style="min-width: 0;">
+              <div style="display: flex; align-items: baseline; gap: 6px; min-width: 0; font-weight: 700; font-size: 14px; color: var(--color-slate, #2c333f); line-height: 1.2;">
+                <span
+                  data-testid="technician-route-name"
+                  style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                >
+                  {{ currentUser?.name || 'Técnico de Ruta' }}
+                </span>
+                <span
+                  data-testid="technician-route-status"
+                  style="flex: 0 0 auto; font-size: 11px; font-weight: 400; color: var(--color-ink-muted, #6c7e9d); white-space: nowrap;"
+                >
+                  {{ routeMetrics.total }} avería(s)
+                </span>
               </div>
             </div>
           </div>
@@ -4306,15 +4314,6 @@ export const TechnicianRouteView = {
               :disabled="isLoading"
             >
               <span :style="{ display: 'inline-block', transform: isLoading ? 'rotate(180deg)' : 'none', transition: 'transform 0.3s' }">🔄</span>
-            </button>
-            <button
-              type="button"
-              class="vg-btn vg-btn-secondary"
-              style="height: 36px; padding: 0 10px; font-size: 12px; color: #dc2626;"
-              title="Cerrar sesión"
-              @click="handleLogout"
-            >
-              Salir
             </button>
           </div>
         </div>

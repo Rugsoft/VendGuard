@@ -45,6 +45,7 @@ export const App = {
         && typeof window.matchMedia === 'function'
         ? window.matchMedia('(min-width: 701px)').matches
         : true,
+      credentialsMediaQuery: null,
       qrMachineCode: '',
       qrSiteCode: '',
       deepLinkTicket: ''
@@ -154,7 +155,33 @@ export const App = {
       }
     }
   },
+  mounted() {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+
+    this.credentialsMediaQuery = window.matchMedia('(min-width: 701px)');
+    const query = this.credentialsMediaQuery;
+    if (typeof query.addEventListener === 'function') {
+      query.addEventListener('change', this.handleCredentialsBreakpoint);
+    } else if (typeof query.addListener === 'function') {
+      query.addListener(this.handleCredentialsBreakpoint);
+    }
+  },
+  beforeUnmount() {
+    const query = this.credentialsMediaQuery;
+    if (!query) return;
+
+    if (typeof query.removeEventListener === 'function') {
+      query.removeEventListener('change', this.handleCredentialsBreakpoint);
+    } else if (typeof query.removeListener === 'function') {
+      query.removeListener(this.handleCredentialsBreakpoint);
+    }
+  },
   methods: {
+    handleCredentialsBreakpoint(event) {
+      if (!event.matches) {
+        this.showCredentialsGuide = false;
+      }
+    },
     switchView(view) {
       // El selector de perfil es un atajo de demo, no un cambio de rol: arrastrar
       // la sesión de Coordinación a la pestaña del técnico dejaba la cabecera, la
