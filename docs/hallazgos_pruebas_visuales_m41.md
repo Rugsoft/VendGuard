@@ -27,12 +27,12 @@
 | 6 | **H-41-UI-06** | **Media** | En móvil, el andamiaje de demo empuja el contenido y duplica identidad y «Salir» | **Cerrado (2026-12-10)** |
 | 7 | **H-41-UI-07** | **Media** | El Informe A4 no se adapta al ancho móvil | **Cerrado (2026-12-10)** |
 | 8 | **H-41-UI-08** | **Baja** | El filtro «Todos los estados» aparece cortado | **Cerrado (2026-12-10)** |
-| 9 | **H-41-UI-09** | **Baja** | El KPI «Furgonetas pendientes» mezcla furgonetas y líneas de orden M33 | **Abierto** |
+| 9 | **H-41-UI-09** | **Baja** | El KPI «Furgonetas pendientes» mezcla furgonetas y líneas de orden M33 | **Cerrado (2026-12-10)** |
 | 10 | **H-41-UI-10** | **Baja** | Detalles menores de copy y tipografía | **Abierto** |
 
 **Lectura de prioridades:** Alta = dato esencial ausente en la confirmación o formulario principal visualmente roto, con workaround; Media = estado de interfaz engañoso, acción ausente o jerarquía móvil deficiente; Baja = copy, truncado o tipografía sin impacto funcional.
 
-> **Cierre 2026-12-10:** H-41-UI-01 a H-41-UI-08 están corregidos y cubiertos por pruebas de regresión. Los otros dos hallazgos siguen abiertos.
+> **Cierre 2026-12-10:** H-41-UI-01 a H-41-UI-09 están corregidos y cubiertos por pruebas de regresión. Solo queda abierto H-41-UI-10.
 
 ---
 
@@ -344,7 +344,7 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 
 ---
 
-### H-41-UI-09 · Baja · Abierto · El KPI «Furgonetas pendientes» mezcla furgonetas y líneas de orden M33
+### H-41-UI-09 · Baja · Cerrado (2026-12-10) · El KPI «Furgonetas pendientes» mezcla furgonetas y líneas de orden M33
 
 **Qué ocurre.** El KPI «Furgonetas pendientes» se alimenta de `pending_van_targets`, que cuenta los objetivos `VAN_STOCK` y las líneas `LOADING_ORDER_ITEM` (M33) de la misma tabla. La etiqueta no distingue ambos tipos. En la corrida el KPI mostró 3; el desglose exacto no se conservó tras la limpieza. El A4 ya se corrigió a «Furgonetas / órdenes», pero el KPI conserva el nombre corto.
 
@@ -358,9 +358,19 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 2. Mantener el valor agregado si el contrato lo exige.
 3. Añadir una prueba de copy del KPI.
 
+**Corrección aplicada (2026-12-10).** La etiqueta del KPI pasa a «Furgonetas / órdenes pendientes», la misma denominación que ya usa el Informe A4. El valor sigue siendo el agregado de `pending_van_targets` (objetivos `VAN_STOCK` más líneas `LOADING_ORDER_ITEM` de M33); no cambia el contrato ni el cálculo, solo el copy que el coordinador lee.
+
+**Evidencia.**
+
+- `node tests/frontend/coordinator_batch_recall_tab.test.mjs` → **30/30** (antes 29/30): nueva comprobación de copy que exige `kpiCards[2].label === 'Furgonetas / órdenes pendientes'`.
+- `node tests/Support/BatchRecallLayoutBrowserRunner.mjs` → **37/37**: el KPI más largo sigue contenido en su tarjeta a 360 × 800 (`bad: []`) y la consola no desborda.
+
+**Estado:** Cerrado (2026-12-10).
+
 **Archivos relacionados.**
 
 - `public/assets/js/components/CoordinatorBatchRecallSubTab.js`
+- `tests/frontend/coordinator_batch_recall_tab.test.mjs`
 
 ---
 

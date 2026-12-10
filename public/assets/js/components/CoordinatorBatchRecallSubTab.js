@@ -164,7 +164,7 @@ export const CoordinatorBatchRecallSubTab = {
         },
         {
           testid: 'batch-recall-kpi-vans',
-          label: 'Furgonetas pendientes',
+          label: 'Furgonetas / órdenes pendientes',
           value: Number(this.kpis.pending_van_targets || 0),
           icon: '🚚'
         },

@@ -192,6 +192,11 @@ assert(
     && vm.canPreview === false
     && vm.canActivate === false
 );
+assert(
+  'El KPI de furgonetas nombra también las líneas de orden M33',
+  vm.kpiCards[2].label === 'Furgonetas / órdenes pendientes',
+  vm.kpiCards[2].label
+);
 
 const originalList = api.coordinator.getBatchRecalls;
 const originalProducts = api.coordinator.getProducts;
