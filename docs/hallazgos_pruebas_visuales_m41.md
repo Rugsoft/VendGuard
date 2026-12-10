@@ -28,11 +28,11 @@
 | 7 | **H-41-UI-07** | **Media** | El Informe A4 no se adapta al ancho móvil | **Cerrado (2026-12-10)** |
 | 8 | **H-41-UI-08** | **Baja** | El filtro «Todos los estados» aparece cortado | **Cerrado (2026-12-10)** |
 | 9 | **H-41-UI-09** | **Baja** | El KPI «Furgonetas pendientes» mezcla furgonetas y líneas de orden M33 | **Cerrado (2026-12-10)** |
-| 10 | **H-41-UI-10** | **Baja** | Detalles menores de copy y tipografía | **Abierto** |
+| 10 | **H-41-UI-10** | **Baja** | Detalles menores de copy y tipografía | **Cerrado (2026-12-10)** |
 
 **Lectura de prioridades:** Alta = dato esencial ausente en la confirmación o formulario principal visualmente roto, con workaround; Media = estado de interfaz engañoso, acción ausente o jerarquía móvil deficiente; Baja = copy, truncado o tipografía sin impacto funcional.
 
-> **Cierre 2026-12-10:** H-41-UI-01 a H-41-UI-09 están corregidos y cubiertos por pruebas de regresión. Solo queda abierto H-41-UI-10.
+> **Cierre 2026-12-10:** los diez hallazgos (H-41-UI-01 a H-41-UI-10) están corregidos y cubiertos por pruebas de regresión.
 
 ---
 
@@ -374,7 +374,7 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 
 ---
 
-### H-41-UI-10 · Baja · Abierto · Detalles menores de copy y tipografía
+### H-41-UI-10 · Baja · Cerrado (2026-12-10) · Detalles menores de copy y tipografía
 
 **Qué ocurre.**
 
@@ -393,6 +393,30 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 2. Formatear la distancia con la misma configuración local que el resto de números.
 3. Aplicar `white-space: nowrap` a la columna «Máquina» del A4.
 4. Dejar un único «Salir».
+
+**Corrección aplicada (2026-12-10).** Los cuatro detalles quedan resueltos:
+
+- El banner del Reponedor usa `pluralizeCount()`: «2 máquinas y 1 objetivo de furgoneta», sin el «(s)» manual.
+- La distancia de ruta y la de cada parada usan `formatDistanceKm()` con `Intl.NumberFormat('es-ES')` de un decimal: «0,0 km», coherente con el resto de números de la aplicación.
+- Los códigos de máquina del A4 ya no se parten: la columna «Máquina» lleva `white-space: nowrap` (corregido en H-41-UI-07).
+- Queda un único «Salir», en el navbar global; las cabeceras de rol ya no lo repiten (corregido en H-41-UI-06).
+
+**Evidencia.**
+
+- `node tests/frontend/restocker_route_view.test.mjs` → **279/279** (antes 276/279), con tres comprobaciones nuevas: `routePlanDistanceLabel === '0,0 km'`, pluralización de `1 máquina` / `2 máquinas` / `0 objetivos` y ausencia del «(s)» manual y de `toFixed(1)` en las distancias de la vista.
+- `node tests/unit/MobileShellLayoutGuardTest.mjs` → **16/16**, incluida 1.14 «Field views keep one logout action and one compact identity line».
+- `node tests/Support/BatchRecallLayoutBrowserRunner.mjs` → **37/37**, incluida 4.4: el código de máquina del A4 calcula `white-space: nowrap`.
+
+**Estado:** Cerrado (2026-12-10).
+
+**Archivos relacionados.**
+
+- `public/assets/js/components/RestockerRouteView.js`
+- `public/assets/js/components/BatchRecallReportModal.js`
+- `public/assets/js/app.js`
+- `tests/frontend/restocker_route_view.test.mjs`
+- `tests/unit/MobileShellLayoutGuardTest.mjs`
+- `tests/Support/BatchRecallLayoutBrowserRunner.mjs`
 
 ---
 

@@ -720,8 +720,7 @@ export const RestockerRouteView = {
     },
     routePlanDistanceLabel() {
       const distance = this.routePlanSummary.total_distance_km;
-      if (distance === null || distance === undefined) return 'Sin GPS';
-      return `${Number(distance).toFixed(1)} km`;
+      return this.formatDistanceKm(distance);
     },
     pendingRouteOverrideCount() {
       return this.pendingRouteOverrides.filter((item) => item.status === RESTOCK_ROUTE_OVERRIDE_PENDING).length;
@@ -1510,6 +1509,16 @@ export const RestockerRouteView = {
       const hours = Math.floor(total / 3600);
       const minutes = Math.floor((total % 3600) / 60);
       return `${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m`;
+    },
+
+    formatDistanceKm(value) {
+      if (value === null || value === undefined || value === '') return 'Sin GPS';
+      return `${new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(value))} km`;
+    },
+
+    pluralizeCount(count, singular, plural) {
+      const total = Number(count) || 0;
+      return `${total} ${total === 1 ? singular : plural}`;
     },
 
     formatShiftDate(value) {
@@ -4475,7 +4484,7 @@ export const RestockerRouteView = {
             <div style="min-width: 0; flex: 1 1 180px;">
               <h2 style="font-family: var(--font-display); font-size: 15px; margin: 0 0 3px 0; color: var(--color-error-text);">🚨 Retiradas sanitarias pendientes</h2>
               <p style="font-size: 12px; color: var(--color-error-text); margin: 0;">
-                {{ pendingBatchRecallMachines.length }} máquina(s) y {{ pendingBatchRecallVanTargets.length }} objetivo(s) de furgoneta.
+                {{ pluralizeCount(pendingBatchRecallMachines.length, 'máquina', 'máquinas') }} y {{ pluralizeCount(pendingBatchRecallVanTargets.length, 'objetivo', 'objetivos') }} de furgoneta.
               </p>
             </div>
             <button
@@ -4797,7 +4806,7 @@ export const RestockerRouteView = {
                     <strong style="display: block; font-family: var(--font-display); font-size: 13px; font-weight: 600;">{{ stop.location_name }}</strong>
                     <span style="display: block; font-size: 11px; color: var(--color-ink-muted); overflow-wrap: anywhere;">{{ stop.address }}</span>
                   </div>
-                  <span class="vg-badge vg-badge-neutral" style="white-space: nowrap;">{{ stop.distance_km !== null && stop.distance_km !== undefined ? Number(stop.distance_km).toFixed(1) + ' km' : 'Sin GPS' }}</span>
+                  <span class="vg-badge vg-badge-neutral" style="white-space: nowrap;">{{ formatDistanceKm(stop.distance_km) }}</span>
                 </div>
 
                 <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">

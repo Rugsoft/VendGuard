@@ -2593,6 +2593,30 @@ api.get = syncGet;
 api.get = originalGet;
 api.post = originalPost;
 
+// ─────────────────────────────────────────────────────────────────────────────
+// H-41-UI-10 · Copy y formato de la ruta
+// ─────────────────────────────────────────────────────────────────────────────
+const routeCopyVm = buildVm({ routePlan: { summary: { total_distance_km: 0 } } });
+assert(
+  'H-41-UI-10: la distancia de ruta se muestra como «0,0 km»',
+  routeCopyVm.routePlanDistanceLabel === '0,0 km',
+  routeCopyVm.routePlanDistanceLabel
+);
+assert(
+  'H-41-UI-10: el banner del Reponedor pluraliza máquinas y objetivos',
+  typeof routeCopyVm.pluralizeCount === 'function'
+    && routeCopyVm.pluralizeCount(1, 'máquina', 'máquinas') === '1 máquina'
+    && routeCopyVm.pluralizeCount(2, 'máquina', 'máquinas') === '2 máquinas'
+    && routeCopyVm.pluralizeCount(0, 'objetivo', 'objetivos') === '0 objetivos'
+);
+assert(
+  'H-41-UI-10: la vista no conserva el «(s)» manual ni el punto decimal de la ruta',
+  !viewSource.includes('máquina(s)')
+    && !viewSource.includes('objetivo(s)')
+    && !viewSource.includes('Number(distance).toFixed(1)')
+    && !viewSource.includes('Number(stop.distance_km).toFixed(1)')
+);
+
 console.log('\n======================================================================');
 console.log(` Total Aserciones: ${assertions} | Exitosas: ${assertions - failures} | Fallidas: ${failures}`);
 console.log('======================================================================');
