@@ -82,6 +82,23 @@ assert(
   restockerSource.includes('data-testid="btn-route-batch-recall-van"')
     && restockerSource.includes('data-testid="restocker-batch-recall-result"')
 );
+
+const headerPosition = restockerSource.indexOf('data-testid="restocker-header"');
+const shiftPosition = restockerSource.indexOf('data-testid="restocker-shift-bar"');
+const bannerPosition = restockerSource.indexOf('data-testid="restocker-batch-recall-banner"');
+const activeOrderPosition = restockerSource.indexOf('data-testid="restocker-active-loading-order"');
+const stockPosition = restockerSource.indexOf('data-testid="restocker-van-stock"');
+const lastOrderPosition = restockerSource.indexOf('data-testid="restocker-last-reconciled-order"');
+assert(
+  'H-41-UI-05: el banner sanitario va después del turno y antes de la orden y el stock',
+  headerPosition >= 0
+    && shiftPosition > headerPosition
+    && bannerPosition > shiftPosition
+    && activeOrderPosition > bannerPosition
+    && stockPosition > bannerPosition
+    && lastOrderPosition > bannerPosition
+    && restockerSource.split('data-testid="restocker-batch-recall-banner"').length === 2
+);
 assert(
   'El Bloque 1 publica la acción de retirada y entiende el disparador BATCH_RECALL_ALERT',
   restockerSource.includes('data-testid="btn-route-execute-batch-recall"')

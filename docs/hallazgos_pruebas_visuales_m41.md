@@ -23,7 +23,7 @@
 | 2 | **H-41-UI-02** | **Alta** | El textarea de notas se solapa con su etiqueta y el título de la sección | **Cerrado (2026-12-10)** |
 | 3 | **H-41-UI-03** | **Media** | «Cerrar campaña» está habilitado con objetivos pendientes | **Cerrado (2026-12-10)** |
 | 4 | **H-41-UI-04** | **Media** | La fila de furgoneta no ofrece acción de ejecución a Coordinación | **Cerrado (2026-12-10)** |
-| 5 | **H-41-UI-05** | **Media** | El banner de retiradas del Reponedor no está al inicio de su ruta | **Abierto** |
+| 5 | **H-41-UI-05** | **Media** | El banner de retiradas del Reponedor no está al inicio de su ruta | **Cerrado (2026-12-10)** |
 | 6 | **H-41-UI-06** | **Media** | En móvil, el andamiaje de demo empuja el contenido y duplica identidad y «Salir» | **Abierto** |
 | 7 | **H-41-UI-07** | **Media** | El Informe A4 no se adapta al ancho móvil | **Abierto** |
 | 8 | **H-41-UI-08** | **Baja** | El filtro «Todos los estados» aparece cortado | **Abierto** |
@@ -32,7 +32,7 @@
 
 **Lectura de prioridades:** Alta = dato esencial ausente en la confirmación o formulario principal visualmente roto, con workaround; Media = estado de interfaz engañoso, acción ausente o jerarquía móvil deficiente; Baja = copy, truncado o tipografía sin impacto funcional.
 
-> **Cierre 2026-12-10:** H-41-UI-01, H-41-UI-02 y H-41-UI-03 están corregidos y cubiertos por pruebas de regresión. Los otros siete hallazgos siguen abiertos.
+> **Cierre 2026-12-10:** H-41-UI-01 a H-41-UI-05 están corregidos y cubiertos por pruebas de regresión. Los otros cinco hallazgos siguen abiertos.
 
 ---
 
@@ -215,7 +215,7 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 
 ---
 
-### H-41-UI-05 · Media · Abierto · El banner de retiradas no está al inicio de la ruta del Reponedor
+### H-41-UI-05 · Media · Cerrado (2026-12-10) · El banner de retiradas no está al inicio de la ruta del Reponedor
 
 **Qué ocurre.** En la vista del Reponedor, el banner «🚨 Retiradas sanitarias pendientes» aparece después de «Mi Stock en Furgoneta», «Última orden liquidada» y la lista de lotes. En la primera pantalla no se ve; hay que desplazarse para encontrarlo.
 
@@ -229,9 +229,16 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 2. Si se mantiene abajo, añadir un aviso fijo o un contador en la cabecera que enlace al banner.
 3. Verificar a 1280 y 390 px que el banner entra en la primera pantalla o que el aviso superior es visible.
 
+**Corrección aplicada (2026-12-10).** El bloque del banner se movió después de la cabecera, la barra de turno y sus avisos, y antes de la orden de carga activa, el stock de furgoneta y la última orden liquidada. La prueba de regresión compara las posiciones de los marcadores en el template y exige una sola instancia del banner.
+
+**Evidencia.** `node tests/frontend/restocker_and_technician_batch_recall_ui.test.mjs` → **23/23**, incluida «H-41-UI-05: el banner sanitario va después del turno y antes de la orden y el stock». Comprobación puntual en Chromium real con la vista montada y una retirada `VAN_STOCK` pendiente: a **390 × 844 px** el banner ocupa `top 277 → 423,9 px` y el stock empieza en `435,9 px`; a **1280 × 900 px** ocupa `top 249,4 → 396,3 px` y el stock empieza en `408,3 px`. En ambos casos el banner queda dentro del primer viewport, con `scrollY=0` y sin scroll horizontal (`scrollWidth = 390/1280`).
+
+**Estado:** Cerrado (2026-12-10).
+
 **Archivos relacionados.**
 
 - `public/assets/js/components/RestockerRouteView.js`
+- `tests/frontend/restocker_and_technician_batch_recall_ui.test.mjs`
 
 ---
 
@@ -388,4 +395,4 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 
 Este acta se actualizará cuando cada hallazgo se corrija: el estado pasará de **Abierto** a **Cerrado (fecha)** y se añadirá la evidencia focalizada que lo demuestre, incluida la comprobación manual reproducible o la prueba de regresión. No se declarará cerrado un hallazgo de prioridad alta sin una comprobación que reproduzca el caso original y pase en verde.
 
-**Estado del árbol:** rama `feat/haccp-batch-recall-quarantine`. La revisión visual original no modificó código. Las correcciones posteriores tocan `public/assets/css/styles.css`, `public/assets/js/components/BatchRecallExecutionModal.js`, `public/assets/js/components/CoordinatorBatchRecallSubTab.js`, `tests/Support/BatchRecallLayoutBrowserRunner.mjs`, `tests/Support/batch_recall_layout_browser.html`, `tests/frontend/batch_recall_modals.test.mjs` y `tests/frontend/coordinator_batch_recall_tab.test.mjs`. Los datos demo se restauraron al terminar la revisión.
+**Estado del árbol:** rama `feat/haccp-batch-recall-quarantine`. La revisión visual original no modificó código. Las correcciones posteriores tocan `public/assets/css/styles.css`, `public/assets/js/components/BatchRecallExecutionModal.js`, `public/assets/js/components/CoordinatorBatchRecallSubTab.js`, `public/assets/js/components/RestockerRouteView.js`, `tests/Support/BatchRecallLayoutBrowserRunner.mjs`, `tests/Support/batch_recall_layout_browser.html`, `tests/frontend/batch_recall_modals.test.mjs`, `tests/frontend/coordinator_batch_recall_tab.test.mjs` y `tests/frontend/restocker_and_technician_batch_recall_ui.test.mjs`. Los datos demo se restauraron al terminar la revisión.

@@ -4473,6 +4473,72 @@ export const RestockerRouteView = {
           ⚠️ {{ loadingActionError }}
         </div>
 
+        <!-- H-41-UI-05: alerta sanitaria en cabeza, antes de stock y orden de carga -->
+        <!-- Retirada sanitaria de lotes (Módulo 41, T-BRC-13, QA-1, QA-6) -->
+        <section
+          v-if="hasPendingBatchRecalls || batchRecallResult"
+          data-testid="restocker-batch-recall-banner"
+          style="background-color: var(--color-error-bg); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 12px 14px; margin-top: 12px; min-width: 0;"
+        >
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px;">
+            <div style="min-width: 0; flex: 1 1 180px;">
+              <h2 style="font-family: var(--font-display); font-size: 15px; margin: 0 0 3px 0; color: var(--color-error-text);">🚨 Retiradas sanitarias pendientes</h2>
+              <p style="font-size: 12px; color: var(--color-error-text); margin: 0;">
+                {{ pendingBatchRecallMachines.length }} máquina(s) y {{ pendingBatchRecallVanTargets.length }} objetivo(s) de furgoneta.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="vg-btn vg-btn-secondary vg-btn-sm"
+              data-testid="btn-refresh-batch-recalls"
+              :disabled="batchRecallLoading"
+              @click="loadPendingBatchRecalls"
+            >Actualizar</button>
+          </div>
+          <p v-if="batchRecallError" data-testid="restocker-batch-recall-error" style="font-size: 11px; color: var(--color-error-text); margin: 6px 0 0 0;">{{ batchRecallError }}</p>
+
+          <div v-if="pendingBatchRecallVanTargets.length > 0" style="margin-top: 8px;">
+            <strong style="font-size: 12px; color: var(--color-error-text);">Furgoneta</strong>
+            <article
+              v-for="target in pendingBatchRecallVanTargets"
+              :key="'van-recall-' + target.id"
+              data-testid="restocker-batch-recall-van"
+              :data-target-id="target.id"
+              style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px; padding: 6px 8px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); min-width: 0;"
+            >
+              <div style="font-size: 11px; min-width: 0;">
+                <strong>{{ target.campaign?.recall_code || 'Campaña' }}</strong>
+                <span style="display: block; color: var(--color-ink-muted);">Lote {{ target.campaign?.batch_code || '—' }} · {{ target.detected_qty }} ud. detectadas</span>
+              </div>
+              <button
+                type="button"
+                class="vg-btn vg-btn-ghost-danger vg-btn-sm"
+                data-testid="btn-route-batch-recall-van"
+                :data-target-id="target.id"
+                @click="openBatchRecallVan(target)"
+              >🚨 Retirar</button>
+            </article>
+          </div>
+
+          <div
+            v-if="batchRecallResult?.spoilage_record"
+            data-testid="restocker-batch-recall-result"
+            style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 8px; border-radius: var(--radius-interactive); background-color: var(--color-surface-card); font-size: 11px;"
+          >
+            <span>✅ Retirada registrada · <strong>{{ batchRecallResult.spoilage_record.record_code }}</strong></span>
+            <button
+              type="button"
+              class="vg-btn vg-btn-secondary vg-btn-sm"
+              data-testid="btn-open-batch-recall-act"
+              @click="openRecallOfficialAct(batchRecallResult.spoilage_record.id)"
+            >📄 Ver Acta A4</button>
+          </div>
+
+          <p v-if="pendingBatchRecallMachines.length > 0" style="font-size: 11px; color: var(--color-error-text); margin: 6px 0 0 0;">
+            Las máquinas afectadas muestran la acción «Ejecutar Retirada de Lote» en el Bloque 1.
+          </p>
+        </section>
+
         <!-- Orden de carga activa: recepción 1-Tap y liquidación (Módulo 33, D3, D4, C4) -->
         <section
           v-if="activeLoadingOrderData"
@@ -4664,71 +4730,6 @@ export const RestockerRouteView = {
           </ul>
           <p v-if="lastReconciledOrderData.reconciliation_notes" style="font-size: 11px; color: var(--color-ink-muted); margin: 10px 0 0 0;">
             Nota de cierre: {{ lastReconciledOrderData.reconciliation_notes }}
-          </p>
-        </section>
-
-        <!-- Retirada sanitaria de lotes (Módulo 41, T-BRC-13, QA-1, QA-6) -->
-        <section
-          v-if="hasPendingBatchRecalls || batchRecallResult"
-          data-testid="restocker-batch-recall-banner"
-          style="background-color: var(--color-error-bg); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 12px 14px; margin-top: 12px; min-width: 0;"
-        >
-          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px;">
-            <div style="min-width: 0; flex: 1 1 180px;">
-              <h2 style="font-family: var(--font-display); font-size: 15px; margin: 0 0 3px 0; color: var(--color-error-text);">🚨 Retiradas sanitarias pendientes</h2>
-              <p style="font-size: 12px; color: var(--color-error-text); margin: 0;">
-                {{ pendingBatchRecallMachines.length }} máquina(s) y {{ pendingBatchRecallVanTargets.length }} objetivo(s) de furgoneta.
-              </p>
-            </div>
-            <button
-              type="button"
-              class="vg-btn vg-btn-secondary vg-btn-sm"
-              data-testid="btn-refresh-batch-recalls"
-              :disabled="batchRecallLoading"
-              @click="loadPendingBatchRecalls"
-            >Actualizar</button>
-          </div>
-          <p v-if="batchRecallError" data-testid="restocker-batch-recall-error" style="font-size: 11px; color: var(--color-error-text); margin: 6px 0 0 0;">{{ batchRecallError }}</p>
-
-          <div v-if="pendingBatchRecallVanTargets.length > 0" style="margin-top: 8px;">
-            <strong style="font-size: 12px; color: var(--color-error-text);">Furgoneta</strong>
-            <article
-              v-for="target in pendingBatchRecallVanTargets"
-              :key="'van-recall-' + target.id"
-              data-testid="restocker-batch-recall-van"
-              :data-target-id="target.id"
-              style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px; padding: 6px 8px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); min-width: 0;"
-            >
-              <div style="font-size: 11px; min-width: 0;">
-                <strong>{{ target.campaign?.recall_code || 'Campaña' }}</strong>
-                <span style="display: block; color: var(--color-ink-muted);">Lote {{ target.campaign?.batch_code || '—' }} · {{ target.detected_qty }} ud. detectadas</span>
-              </div>
-              <button
-                type="button"
-                class="vg-btn vg-btn-ghost-danger vg-btn-sm"
-                data-testid="btn-route-batch-recall-van"
-                :data-target-id="target.id"
-                @click="openBatchRecallVan(target)"
-              >🚨 Retirar</button>
-            </article>
-          </div>
-
-          <div
-            v-if="batchRecallResult?.spoilage_record"
-            data-testid="restocker-batch-recall-result"
-            style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 8px; border-radius: var(--radius-interactive); background-color: var(--color-surface-card); font-size: 11px;"
-          >
-            <span>✅ Retirada registrada · <strong>{{ batchRecallResult.spoilage_record.record_code }}</strong></span>
-            <button
-              type="button"
-              class="vg-btn vg-btn-secondary vg-btn-sm"
-              data-testid="btn-open-batch-recall-act"
-              @click="openRecallOfficialAct(batchRecallResult.spoilage_record.id)"
-            >📄 Ver Acta A4</button>
-          </div>
-
-          <p v-if="pendingBatchRecallMachines.length > 0" style="font-size: 11px; color: var(--color-error-text); margin: 6px 0 0 0;">
-            Las máquinas afectadas muestran la acción «Ejecutar Retirada de Lote» en el Bloque 1.
           </p>
         </section>
 
