@@ -104,7 +104,16 @@ export const BatchRecallExecutionModal = {
         return `${this.target?.recall_code || 'Campaña'} · ${this.target?.batch_code || 'lote afectado'}`;
       }
       const code = this.machine?.code || this.machine?.machine_code || this.machine?.id || '';
-      return `${code} · ${this.normalizedTargets.length} campaña(s) pendiente(s)`;
+      const count = this.pendingCampaignCount;
+      const label = count === 1 ? 'campaña pendiente' : 'campañas pendientes';
+      const resolvedByServer = this.usesSingleCampaignFallback
+        ? ' (la resolverá el servidor)'
+        : '';
+      return `${code} · ${count} ${label}${resolvedByServer}`;
+    },
+    pendingCampaignCount() {
+      if (this.usesSingleCampaignFallback) return 1;
+      return this.normalizedTargets.length;
     },
     machineCode() {
       return this.machine?.code || this.machine?.machine_code || '';

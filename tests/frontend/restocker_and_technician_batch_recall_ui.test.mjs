@@ -274,8 +274,12 @@ fallbackVm.restoredTempInput = '3,5';
 fallbackVm.disposalMethod = 'ON_SITE_ORGANIC_SEALED';
 fallbackVm.sanitaryNotes = 'Retirada completa con doble bolsa y precinto sanitario.';
 assert(
-  'El respaldo de campaña única valida unidades, notas y evidencia ya subida',
-  fallbackVm.validateBeforeSubmit() === ''
+  'El respaldo de campaña única cuenta la campaña y valida unidades, notas y evidencia',
+  fallbackVm.pendingCampaignCount === 1
+    && fallbackVm.modalSubtitle.includes('1 campaña pendiente')
+    && fallbackVm.modalSubtitle.includes('la resolverá el servidor')
+    && !fallbackVm.modalSubtitle.includes('0 campaña')
+    && fallbackVm.validateBeforeSubmit() === ''
     && fallbackVm.effectiveTotal === 4
     && fallbackVm.hasPhotoEvidence === true
 );
