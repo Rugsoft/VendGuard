@@ -850,15 +850,70 @@ try {
       && reportScrollers.length === 3
       && reportScrollers.every((scroller) => scroller.overflowX === 'auto'
         && scroller.left >= 0
-        && scroller.right <= 360
-        && scroller.scrollWidth > scroller.clientWidth)
+        && scroller.right <= 360)
       && !reportSheet.text.includes('€'),
     JSON.stringify({ reportDialog, reportSheet, reportScrollers })
   );
 
+  const reportSummary = await mobile.evaluate(`(() => {
+    const table = document.querySelector('[data-testid="batch-recall-report-summary"]');
+    if (table === null) return { found: false };
+    return {
+      found: true,
+      headers: [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim()),
+      labels: [...table.querySelectorAll('tbody td')].map((td) => td.getAttribute('data-label')),
+      scrollWidth: table.scrollWidth,
+      clientWidth: table.clientWidth
+    };
+  })()`);
+  emitMeasurement('resumen A4 360', reportSummary);
+  assert(
+    '4.3 El resumen A4 presenta sus cinco indicadores sin scroll horizontal',
+    reportSummary.found === true
+      && reportSummary.headers.length === 5
+      && reportSummary.labels.length === 5
+      && reportSummary.labels.every((label) => typeof label === 'string' && label !== '')
+      && reportSummary.scrollWidth <= reportSummary.clientWidth + 1,
+    JSON.stringify(reportSummary)
+  );
+
+  const reportMachineCode = await mobile.evaluate(`(() => {
+    const cell = document.querySelector('.vg-batch-recall-code');
+    if (cell === null) return { found: false };
+    return {
+      found: true,
+      whiteSpace: getComputedStyle(cell).whiteSpace,
+      text: cell.textContent.trim()
+    };
+  })()`);
+  emitMeasurement('código de máquina A4 360', reportMachineCode);
+  assert(
+    '4.4 El código de máquina del A4 no se parte en varias líneas',
+    reportMachineCode.found === true
+      && reportMachineCode.whiteSpace === 'nowrap'
+      && /^VEND-/.test(reportMachineCode.text),
+    JSON.stringify(reportMachineCode)
+  );
+
+  const reportScrollHints = await mobile.evaluate(`[...document.querySelectorAll('.vg-batch-recall-scroll-hint')]
+    .map((hint) => {
+      const rect = hint.getBoundingClientRect();
+      return {
+        text: hint.textContent.trim(),
+        visible: rect.width > 0 && rect.height > 0 && getComputedStyle(hint).display !== 'none'
+      };
+    })`);
+  emitMeasurement('indicaciones de desplazamiento A4 360', reportScrollHints);
+  assert(
+    '4.5 Las tablas largas del A4 indican que se pueden desplazar',
+    reportScrollHints.length === 2
+      && reportScrollHints.every((hint) => hint.visible === true && hint.text.length > 0),
+    JSON.stringify(reportScrollHints)
+  );
+
   const mobileClosedDocument = await measureDocument(mobile);
   assert(
-    '4.3 Cerrados los modales, el documento sigue midiendo 360 px o menos',
+    '4.6 Cerrados los modales, el documento sigue midiendo 360 px o menos',
     mobileClosedDocument.documentScrollWidth <= 360 && mobileClosedDocument.bodyScrollWidth <= 360,
     JSON.stringify(mobileClosedDocument)
   );

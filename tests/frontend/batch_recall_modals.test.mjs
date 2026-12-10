@@ -436,6 +436,13 @@ assert(
     && BatchRecallReportModal.template.includes('data-testid="batch-recall-report-sheet"')
     && reportSource.includes('@media print')
 );
+assert(
+  'El Informe A4 adapta resumen, códigos y tablas al ancho móvil',
+  reportSource.includes('data-testid="batch-recall-report-summary"')
+    && reportSource.includes('data-label="Máquinas"')
+    && reportSource.includes('vg-batch-recall-code')
+    && reportSource.includes('vg-batch-recall-scroll-hint')
+);
 
 console.log('\n======================================================================');
 console.log(` Total Aserciones: ${assertions} | Exitosas: ${assertions - failures} | Fallidas: ${failures}`);

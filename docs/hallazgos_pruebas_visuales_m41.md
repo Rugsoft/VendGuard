@@ -25,14 +25,14 @@
 | 4 | **H-41-UI-04** | **Media** | La fila de furgoneta no ofrece acción de ejecución a Coordinación | **Cerrado (2026-12-10)** |
 | 5 | **H-41-UI-05** | **Media** | El banner de retiradas del Reponedor no está al inicio de su ruta | **Cerrado (2026-12-10)** |
 | 6 | **H-41-UI-06** | **Media** | En móvil, el andamiaje de demo empuja el contenido y duplica identidad y «Salir» | **Cerrado (2026-12-10)** |
-| 7 | **H-41-UI-07** | **Media** | El Informe A4 no se adapta al ancho móvil | **Abierto** |
+| 7 | **H-41-UI-07** | **Media** | El Informe A4 no se adapta al ancho móvil | **Cerrado (2026-12-10)** |
 | 8 | **H-41-UI-08** | **Baja** | El filtro «Todos los estados» aparece cortado | **Abierto** |
 | 9 | **H-41-UI-09** | **Baja** | El KPI «Furgonetas pendientes» mezcla furgonetas y líneas de orden M33 | **Abierto** |
 | 10 | **H-41-UI-10** | **Baja** | Detalles menores de copy y tipografía | **Abierto** |
 
 **Lectura de prioridades:** Alta = dato esencial ausente en la confirmación o formulario principal visualmente roto, con workaround; Media = estado de interfaz engañoso, acción ausente o jerarquía móvil deficiente; Baja = copy, truncado o tipografía sin impacto funcional.
 
-> **Cierre 2026-12-10:** H-41-UI-01 a H-41-UI-06 están corregidos y cubiertos por pruebas de regresión. Los otros cuatro hallazgos siguen abiertos.
+> **Cierre 2026-12-10:** H-41-UI-01 a H-41-UI-07 están corregidos y cubiertos por pruebas de regresión. Los otros tres hallazgos siguen abiertos.
 
 ---
 
@@ -280,7 +280,7 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 
 ---
 
-### H-41-UI-07 · Media · Abierto · El Informe A4 no se adapta al ancho móvil
+### H-41-UI-07 · Media · Cerrado (2026-12-10) · El Informe A4 no se adapta al ancho móvil
 
 **Qué ocurre.** A `390 px`, el modal del Informe A4 mantiene una hoja de 618 px dentro de un modal de 360 px. Aparece scroll horizontal. La tabla de resumen tiene 5 columnas; en la captura se ven las 3 primeras. Los códigos como `VEND-0101` se parten en dos líneas.
 
@@ -295,9 +295,21 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 3. En móvil, ofrecer una vista de resumen en tarjetas antes de la hoja imprimible.
 4. Evitar el corte de códigos con `white-space: nowrap` en la columna «Máquina».
 
+**Corrección aplicada (2026-12-10).** La hoja A4 es ahora `box-sizing: border-box` con `width: 100%`, `min-width: 0` y `max-width: 180mm`, y los contenedores de tabla limitan su ancho al de la hoja. En móvil (`≤ 560 px`) el resumen consolidado deja de ser una tabla de cinco columnas y se muestra como tarjetas etiquetadas de dos columnas (`data-label`), de modo que los cinco indicadores se leen sin desplazamiento. Las tablas de máquinas y de furgonetas conservan su desplazamiento horizontal propio, ahora con una indicación visible «Desliza la tabla para ver todas las columnas →», y la columna «Máquina» usa `white-space: nowrap` para no partir códigos como `VEND-0101`.
+
+**Evidencia.**
+
+- `node tests/Support/BatchRecallLayoutBrowserRunner.mjs` → **36/36** (antes 33/36), con las nuevas comprobaciones: el resumen mide `scrollWidth = clientWidth` a 360 px, el código de máquina calcula `white-space: nowrap` y las dos tablas largas muestran la indicación de desplazamiento. La hoja A4 mide **286 px** dentro de un diálogo de 328 px a 360 × 800 y **316 px** dentro de 358 px a 390 × 844, con `scrollWidth = clientWidth` en ambos casos y sin desbordamiento del documento.
+- `node tests/frontend/batch_recall_modals.test.mjs` → **25/25**: la plantilla del informe publica el resumen etiquetado, la clase de código y la indicación de desplazamiento.
+- Medición en Chromium real a 390 × 844: la hoja no mide 618 px ni desborda el modal; el desbordamiento del documento del acta original no se reproduce. Los defectos de legibilidad que sí se reproducían (resumen recortado, códigos partidos y ausencia de aviso de desplazamiento) quedan corregidos y cubiertos.
+
+**Estado:** Cerrado (2026-12-10).
+
 **Archivos relacionados.**
 
 - `public/assets/js/components/BatchRecallReportModal.js`
+- `tests/Support/BatchRecallLayoutBrowserRunner.mjs`
+- `tests/frontend/batch_recall_modals.test.mjs`
 
 ---
 

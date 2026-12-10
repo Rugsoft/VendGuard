@@ -40,6 +40,9 @@ const PRINT_STYLES = `
 .vg-batch-recall-sheet {
   background-color: var(--color-surface-card);
   color: var(--color-ink);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   max-width: 180mm;
   margin: 0 auto;
   padding: 8mm;
@@ -95,6 +98,7 @@ const PRINT_STYLES = `
   font-size: 11px;
 }
 .vg-batch-recall-table-scroll {
+  max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   margin-bottom: 12px;
@@ -102,6 +106,18 @@ const PRINT_STYLES = `
 .vg-batch-recall-table-scroll > .vg-batch-recall-table {
   min-width: 520px;
   margin-bottom: 0;
+}
+.vg-batch-recall-table-scroll > .vg-batch-recall-table--summary {
+  min-width: 0;
+}
+.vg-batch-recall-scroll-hint {
+  display: none;
+  margin: 0 0 6px 0;
+  font-size: 10px;
+  color: var(--color-ink-muted);
+}
+.vg-batch-recall-code {
+  white-space: nowrap;
 }
 @media (max-width: 560px) {
   .vg-batch-recall-sheet { padding: 4mm; }
@@ -137,6 +153,33 @@ const PRINT_STYLES = `
   font-size: 11px;
   color: var(--color-ink-muted);
   font-style: italic;
+}
+@media (max-width: 560px) {
+  .vg-batch-recall-scroll-hint { display: block; }
+  .vg-batch-recall-table--summary,
+  .vg-batch-recall-table--summary tbody { display: block; width: 100%; }
+  .vg-batch-recall-table--summary thead { display: none; }
+  .vg-batch-recall-table--summary tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .vg-batch-recall-table--summary td {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border: 1px solid var(--color-hairline);
+    border-radius: 4px;
+    padding: 6px 8px;
+  }
+  .vg-batch-recall-table--summary td::before {
+    content: attr(data-label);
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-ink-muted);
+  }
 }
 `;
 
@@ -293,7 +336,7 @@ export const BatchRecallReportModal = {
 
           <h3>Resumen consolidado</h3>
           <div class="vg-batch-recall-table-scroll">
-          <table class="vg-batch-recall-table">
+          <table class="vg-batch-recall-table vg-batch-recall-table--summary" data-testid="batch-recall-report-summary">
             <thead>
               <tr>
                 <th>Máquinas</th>
@@ -305,11 +348,11 @@ export const BatchRecallReportModal = {
             </thead>
             <tbody>
               <tr>
-                <td>{{ formatNumber(summary.machines_total) }}</td>
-                <td>{{ formatNumber(summary.van_targets_total) }}</td>
-                <td>{{ formatNumber(summary.estimated_affected_units) }}</td>
-                <td>{{ formatNumber(summary.discarded_units) }}</td>
-                <td>{{ formatNumber(summary.withdrawn_units) }}</td>
+                <td data-label="Máquinas">{{ formatNumber(summary.machines_total) }}</td>
+                <td data-label="Furgonetas / órdenes">{{ formatNumber(summary.van_targets_total) }}</td>
+                <td data-label="Unidades afectadas">{{ formatNumber(summary.estimated_affected_units) }}</td>
+                <td data-label="Unidades destruidas">{{ formatNumber(summary.discarded_units) }}</td>
+                <td data-label="Unidades retiradas">{{ formatNumber(summary.withdrawn_units) }}</td>
               </tr>
             </tbody>
           </table>
@@ -317,7 +360,9 @@ export const BatchRecallReportModal = {
 
           <h3>Máquinas afectadas</h3>
           <p v-if="machines.length === 0" class="vg-batch-recall-empty">Sin máquinas en esta campaña.</p>
-          <div v-else class="vg-batch-recall-table-scroll">
+          <template v-else>
+          <p class="vg-batch-recall-scroll-hint" aria-hidden="true">Desliza la tabla para ver todas las columnas →</p>
+          <div class="vg-batch-recall-table-scroll">
           <table class="vg-batch-recall-table">
             <thead>
               <tr>
@@ -332,7 +377,7 @@ export const BatchRecallReportModal = {
             </thead>
             <tbody>
               <tr v-for="(row, index) in machines" :key="'machine-' + index">
-                <td>{{ row.machine_code || '—' }}</td>
+                <td class="vg-batch-recall-code">{{ row.machine_code || '—' }}</td>
                 <td>{{ row.location_name || '—' }}</td>
                 <td>{{ row.target_origin_label || row.target_origin || '—' }}</td>
                 <td>{{ formatNumber(row.estimated_affected_units) }}</td>
@@ -343,10 +388,13 @@ export const BatchRecallReportModal = {
             </tbody>
           </table>
           </div>
+          </template>
 
           <h3>Furgonetas y órdenes afectadas</h3>
           <p v-if="vans.length === 0" class="vg-batch-recall-empty">Sin furgonetas ni órdenes en esta campaña.</p>
-          <div v-else class="vg-batch-recall-table-scroll">
+          <template v-else>
+          <p class="vg-batch-recall-scroll-hint" aria-hidden="true">Desliza la tabla para ver todas las columnas →</p>
+          <div class="vg-batch-recall-table-scroll">
           <table class="vg-batch-recall-table">
             <thead>
               <tr>
@@ -372,6 +420,7 @@ export const BatchRecallReportModal = {
             </tbody>
           </table>
           </div>
+          </template>
 
           <div v-if="campaign.closure_notes" class="vg-batch-recall-note">
             <strong>Cierre:</strong> {{ campaign.closure_notes }}
