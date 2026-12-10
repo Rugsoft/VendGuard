@@ -156,6 +156,13 @@ assert(
     && componentSource.includes('data-testid="batch-recall-filter-status"')
     && componentSource.includes('data-testid="batch-recall-apply-filters"')
 );
+const statusOptionsSource = componentSource.match(/const STATUS_OPTIONS = \[([\s\S]*?)\];/)?.[1] ?? '';
+const statusLabels = [...statusOptionsSource.matchAll(/label: '([^']+)'/g)].map((match) => match[1]);
+assert(
+  'El filtro de estado usa etiquetas cortas que caben en su control compacto',
+  statusLabels.length === 4 && statusLabels.every((label) => label.length <= 10),
+  JSON.stringify(statusLabels)
+);
 assert(
   'Incluye preview, activación, depuración Q2=A, cierre, anulación y CSV',
   componentSource.includes('getBatchRecallPreview')

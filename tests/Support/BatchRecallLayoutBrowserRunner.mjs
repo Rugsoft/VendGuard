@@ -588,6 +588,35 @@ try {
     JSON.stringify(filters)
   );
 
+  const statusFilter = await mobile.evaluate(`(() => {
+    const select = document.querySelector('[data-testid="batch-recall-filter-status"]');
+    if (select === null) return { found: false };
+    const style = getComputedStyle(select);
+    const context = document.createElement('canvas').getContext('2d');
+    context.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+    const labels = [...select.options].map((option) => option.textContent.trim());
+    const widest = labels.reduce((max, label) => {
+      const width = context.measureText(label).width;
+      return width > max.width ? { label, width } : max;
+    }, { label: '', width: 0 });
+    return {
+      found: true,
+      labels,
+      widest: { label: widest.label, width: Number(widest.width.toFixed(1)) },
+      availableWidth: Number((select.clientWidth
+        - parseFloat(style.paddingLeft)
+        - parseFloat(style.paddingRight)
+        - 20).toFixed(1))
+    };
+  })()`);
+  emitMeasurement('filtro de estado 360', statusFilter);
+  assert(
+    '1.6 La etiqueta más larga del filtro de estado cabe en el control',
+    statusFilter.found === true
+      && statusFilter.widest.width <= statusFilter.availableWidth,
+    JSON.stringify(statusFilter)
+  );
+
   await mobile.evaluate('window.__harness.scrollTables()');
   const tableLayout = await mobile.evaluate(`(() => {
     const wrapper = document.querySelector('[data-testid="batch-recall-table-wrapper"]');
@@ -608,7 +637,7 @@ try {
   })()`);
   emitMeasurement('tabla 360', tableLayout);
   assert(
-    '1.6 La tabla conserva sus tres campañas y hace scroll dentro de su contenedor',
+    '1.7 La tabla conserva sus tres campañas y hace scroll dentro de su contenedor',
     tableLayout.found === true
       && tableLayout.wrapperOverflow === 'auto'
       && tableLayout.wrapperLeft >= 0
@@ -627,7 +656,7 @@ try {
   const previewResult = await measureElement(mobile, '[data-testid="batch-recall-preview-result"]');
   emitMeasurement('preview 360', previewFields);
   assert(
-    '1.7 El asistente de doble radar y su activación caben en el viewport',
+    '1.8 El asistente de doble radar y su activación caben en el viewport',
     previewFields.every((field) => field.found === true && field.left >= 0 && field.right <= 360 && field.width > 0)
       && previewResult.found === true
       && previewResult.left >= 0
@@ -638,7 +667,7 @@ try {
 
   const previewDocument = await measureDocument(mobile);
   assert(
-    '1.8 Con el preview abierto el documento sigue midiendo 360 px o menos',
+    '1.9 Con el preview abierto el documento sigue midiendo 360 px o menos',
     previewDocument.documentScrollWidth <= 360 && previewDocument.bodyScrollWidth <= 360,
     JSON.stringify(previewDocument)
   );

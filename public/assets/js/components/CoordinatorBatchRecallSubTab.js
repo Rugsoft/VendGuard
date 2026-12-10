@@ -24,7 +24,7 @@ import { BatchRecallExecutionModal } from './BatchRecallExecutionModal.js';
 import { BatchRecallReportModal } from './BatchRecallReportModal.js';
 
 const STATUS_OPTIONS = [
-  { value: '', label: 'Todos los estados' },
+  { value: '', label: 'Todos' },
   { value: 'ACTIVE', label: 'Activa' },
   { value: 'CLOSED', label: 'Cerrada' },
   { value: 'CANCELLED', label: 'Anulada' }

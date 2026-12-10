@@ -26,13 +26,13 @@
 | 5 | **H-41-UI-05** | **Media** | El banner de retiradas del Reponedor no está al inicio de su ruta | **Cerrado (2026-12-10)** |
 | 6 | **H-41-UI-06** | **Media** | En móvil, el andamiaje de demo empuja el contenido y duplica identidad y «Salir» | **Cerrado (2026-12-10)** |
 | 7 | **H-41-UI-07** | **Media** | El Informe A4 no se adapta al ancho móvil | **Cerrado (2026-12-10)** |
-| 8 | **H-41-UI-08** | **Baja** | El filtro «Todos los estados» aparece cortado | **Abierto** |
+| 8 | **H-41-UI-08** | **Baja** | El filtro «Todos los estados» aparece cortado | **Cerrado (2026-12-10)** |
 | 9 | **H-41-UI-09** | **Baja** | El KPI «Furgonetas pendientes» mezcla furgonetas y líneas de orden M33 | **Abierto** |
 | 10 | **H-41-UI-10** | **Baja** | Detalles menores de copy y tipografía | **Abierto** |
 
 **Lectura de prioridades:** Alta = dato esencial ausente en la confirmación o formulario principal visualmente roto, con workaround; Media = estado de interfaz engañoso, acción ausente o jerarquía móvil deficiente; Baja = copy, truncado o tipografía sin impacto funcional.
 
-> **Cierre 2026-12-10:** H-41-UI-01 a H-41-UI-07 están corregidos y cubiertos por pruebas de regresión. Los otros tres hallazgos siguen abiertos.
+> **Cierre 2026-12-10:** H-41-UI-01 a H-41-UI-08 están corregidos y cubiertos por pruebas de regresión. Los otros dos hallazgos siguen abiertos.
 
 ---
 
@@ -313,7 +313,7 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 
 ---
 
-### H-41-UI-08 · Baja · Abierto · El filtro «Todos los estados» aparece cortado
+### H-41-UI-08 · Baja · Cerrado (2026-12-10) · El filtro «Todos los estados» aparece cortado
 
 **Qué ocurre.** El select de estado muestra «Todos los estado» (sin la `s` final) a 1280 y a 390 px. El ancho del control no deja ver la etiqueta completa.
 
@@ -327,9 +327,20 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 2. Verificar que las demás opciones (`Pendiente`, `Cancelada`, etc.) caben.
 3. Añadir una comprobación de ancho del select a 1280 y 390 px.
 
+**Corrección aplicada (2026-12-10).** La opción por defecto pasa de «Todos los estados» a «Todos». Con el control compacto de 160 px, el ancho útil medido es de 114 px y la etiqueta anterior medía 120,2 px, de ahí el recorte; «Todos» deja «Anulada» (la más larga, 53,9 px) como máximo. Las cuatro opciones (`Todos`, `Activa`, `Cerrada`, `Anulada`) caben con holgura y el control no cambia de tamaño.
+
+**Evidencia.**
+
+- `node tests/Support/BatchRecallLayoutBrowserRunner.mjs` → **37/37** (antes 36/37), con la nueva comprobación 1.6 que mide la etiqueta más larga con la fuente real del select y la compara con su ancho útil a 360 × 800 (caso más estrecho que los 390 px del hallazgo): **53,9 px ≤ 114 px**. El mismo control fijo de 160 px se usa a 1440 px, por lo que la comprobación cubre también el escritorio.
+- `node tests/frontend/coordinator_batch_recall_tab.test.mjs` → **29/29**: guarda que ninguna etiqueta del filtro de estado supere los 10 caracteres.
+
+**Estado:** Cerrado (2026-12-10).
+
 **Archivos relacionados.**
 
 - `public/assets/js/components/CoordinatorBatchRecallSubTab.js`
+- `tests/Support/BatchRecallLayoutBrowserRunner.mjs`
+- `tests/frontend/coordinator_batch_recall_tab.test.mjs`
 
 ---
 
