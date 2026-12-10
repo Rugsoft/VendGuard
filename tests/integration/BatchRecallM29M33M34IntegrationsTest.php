@@ -38,6 +38,7 @@ use VendGuard\Core\Domain\Enum\BatchRecallTargetOrigin;
 use VendGuard\Core\Domain\Enum\BatchRecallVanTargetStatus;
 use VendGuard\Core\Domain\Enum\BatchRecallVanTargetType;
 use VendGuard\Core\Domain\Exception\BatchRecallConflictException;
+use VendGuard\Core\Domain\Exception\SanitarySpoilageValidationException;
 use VendGuard\Core\Domain\Model\BatchRecallCampaign;
 use VendGuard\Core\Domain\Model\BatchRecallMachineTarget;
 use VendGuard\Core\Domain\Model\BatchRecallVanTarget;
@@ -235,6 +236,63 @@ try {
         (string)($officialAct['quarantine_origin'] ?? '')
     );
 
+    $pdo->prepare(
+        "INSERT INTO sanitary_spoilage_records
+            (record_code, machine_id, technician_id, registered_by, quarantine_origin,
+             discarded_units_count, empty_machine_confirmed, affected_batch_codes,
+             cabin_temp_at_removal, restored_stabilized_temp_c, disposal_method,
+             evidence_photo_url, sanitary_notes, estimated_merchandise_loss_eur, certificate_code)
+         VALUES
+            ('ACTA-MERMA-2026-9002', :machine_id, :technician_id, :registered_by, 'BATCH_RECALL',
+             4, FALSE, 'BRC08-LOTE-A', 7.5, 3.5, 'ON_SITE_ORGANIC_SEALED',
+             'https://example.test/t-brc08-acta-perimetro.jpg',
+             'Acta de retirada para certificar el perímetro QA-6.',
+             6.00, 'CERT-T-BRC08-9002')"
+    )->execute([
+        ':machine_id' => $machineId,
+        ':technician_id' => $technicianId,
+        ':registered_by' => $restockerId,
+    ]);
+    $perimeterRecordId = (int)$pdo->query(
+        "SELECT id FROM sanitary_spoilage_records WHERE record_code = 'ACTA-MERMA-2026-9002'"
+    )->fetchColumn();
+    $perimeterAct = $spoilageService->getOfficialAct($perimeterRecordId, [
+        'id' => $restockerId,
+        'role' => 'RESTOCKER',
+        'name' => 'Reponedor T-BRC-08',
+    ]);
+    $perimeterAudit = $pdo->query(
+        "SELECT user_id, user_role FROM audit_log
+          WHERE entity_type = 'SANITARY_SPOILAGE_RECORD'
+            AND entity_id = {$perimeterRecordId}
+            AND action = 'VIEW_SANITARY_SPOILAGE_ACT'
+          ORDER BY id DESC LIMIT 1"
+    )->fetch(PDO::FETCH_ASSOC);
+    $assert(
+        'QA-6: el RESTOCKER lee el acta de su perímetro aunque no la certificó, sin importes',
+        !array_key_exists('estimated_merchandise_loss_eur', $perimeterAct)
+        && (string)($perimeterAct['record_code'] ?? '') === 'ACTA-MERMA-2026-9002'
+        && is_array($perimeterAudit)
+        && (int)$perimeterAudit['user_id'] === $restockerId
+        && (string)$perimeterAudit['user_role'] === 'RESTOCKER',
+        json_encode($perimeterAct, JSON_UNESCAPED_UNICODE) ?: ''
+    );
+    $outsideCode = null;
+    try {
+        $spoilageService->getOfficialAct($perimeterRecordId, [
+            'id' => $restockerBId,
+            'role' => 'RESTOCKER',
+            'name' => 'Reponedor B T-BRC-08',
+        ]);
+    } catch (SanitarySpoilageValidationException $exception) {
+        $outsideCode = $exception->getErrorCode();
+    }
+    $assert(
+        'QA-6: un RESTOCKER fuera del perímetro recibe 403 FORBIDDEN',
+        $outsideCode === 'FORBIDDEN',
+        (string)$outsideCode
+    );
+
     echo "\n--- 3. M29: acta multi-campaña no ajustable (QA-4) ---\n";
     $resolveTarget = static function (int $campaignId) use ($targetRepository, $machineTarget, $pdo, $recordId, $technicianId): void {
         $target = $targetRepository->insertMachineTarget($machineTarget($campaignId));
@@ -264,6 +322,84 @@ try {
         'El ajuste multi-campaña devuelve 409 MULTI_CAMPAIGN_RECALL_ACT_NOT_ADJUSTABLE',
         $multiCode === BatchRecallConflictException::MULTI_CAMPAIGN_RECALL_ACT_NOT_ADJUSTABLE,
         (string)$multiCode
+    );
+
+    $machineMono = PostgresFixtureBuilder::insertMinimumRow($pdo, 'machines', ['locations' => $location], '42', [
+        'machine_type' => 'COMBO',
+        'sanitary_status' => 'QUARANTINE',
+    ]);
+    $machineMonoId = (int)$machineMono['id'];
+    $pdo->prepare(
+        "INSERT INTO sanitary_spoilage_records
+            (record_code, machine_id, technician_id, registered_by, quarantine_origin,
+             discarded_units_count, empty_machine_confirmed, affected_batch_codes,
+             cabin_temp_at_removal, restored_stabilized_temp_c, disposal_method,
+             evidence_photo_url, sanitary_notes, estimated_merchandise_loss_eur, certificate_code)
+         VALUES
+            ('ACTA-MERMA-2026-9003', :machine_id, :technician_id, :registered_by, 'BATCH_RECALL',
+             4, FALSE, 'BRC08-LOTE-A', 7.5, 3.5, 'ON_SITE_ORGANIC_SEALED',
+             'https://example.test/t-brc08-acta-mono.jpg',
+             'Acta mono-campaña para certificar QA-4.',
+             6.00, 'CERT-T-BRC08-9003')"
+    )->execute([
+        ':machine_id' => $machineMonoId,
+        ':technician_id' => $technicianId,
+        ':registered_by' => $restockerId,
+    ]);
+    $monoRecordId = (int)$pdo->query(
+        "SELECT id FROM sanitary_spoilage_records WHERE record_code = 'ACTA-MERMA-2026-9003'"
+    )->fetchColumn();
+    $monoTarget = $targetRepository->insertMachineTarget(new BatchRecallMachineTarget(
+        null,
+        $campaignAId,
+        $machineMonoId,
+        (string)$machineMono['code'],
+        $locationId,
+        (string)$location['name'],
+        BatchRecallTargetOrigin::DIRECT_LIVE_SLOT,
+        ['A1'],
+        4,
+        'QUARANTINE',
+        true,
+        BatchRecallMachineTargetStatus::PENDING,
+        null,
+        null,
+        0.0,
+        null,
+        null
+    ));
+    $pdo->prepare(
+        "UPDATE batch_recall_machine_targets
+            SET status = 'RESOLVED', spoilage_record_id = :record_id,
+                discarded_units_count = 4, estimated_loss_eur = 6.00,
+                resolved_by = :resolved_by, resolved_at = CURRENT_TIMESTAMP
+          WHERE id = :id AND status = 'PENDING'"
+    )->execute([
+        ':record_id' => $monoRecordId,
+        ':resolved_by' => $technicianId,
+        ':id' => (int)$monoTarget->getId(),
+    ]);
+    $monoReason = 'Ajuste mono-campaña conciliado con el albarán sanitario del proveedor.';
+    $monoAdjustment = $spoilageService->adjustLossEstimate(
+        $monoRecordId,
+        [
+            'estimated_merchandise_loss_eur' => 9.50,
+            'loss_adjustment_reason' => $monoReason,
+        ],
+        ['id' => $coordinatorId, 'role' => 'COORDINATOR', 'name' => 'Coordinación T-BRC-08']
+    );
+    $monoRecordLoss = (float)$pdo->query(
+        'SELECT estimated_merchandise_loss_eur FROM sanitary_spoilage_records WHERE id = ' . $monoRecordId
+    )->fetchColumn();
+    $monoTargetLoss = (float)$pdo->query(
+        'SELECT estimated_loss_eur FROM batch_recall_machine_targets WHERE id = ' . (int)$monoTarget->getId()
+    )->fetchColumn();
+    $assert(
+        'QA-4: el ajuste mono-campaña sincroniza acta y target en 9,50 €',
+        abs($monoRecordLoss - 9.50) < 0.001
+        && abs($monoTargetLoss - 9.50) < 0.001
+        && (string)($monoAdjustment['spoilage_record']['loss_adjustment_reason'] ?? '') === $monoReason,
+        'acta=' . $monoRecordLoss . ' · target=' . $monoTargetLoss
     );
 
     echo "\n--- 4. M33: bloqueo de despacho y liquidación QA-3 ---\n";

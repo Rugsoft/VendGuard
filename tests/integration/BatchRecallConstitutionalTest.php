@@ -62,6 +62,8 @@ use VendGuard\Infrastructure\Repository\PdoLocationRepository;
 use VendGuard\Infrastructure\Repository\PdoMachinePlanogramRepository;
 use VendGuard\Infrastructure\Repository\PdoMachineRepository;
 use VendGuard\Infrastructure\Repository\PdoMachineRestockVisitRepository;
+use VendGuard\Infrastructure\Repository\PdoNotificationOutboxRepository;
+use VendGuard\Infrastructure\Repository\PdoNotificationSettingsRepository;
 use VendGuard\Infrastructure\Repository\PdoProductLoadingOrderRepository;
 use VendGuard\Infrastructure\Repository\PdoRestockerVanStockRepository;
 use VendGuard\Infrastructure\Repository\PdoRestockingBiAnalyticsRepository;
@@ -172,9 +174,30 @@ try {
         'email' => 'reponedor.tbrc11@vendguard.test',
         'email_key' => 'reponedor.tbrc11@vendguard.test',
     ]);
+    $restockerTelegram = PostgresFixtureBuilder::insertMinimumRow($pdo, 'users', [], '44', [
+        'role' => 'RESTOCKER',
+        'name' => 'Reponedor Telegram T-BRC-11',
+        'email' => 'reponedor.telegram.tbrc11@vendguard.test',
+        'email_key' => 'reponedor.telegram.tbrc11@vendguard.test',
+    ]);
+    $restockerEmail = PostgresFixtureBuilder::insertMinimumRow($pdo, 'users', [], '45', [
+        'role' => 'RESTOCKER',
+        'name' => 'Reponedor Email T-BRC-11',
+        'email' => 'reponedor.email.tbrc11@vendguard.test',
+        'email_key' => 'reponedor.email.tbrc11@vendguard.test',
+    ]);
+    $restockerNoChannel = PostgresFixtureBuilder::insertMinimumRow($pdo, 'users', [], '46', [
+        'role' => 'RESTOCKER',
+        'name' => 'Reponedor Sin Canal T-BRC-11',
+        'email' => 'reponedor.sin.canal.tbrc11@vendguard.test',
+        'email_key' => 'reponedor.sin.canal.tbrc11@vendguard.test',
+    ]);
     $coordinatorId = (int)$coordinator['id'];
     $technicianId = (int)$technician['id'];
     $restockerId = (int)$restocker['id'];
+    $restockerTelegramId = (int)$restockerTelegram['id'];
+    $restockerEmailId = (int)$restockerEmail['id'];
+    $restockerNoChannelId = (int)$restockerNoChannel['id'];
 
     PostgresFixtureBuilder::insertMinimumRow($pdo, 'restocker_zone_assignments', [
         'users' => $restocker,
@@ -397,6 +420,135 @@ try {
                 AND priority = 'CRITICAL_SANITARY'
                 AND payload_json::text LIKE '%BRC11-LOTE-A%'"
         )->fetchColumn() >= 1
+    );
+
+    $channelCampaign = $campaignRepository->create(new BatchRecallCampaign(
+        null,
+        'RET-2026-9412',
+        $productId,
+        'BRC11-PROD',
+        'Yogur retirado T-BRC-11',
+        'BRC11-LOTE-CH',
+        2.50,
+        BatchRecallCampaignStatus::ACTIVE,
+        'Motivo sanitario de prueba suficientemente largo.',
+        null,
+        null,
+        $coordinatorId,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+    ));
+    $channelCampaignId = (int)$channelCampaign->getId();
+    $channelOutbox = new PdoNotificationOutboxRepository($pdo);
+    $channelSettings = new PdoNotificationSettingsRepository($pdo, $channelOutbox);
+    $channelConfig = $channelSettings->findCurrent();
+    $channelConfig->updateConfiguration(
+        'Canal QA-7 de certificación',
+        'https://emergencias.example.org/hook-qa7',
+        true,
+        $coordinatorId
+    );
+    $channelSettings->save($channelConfig);
+    $previousTelegramToken = getenv('VENDGUARD_TELEGRAM_BOT_TOKEN');
+    putenv('VENDGUARD_TELEGRAM_BOT_TOKEN=123456:QA7-CERT');
+    try {
+        $queuedChannels = NotificationOutboxEnqueuerFactory::create($pdo)->enqueueBatchRecallActivated(
+            $channelCampaign,
+            [
+                [
+                    'id' => $restockerTelegramId,
+                    'name' => 'Reponedor Telegram T-BRC-11',
+                    'email' => 'reponedor.telegram.tbrc11@vendguard.test',
+                    'telegram_chat_id' => '123456789',
+                ],
+                [
+                    'id' => $restockerEmailId,
+                    'name' => 'Reponedor Email T-BRC-11',
+                    'email' => 'reponedor.email.tbrc11@vendguard.test',
+                    'telegram_chat_id' => null,
+                ],
+                [
+                    'id' => $restockerNoChannelId,
+                    'name' => 'Reponedor Sin Canal T-BRC-11',
+                    'email' => 'sin-canal',
+                    'telegram_chat_id' => null,
+                ],
+            ],
+            [],
+            [
+                'recall_code' => 'RET-2026-9412',
+                'product_sku' => 'BRC11-PROD',
+                'product_name' => 'Yogur retirado T-BRC-11',
+                'batch_code' => 'BRC11-LOTE-CH',
+                'alert_reason' => 'Motivo sanitario de prueba suficientemente largo.',
+                'affected_machines_count' => 1,
+                'affected_van_targets_count' => 0,
+                'event_at' => (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('c'),
+                'uncovered_machine_codes' => [],
+            ]
+        );
+    } finally {
+        $channelConfig = $channelSettings->findCurrent();
+        $channelConfig->updateConfiguration(
+            'Canal QA-7 de certificación',
+            'https://emergencias.example.org/hook-qa7',
+            false,
+            $coordinatorId
+        );
+        $channelSettings->save($channelConfig);
+        if ($previousTelegramToken === false) {
+            putenv('VENDGUARD_TELEGRAM_BOT_TOKEN');
+        } else {
+            putenv('VENDGUARD_TELEGRAM_BOT_TOKEN=' . $previousTelegramToken);
+        }
+    }
+
+    $channelRows = $pdo->query(
+        "SELECT channel, recipient, recipient_user_id, recipient_role, priority, dedup_key
+           FROM notification_outbox
+          WHERE template = 'BATCH_RECALL_INTERNAL_ALERT'
+            AND dedup_key LIKE 'batch_recall:{$channelCampaignId}:RET-2026-9412:internal%'
+          ORDER BY id ASC"
+    )->fetchAll(PDO::FETCH_ASSOC);
+    $rowsByChannel = static fn (string $channel): array => array_values(array_filter(
+        $channelRows,
+        static fn (array $row): bool => (string)$row['channel'] === $channel
+    ));
+    $telegramRows = $rowsByChannel('TELEGRAM');
+    $emailRows = $rowsByChannel('EMAIL');
+    $webhookRows = $rowsByChannel('WEBHOOK');
+    $personalUserIds = array_map(
+        static fn (array $row): int => (int)$row['recipient_user_id'],
+        array_merge($telegramRows, $emailRows)
+    );
+    $assert(
+        'QA-7: Telegram y email por reponedor; sin canal personal no se inventa fila',
+        $queuedChannels === 4
+        && count($telegramRows) === 1
+        && (string)$telegramRows[0]['recipient'] === '123456789'
+        && count($emailRows) === 2
+        && !in_array($restockerNoChannelId, $personalUserIds, true),
+        'queued=' . $queuedChannels . ' · canales=' . json_encode(array_column($channelRows, 'channel'))
+    );
+    $assert(
+        'QA-7: el Webhook corporativo cubre al reponedor sin canal personal',
+        count($webhookRows) === 1
+        && (string)$webhookRows[0]['recipient'] === 'https://emergencias.example.org/hook-qa7'
+        && (string)$webhookRows[0]['recipient_role'] === 'WEBHOOK',
+        json_encode($webhookRows, JSON_UNESCAPED_UNICODE) ?: ''
+    );
+    $assert(
+        'QA-7: todas las alertas internas son CRITICAL_SANITARY y no comparten dedup_key',
+        count($channelRows) === 4
+        && count(array_unique(array_column($channelRows, 'dedup_key'))) === 4
+        && count(array_filter(
+            $channelRows,
+            static fn (array $row): bool => (string)$row['priority'] === 'CRITICAL_SANITARY'
+        )) === 4
     );
 
     echo "\n--- 2. Canal QR y lista del Reponedor sin datos internos (Art. V.4) ---\n";

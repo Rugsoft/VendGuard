@@ -338,6 +338,77 @@ try {
         $reactivatedStatus . ' · targets=' . $reactivatedTargets
     );
 
+    $closedCampaign = $campaignRepository->create(new BatchRecallCampaign(
+        null,
+        'RET-2026-9110',
+        $productId,
+        'BRC09-PROD',
+        'Producto T-BRC-09',
+        'BRC09-CLOSED',
+        2.00,
+        BatchRecallCampaignStatus::ACTIVE,
+        'Motivo sanitario de prueba suficientemente largo.',
+        null,
+        null,
+        $coordinatorId,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+    ));
+    $closedCampaign = $closedCampaign->close(
+        $coordinatorId,
+        (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('c'),
+        'Cierre de la campaña usada para QA-9 solo CLOSED.'
+    );
+    $campaignRepository->updateStatus($closedCampaign);
+    $closedCampaignId = (int)$closedCampaign->getId();
+
+    $machineD = PostgresFixtureBuilder::insertMinimumRow($pdo, 'machines', ['locations' => $locationB], '44', [
+        'machine_type' => 'COMBO',
+        'sanitary_status' => 'OK',
+    ]);
+    $machineDId = (int)$machineD['id'];
+    $pdo->prepare('UPDATE machines SET is_active = FALSE WHERE id = :id')
+        ->execute([':id' => $machineDId]);
+    PostgresFixtureBuilder::insertMinimumRow($pdo, 'machine_planogram_slots', [
+        'machines' => ['id' => $machineDId],
+        'vending_products' => $product,
+    ], '45', [
+        'slot_code' => 'A1',
+        'max_capacity' => 10,
+        'current_estimated_qty' => 3,
+        'current_batch_code' => 'BRC09-CLOSED',
+        'current_expiration_date' => $today->modify('+10 days')->format('Y-m-d'),
+    ]);
+    $admin->reactivateMachine(
+        $machineDId,
+        ['id' => $coordinatorId, 'role' => 'COORDINATOR', 'name' => 'Coordinación T-BRC-09']
+    );
+    $closedStatus = (string)$pdo->query(
+        'SELECT sanitary_status FROM machines WHERE id = ' . $machineDId
+    )->fetchColumn();
+    $closedTargets = (int)$pdo->query(
+        'SELECT COUNT(*) FROM batch_recall_machine_targets WHERE machine_id = ' . $machineDId
+          . ' AND campaign_id = ' . $closedCampaignId
+    )->fetchColumn();
+    $closedAudit = $pdo->query(
+        "SELECT metadata FROM audit_log
+          WHERE entity_type = 'MACHINE' AND action = 'MACHINE_REACTIVATED'
+            AND entity_id = {$machineDId}
+          ORDER BY id DESC LIMIT 1"
+    )->fetchColumn();
+    $closedAuditData = $closedAudit !== false ? json_decode((string)$closedAudit, true) : [];
+    $assert(
+        'QA-9: una máquina solo CLOSED queda en QUARANTINE sin crear target',
+        $closedStatus === 'QUARANTINE' && $closedTargets === 0
+        && is_array($closedAuditData)
+        && ($closedAuditData['batch_recall_cautionary_quarantine'] ?? false) === true,
+        $closedStatus . ' · targets=' . $closedTargets
+    );
+
     $loading = new ProductLoadingOrderService(
         new PdoProductLoadingOrderRepository($pdo),
         new PdoRestockerVanStockRepository($pdo),
