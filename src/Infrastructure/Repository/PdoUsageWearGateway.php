@@ -443,6 +443,36 @@ final class PdoUsageWearGateway implements UsageWearGatewayInterface
         return ['visit_id' => (int)$previousId, 'items' => $items];
     }
 
+    public function findRecallEmptiedSlotCodesBetweenVisits(int $previousVisitId, int $currentVisitId): array
+    {
+        if ($previousVisitId <= 0 || $currentVisitId <= 0) {
+            return [];
+        }
+
+        $stmt = $this->pdo->prepare(
+            "SELECT DISTINCT UPPER(TRIM(slot_code)) AS slot_code
+               FROM batch_recall_machine_targets mt
+               JOIN machine_restock_visits previous_visit ON previous_visit.id = :previous_id
+               JOIN machine_restock_visits current_visit ON current_visit.id = :current_id
+              CROSS JOIN LATERAL jsonb_array_elements_text(mt.detected_slot_codes_json) AS slot_code
+              WHERE mt.machine_id = previous_visit.machine_id
+                AND current_visit.machine_id = previous_visit.machine_id
+                AND mt.status = 'RESOLVED'
+                AND mt.resolved_at > previous_visit.completed_at
+                AND mt.resolved_at <= current_visit.completed_at
+              ORDER BY slot_code ASC"
+        );
+        $stmt->execute([
+            ':previous_id' => $previousVisitId,
+            ':current_id' => $currentVisitId,
+        ]);
+
+        return array_values(array_filter(array_map(
+            static fn (mixed $value): string => trim((string)$value),
+            $stmt->fetchAll(PDO::FETCH_COLUMN)
+        )));
+    }
+
     public function hasManualUsageReadingForRestockVisit(int $restockVisitId): bool
     {
         if ($restockVisitId <= 0) {

@@ -340,7 +340,8 @@ final class PdoRestockingBiAnalyticsRepository implements RestockingBiAnalyticsR
               FROM sanitary_spoilage_records ssr
               JOIN machines m ON m.id = ssr.machine_id
               JOIN locations l ON l.id = m.location_id
-             WHERE ssr.created_at >= ? AND ssr.created_at < ?{$where}
+             WHERE ssr.created_at >= ? AND ssr.created_at < ?
+               AND ssr.quarantine_origin <> 'BATCH_RECALL'{$where}
              GROUP BY ssr.machine_id
              ORDER BY ssr.machine_id ASC
         ";

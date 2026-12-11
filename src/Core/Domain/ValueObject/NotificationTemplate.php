@@ -9,7 +9,7 @@ use InvalidArgumentException;
 /**
  * NotificationTemplate
  *
- * Catálogo cerrado de las 25 plantillas de notificación tipificadas (Módulos 14, 16, 21, 37, 39 y 40).
+ * Catálogo cerrado de las 27 plantillas de notificación tipificadas (Módulos 14, 16, 21, 37, 39, 40 y 41).
  * Coincide exactamente con el enum `notification_template` de PostgreSQL.
  */
 enum NotificationTemplate: string
@@ -55,6 +55,12 @@ enum NotificationTemplate: string
     // 8. Apertura de una orden preventiva por desgaste real (Módulo 40, QA-1)
     case USAGE_WEAR_PREVENTIVE_TRIGGERED           = 'USAGE_WEAR_PREVENTIVE_TRIGGERED';
 
+    // 9. Retirada sanitaria transversal de lotes (Módulo 41, QA-7, Art. V.4)
+    // La alerta interna viaja a Coordinación y a los reponedores afectados; el
+    // aviso a la sede se emite estrictamente sanitizado (sin lote ni importes).
+    case BATCH_RECALL_INTERNAL_ALERT               = 'BATCH_RECALL_INTERNAL_ALERT';
+    case BATCH_RECALL_SITE_QUARANTINE_NOTICE       = 'BATCH_RECALL_SITE_QUARANTINE_NOTICE';
+
     /**
      * Etiqueta descriptiva en castellano.
      */
@@ -86,6 +92,8 @@ enum NotificationTemplate: string
             self::RESTOCK_FEFO_STOP_SKIPPED_ALERT => 'Alerta de Parada Omitida con FEFO Viva',
             self::DEX_THERMAL_EVENT_ALERT => 'Alerta Térmica en Volcado EVA-DTS (.dex)',
             self::USAGE_WEAR_PREVENTIVE_TRIGGERED => 'Orden Preventiva Abierta por Desgaste Real',
+            self::BATCH_RECALL_INTERNAL_ALERT => 'Retirada Sanitaria de Lote Activada',
+            self::BATCH_RECALL_SITE_QUARANTINE_NOTICE => 'Aviso Sanitario Preventivo a la Sede',
         };
     }
 
@@ -104,7 +112,9 @@ enum NotificationTemplate: string
             self::CHRONIC_BREAKDOWN_ALERT,
             self::DEX_THERMAL_EVENT_ALERT,
             self::OPPORTUNISTIC_COLD_ROUTE_POSTPONED_ALERT,
-            self::RESTOCK_FEFO_STOP_SKIPPED_ALERT => NotificationPriority::CRITICAL_SANITARY,
+            self::RESTOCK_FEFO_STOP_SKIPPED_ALERT,
+            self::BATCH_RECALL_INTERNAL_ALERT,
+            self::BATCH_RECALL_SITE_QUARANTINE_NOTICE => NotificationPriority::CRITICAL_SANITARY,
             self::TELEGRAM_INCIDENT_ASSIGNMENT => NotificationPriority::PRIORITY,
             default => NotificationPriority::STANDARD,
         };

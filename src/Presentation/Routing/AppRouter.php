@@ -7,6 +7,7 @@ namespace VendGuard\Presentation\Routing;
 use Throwable;
 use VendGuard\Application\DTO\HealthCheckResponseDto;
 use VendGuard\Infrastructure\Database\ConnectionFactory;
+use VendGuard\Presentation\Controller\CoordinatorBatchRecallController;
 use VendGuard\Presentation\Controller\CoordinatorDexAuditController;
 use VendGuard\Presentation\Controller\CoordinatorPlanogramController;
 use VendGuard\Presentation\Controller\CoordinatorProductLoadingController;
@@ -509,6 +510,24 @@ class AppRouter
         $router->get('/api/coordinator/sanitary-spoilage-records', [SanitarySpoilageController::class, 'listForCoordinator'], [$coordinatorAuth]);
         $router->patch('/api/coordinator/sanitary-spoilage-records/{id}/loss-estimate', [SanitarySpoilageController::class, 'adjustLossEstimate'], [$coordinatorAuth]);
 
+        // Retirada Sanitaria de Lotes (Módulo 41: T-BRC-10, RF-02–RF-08,
+        // Q1–Q6, QA-1–QA-7 y Art. V.4). `preview` y `export-csv` son estáticos y
+        // se registran antes de `{id}`. Las acciones sobre máquinas y objetivos se
+        // registran antes del detalle para que `machines`/`van-targets` no se lean
+        // como identificadores de campaña.
+        $router->get('/api/coordinator/batch-recalls/preview', [CoordinatorBatchRecallController::class, 'preview'], [$coordinatorAuth]);
+        $router->get('/api/coordinator/batch-recalls/export-csv', [CoordinatorBatchRecallController::class, 'exportCsv'], [$coordinatorAuth]);
+        $router->get('/api/coordinator/batch-recalls', [CoordinatorBatchRecallController::class, 'index'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/batch-recalls', [CoordinatorBatchRecallController::class, 'store'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/batch-recalls/evidence-photo', [CoordinatorBatchRecallController::class, 'uploadEvidencePhoto'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/batch-recalls/machines/{machineId}/execute', [CoordinatorBatchRecallController::class, 'executeMachine'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/batch-recalls/van-targets/{targetId}/execute', [CoordinatorBatchRecallController::class, 'executeVanTarget'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/batch-recalls/van-targets/{targetId}/purge-order-item', [CoordinatorBatchRecallController::class, 'purgeOrderItem'], [$coordinatorAuth]);
+        $router->get('/api/coordinator/batch-recalls/{id}', [CoordinatorBatchRecallController::class, 'show'], [$coordinatorAuth]);
+        $router->get('/api/coordinator/batch-recalls/{id}/report', [CoordinatorBatchRecallController::class, 'report'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/batch-recalls/{id}/close', [CoordinatorBatchRecallController::class, 'close'], [$coordinatorAuth]);
+        $router->post('/api/coordinator/batch-recalls/{id}/cancel', [CoordinatorBatchRecallController::class, 'cancel'], [$coordinatorAuth]);
+
         // -----------------------------------------------------------------
         // 5. Módulo de Técnico de Campo / "Mi Ruta" (T-28, T-29)
         // -----------------------------------------------------------------
@@ -601,6 +620,9 @@ class AppRouter
         $router->post('/api/technician/usage-wear/orders/{id}/complete', [\VendGuard\Presentation\Controller\TechnicianPreventiveController::class, 'completeUsageWearOrder'], [$technicianAuth]);
         $router->get('/api/technician/usage-wear/orders/{id}', [\VendGuard\Presentation\Controller\TechnicianPreventiveController::class, 'getUsageWearOrder'], [$technicianAuth]);
         $router->post('/api/technician/machines/{machineId}/usage-readings', [\VendGuard\Presentation\Controller\TechnicianController::class, 'recordUsageReading'], [$technicianAuth]);
+        // Respaldo SAT y actor obligatorio ante cuarentena previa ajena (Módulo 41:
+        // T-BRC-10, QA-1). El perímetro y el estado se revalidan dentro del servicio.
+        $router->post('/api/technician/batch-recalls/machines/{machineId}/execute', [\VendGuard\Presentation\Controller\TechnicianController::class, 'executeBatchRecallMachine'], [$technicianAuth]);
 
         // Gestión de Repuestos y Trazabilidad en Movilidad (Módulo 06: Técnico - T-SPARE-11, T-SPARE-13)
         $router->get('/api/technician/spare-parts/catalog', [\VendGuard\Presentation\Controller\TechnicianSparePartsController::class, 'getCatalog'], [$technicianAuth]);
@@ -643,6 +665,12 @@ class AppRouter
             \VendGuard\Core\Domain\Model\UserRole::RESTOCKER
         );
         $router->get('/api/restocker/my-route', [RestockerRouteController::class, 'myRoute'], [$restockerAuth]);
+        // Retirada sanitaria en línea (Módulo 41: T-BRC-10, RF-03/RF-04, Q1/Q3,
+        // QA-1, QA-6 y Art. V.4). La ruta `pending` es estática y se registra
+        // antes de cualquier segmento dinámico.
+        $router->get('/api/restocker/batch-recalls/pending', [RestockerRouteController::class, 'pendingBatchRecalls'], [$restockerAuth]);
+        $router->post('/api/restocker/batch-recalls/machines/{machineId}/execute', [RestockerRouteController::class, 'executeBatchRecallMachine'], [$restockerAuth]);
+        $router->post('/api/restocker/batch-recalls/van-targets/{targetId}/execute', [RestockerRouteController::class, 'executeBatchRecallVanTarget'], [$restockerAuth]);
         // Ruta periódica del día y excepciones in situ (Módulo 37: T-RRP-09,
         // RF-02.2, RF-03, RF-05.1, D4, D7, C1–C3, Art. II, Art. V.1 y
         // Art. V.4). La ruta estática de volcado se registra antes del

@@ -128,11 +128,11 @@ $secretMarkers = [
 ];
 
 // ---------------------------------------------------------------------
-// 1. Cobertura de las 25 plantillas
+// 1. Cobertura de las 27 plantillas
 // ---------------------------------------------------------------------
-echo "--- 1. Las 25 plantillas del catálogo ---\n";
+echo "--- 1. Las 27 plantillas del catálogo ---\n";
 
-$assert('El catálogo cerrado declara 25 plantillas', count(NotificationTemplate::cases()) === 25);
+$assert('El catálogo cerrado declara 27 plantillas', count(NotificationTemplate::cases()) === 27);
 
 $subjects = [];
 $allRendered = [];
@@ -160,7 +160,7 @@ foreach (NotificationTemplate::cases() as $template) {
     );
 }
 
-$assert('Los 25 asuntos son distintos entre sí', count(array_unique($subjects)) === 25);
+$assert('Los 27 asuntos son distintos entre sí', count(array_unique($subjects)) === 27);
 $assert('El renderizador acepta el nombre de plantilla como cadena', $renderer->render('INCIDENT_OPENED_SITE', $payload)->template === NotificationTemplate::INCIDENT_OPENED_SITE);
 
 $handoverMessage = $allRendered['TELEGRAM_INCIDENT_ASSIGNMENT'];

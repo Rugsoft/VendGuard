@@ -7,11 +7,16 @@ namespace VendGuard\Application\Service;
 use PDO;
 use RuntimeException;
 use Throwable;
+use VendGuard\Core\Domain\Exception\BatchRecallConflictException;
 use VendGuard\Core\Domain\Exception\SanitarySpoilageValidationException;
 use VendGuard\Core\Domain\Model\SanitarySpoilageRecord;
+use VendGuard\Core\Domain\Repository\BatchRecallGatewayInterface;
+use VendGuard\Core\Domain\Repository\BatchRecallTargetRepositoryInterface;
 use VendGuard\Core\Domain\Repository\SanitarySpoilageRecordRepositoryInterface;
 use VendGuard\Core\Service\SanitarySpoilageValidator;
 use VendGuard\Infrastructure\Database\ConnectionFactory;
+use VendGuard\Infrastructure\Repository\PdoBatchRecallGateway;
+use VendGuard\Infrastructure\Repository\PdoBatchRecallTargetRepository;
 use VendGuard\Infrastructure\Repository\PdoSanitarySpoilageRecordRepository;
 
 /**
@@ -72,13 +77,21 @@ final class SanitarySpoilageService
 
     private PDO $pdo;
 
+    private ?BatchRecallTargetRepositoryInterface $recallTargets;
+
+    private ?BatchRecallGatewayInterface $recallGateway;
+
     public function __construct(
         ?SanitarySpoilageRecordRepositoryInterface $recordRepository = null,
-        ?PDO $pdo = null
+        ?PDO $pdo = null,
+        ?BatchRecallTargetRepositoryInterface $recallTargets = null,
+        ?BatchRecallGatewayInterface $recallGateway = null
     ) {
         $this->pdo = $pdo ?? ConnectionFactory::getConnection();
         $this->recordRepository = $recordRepository
             ?? new PdoSanitarySpoilageRecordRepository($this->pdo);
+        $this->recallTargets = $recallTargets ?? new PdoBatchRecallTargetRepository($this->pdo);
+        $this->recallGateway = $recallGateway ?? new PdoBatchRecallGateway($this->pdo);
     }
 
     /**
@@ -131,6 +144,11 @@ final class SanitarySpoilageService
                     'machine_id',
                     ['sanitary_status' => $machine['sanitary_status'] ?? null]
                 );
+            }
+
+            if ($this->recallTargets !== null
+                && $this->recallTargets->findPendingMachineTargetsByMachine($machineId) !== []) {
+                throw BatchRecallConflictException::activeBatchRecallPending($machineId);
             }
 
             if ($this->recordRepository->hasOpenCorrectiveIncident($machineId)) {
@@ -240,7 +258,6 @@ final class SanitarySpoilageService
      */
     public function getOfficialAct(int $recordId, array $actor): array
     {
-        $this->requireRole($actor, self::ALLOWED_ACTORS);
         $this->requireActorId($actor);
 
         $record = $this->recordRepository->findById($recordId);
@@ -252,6 +269,8 @@ final class SanitarySpoilageService
                 'record_id'
             );
         }
+
+        $this->assertOfficialActAccess($record, $actor);
 
         $this->logSpoilageAudit(
             $recordId,
@@ -398,12 +417,28 @@ final class SanitarySpoilageService
                 is_string($rawReason) ? $rawReason : ''
             );
 
+            $recallTargets = $this->recallTargets?->findMachineTargetsBySpoilageRecordId($recordId) ?? [];
+            $campaignIds = array_values(array_unique(array_map(
+                static fn ($target): int => $target->getCampaignId(),
+                $recallTargets
+            )));
+            if (count($campaignIds) > 1) {
+                throw BatchRecallConflictException::multiCampaignActNotAdjustable($recordId);
+            }
+
             $updated = $this->recordRepository->updateLossEstimate(
                 $recordId,
                 (float)$validated['estimated_merchandise_loss_eur'],
                 $actorId,
                 (string)$validated['loss_adjustment_reason']
             );
+
+            if (count($recallTargets) === 1 && $recallTargets[0]->getId() !== null) {
+                $this->recallTargets?->updateMachineTargetLoss(
+                    (int)$recallTargets[0]->getId(),
+                    (float)$validated['estimated_merchandise_loss_eur']
+                );
+            }
 
             $this->logSpoilageAudit(
                 $recordId,
@@ -465,6 +500,37 @@ final class SanitarySpoilageService
         );
 
         return $csv;
+    }
+
+    /**
+     * El RESTOCKER solo puede abrir el acta oficial de una retirada de lote que
+     * le cubre o que certificó, y nunca recibe importes (QA-6, Art. V.4).
+     *
+     * @param array<string, mixed> $actor
+     */
+    private function assertOfficialActAccess(SanitarySpoilageRecord $record, array $actor): void
+    {
+        $role = strtoupper(trim((string)($actor['role'] ?? '')));
+        if (in_array($role, self::ALLOWED_ACTORS, true)) {
+            return;
+        }
+
+        $actorId = (int)($actor['id'] ?? 0);
+        $isRecall = $record->getQuarantineOrigin() === SanitarySpoilageRecord::QUARANTINE_ORIGIN_BATCH_RECALL;
+        $coversMachine = $this->recallGateway !== null
+            && $this->recallGateway->findMachineCoverage($record->getMachineId()) === $actorId;
+        if ($role === 'RESTOCKER'
+            && $isRecall
+            && ($record->getTechnicianId() === $actorId || $coversMachine)) {
+            return;
+        }
+
+        $this->fail(
+            'FORBIDDEN',
+            'El rol del usuario no está autorizado a consultar esta acta de merma APPCC.',
+            403,
+            'role'
+        );
     }
 
     /**

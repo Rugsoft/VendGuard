@@ -117,7 +117,13 @@ export const AUDIT_ENTITY_LABELS = Object.freeze({
   // perdería esas filas del historial preventivo (`Art. III.3`).
   WEAR_COMPONENT_RULE: 'Regla de Desgaste por Componente',
   MACHINE_USAGE_READING: 'Lectura de Ciclos',
-  MACHINE_COMPONENT_WEAR: 'Estado de Desgaste del Componente'
+  MACHINE_COMPONENT_WEAR: 'Estado de Desgaste del Componente',
+  // Entidades del Módulo 41: la campaña de retirada, su objetivo en máquina y
+  // su objetivo en furgoneta u orden se auditan con tipo propio; sin etiqueta
+  // el filtro del visor perdería esas filas sanitarias (`Art. III.3`).
+  BATCH_RECALL_CAMPAIGN: 'Retirada Sanitaria de Lote',
+  BATCH_RECALL_MACHINE_TARGET: 'Objetivo de Retirada en Máquina',
+  BATCH_RECALL_VAN_TARGET: 'Objetivo de Retirada en Furgoneta'
 });
 
 /**
@@ -214,6 +220,20 @@ export const AUDIT_ACTION_CATALOG = Object.freeze([
   { code: 'VIEW_SANITARY_SPOILAGE_ACT', label: 'Consulta del Acta Oficial de Merma', tone: 'info', group: 'sanitary' },
   { code: 'ADJUST_SPOILAGE_MERCHANDISE_LOSS', label: 'Ajuste del Coste de Merma', tone: 'warning', group: 'sanitary' },
   { code: 'EXPORT_SPOILAGE_RECORDS_CSV', label: 'Exportación CSV de Actas de Merma', tone: 'neutral', group: 'sanitary' },
+  // Módulo 41: el ciclo de vida de la retirada sanitaria de lote, su ejecución
+  // en máquina y furgoneta, la depuración de líneas M33 y sus dos documentos
+  // (A4 y CSV) dejan eventos propios que el visor debe etiquetar y ofrecer como
+  // filtro; sin ellos el historial mostraba códigos crudos y el filtro de
+  // auditoría perdía las filas del expediente sanitario (Art. III.3).
+  { code: 'ACTIVATE_BATCH_RECALL', label: 'Activación de Retirada Sanitaria de Lote', tone: 'danger', group: 'sanitary' },
+  { code: 'CLOSE_BATCH_RECALL', label: 'Cierre de Campaña de Retirada', tone: 'success', group: 'sanitary' },
+  { code: 'CANCEL_BATCH_RECALL', label: 'Anulación de Retirada por Falsa Alarma', tone: 'warning', group: 'sanitary' },
+  { code: 'VIEW_BATCH_RECALL', label: 'Consulta de Campaña de Retirada', tone: 'info', group: 'sanitary' },
+  { code: 'VIEW_BATCH_RECALL_REPORT', label: 'Consulta del Informe Consolidado A4', tone: 'info', group: 'sanitary' },
+  { code: 'EXPORT_BATCH_RECALL_CSV', label: 'Exportación CSV de Retiradas Sanitarias', tone: 'neutral', group: 'sanitary' },
+  { code: 'EXECUTE_BATCH_RECALL_MACHINE', label: 'Retirada Sanitaria en Máquina', tone: 'danger', group: 'sanitary' },
+  { code: 'EXECUTE_BATCH_RECALL_VAN_STOCK', label: 'Retirada Sanitaria en Furgoneta', tone: 'warning', group: 'sanitary' },
+  { code: 'PURGE_BATCH_RECALL_ORDER_ITEM', label: 'Depuración de Línea Retirada en Orden M33', tone: 'warning', group: 'sanitary' },
   { code: 'REFUND_CASE_CREATED', label: 'Alta de Expediente de Reintegro', tone: 'primary', group: 'refund' },
   { code: 'REFUND_CONTACT_RECTIFIED', label: 'Contacto del Reintegro Rectificado', tone: 'warning', group: 'refund' },
   { code: 'REFUND_INSPECTED', label: 'Inspección de Reintegro', tone: 'info', group: 'refund' },

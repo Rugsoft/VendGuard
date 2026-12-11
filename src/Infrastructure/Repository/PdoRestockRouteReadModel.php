@@ -307,6 +307,22 @@ final class PdoRestockRouteReadModel implements RestockRouteReadModelInterface
                        AND i.category = 'TEMPERATURE_COLD'
                        AND i.status NOT IN ('RESOLVED', 'CLOSED', 'CANCELLED')
                 ) AS has_open_thermal_breakdown,
+                EXISTS (
+                    SELECT 1
+                      FROM batch_recall_machine_targets mt
+                      JOIN batch_recall_campaigns c ON c.id = mt.campaign_id
+                     WHERE mt.machine_id = m.id
+                       AND mt.status = 'PENDING'
+                       AND c.status = 'ACTIVE'
+                ) AS has_pending_batch_recall,
+                (
+                    SELECT string_agg(DISTINCT c.recall_code, ',' ORDER BY c.recall_code)
+                      FROM batch_recall_machine_targets mt
+                      JOIN batch_recall_campaigns c ON c.id = mt.campaign_id
+                     WHERE mt.machine_id = m.id
+                       AND mt.status = 'PENDING'
+                       AND c.status = 'ACTIVE'
+                ) AS batch_recall_codes,
                 (
                     SELECT v.id
                       FROM machine_restock_visits v
@@ -497,6 +513,10 @@ final class PdoRestockRouteReadModel implements RestockRouteReadModelInterface
             'empty_slots_count' => (int)$row['empty_slots_count'],
             'active_l1_incident' => $activeL1,
             'has_open_thermal_breakdown' => self::toBool($row['has_open_thermal_breakdown']),
+            'has_pending_batch_recall' => self::toBool($row['has_pending_batch_recall']),
+            'batch_recall_codes' => $row['batch_recall_codes'] !== null
+                ? array_values(array_filter(explode(',', (string)$row['batch_recall_codes'])))
+                : [],
             'visit_today' => $visitToday,
             'active_override' => $activeOverride,
         ];

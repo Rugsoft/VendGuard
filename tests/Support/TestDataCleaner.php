@@ -139,6 +139,15 @@ final class TestDataCleaner
         'machine_component_wear_states',
         'machine_usage_readings',
         'machine_wear_component_rules',
+        // Retirada sanitaria de lotes (Módulo 41): la campaña y sus objetivos
+        // cuelgan de máquinas, usuarios, productos, stock de furgoneta y líneas
+        // M33 —maestras y raíces protegidas—, de modo que el grafo desde
+        // `incidents` no los alcanza. La cabecera entra como raíz y los objetivos
+        // caen antes por sus FK RESTRICT; las tres tablas son inmutables por
+        // etapas, así que el borrado pasa por la ventana de purga (Art. III.1).
+        'batch_recall_van_targets',
+        'batch_recall_machine_targets',
+        'batch_recall_campaigns',
     ];
 
     /**
@@ -221,6 +230,11 @@ final class TestDataCleaner
         // arrastra ninguna maestra.
         'machine_restock_visit_items',
         'machine_restock_visits',
+        // Objetivos y campaña de la retirada sanitaria del Módulo 41: libro
+        // operativo que las suites escriben; su purga no arrastra maestras.
+        'batch_recall_van_targets',
+        'batch_recall_machine_targets',
+        'batch_recall_campaigns',
     ];
 
     /** @var array<string, array<string, string>> tabla => (FK => tabla padre) caché por esquema */

@@ -87,7 +87,7 @@ use VendGuard\Infrastructure\Repository\PdoUserRepository;
 /** Marca de categoría: `run_all.php` la lee para no confundir esta suite con la batería hermética. */
 const VENDGUARD_TEST_CATEGORY = 'new_engine';
 
-/** Las 58 tablas del contrato de correspondencia (§2.1, Módulos 14 y 17–40). */
+/** Las 61 tablas del contrato de correspondencia (§2.1, Módulos 14 y 17–41). */
 const CONTRACT_TABLES = [
     'locations', 'machines', 'users', 'incidents', 'incident_history', 'incident_comments',
     'incident_replaced_parts', 'refund_requests', 'unclaimed_cash_findings', 'spare_parts',
@@ -131,6 +131,9 @@ const CONTRACT_TABLES = [
     // `prevent_hard_delete()` y entran en el barrido del Art. III.1.
     'machine_wear_component_rules', 'machine_usage_readings',
     'machine_component_wear_states', 'preventive_order_wear_items',
+    // Módulo 41 · las tres tablas de la retirada sanitaria declaran
+    // `prevent_hard_delete()` y entran en el barrido del Art. III.1.
+    'batch_recall_campaigns', 'batch_recall_machine_targets', 'batch_recall_van_targets',
 ];
 
 /** Las siete restricciones de longitud mínima del Art. V.1, con la tabla y la columna que vigilan. */

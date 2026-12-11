@@ -112,6 +112,14 @@ interface UsageWearGatewayInterface
     public function findPreviousCompletedRestockVisitItems(int $restockVisitId): ?array;
 
     /**
+     * Carriles vaciados por una retirada de lote resuelta entre la visita
+     * anterior y la actual (M41, QA-8).
+     *
+     * @return list<string> Códigos de carril normalizados en mayúsculas.
+     */
+    public function findRecallEmptiedSlotCodesBetweenVisits(int $previousVisitId, int $currentVisitId): array;
+
+    /**
      * `true` si la visita M34 ya tiene una lectura manual vinculada en el mismo
      * acto y vigente; en ese caso no se genera el respaldo estimado (RF-03.3,
      * QA-3).

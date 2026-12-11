@@ -96,6 +96,9 @@ final class PostgresFixtureBuilder
         // componente está acotado por `^[A-Z0-9_]{3,40}$`: el valor sintético genérico
         // violaría ambas restricciones.
         'preventive_order_wear_items' => ['component_code_snapshot', 'warning_threshold_pct_snapshot'],
+        // Los objetivos de furgoneta del Módulo 41 nacen `VAN_STOCK`, cuya rama
+        // exige `van_stock_id` (`chk_batch_recall_van_targets_origin_coherence`).
+        'batch_recall_van_targets' => ['van_stock_id'],
     ];
 
     /**
@@ -187,6 +190,10 @@ final class PostgresFixtureBuilder
         // cerrado (`^[A-Z0-9_]{3,40}$`): el `UPDATE` genérico certifica el CRUD sobre el
         // nombre, que sí admite texto libre mientras el dictamen siga `PENDING`.
         'preventive_order_wear_items' => ['component_code_snapshot'],
+        // El objetivo de furgoneta del Módulo 41 congela sus metadatos y su
+        // evidencia: el `UPDATE` genérico toca un nombre de reponedor congelado y
+        // el motor lo rechaza con 45000 (Art. III.3).
+        'batch_recall_van_targets' => ['sanitary_notes', 'evidence_photo_url'],
     ];
 
     // ─────────────────────────────────────────────────────────────────────
@@ -463,7 +470,7 @@ final class PostgresFixtureBuilder
      *                       columnas únicas textuales
      * @return array<string, mixed>
      */
-    public static function insertMinimumRow(PDO $pdo, string $table, array $parents, string $suffix = '01'): array
+    public static function insertMinimumRow(PDO $pdo, string $table, array $parents, string $suffix = '01', array $overrides = []): array
     {
         // El ítem del Módulo 40 solo cuelga de una orden `USAGE_WEAR` y la orden
         // mínima del banco nace `ROUTINE` por defecto. Se promueve **la misma fila**
@@ -498,6 +505,17 @@ final class PostgresFixtureBuilder
 
         foreach ($columns as $name => $meta) {
             if ($meta['identity'] || $meta['generated']) {
+                continue;
+            }
+
+            // Un valor explícito manda sobre el sintético y sobre el defecto: es la
+            // vía para que dos filas de la misma tabla no choquen en una clave única
+            // textual (SKU, código de orden) que el motor exige distinta.
+            if (array_key_exists($name, $overrides)) {
+                $placeholder = 'v' . count($targetColumns);
+                $targetColumns[] = '"' . $name . '"';
+                $valueExpressions[] = ':' . $placeholder;
+                $params[':' . $placeholder] = $overrides[$name];
                 continue;
             }
 
@@ -577,6 +595,90 @@ final class PostgresFixtureBuilder
      * @param array<string, mixed> $overrides columnas que la suite quiera fijar
      * @return array<string, mixed> la fila tal como quedó en el motor
      */
+    /**
+     * Siembra una campaña de retirada sanitaria del Módulo 41 (Tabla 59).
+     *
+     * `alert_reason` cumple el mínimo real del Art. V.1 (20 caracteres y tres
+     * bloques alfanuméricos) y el coste queda congelado en el valor indicado.
+     *
+     * @param array<string, mixed> $overrides columnas que la suite quiera fijar
+     * @return array<string, mixed> la fila tal como quedó en el motor
+     */
+    public static function insertBatchRecallCampaign(
+        PDO $pdo,
+        int $productId,
+        int $createdBy,
+        string $batchCode,
+        string $recallCode,
+        array $overrides = []
+    ): array {
+        return self::insertFixtureRow($pdo, 'batch_recall_campaigns', $overrides + [
+            'recall_code' => $recallCode,
+            'product_id' => $productId,
+            'product_sku_snapshot' => 'FIXTURE-M41',
+            'product_name_snapshot' => 'Producto de la campaña de retirada',
+            'batch_code' => $batchCode,
+            'unit_cost_snapshot_eur' => '2.5000000',
+            'alert_reason' => 'Alerta sanitaria de prueba con lote retirado por proveedor.',
+            'created_by' => $createdBy,
+        ]);
+    }
+
+    /**
+     * Siembra un objetivo de campaña en una máquina (Tabla 60).
+     *
+     * @param array<string, mixed> $campaign fila de `batch_recall_campaigns`
+     * @param array<string, mixed> $machine fila de `machines`
+     * @param array<string, mixed> $location fila de `locations`
+     * @param array<string, mixed> $overrides columnas que la suite quiera fijar
+     * @return array<string, mixed> la fila tal como quedó en el motor
+     */
+    public static function insertBatchRecallMachineTarget(
+        PDO $pdo,
+        array $campaign,
+        array $machine,
+        array $location,
+        array $overrides = []
+    ): array {
+        return self::insertFixtureRow($pdo, 'batch_recall_machine_targets', $overrides + [
+            'campaign_id' => $campaign['id'],
+            'machine_id' => $machine['id'],
+            'machine_code_snapshot' => $machine['code'],
+            'location_id_snapshot' => $location['id'],
+            'location_name_snapshot' => $location['name'],
+            'target_origin' => 'DIRECT_LIVE_SLOT',
+            'detected_slot_codes_json' => '[]',
+            'estimated_affected_units' => 0,
+            'pre_recall_sanitary_status' => $machine['sanitary_status'],
+        ]);
+    }
+
+    /**
+     * Siembra un objetivo de campaña en furgoneta u orden (Tabla 61).
+     *
+     * El llamador declara `van_stock_id` (rama `VAN_STOCK`) o
+     * `loading_order_id` + `loading_order_item_id` (rama `LOADING_ORDER_ITEM`).
+     *
+     * @param array<string, mixed> $campaign fila de `batch_recall_campaigns`
+     * @param array<string, mixed> $restocker fila de `users`
+     * @param array<string, mixed> $overrides columnas que la suite quiera fijar
+     * @return array<string, mixed> la fila tal como quedó en el motor
+     */
+    public static function insertBatchRecallVanTarget(
+        PDO $pdo,
+        array $campaign,
+        array $restocker,
+        array $overrides = []
+    ): array {
+        return self::insertFixtureRow($pdo, 'batch_recall_van_targets', $overrides + [
+            'campaign_id' => $campaign['id'],
+            'target_type' => 'VAN_STOCK',
+            'restocker_id' => $restocker['id'],
+            'restocker_name_snapshot' => (string)($restocker['name'] ?? 'Reponedor de fixture'),
+            'detected_qty' => 1,
+        ]);
+    }
+
     public static function insertWearRule(
         PDO $pdo,
         string $modelKey,
@@ -1183,6 +1285,13 @@ final class PostgresFixtureBuilder
             // La lectura del Módulo 40 nace manual y exacta: `DEX_AUDIT` exigiría un
             // volcado y `RESTOCK_ESTIMATED` una visita, vínculos que el alta mínima no
             // declara. El código legible respeta `USR-AAAA-NNNN`.
+            // La campaña del Módulo 41 declara dos formatos cerrados: el código
+            // legible (`RET-AAAA-NNNN`) y el lote (`^[A-Z0-9_-]{2,40}$`, distinto de
+            // `SIN-LOTE`). El texto sintético genérico violaría ambos `CHECK`.
+            $table === 'batch_recall_campaigns' && $column === 'recall_code'
+                => $variant === 'update' ? 'RET-2026-9002' : 'RET-2026-9001',
+            $table === 'batch_recall_campaigns' && $column === 'batch_code'
+                => $variant === 'update' ? 'L-FIXTURE-UPDATE' : 'L-FIXTURE-INSERT',
             $table === 'machine_usage_readings' && $column === 'reading_code'
                 => $variant === 'update' ? 'USR-2026-9002' : 'USR-2026-9001',
             $table === 'machine_usage_readings' && $column === 'source' => 'MANUAL_TECHNICIAN',

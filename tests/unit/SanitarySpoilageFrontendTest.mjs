@@ -532,7 +532,7 @@ assert('5.2 The sub-tab exposes its label, test id and state value',
   viewSource.includes('data-testid="subtab-preventive-spoilage"')
     && viewSource.includes('☣️ Actas de Merma APPCC')
     && viewSource.includes("activePreventiveSubTab === 'spoilage'")
-    && viewSource.includes("activePreventiveSubTab: 'dashboard', // 'dashboard' | 'orders' | 'spoilage' | 'sweep'"));
+    && viewSource.includes("activePreventiveSubTab: 'dashboard'"));
 
 assert('5.3 The tab renders inside the preventive sub-tab chain',
   viewSource.includes('<CoordinatorSanitarySpoilageTab')

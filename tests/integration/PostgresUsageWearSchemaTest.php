@@ -146,7 +146,7 @@ try {
     $convergence = (new PostgresMigrationRunner($pgPdo))->convergenceReport();
 
     $assert(
-        'El DDL base compila y las 37 migraciones aplican, incluidas la 036 y la 037 del Módulo 40',
+        'El DDL base compila y las 38 migraciones aplican, incluidas la 036, la 037 y la 038',
         $schemaReport['statements'] > 100
             && in_array('036_usage_based_preventive_maintenance.sql', $schemaReport['migrations'], true)
             && $convergence['converged'] === true
@@ -158,8 +158,8 @@ try {
     $missingTables = array_values(array_diff(USAGE_WEAR_TABLES, $tables));
 
     $assert(
-        'El esquema declara exactamente 58 tablas de dominio y las cuatro del Módulo 40',
-        count($tables) === 58 && $missingTables === [],
+        'El esquema declara exactamente 61 tablas de dominio y las cuatro del Módulo 40',
+        count($tables) === 61 && $missingTables === [],
         sprintf('contadas %d · ausentes: %s', count($tables), implode(', ', $missingTables) ?: 'ninguna')
     );
 
@@ -169,8 +169,8 @@ try {
     )->fetchColumn();
 
     $assert(
-        'El catálogo declara 61 tipos ENUM nativos',
-        $enumCount === 61,
+        'El catálogo declara 67 tipos ENUM nativos',
+        $enumCount === 67,
         'contados ' . $enumCount
     );
 
@@ -225,8 +225,8 @@ try {
     sort($sqlTemplates);
 
     $assert(
-        'NotificationTemplate declara las 25 plantillas del enum, sin sobrantes ni ausentes',
-        count($phpTemplates) === 25 && $phpTemplates === $sqlTemplates,
+        'NotificationTemplate declara las 27 plantillas del enum, sin sobrantes ni ausentes',
+        count($phpTemplates) === 27 && $phpTemplates === $sqlTemplates,
         sprintf('PHP=%d · SQL=%d · solo PHP: %s · solo SQL: %s',
             count($phpTemplates),
             count($sqlTemplates),

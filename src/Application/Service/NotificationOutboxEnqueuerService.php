@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace VendGuard\Application\Service;
 
 use DateTimeImmutable;
+use VendGuard\Core\Domain\Model\BatchRecallCampaign;
 use VendGuard\Core\Domain\Model\Incident;
 use VendGuard\Core\Domain\Model\Location;
 use VendGuard\Core\Domain\Model\Machine;
 use VendGuard\Core\Domain\Model\MachineType;
 
+use VendGuard\Core\Domain\Repository\BatchRecallNotificationEnqueuerInterface;
 use VendGuard\Core\Domain\Repository\IncidentNotificationCycleRepositoryInterface;
 use VendGuard\Core\Domain\Repository\IncidentRepositoryInterface;
 use VendGuard\Core\Domain\Repository\LocationRepositoryInterface;
@@ -75,7 +77,7 @@ use VendGuard\Infrastructure\Notification\Transport\TelegramTransport;
  * Dogma Vanilla: PHP 8.2+ puro, PDO detrás de puertos, cero dependencias.
  * Dualismo Lingüístico: código en inglés, documentación y mensajes en castellano.
  */
-final class NotificationOutboxEnqueuerService implements SanitarySlaAlertEnqueuerInterface
+final class NotificationOutboxEnqueuerService implements SanitarySlaAlertEnqueuerInterface, BatchRecallNotificationEnqueuerInterface
 {
     /** Origen del expediente: formulario del Portal de Sede. */
     public const ORIGIN_LOCATION_PORTAL = 'LOCATION_PORTAL';
@@ -84,6 +86,7 @@ final class NotificationOutboxEnqueuerService implements SanitarySlaAlertEnqueue
     public const ORIGIN_CITIZEN_QR = 'CITIZEN_QR';
 
     private const ROLE_COORDINATOR = 'COORDINATOR';
+    private const ROLE_RESTOCKER = 'RESTOCKER';
     private const ROLE_TECHNICIAN = 'TECHNICIAN';
     private const ROLE_LOCATION = 'LOCATION';
     private const ROLE_CITIZEN_QR = 'CITIZEN_QR';
@@ -887,6 +890,150 @@ final class NotificationOutboxEnqueuerService implements SanitarySlaAlertEnqueue
     }
 
     /**
+     * Módulo 41 · D5, QA-7, Art. II y Art. V.4: activación de una retirada
+     * sanitaria de lote.
+     *
+     * El servicio de campañas entrega los destinatarios ya resueltos y el
+     * payload neutro; esta puerta fija la prioridad `CRITICAL_SANITARY`,
+     * construye claves de deduplicación deterministas y renderiza cada fila.
+     *
+     * Reglas de canal:
+     *  - Cada reponedor afectado recibe `TELEGRAM` si tiene vinculación válida y
+     *    `EMAIL` si su correo es válido. Si no tiene ninguno, queda cubierto por
+     *    el Webhook corporativo y el banner móvil; no se inventa una fila.
+     *  - El Webhook corporativo recibe una sola alerta interna si está activo.
+     *  - Cada sede con una máquina recién inmovilizada recibe un correo
+     *    sanitizado: sin lote, proveedor, motivo ni importes.
+     *
+     * @param list<array{id:int, name:string, email:string, telegram_chat_id:string|null}> $restockers
+     * @param list<array{location_id:int, location_name:string, address:string, email:string, machine_codes:list<string>}> $sites
+     * @param array<string, mixed> $payload
+     *
+     * @return int Filas efectivamente encoladas.
+     */
+    public function enqueueBatchRecallActivated(
+        BatchRecallCampaign $campaign,
+        array $restockers,
+        array $sites,
+        array $payload
+    ): int {
+        return $this->transactions->runInTransaction(function () use ($campaign, $restockers, $sites, $payload): int {
+            $campaignId = $campaign->getId();
+            if ($campaignId === null) {
+                return 0;
+            }
+
+            $internalTemplate = NotificationTemplate::BATCH_RECALL_INTERNAL_ALERT;
+            $dedupBase = sprintf(
+                'batch_recall:%d:%s:internal',
+                $campaignId,
+                $campaign->getRecallCode()
+            );
+            $count = 0;
+
+            foreach ($restockers as $restocker) {
+                $userId = (int)($restocker['id'] ?? 0);
+                if ($userId <= 0) {
+                    continue;
+                }
+
+                $chatId = trim((string)($restocker['telegram_chat_id'] ?? ''));
+                if ($chatId !== ''
+                    && TelegramTransport::isValidChatId($chatId)
+                    && SecretProvider::telegramBotToken() !== null) {
+                    $count += $this->queue(
+                        $internalTemplate,
+                        NotificationChannel::TELEGRAM,
+                        $internalTemplate->defaultPriority(),
+                        $chatId,
+                        self::ROLE_RESTOCKER,
+                        $userId,
+                        null,
+                        null,
+                        $payload,
+                        $dedupBase . ':u' . $userId . ':tg'
+                    ) ? 1 : 0;
+                }
+
+                $email = $this->validEmail($restocker['email'] ?? null);
+                if ($email !== null) {
+                    $count += $this->queue(
+                        $internalTemplate,
+                        NotificationChannel::EMAIL,
+                        $internalTemplate->defaultPriority(),
+                        $email,
+                        self::ROLE_RESTOCKER,
+                        $userId,
+                        null,
+                        null,
+                        $payload,
+                        $dedupBase . ':u' . $userId . ':email'
+                    ) ? 1 : 0;
+                }
+            }
+
+            $settings = $this->settings->findCurrent();
+            if ($settings->isConfiguredAndEnabled()) {
+                $url = $settings->getWebhookUrl();
+                if ($url !== null && WebhookUrlSecurityValidator::isValid($url)) {
+                    $count += $this->queue(
+                        $internalTemplate,
+                        NotificationChannel::WEBHOOK,
+                        $internalTemplate->defaultPriority(),
+                        $url,
+                        self::ROLE_WEBHOOK,
+                        null,
+                        null,
+                        null,
+                        $payload,
+                        $dedupBase . ':webhook'
+                    ) ? 1 : 0;
+                }
+            }
+
+            $eventAt = (string)($payload['event_at'] ?? $this->now());
+            foreach ($sites as $site) {
+                $locationId = (int)($site['location_id'] ?? 0);
+                $email = $this->validEmail($site['email'] ?? null);
+                if ($locationId <= 0 || $email === null) {
+                    continue;
+                }
+
+                $machineCodes = array_values(array_filter(
+                    array_map('strval', (array)($site['machine_codes'] ?? [])),
+                    static fn (string $code): bool => trim($code) !== ''
+                ));
+                if ($machineCodes === []) {
+                    continue;
+                }
+
+                $sitePayload = [
+                    'location_name' => (string)($site['location_name'] ?? ''),
+                    'address' => (string)($site['address'] ?? ''),
+                    'machine_codes' => implode(', ', $machineCodes),
+                    'machines_count' => count($machineCodes),
+                    'event_at' => $eventAt,
+                ];
+
+                $count += $this->queue(
+                    NotificationTemplate::BATCH_RECALL_SITE_QUARANTINE_NOTICE,
+                    NotificationChannel::EMAIL,
+                    NotificationPriority::CRITICAL_SANITARY,
+                    $email,
+                    self::ROLE_LOCATION,
+                    null,
+                    $locationId,
+                    null,
+                    $sitePayload,
+                    sprintf('batch_recall:%d:site:l%d', $campaignId, $locationId)
+                ) ? 1 : 0;
+            }
+
+            return $count;
+        });
+    }
+
+    /**
      * RF-04.1: Alerta de Inminencia de SLA de 2h sin técnico asignado.
      *
      * El sellado anti-spam de `sla_2h_alert_sent_at` lo realiza el vigilante
@@ -1539,7 +1686,7 @@ final class NotificationOutboxEnqueuerService implements SanitarySlaAlertEnqueue
         string $recipientRole,
         ?int $recipientUserId,
         ?int $recipientLocationId,
-        Incident $incident,
+        ?Incident $incident,
         array $payload,
         ?string $dedupKey
     ): ?NotificationOutboxItem {
@@ -1553,7 +1700,7 @@ final class NotificationOutboxEnqueuerService implements SanitarySlaAlertEnqueue
 
         return $this->outbox->enqueue(new NotificationOutboxItem(
             id: null,
-            incidentId: $incident->getId() !== null ? (int)$incident->getId() : null,
+            incidentId: $incident?->getId() !== null ? (int)$incident->getId() : null,
             channel: $channel,
             priority: $priority,
             template: $template,

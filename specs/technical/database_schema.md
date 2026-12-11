@@ -12,7 +12,7 @@
 ## 1. Resumen y Propósito
 
 Este documento formaliza el esquema relacional de base de datos para **VendGuard** bajo el contrato de motor único PostgreSQL (Supabase), cumpliendo con:
-1. **Artículo III de la Constitución:** Prohibición absoluta de borrado físico (`DELETE FROM`). Todas las 58 tablas del dominio cuentan con disparadores `BEFORE DELETE` vinculados a la función constitucional `prevent_hard_delete()`, que rechaza con `SQLSTATE 45000` (`ART_III_1_VIOLATION`) cualquier intento de borrado físico que no ocurra bajo la ventana de purga autorizada del arnés de pruebas. El borrado lógico se gestiona mediante `deleted_at TIMESTAMPTZ NULL` o, en el catálogo de taxonomía, mediante `is_active = FALSE`.
+1. **Artículo III de la Constitución:** Prohibición absoluta de borrado físico (`DELETE FROM`). Todas las 61 tablas del dominio cuentan con disparadores `BEFORE DELETE` vinculados a la función constitucional `prevent_hard_delete()`, que rechaza con `SQLSTATE 45000` (`ART_III_1_VIOLATION`) cualquier intento de borrado físico que no ocurra bajo la ventana de purga autorizada del arnés de pruebas. El borrado lógico se gestiona mediante `deleted_at TIMESTAMPTZ NULL` o, en el catálogo de taxonomía, mediante `is_active = FALSE`.
 2. **Artículo V de la Constitución & EARS 2.1:** Restricción de unicidad estricta mediante el índice único parcial `uq_machine_active_ticket` para garantizar que **ninguna máquina pueda tener más de una incidencia activa de forma simultánea** (incluyendo el estado `RESOLVED` durante la ventana de garantía sanitaria de 48 horas).
 3. **Artículo II de la Constitución:** Integridad en tipos de máquina (`machine_type`), categorías de fallo (`incident_category`) y estados sanitarios (`sanitary_status`) para la supervisión y control estricto de la cadena de frío.
 4. **Artículo V.1 de la Constitución:** Longitudes mínimas exigidas por restricciones `CHECK` nativas en base de datos (`chk_resolution_diagnosis_len`, `chk_resolution_action_len`, etc.) garantizando explicaciones técnicas suficientes (mínimo 20 caracteres no vacíos).
@@ -20,9 +20,9 @@ Este documento formaliza el esquema relacional de base de datos para **VendGuard
 
 ---
 
-## 2. Inventario de Tablas Canónicas del Sistema (58 tablas + Libro)
+## 2. Inventario de Tablas Canónicas del Sistema (61 tablas + Libro)
 
-El sistema opera sobre **58 tablas de dominio** y **1 tabla de infraestructura de migraciones**:
+El sistema opera sobre **61 tablas de dominio** y **1 tabla de infraestructura de migraciones**:
 
 | # | Tabla | Descripción / Responsabilidad |
 |---|---|---|
@@ -84,13 +84,16 @@ El sistema opera sobre **58 tablas de dominio** y **1 tabla de infraestructura d
 | 56 | `machine_usage_readings` | Libro mayor inmutable de lecturas del contador de ciclos, con anulación lógica y deduplicación por origen (Módulo 40) |
 | 57 | `machine_component_wear_states` | Estado vivo de desgaste por máquina y regla: ciclos exactos y provisionales sin doble conteo, anclas y reseteos (Módulo 40) |
 | 58 | `preventive_order_wear_items` | Dictamen por componente de una orden `USAGE_WEAR`, con snapshots congelados e inmutabilidad tras el cierre (Módulo 40) |
+| 59 | `batch_recall_campaigns` | Expediente maestro de la retirada sanitaria de un lote: código `RET-AAAA-NNNN`, snapshots de producto y coste, motivo real y ciclo `ACTIVE`/`CLOSED`/`CANCELLED` con campaña activa única por producto y lote (Módulo 41) |
+| 60 | `batch_recall_machine_targets` | Objetivo vivo de una campaña en una máquina: origen del radar, carriles detectados, cuarentena aplicada por la retirada, acta M29 vinculada y pérdida congelada por unidades (Módulo 41) |
+| 61 | `batch_recall_van_targets` | Objetivo de la campaña en furgoneta (`VAN_STOCK`) o en línea de carga (`LOADING_ORDER_ITEM`): foto, método de destrucción, nota real y pérdida congelada (Módulo 41) |
 | + | `schema_migrations` | Libro de control del ejecutor `PostgresMigrationRunner` |
 
 ---
 
 ## 3. Tipos Enumerados Nativos (ENUM)
 
-El esquema implementa 61 tipos `ENUM` nativos en PostgreSQL:
+El esquema implementa 67 tipos `ENUM` nativos en PostgreSQL:
 - `user_role`: `'COORDINATOR'`, `'TECHNICIAN'`, `'RESTOCKER'` (Módulo 31)
 - `machine_type`: `'HOT_DRINKS'`, `'COLD_DRINKS'`, `'SNACKS'`, `'PERISHABLE_FOOD'`, `'COMBO'`
 - `preventive_machine_type`: `'PERISHABLE_FOOD'`, `'HOT_DRINKS'`, `'COLD_DRINKS'`, `'SNACKS'`, `'COMBO'`
@@ -101,7 +104,9 @@ El esquema implementa 61 tipos `ENUM` nativos en PostgreSQL:
 - `comment_author_type`: `'REPORTER'`, `'TECHNICIAN'`, `'COORDINATOR'`, `'SYSTEM'`, `'RESTOCKER'` (Módulo 36)
 - `audit_entity_type`: catálogo completo en el contrato de correspondencia (§2), ampliado con `'ROOT_CAUSE_TAXONOMY'` por la migración `021_root_cause_taxonomy.sql` (Módulo 25), con `'RESTOCKER_ZONE'` por `027_restocker_role_and_zone_assignments.sql` (Módulo 31) y con `'VENDING_PRODUCT'` y `'MACHINE_PLANOGRAM'` por `028_product_catalog_and_planogram_slots.sql` (Módulo 32). Los tipos `vending_product_category` (5 categorías) y `vending_product_unit_type` (`UNIT`, `GRAMS`, `SLEEVE`) llegan con esa misma migración, con `'MACHINE_RESTOCK_VISIT'` por `030_in_situ_restock_visit_and_fefo.sql` (Módulo 34) y con `'MACHINE_CASH_COLLECTION'` por `031_cash_collection_vault_audit.sql` (Módulo 35) y con `'MACHINE_RESTOCK_SCHEDULE'` y `'RESTOCK_ROUTE_DAILY_OVERRIDE'` por `033_restock_route_planner.sql` (Módulo 37) con `'MACHINE_DEX_AUDIT'`
   por `035_eva_dts_dex_audit.sql` (Módulo 39) y con `'WEAR_COMPONENT_RULE'`, `'MACHINE_USAGE_READING'` y
-  `'MACHINE_COMPONENT_WEAR'` por `036_usage_based_preventive_maintenance.sql` (Módulo 40)
+  `'MACHINE_COMPONENT_WEAR'` por `036_usage_based_preventive_maintenance.sql` (Módulo 40) y con
+  `'BATCH_RECALL_CAMPAIGN'`, `'BATCH_RECALL_MACHINE_TARGET'` y `'BATCH_RECALL_VAN_TARGET'` por
+  `038_haccp_batch_recall_quarantine.sql` (Módulo 41)
 - `incident_assignment_source`: los 13 canales de apertura de tramo: los 9 del Módulo 26 más `'RESTOCKER_ESCALATION_TO_SAT'`, `'RESTOCKER_SHIFT_HANDOVER'`, `'QR_AUTO_ESCALATION_TO_SAT'` y `'WARRANTY_REOPEN_ESCALATION_TO_SAT'` (Módulo 36)
 - `incident_unassignment_reason_type`: las 13 causas de cierre de tramo, de `'REASSIGNED_BY_COORDINATOR'` a `'CANCELLED'`, más `'ESCALATED_TO_SAT_BY_RESTOCKER'`, `'QR_AUTO_ESCALATED_TO_SAT'` y `'RESTOCKER_SHIFT_HANDOVER'` (Módulos 26 y 36)
 - `sla_tier`: `'STANDARD'`, `'PRIORITY_CORPORATE'`, `'CRITICAL_INFRASTRUCTURE_24_7'` (Módulo 30)
@@ -129,6 +134,12 @@ El esquema implementa 61 tipos `ENUM` nativos en PostgreSQL:
 - `usage_wear_item_outcome`: `'PENDING'`, `'SERVICED_OR_REPLACED'`, `'DEFERRED'`, `'RESOLVED_EXTERNALLY'` (Módulo 40)
 - `wear_reset_source`: `'USAGE_WEAR_ORDER'`, `'COORDINATOR_MANUAL_RESET'`, `'INITIAL_BASELINE'` (Módulo 40)
 - `usage_reading_status`: `'ACTIVE'`, `'VOIDED'` (Módulo 40)
+- `batch_recall_campaign_status`: `'ACTIVE'`, `'CLOSED'`, `'CANCELLED'` (Módulo 41)
+- `batch_recall_target_origin`: `'DIRECT_LIVE_SLOT'`, `'MIXED_RECENT_LOAD'` (Módulo 41)
+- `batch_recall_machine_target_status`: `'PENDING'`, `'RESOLVED'`, `'RELEASED_ON_CANCEL'` (Módulo 41)
+- `batch_recall_van_target_type`: `'VAN_STOCK'`, `'LOADING_ORDER_ITEM'` (Módulo 41)
+- `batch_recall_van_target_status`: `'PENDING'`, `'RESOLVED'`, `'RELEASED_ON_CANCEL'` (Módulo 41)
+- `batch_recall_disposal_method`: `'ON_SITE_ORGANIC_SEALED'`, `'RETURN_TO_CENTRAL_BIOHAZARD'`, `'AUTHORIZED_WASTE_MANAGER'`, `'NOT_APPLICABLE_EMPTY'`, `'ORDER_LINE_BLOCKED_CANCELLED'` (Módulo 41)
 - *Otros enumerados de dominio:* `spare_part_category`, `inspection_result`, `approval_decision`, `compensation_method`, `technician_finding`, etc.
 
 ---

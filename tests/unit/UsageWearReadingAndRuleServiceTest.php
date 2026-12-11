@@ -483,6 +483,11 @@ final class InMemoryUsageWearGateway implements UsageWearGatewayInterface
         return null;
     }
 
+    public function findRecallEmptiedSlotCodesBetweenVisits(int $previousVisitId, int $currentVisitId): array
+    {
+        return [];
+    }
+
     public function hasManualUsageReadingForRestockVisit(int $restockVisitId): bool
     {
         return false;

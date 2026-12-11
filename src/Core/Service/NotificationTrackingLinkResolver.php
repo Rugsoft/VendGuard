@@ -81,6 +81,9 @@ final class NotificationTrackingLinkResolver
     {
         return match ($template) {
             NotificationTemplate::SITE_SANITARY_QUARANTINE_NOTICE,
+            // El aviso de retirada de lote (Módulo 41, QA-7) se dirige a la sede
+            // con la misma opacidad que el aviso de cuarentena del Art. V.4.
+            NotificationTemplate::BATCH_RECALL_SITE_QUARANTINE_NOTICE,
             NotificationTemplate::INCIDENT_OPENED_SITE,
             NotificationTemplate::PENDING_INFO_SITE_REQUEST,
             NotificationTemplate::INCIDENT_RESOLVED_SITE,

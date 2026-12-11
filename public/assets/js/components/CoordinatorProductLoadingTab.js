@@ -1033,7 +1033,10 @@ export const CoordinatorProductLoadingTab = {
               van_stock_before_reconcile: balance,
               restocked_in_machines_qty: 0,
               withdrawn_spoilage_qty: 0,
-              counted_return_qty: balance
+              counted_return_qty: balance,
+              // QA-3 (Módulo 41): unidades del lote retiradas en ruta por una
+              // campaña sanitaria. Es informativo y no altera el cuadre.
+              recalled_in_route_qty: Number(item.recalled_in_route_qty || 0)
             };
           })
       };
@@ -2295,6 +2298,12 @@ export const CoordinatorProductLoadingTab = {
                 <td>
                   <strong>{{ item.product_sku }}</strong>
                   <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">{{ item.product_name }}</div>
+                  <span
+                    v-if="item.recalled_in_route_qty > 0"
+                    class="vg-badge vg-badge-danger"
+                    data-testid="product-loading-recalled-in-route"
+                    style="margin-top: 4px;"
+                  >🚨 {{ item.recalled_in_route_qty }} retiradas por recall</span>
                 </td>
                 <td>{{ item.batch_code }}</td>
                 <td>{{ item.van_stock_before_reconcile }}</td>

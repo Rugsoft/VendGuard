@@ -33,6 +33,7 @@ final class SanitarySpoilageRecord implements JsonSerializable
     public const QUARANTINE_ORIGIN_BIOLOGICAL_CLOCK = 'BIOLOGICAL_CLOCK_4H';
     public const QUARANTINE_ORIGIN_PREVENTIVE_NON_CONFORMITY = 'PREVENTIVE_NON_CONFORMITY';
     public const QUARANTINE_ORIGIN_MANUAL_SANITARY_LOCK = 'MANUAL_SANITARY_LOCK';
+    public const QUARANTINE_ORIGIN_BATCH_RECALL = 'BATCH_RECALL';
 
     public const DISPOSAL_METHOD_ON_SITE_ORGANIC_SEALED = 'ON_SITE_ORGANIC_SEALED';
     public const DISPOSAL_METHOD_RETURN_TO_CENTRAL_BIOHAZARD = 'RETURN_TO_CENTRAL_BIOHAZARD';
@@ -44,6 +45,7 @@ final class SanitarySpoilageRecord implements JsonSerializable
         self::QUARANTINE_ORIGIN_BIOLOGICAL_CLOCK => 'Reloj biológico > 4 h (Avería)',
         self::QUARANTINE_ORIGIN_PREVENTIVE_NON_CONFORMITY => 'Inspección preventiva NO CONFORME',
         self::QUARANTINE_ORIGIN_MANUAL_SANITARY_LOCK => 'Bloqueo cautelar sanitario',
+        self::QUARANTINE_ORIGIN_BATCH_RECALL => 'Retirada sanitaria de lote (Recall APPCC)',
     ];
 
     /** @var array<string, string> Etiquetas oficiales en castellano del método de destrucción. */

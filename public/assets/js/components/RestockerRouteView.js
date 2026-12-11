@@ -51,6 +51,8 @@ import {
   RESTOCK_ROUTE_OVERRIDE_PENDING
 } from '../utils/RestockRouteOverrideOfflineQueue.js';
 import { RestockerRouteMapModal } from './RestockerRouteMapModal.js';
+import { BatchRecallExecutionModal } from './BatchRecallExecutionModal.js';
+import { SanitarySpoilageOfficialActModal } from './SanitarySpoilageOfficialActModal.js';
 import { LEVEL1_ISSUE_TYPES } from '../utils/IncidentStatusPermissions.js';
 import {
   DexAuditOfflineQueue,
@@ -162,6 +164,7 @@ const ROUTE_TIME_WINDOW_LABELS = Object.freeze({
 });
 
 const ROUTE_TRIGGER_LABELS = Object.freeze({
+  BATCH_RECALL_ALERT: '🚨 Retirada de lote',
   FEFO_ALERT: 'FEFO',
   L1_INCIDENT: 'Aviso L1',
   EMPTY_SLOT: 'qty=0',
@@ -220,7 +223,7 @@ const hygieneDefaults = (machineType) => {
 
 export const RestockerRouteView = {
   name: 'RestockerRouteView',
-  components: { RestockerRouteMapModal },
+  components: { RestockerRouteMapModal, BatchRecallExecutionModal, SanitarySpoilageOfficialActModal },
   data() {
     return {
       // Autenticación (RF-04.1)
@@ -234,6 +237,19 @@ export const RestockerRouteView = {
       zones: { primary_zone: null, backup_zones: [] },
       routeStops: [],
       routePlan: null,
+
+      // Retirada sanitaria de lotes (Módulo 41, T-BRC-13, Q1, QA-1, QA-6).
+      batchRecallPending: { machines: [], van_targets: [], total: 0 },
+      batchRecallLoading: false,
+      batchRecallError: '',
+      showBatchRecallModal: false,
+      batchRecallMode: 'machine',
+      batchRecallMachine: null,
+      batchRecallTargets: [],
+      batchRecallVanTarget: null,
+      batchRecallResult: null,
+      showRecallOfficialActModal: false,
+      recallOfficialActRecordId: null,
       routeServiceDate: '',
       routeSnapshotRestored: false,
       showRouteMapModal: false,
@@ -687,6 +703,15 @@ export const RestockerRouteView = {
         || this.routePlanSkipped.length > 0
         || this.routePlanBlocked.length > 0;
     },
+    pendingBatchRecallMachines() {
+      return Array.isArray(this.batchRecallPending?.machines) ? this.batchRecallPending.machines : [];
+    },
+    pendingBatchRecallVanTargets() {
+      return Array.isArray(this.batchRecallPending?.van_targets) ? this.batchRecallPending.van_targets : [];
+    },
+    hasPendingBatchRecalls() {
+      return this.pendingBatchRecallMachines.length > 0 || this.pendingBatchRecallVanTargets.length > 0;
+    },
     routePlanOriginLabel() {
       const origin = this.routePlan?.origin;
       if (!origin) return 'Sin origen';
@@ -695,8 +720,7 @@ export const RestockerRouteView = {
     },
     routePlanDistanceLabel() {
       const distance = this.routePlanSummary.total_distance_km;
-      if (distance === null || distance === undefined) return 'Sin GPS';
-      return `${Number(distance).toFixed(1)} km`;
+      return this.formatDistanceKm(distance);
     },
     pendingRouteOverrideCount() {
       return this.pendingRouteOverrides.filter((item) => item.status === RESTOCK_ROUTE_OVERRIDE_PENDING).length;
@@ -736,6 +760,7 @@ export const RestockerRouteView = {
     if (this.isAuthenticated) {
       this.loadMyRoute();
       this.loadShiftStatus();
+      this.loadPendingBatchRecalls();
       this.loadPendingVisitQueue();
       this.loadPendingCashQueue();
       this.loadPendingIncidentQueue();
@@ -802,6 +827,7 @@ export const RestockerRouteView = {
         this.loginPassword = '';
         await this.loadMyRoute();
         await this.loadShiftStatus();
+        await this.loadPendingBatchRecalls();
       } catch (err) {
         this.loginError = err?.message || 'Credenciales incorrectas o usuario reponedor inactivo.';
       } finally {
@@ -994,6 +1020,88 @@ export const RestockerRouteView = {
     openRouteMap() {
       if (!this.routePlan) return;
       this.showRouteMapModal = true;
+    },
+
+    // ── Módulo 41 · Retirada sanitaria de lotes (T-BRC-13) ──────────────
+    async loadPendingBatchRecalls() {
+      if (typeof api.restocker?.getPendingBatchRecalls !== 'function') return;
+      this.batchRecallLoading = true;
+      this.batchRecallError = '';
+      try {
+        const response = await api.restocker.getPendingBatchRecalls();
+        const data = response?.data && typeof response.data === 'object'
+          ? response.data
+          : (response || {});
+        this.batchRecallPending = {
+          machines: Array.isArray(data.machines) ? data.machines : [],
+          van_targets: Array.isArray(data.van_targets) ? data.van_targets : [],
+          total: Number(data.total || 0)
+        };
+      } catch (error) {
+        this.batchRecallError = error?.message || 'No se pudieron cargar las retiradas sanitarias pendientes.';
+      } finally {
+        this.batchRecallLoading = false;
+      }
+    },
+    batchRecallTargetsForMachine(machineId) {
+      const id = Number(machineId);
+      return this.pendingBatchRecallMachines.filter((target) => Number(target.machine_id) === id);
+    },
+    batchRecallRequiresTechnician(machineId) {
+      const targets = this.batchRecallTargetsForMachine(machineId);
+      return targets.length > 0
+        && !targets.some((target) => target.quarantine_applied_by_recall === true);
+    },
+    batchRecallCampaignsLabel(machineId) {
+      const codes = this.batchRecallTargetsForMachine(machineId)
+        .map((target) => target.campaign?.recall_code)
+        .filter(Boolean);
+      return [...new Set(codes)].join(' · ');
+    },
+    openBatchRecallMachine(machine, stop = null) {
+      const machineId = Number(machine?.machine_id ?? machine?.id ?? 0);
+      const targets = this.batchRecallTargetsForMachine(machineId);
+      if (machineId < 1 || targets.length === 0) return;
+
+      this.batchRecallMode = 'machine';
+      this.batchRecallMachine = this.routeMachineAsMachine(machine, stop);
+      this.batchRecallTargets = targets.map((target) => ({
+        id: target.id,
+        campaign_id: target.campaign_id,
+        recall_code: target.campaign?.recall_code || '',
+        batch_code: target.campaign?.batch_code || '',
+        product_name: target.campaign?.product_name_snapshot || '',
+        estimated_affected_units: target.estimated_affected_units,
+        quarantine_applied_by_recall: target.quarantine_applied_by_recall === true,
+        status: target.status
+      }));
+      this.batchRecallVanTarget = null;
+      this.batchRecallResult = null;
+      this.showBatchRecallModal = true;
+    },
+    openBatchRecallVan(target) {
+      if (!target?.id) return;
+      this.batchRecallMode = 'van';
+      this.batchRecallVanTarget = target;
+      this.batchRecallMachine = null;
+      this.batchRecallTargets = [];
+      this.batchRecallResult = null;
+      this.showBatchRecallModal = true;
+    },
+    handleBatchRecallCompleted(result) {
+      this.batchRecallResult = result || null;
+      this.showBatchRecallModal = false;
+      const recordId = Number(result?.spoilage_record?.id ?? 0);
+      if (recordId > 0) {
+        this.recallOfficialActRecordId = recordId;
+      }
+      this.loadPendingBatchRecalls();
+    },
+    openRecallOfficialAct(recordId) {
+      const id = Number(recordId ?? this.recallOfficialActRecordId ?? 0);
+      if (id < 1) return;
+      this.recallOfficialActRecordId = id;
+      this.showRecallOfficialActModal = true;
     },
 
     openSkipRouteModal(machine, stop, event = null) {
@@ -1401,6 +1509,16 @@ export const RestockerRouteView = {
       const hours = Math.floor(total / 3600);
       const minutes = Math.floor((total % 3600) / 60);
       return `${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m`;
+    },
+
+    formatDistanceKm(value) {
+      if (value === null || value === undefined || value === '') return 'Sin GPS';
+      return `${new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(value))} km`;
+    },
+
+    pluralizeCount(count, singular, plural) {
+      const total = Number(count) || 0;
+      return `${total} ${total === 1 ? singular : plural}`;
     },
 
     formatShiftDate(value) {
@@ -4191,26 +4309,17 @@ export const RestockerRouteView = {
           data-testid="restocker-header"
           style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 14px; margin-top: 16px;"
         >
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
-            <div>
-              <h1 style="font-family: var(--font-display); font-size: 20px; margin: 0 0 2px 0;">
-                {{ restocker?.name || currentUser?.name || 'Reponedor' }}
-              </h1>
-              <p style="margin: 0; font-size: 12px; color: var(--color-ink-muted);">
-                Código de operario:
-                <strong data-testid="restocker-operator-code" style="font-family: var(--font-display); color: var(--color-slate);">{{ operatorCode }}</strong>
-              </p>
-            </div>
-            <button
-              type="button"
-              class="vg-btn vg-btn-ghost vg-btn-sm"
-              @click="handleLogout"
-            >
-              Salir
-            </button>
-          </div>
+          <h1 style="font-family: var(--font-display); font-size: 18px; margin: 0; display: flex; align-items: baseline; gap: 6px; min-width: 0;">
+            <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              {{ restocker?.name || currentUser?.name || 'Reponedor' }}
+            </span>
+            <span style="flex: 0 0 auto; font-family: var(--font-body); font-size: 12px; font-weight: 400; color: var(--color-ink-muted); white-space: nowrap;">
+              · Código
+              <strong data-testid="restocker-operator-code" style="font-family: var(--font-display); color: var(--color-slate);">{{ operatorCode }}</strong>
+            </span>
+          </h1>
 
-          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px;">
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;">
             <span
               v-if="primaryZone"
               data-testid="zone-badge-primary"
@@ -4363,6 +4472,72 @@ export const RestockerRouteView = {
         >
           ⚠️ {{ loadingActionError }}
         </div>
+
+        <!-- H-41-UI-05: alerta sanitaria en cabeza, antes de stock y orden de carga -->
+        <!-- Retirada sanitaria de lotes (Módulo 41, T-BRC-13, QA-1, QA-6) -->
+        <section
+          v-if="hasPendingBatchRecalls || batchRecallResult"
+          data-testid="restocker-batch-recall-banner"
+          style="background-color: var(--color-error-bg); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 12px 14px; margin-top: 12px; min-width: 0;"
+        >
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px;">
+            <div style="min-width: 0; flex: 1 1 180px;">
+              <h2 style="font-family: var(--font-display); font-size: 15px; margin: 0 0 3px 0; color: var(--color-error-text);">🚨 Retiradas sanitarias pendientes</h2>
+              <p style="font-size: 12px; color: var(--color-error-text); margin: 0;">
+                {{ pluralizeCount(pendingBatchRecallMachines.length, 'máquina', 'máquinas') }} y {{ pluralizeCount(pendingBatchRecallVanTargets.length, 'objetivo', 'objetivos') }} de furgoneta.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="vg-btn vg-btn-secondary vg-btn-sm"
+              data-testid="btn-refresh-batch-recalls"
+              :disabled="batchRecallLoading"
+              @click="loadPendingBatchRecalls"
+            >Actualizar</button>
+          </div>
+          <p v-if="batchRecallError" data-testid="restocker-batch-recall-error" style="font-size: 11px; color: var(--color-error-text); margin: 6px 0 0 0;">{{ batchRecallError }}</p>
+
+          <div v-if="pendingBatchRecallVanTargets.length > 0" style="margin-top: 8px;">
+            <strong style="font-size: 12px; color: var(--color-error-text);">Furgoneta</strong>
+            <article
+              v-for="target in pendingBatchRecallVanTargets"
+              :key="'van-recall-' + target.id"
+              data-testid="restocker-batch-recall-van"
+              :data-target-id="target.id"
+              style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px; padding: 6px 8px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); min-width: 0;"
+            >
+              <div style="font-size: 11px; min-width: 0;">
+                <strong>{{ target.campaign?.recall_code || 'Campaña' }}</strong>
+                <span style="display: block; color: var(--color-ink-muted);">Lote {{ target.campaign?.batch_code || '—' }} · {{ target.detected_qty }} ud. detectadas</span>
+              </div>
+              <button
+                type="button"
+                class="vg-btn vg-btn-ghost-danger vg-btn-sm"
+                data-testid="btn-route-batch-recall-van"
+                :data-target-id="target.id"
+                @click="openBatchRecallVan(target)"
+              >🚨 Retirar</button>
+            </article>
+          </div>
+
+          <div
+            v-if="batchRecallResult?.spoilage_record"
+            data-testid="restocker-batch-recall-result"
+            style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 8px; border-radius: var(--radius-interactive); background-color: var(--color-surface-card); font-size: 11px;"
+          >
+            <span>✅ Retirada registrada · <strong>{{ batchRecallResult.spoilage_record.record_code }}</strong></span>
+            <button
+              type="button"
+              class="vg-btn vg-btn-secondary vg-btn-sm"
+              data-testid="btn-open-batch-recall-act"
+              @click="openRecallOfficialAct(batchRecallResult.spoilage_record.id)"
+            >📄 Ver Acta A4</button>
+          </div>
+
+          <p v-if="pendingBatchRecallMachines.length > 0" style="font-size: 11px; color: var(--color-error-text); margin: 6px 0 0 0;">
+            Las máquinas afectadas muestran la acción «Ejecutar Retirada de Lote» en el Bloque 1.
+          </p>
+        </section>
 
         <!-- Orden de carga activa: recepción 1-Tap y liquidación (Módulo 33, D3, D4, C4) -->
         <section
@@ -4631,7 +4806,7 @@ export const RestockerRouteView = {
                     <strong style="display: block; font-family: var(--font-display); font-size: 13px; font-weight: 600;">{{ stop.location_name }}</strong>
                     <span style="display: block; font-size: 11px; color: var(--color-ink-muted); overflow-wrap: anywhere;">{{ stop.address }}</span>
                   </div>
-                  <span class="vg-badge vg-badge-neutral" style="white-space: nowrap;">{{ stop.distance_km !== null && stop.distance_km !== undefined ? Number(stop.distance_km).toFixed(1) + ' km' : 'Sin GPS' }}</span>
+                  <span class="vg-badge vg-badge-neutral" style="white-space: nowrap;">{{ formatDistanceKm(stop.distance_km) }}</span>
                 </div>
 
                 <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">
@@ -4699,6 +4874,24 @@ export const RestockerRouteView = {
                         :data-machine-id="machine.machine_id"
                         @click="openSkipRouteModal(machine, stop, $event)"
                       >⏭️ Omitir parada hoy</button>
+                      <template v-if="batchRecallTargetsForMachine(machine.machine_id).length > 0">
+                        <div
+                          v-if="batchRecallRequiresTechnician(machine.machine_id)"
+                          data-testid="batch-recall-prior-quarantine-warning"
+                          style="flex-basis: 100%; font-size: 11px; color: var(--color-warning-text); background-color: var(--color-warning-bg); border-radius: var(--radius-interactive); padding: 5px 7px;"
+                        >
+                          ⚠️ Cuarentena previa ajena a la campaña (QA-1): la retirada la ejecuta el Técnico SAT.
+                        </div>
+                        <button
+                          type="button"
+                          class="vg-btn vg-btn-ghost-danger vg-btn-sm"
+                          data-testid="btn-route-execute-batch-recall"
+                          :data-machine-id="machine.machine_id"
+                          :disabled="batchRecallRequiresTechnician(machine.machine_id)"
+                          @click="openBatchRecallMachine(machine, stop)"
+                        >🚨 Ejecutar Retirada de Lote</button>
+                        <span style="font-size: 10px; color: var(--color-ink-muted); align-self: center;">{{ batchRecallCampaignsLabel(machine.machine_id) }}</span>
+                      </template>
                     </div>
                   </div>
                 </div>
@@ -6513,6 +6706,21 @@ export const RestockerRouteView = {
           </div>
         </div>
       </div>
+
+      <BatchRecallExecutionModal
+        v-model="showBatchRecallModal"
+        :mode="batchRecallMode"
+        :machine="batchRecallMachine"
+        :targets="batchRecallTargets"
+        :target="batchRecallVanTarget"
+        user-role="RESTOCKER"
+        @completed="handleBatchRecallCompleted"
+      />
+
+      <SanitarySpoilageOfficialActModal
+        v-model="showRecallOfficialActModal"
+        :record-id="recallOfficialActRecordId"
+      />
 
       <RestockerRouteMapModal
         v-model="showRouteMapModal"

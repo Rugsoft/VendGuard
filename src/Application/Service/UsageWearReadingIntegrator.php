@@ -21,7 +21,8 @@ use VendGuard\Core\Service\UsageCycleDeltaCalculator;
  *   `dex_audit_id`, no tiene lectura manual vinculada, existe visita previa y
  *   el consumo físico `max(0, prev.qty_after - curr.qty_before)` de productos
  *   `UNIT` es mayor que cero. La primera visita y `GRAMS`/`SLEEVE` no inventan
- *   ciclos (QA-3).
+ *   ciclos (QA-3). Los carriles vaciados por una retirada M41 resuelta entre
+ *   ambas visitas aportan 0 al respaldo (QA-8).
  *
  * Dogma Vanilla: PHP 8.2+ puro, sin dependencias externas.
  * Dualismo Lingüístico: código en inglés, documentación en castellano.
@@ -85,9 +86,24 @@ final class UsageWearReadingIntegrator
             }
         }
 
+        $recallSlots = array_map(
+            static fn (mixed $slot): string => strtoupper(trim((string)$slot)),
+            $this->gateway->findRecallEmptiedSlotCodesBetweenVisits(
+                (int)$previous['visit_id'],
+                $restockVisitId
+            )
+        );
+
         $currentItems = [];
         foreach ($lines as $line) {
             if (is_array($line)) {
+                $slotCode = strtoupper(trim((string)($line['slot_code'] ?? '')));
+                if ($slotCode !== '' && in_array($slotCode, $recallSlots, true)) {
+                    // QA-8: el carril lo vació la retirada; no se inventa un
+                    // ciclo de venta sobre género destruido.
+                    continue;
+                }
+
                 $productId = (int)($line['product_id'] ?? 0);
                 $currentUnitType = strtoupper(trim((string)($line['unit_type'] ?? '')));
                 if ($currentUnitType === '' && isset($unitTypeByProduct[$productId])) {

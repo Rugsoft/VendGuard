@@ -67,6 +67,7 @@ final class RestockRouteOptimizer
     public const BLOCK_SCHEDULED_CADENCE = 'SCHEDULED_CADENCE';
 
     /** Disparadores canónicos de la composición diaria (EARS 03.1). */
+    public const TRIGGER_BATCH_RECALL_ALERT = 'BATCH_RECALL_ALERT';
     public const TRIGGER_FEFO_ALERT = 'FEFO_ALERT';
     public const TRIGGER_L1_INCIDENT = 'L1_INCIDENT';
     public const TRIGGER_EMPTY_SLOT = 'EMPTY_SLOT';
@@ -254,6 +255,7 @@ final class RestockRouteOptimizer
      */
     private function enrichStop(array $stop): array
     {
+        $hasRecall = false;
         $hasFefo = false;
         $hasL1 = false;
         $hasEmptySlot = false;
@@ -262,6 +264,10 @@ final class RestockRouteOptimizer
 
         foreach ($stop['machines'] as $machine) {
             $triggers = $machine['triggers'];
+
+            if (in_array(self::TRIGGER_BATCH_RECALL_ALERT, $triggers, true)) {
+                $hasRecall = true;
+            }
 
             if (in_array(self::TRIGGER_FEFO_ALERT, $triggers, true)) {
                 $hasFefo = true;
@@ -286,7 +292,7 @@ final class RestockRouteOptimizer
             }
         }
 
-        if ($hasFefo) {
+        if ($hasRecall || $hasFefo) {
             $block = self::BLOCK_FEFO_SANITARY;
         } elseif ($hasL1 || $hasEmptySlot) {
             $block = self::BLOCK_DEMAND_L1_STOCKOUT;
@@ -299,6 +305,7 @@ final class RestockRouteOptimizer
             && $this->geoDistance->isInsideOperationalArea($stop['latitude'], $stop['longitude']);
 
         $stop['priority_block'] = $block;
+        $stop['has_batch_recall_alert'] = $hasRecall;
         $stop['has_fefo_alert'] = $hasFefo;
         $stop['has_l1_incident'] = $hasL1;
         $stop['has_empty_slot'] = $hasEmptySlot;
@@ -323,15 +330,23 @@ final class RestockRouteOptimizer
      */
     private function orderFefoBlock(array $stops, ?array &$currentPoint): array
     {
+        $recall = [];
         $byDate = [];
         foreach ($stops as $stop) {
+            if (($stop['has_batch_recall_alert'] ?? false) === true) {
+                $recall[] = $stop;
+                continue;
+            }
+
             $date = $stop['earliest_fefo_expiration_date'] ?? self::UNKNOWN_FEFO_DATE;
             $byDate[$date][] = $stop;
         }
 
         ksort($byDate, SORT_STRING);
 
-        $ordered = [];
+        $ordered = $recall !== []
+            ? $this->orderNearestNeighbor($recall, $currentPoint)
+            : [];
         foreach ($byDate as $group) {
             $ordered = array_merge($ordered, $this->orderNearestNeighbor($group, $currentPoint));
         }

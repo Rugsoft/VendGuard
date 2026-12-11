@@ -25,6 +25,21 @@ class MachineTransferBlockedException extends DomainException
     private ?int $machineId;
     private int $httpStatusCode;
 
+    public static function activeBatchRecallBlocksTransfer(int $machineId): self
+    {
+        return new self(
+            sprintf(
+                'La máquina %d tiene objetivos PENDING de una campaña de retirada ACTIVE: el traslado queda bloqueado (409 ACTIVE_BATCH_RECALL_BLOCKS_TRANSFER, Q4=A).',
+                $machineId
+            ),
+            null,
+            null,
+            $machineId,
+            'ACTIVE_BATCH_RECALL_BLOCKS_TRANSFER',
+            409
+        );
+    }
+
     public function __construct(
         string $message,
         ?string $ticketCode = null,

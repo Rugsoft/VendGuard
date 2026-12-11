@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace VendGuard\Application\Service;
 
 use InvalidArgumentException;
+use PDO;
 use PDOException;
+use VendGuard\Core\Domain\Enum\BatchRecallMachineTargetStatus;
+use VendGuard\Core\Domain\Enum\BatchRecallTargetOrigin;
 use VendGuard\Core\Domain\Exception\InactiveRecordCollisionException;
 use VendGuard\Core\Domain\Exception\MachineNotFoundException;
 use VendGuard\Core\Domain\Exception\MachineTransferBlockedException;
 use VendGuard\Core\Domain\Exception\MachineTypeChangeBlockedException;
+use VendGuard\Core\Domain\Model\BatchRecallMachineTarget;
 use VendGuard\Core\Domain\Model\Machine;
 use VendGuard\Core\Domain\Model\MachineType;
 use VendGuard\Core\Domain\Repository\LocationRepositoryInterface;
 use VendGuard\Core\Domain\Repository\MachineRepositoryInterface;
 use VendGuard\Core\Service\MachineTypePlanogramGuardInterface;
 use VendGuard\Infrastructure\Database\UniqueViolationDetector;
+use VendGuard\Infrastructure\Repository\PdoBatchRecallTargetRepository;
 use VendGuard\Infrastructure\Repository\PdoMachineTypePlanogramGuard;
 
 /**
@@ -31,12 +36,14 @@ class AdminMachineService
     private LocationRepositoryInterface $locationRepo;
     private AuditLogger $auditLogger;
     private ?MachineTypePlanogramGuardInterface $planogramGuard;
+    private ?PDO $pdo;
 
     public function __construct(
         MachineRepositoryInterface $machineRepo,
         LocationRepositoryInterface $locationRepo,
         ?AuditLogger $auditLogger = null,
-        ?MachineTypePlanogramGuardInterface $planogramGuard = null
+        ?MachineTypePlanogramGuardInterface $planogramGuard = null,
+        ?PDO $pdo = null
     ) {
         $this->machineRepo = $machineRepo;
         $this->locationRepo = $locationRepo;
@@ -45,6 +52,7 @@ class AdminMachineService
         // unitaria de administración no abre una conexión PDO si no cambia una
         // tipología. Quien quiera aislarlo inyecta su propio guardián.
         $this->planogramGuard = $planogramGuard;
+        $this->pdo = $pdo;
     }
 
     /**
@@ -321,6 +329,10 @@ class AdminMachineService
             throw new MachineNotFoundException('MACHINE_NOT_FOUND', "La máquina con ID {$id} no existe o está inactiva.");
         }
 
+        if ($this->hasPendingBatchRecall($id)) {
+            throw MachineTransferBlockedException::activeBatchRecallBlocksTransfer($id);
+        }
+
         // Bloqueo estricto si tiene tickets activos o en garantía (EARS 2.8)
         $ticket = $this->machineRepo->getActiveTicketOrWarranty($id);
         if ($ticket !== null) {
@@ -499,6 +511,8 @@ class AdminMachineService
             throw new MachineNotFoundException('MACHINE_NOT_FOUND', "Error al recuperar la máquina {$id} tras reactivarla.");
         }
 
+        $recallQuarantine = $this->applyReactivationRecallQuarantine($reactivated);
+
         // Auditoría inmutable sincrónica (RF-05, EARS 4.4)
         $this->auditLogger->logMachineEvent(
             $id,
@@ -511,11 +525,128 @@ class AdminMachineService
             [
                 'is_active'   => true,
                 'location_id' => $reactivated->getLocationId(),
+                'sanitary_status' => $recallQuarantine ? 'QUARANTINE' : ($reactivated->getSanitaryStatus() ?? 'OK'),
             ],
-            ['transferred_on_reactivation' => $transferredOnReactivation]
+            [
+                'transferred_on_reactivation' => $transferredOnReactivation,
+                'batch_recall_cautionary_quarantine' => $recallQuarantine,
+            ]
         );
 
         return $reactivated;
+    }
+
+    /**
+     * Bloquea el traslado mientras la máquina conserve objetivos PENDING de
+     * una campaña ACTIVE (Q4=A).
+     */
+    private function hasPendingBatchRecall(int $machineId): bool
+    {
+        if ($this->pdo === null || $machineId <= 0) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "SELECT 1
+               FROM batch_recall_machine_targets mt
+               JOIN batch_recall_campaigns c ON c.id = mt.campaign_id
+              WHERE mt.machine_id = :machine_id
+                AND mt.status = 'PENDING'
+                AND c.status = 'ACTIVE'
+              LIMIT 1"
+        );
+        $stmt->execute([':machine_id' => $machineId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    /**
+     * Sella en cuarentena una máquina reactivada que conserva un lote
+     * bloqueado en el planograma (QA-9).
+     */
+    private function applyReactivationRecallQuarantine(Machine $machine): bool
+    {
+        if ($this->pdo === null || $machine->getId() === null) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "SELECT c.id AS campaign_id, c.status, c.batch_code, c.product_id,
+                    sl.slot_code, sl.current_estimated_qty, l.name AS location_name
+               FROM machine_planogram_slots sl
+               JOIN vending_products p ON p.id = sl.product_id
+               JOIN batch_recall_campaigns c
+                 ON c.product_id = sl.product_id
+                AND c.batch_code = sl.current_batch_code
+                AND c.status IN ('ACTIVE', 'CLOSED')
+               JOIN locations l ON l.id = :location_id
+              WHERE sl.machine_id = :machine_id
+                AND sl.is_active = TRUE
+                AND sl.current_estimated_qty > 0
+              ORDER BY c.id ASC, sl.slot_code ASC"
+        );
+        $stmt->execute([
+            ':location_id' => $machine->getLocationId(),
+            ':machine_id' => (int)$machine->getId(),
+        ]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if ($rows === []) {
+            return false;
+        }
+
+        $byCampaign = [];
+        foreach ($rows as $row) {
+            $campaignId = (int)$row['campaign_id'];
+            $byCampaign[$campaignId]['status'] = (string)$row['status'];
+            $byCampaign[$campaignId]['slots'][] = (string)$row['slot_code'];
+            $byCampaign[$campaignId]['units'] = ($byCampaign[$campaignId]['units'] ?? 0)
+                + (int)$row['current_estimated_qty'];
+            $byCampaign[$campaignId]['location_name'] = (string)$row['location_name'];
+        }
+
+        $targetRepository = new PdoBatchRecallTargetRepository($this->pdo);
+        foreach ($byCampaign as $campaignId => $campaign) {
+            if ($campaign['status'] !== 'ACTIVE') {
+                continue;
+            }
+
+            $exists = $this->pdo->prepare(
+                'SELECT 1 FROM batch_recall_machine_targets WHERE campaign_id = :campaign_id AND machine_id = :machine_id LIMIT 1'
+            );
+            $exists->execute([':campaign_id' => $campaignId, ':machine_id' => (int)$machine->getId()]);
+            if ($exists->fetchColumn() !== false) {
+                continue;
+            }
+
+            $targetRepository->insertMachineTarget(new BatchRecallMachineTarget(
+                null,
+                $campaignId,
+                (int)$machine->getId(),
+                (string)$machine->getCode(),
+                $machine->getLocationId(),
+                (string)$campaign['location_name'],
+                BatchRecallTargetOrigin::DIRECT_LIVE_SLOT,
+                array_values(array_unique($campaign['slots'])),
+                (int)$campaign['units'],
+                $machine->getSanitaryStatus() ?? 'OK',
+                true,
+                BatchRecallMachineTargetStatus::PENDING,
+                null,
+                null,
+                0.0,
+                null,
+                null
+            ));
+        }
+
+        $pdoUpdate = $this->pdo->prepare(
+            "UPDATE machines
+                SET sanitary_status = 'QUARANTINE', updated_at = CURRENT_TIMESTAMP
+              WHERE id = :machine_id"
+        );
+        $pdoUpdate->execute([':machine_id' => (int)$machine->getId()]);
+
+        return true;
     }
 
     private function validateCode(string $code): void

@@ -13,14 +13,18 @@ use Throwable;
 use VendGuard\Core\Domain\Enum\ProductLoadingDemandMode;
 use VendGuard\Core\Domain\Enum\ProductLoadingItemReason;
 use VendGuard\Core\Domain\Enum\ProductLoadingOrderStatus;
+use VendGuard\Core\Domain\Exception\BatchRecallConflictException;
 use VendGuard\Core\Domain\Exception\ProductLoadingValidationException;
 use VendGuard\Core\Domain\Exception\RestockRoutePlannerValidationException;
+use VendGuard\Core\Domain\Model\BatchRecallCampaign;
 use VendGuard\Core\Domain\Model\AuditEvent;
 use VendGuard\Core\Domain\Model\ProductLoadingOrder;
 use VendGuard\Core\Domain\Model\ProductLoadingOrderItem;
 use VendGuard\Core\Domain\Model\RestockerVanProductStock;
 use VendGuard\Core\Domain\Model\UserRole;
 use VendGuard\Core\Domain\Model\VendingProduct;
+use VendGuard\Core\Domain\Repository\BatchRecallCampaignRepositoryInterface;
+use VendGuard\Core\Domain\Repository\BatchRecallTargetRepositoryInterface;
 use VendGuard\Core\Domain\Repository\MachineRestockVisitRepositoryInterface;
 use VendGuard\Core\Domain\Repository\ProductLoadingOrderRepositoryInterface;
 use VendGuard\Core\Domain\Repository\RestockerVanStockRepositoryInterface;
@@ -28,6 +32,8 @@ use VendGuard\Core\Domain\Repository\UserRepositoryInterface;
 use VendGuard\Core\Domain\Repository\VendingProductRepositoryInterface;
 use VendGuard\Core\Service\ProductLoadingValidator;
 use VendGuard\Core\Service\RestockCadenceEvaluator;
+use VendGuard\Infrastructure\Repository\PdoBatchRecallCampaignRepository;
+use VendGuard\Infrastructure\Repository\PdoBatchRecallTargetRepository;
 
 /**
  * ProductLoadingOrderService
@@ -87,6 +93,10 @@ final class ProductLoadingOrderService
 
     private AuditLogger $auditLogger;
 
+    private ?BatchRecallCampaignRepositoryInterface $recallCampaigns;
+
+    private ?BatchRecallTargetRepositoryInterface $recallTargets;
+
     /**
      * @param (Closure(): string)|null $orderCodeGenerator Generador inyectable para
      *        pruebas o para una secuencia corporativa; por defecto usa marca temporal
@@ -101,9 +111,15 @@ final class ProductLoadingOrderService
         private readonly ?PDO $pdo = null,
         private readonly ?Closure $orderCodeGenerator = null,
         private readonly ?MachineRestockVisitRepositoryInterface $restockVisitRepository = null,
-        private readonly ?RestockRoutePlannerService $routePlanner = null
+        private readonly ?RestockRoutePlannerService $routePlanner = null,
+        ?BatchRecallCampaignRepositoryInterface $recallCampaigns = null,
+        ?BatchRecallTargetRepositoryInterface $recallTargets = null
     ) {
         $this->auditLogger = $auditLogger ?? new AuditLogger();
+        $this->recallCampaigns = $recallCampaigns
+            ?? ($this->pdo !== null ? new PdoBatchRecallCampaignRepository($this->pdo) : null);
+        $this->recallTargets = $recallTargets
+            ?? ($this->pdo !== null ? new PdoBatchRecallTargetRepository($this->pdo) : null);
     }
 
     /**
@@ -519,6 +535,10 @@ final class ProductLoadingOrderService
                 );
                 $expiration = $this->parseExpiration($draft['expiration_date'] ?? null);
 
+                if ($quantity > 0) {
+                    $this->assertBatchNotRecalled($item->getProductId(), $batch, 'M33.dispatch');
+                }
+
                 $updated = $item->withDispatch($quantity, $batch, $expiration, $now);
                 $entries[] = ['item' => $updated, 'product' => $product];
             }
@@ -599,6 +619,7 @@ final class ProductLoadingOrderService
 
                 $product = $this->requireProduct($item->getProductId());
                 $batch = $item->getBatchCode() ?? RestockerVanProductStock::DEFAULT_BATCH_CODE;
+                $this->assertBatchNotRecalled($item->getProductId(), $batch, 'M33.confirm');
 
                 if ($product->requiresColdChain()) {
                     ProductLoadingValidator::normalizeBatchCode($batch, true);
@@ -860,6 +881,10 @@ final class ProductLoadingOrderService
                 ['cancel_reason' => $normalizedReason]
             );
 
+            if ($this->recallTargets !== null && $this->pdo !== null) {
+                $this->closePendingRecallTargets($orderId, (int)($actor['id'] ?? 0));
+            }
+
             return $this->buildDetail($persisted, $data['items']);
         });
     }
@@ -1030,7 +1055,8 @@ final class ProductLoadingOrderService
 
             foreach ($stop['machines'] ?? [] as $machine) {
                 $machineId = (int)($machine['machine_id'] ?? 0);
-                if ($machineId > 0) {
+                $triggers = array_map('strval', (array)($machine['triggers'] ?? []));
+                if ($machineId > 0 && !in_array('BATCH_RECALL_ALERT', $triggers, true)) {
                     $pending[$machineId] = $machineId;
                 }
             }
@@ -1255,7 +1281,9 @@ final class ProductLoadingOrderService
             }
         }
 
-        return array_map(static function (array $item) use ($suggested): array {
+        $recallByItem = $this->recallContextByOrder($order->getId());
+
+        return array_map(static function (array $item) use ($suggested, $recallByItem): array {
             $key = self::liquidationBatchKey(
                 (int)$item['product_id'],
                 $item['batch_code'] !== null ? (string)$item['batch_code'] : null
@@ -1265,8 +1293,76 @@ final class ProductLoadingOrderService
                 'suggested_withdrawn_spoilage_qty' => 0,
             ];
 
+            $itemId = (int)($item['id'] ?? 0);
+            $recall = $itemId > 0 ? ($recallByItem[$itemId] ?? null) : null;
+            if ($recall !== null) {
+                // QA-3: la retirada ya dejó el saldo vivo en 0; la liquidación no
+                // puede sugerir consumo ni merma de unidades que ya no están.
+                $quantities['suggested_restocked_in_machines_qty'] = 0;
+                $quantities['suggested_withdrawn_spoilage_qty'] = 0;
+                $item['recalled_in_route_qty'] = $recall['detected_qty'];
+                $item['recall_code'] = $recall['recall_code'];
+            }
+
             return $item + $quantities;
         }, $items);
+    }
+
+    /**
+     * Fotografía de retirada por línea M33 (`QA-3`).
+     *
+     * @return array<int, array{detected_qty:int, recall_code:string}>
+     */
+    private function recallContextByOrder(?int $orderId): array
+    {
+        if ($orderId === null || $this->pdo === null) {
+            return [];
+        }
+
+        $stmt = $this->pdo->prepare(
+            "SELECT bt.loading_order_item_id, bt.detected_qty, c.recall_code
+               FROM batch_recall_van_targets bt
+               INNER JOIN batch_recall_campaigns c ON c.id = bt.campaign_id
+              WHERE bt.loading_order_id = :order_id
+                AND bt.loading_order_item_id IS NOT NULL
+                AND bt.status IN ('PENDING', 'RESOLVED')
+                AND c.status IN ('ACTIVE', 'CLOSED')
+              ORDER BY bt.id ASC"
+        );
+        $stmt->execute([':order_id' => $orderId]);
+
+        $context = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $context[(int)$row['loading_order_item_id']] = [
+                'detected_qty' => (int)$row['detected_qty'],
+                'recall_code' => (string)$row['recall_code'],
+            ];
+        }
+
+        return $context;
+    }
+
+    private function assertBatchNotRecalled(int $productId, ?string $batchCode, string $scope): void
+    {
+        if ($this->recallCampaigns === null || $batchCode === null || trim($batchCode) === '') {
+            return;
+        }
+
+        $campaign = $this->recallCampaigns->findBlockingByProductBatch($productId, strtoupper(trim($batchCode)));
+        if ($campaign instanceof BatchRecallCampaign) {
+            throw BatchRecallConflictException::recalledBatchForbidden($campaign->getBatchCode(), $scope);
+        }
+    }
+
+    private function closePendingRecallTargets(int $orderId, int $actorId): void
+    {
+        if ($this->recallTargets === null) {
+            return;
+        }
+
+        foreach ($this->recallTargets->findPendingVanTargetsByOrderId($orderId) as $target) {
+            $this->recallTargets->resolveVanTarget($target->resolveOrderLine($actorId, $this->now()));
+        }
     }
 
     private static function liquidationBatchKey(int $productId, ?string $batchCode): string

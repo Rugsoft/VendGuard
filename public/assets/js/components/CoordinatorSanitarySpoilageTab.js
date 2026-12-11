@@ -29,7 +29,8 @@ import { SanitarySpoilageOfficialActModal } from './SanitarySpoilageOfficialActM
 const ORIGIN_OPTIONS = [
   { value: 'BIOLOGICAL_CLOCK_4H', label: 'Reloj biológico > 4 h (Avería)' },
   { value: 'PREVENTIVE_NON_CONFORMITY', label: 'Inspección preventiva NO CONFORME' },
-  { value: 'MANUAL_SANITARY_LOCK', label: 'Bloqueo sanitario manual' }
+  { value: 'MANUAL_SANITARY_LOCK', label: 'Bloqueo sanitario manual' },
+  { value: 'BATCH_RECALL', label: 'Retirada sanitaria de lote (M41)' }
 ];
 
 const DISPOSAL_OPTIONS = [

@@ -102,16 +102,9 @@ final class SanitarySpoilageValidator
         MachineType|string $machineType,
         string $evidencePhotoUrl
     ): array {
-        $type = $machineType instanceof MachineType
-            ? $machineType
-            : MachineType::fromString($machineType);
-
-        $cabinTemp = self::requireTemperature($payload['cabin_temp_at_removal'] ?? null, 'cabin_temp_at_removal');
-        $restoredTemp = self::requireTemperature(
-            $payload['restored_stabilized_temp_c'] ?? null,
-            'restored_stabilized_temp_c'
-        );
-        self::assertRestoredTemperatureWithinSafeLimit($type, $restoredTemp);
+        $temperatures = self::validateTemperatures($payload, $machineType);
+        $cabinTemp = $temperatures['cabin_temp_at_removal'];
+        $restoredTemp = $temperatures['restored_stabilized_temp_c'];
 
         $discardedUnits = self::requireDiscardedUnits($payload['discarded_units_count'] ?? null);
 
@@ -157,6 +150,36 @@ final class SanitarySpoilageValidator
                 $discardedUnits * self::DEFAULT_UNIT_MERCHANDISE_COST_EUR,
                 2
             ),
+        ];
+    }
+
+    /**
+     * Valida el bloque térmico del acta: rango físico plausible y techo de
+     * reapertura por tipología. Público para que el Módulo 41 reutilice exactamente
+     * la misma regla sin duplicarla.
+     *
+     * @param array<string, mixed> $payload
+     *
+     * @return array{cabin_temp_at_removal: float, restored_stabilized_temp_c: float}
+     *
+     * @throws SanitarySpoilageValidationException
+     */
+    public static function validateTemperatures(array $payload, MachineType|string $machineType): array
+    {
+        $type = $machineType instanceof MachineType
+            ? $machineType
+            : MachineType::fromString($machineType);
+
+        $cabinTemp = self::requireTemperature($payload['cabin_temp_at_removal'] ?? null, 'cabin_temp_at_removal');
+        $restoredTemp = self::requireTemperature(
+            $payload['restored_stabilized_temp_c'] ?? null,
+            'restored_stabilized_temp_c'
+        );
+        self::assertRestoredTemperatureWithinSafeLimit($type, $restoredTemp);
+
+        return [
+            'cabin_temp_at_removal' => $cabinTemp,
+            'restored_stabilized_temp_c' => $restoredTemp,
         ];
     }
 

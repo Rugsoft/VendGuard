@@ -56,6 +56,7 @@ const css = read('public/assets/css/styles.css');
 const navbar = read('public/assets/js/components/AppNavbar.js');
 const app = read('public/assets/js/app.js');
 const technicianRoute = read('public/assets/js/views/TechnicianRouteView.js');
+const restockerRoute = read('public/assets/js/components/RestockerRouteView.js');
 const serviceWorker = read('public/sw.js');
 
 console.log('======================================================================');
@@ -122,6 +123,35 @@ assert(
     && app.includes('aria-label="Perfil activo"')
     && /display:\s*block/.test(declarations(mobileCss, '.vg-profile-tabs__select'))
     && /display:\s*none/.test(declarations(mobileCss, '.vg-profile-tabs__buttons'))
+);
+
+assert(
+  '1.13 The demo credentials panel closes when the viewport crosses below 701px',
+  app.includes("query.addEventListener('change', this.handleCredentialsBreakpoint)")
+    && app.includes('handleCredentialsBreakpoint(event)')
+    && /if\s*\(!event\.matches\)\s*\{\s*this\.showCredentialsGuide\s*=\s*false/.test(app)
+    && app.includes('beforeUnmount()')
+);
+
+assert(
+  '1.14 Field views keep one logout action and one compact identity line',
+  !/>\s*Salir\s*<\/button>/.test(technicianRoute)
+    && !/>\s*Salir\s*<\/button>/.test(restockerRoute)
+    && navbar.includes('<span>Salir</span>')
+    && technicianRoute.includes('data-testid="technician-route-status"')
+    && restockerRoute.includes('data-testid="restocker-operator-code"')
+);
+
+assert(
+  '1.15 On narrow screens the navbar hides the duplicated field identity',
+  /\.vg-navbar--field-session\s+\.vg-navbar__session\s*\{[^}]*display:\s*none/.test(mobileCss)
+    && navbar.includes("'vg-navbar--field-session': isFieldSession")
+);
+
+assert(
+  '1.16 On narrow screens the technician header hides the duplicate role guide',
+  /\.vg-tech-route-actions\s+\[data-testid="btn-role-guide-technician"\]\s*\{[^}]*display:\s*none/.test(mobileCss)
+    && technicianRoute.includes('data-testid="btn-role-guide-technician"')
 );
 
 assert(

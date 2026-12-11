@@ -259,6 +259,35 @@ class AuditEvent implements JsonSerializable
     public const ENTITY_MACHINE_COMPONENT_WEAR = 'MACHINE_COMPONENT_WEAR';
 
     /**
+     * Campaña de retirada sanitaria de lote (Módulo 41, Tabla 59).
+     *
+     * El alta, el cierre y la cancelación se auditan bajo este tipo propio; usar
+     * `MACHINE` o `SANITARY_SPOILAGE_RECORD` perdería el expediente maestro que
+     * agrupa todos los objetivos de la campaña (Art. III.3). El valor existe en
+     * el enum desde la migración 038.
+     */
+    public const ENTITY_BATCH_RECALL_CAMPAIGN = 'BATCH_RECALL_CAMPAIGN';
+
+    /**
+     * Objetivo de la campaña en una máquina (Módulo 41, Tabla 60).
+     *
+     * La cuarentena, la retirada unificada y la liberación por falsa alarma se
+     * auditan por objetivo: la máquina conserva su propia traza histórica y el
+     * tipo apunta a la fila cuarentenada (Art. III.3, QA-1).
+     */
+    public const ENTITY_BATCH_RECALL_MACHINE_TARGET = 'BATCH_RECALL_MACHINE_TARGET';
+
+    /**
+     * Objetivo de la campaña en furgoneta u orden de carga (Módulo 41, Tabla 61).
+     *
+     * La retirada del saldo de la furgoneta y la depuración de una línea M33
+     * tienen identidad propia; auditarlas contra `RESTOCKER_VAN_STOCK` o
+     * `PRODUCT_LOADING_ORDER` rompería la trazabilidad del lote retirado
+     * (Art. III.3, Q2, QA-3).
+     */
+    public const ENTITY_BATCH_RECALL_VAN_TARGET = 'BATCH_RECALL_VAN_TARGET';
+
+    /**
      * Whitelist completa de tipos de entidad admitidos por el dominio.
      *
      * Debe coincidir exactamente con el enum `audit_log.entity_type` de la base
@@ -299,6 +328,9 @@ class AuditEvent implements JsonSerializable
         self::ENTITY_WEAR_COMPONENT_RULE,
         self::ENTITY_MACHINE_USAGE_READING,
         self::ENTITY_MACHINE_COMPONENT_WEAR,
+        self::ENTITY_BATCH_RECALL_CAMPAIGN,
+        self::ENTITY_BATCH_RECALL_MACHINE_TARGET,
+        self::ENTITY_BATCH_RECALL_VAN_TARGET,
     ];
 
     /**
