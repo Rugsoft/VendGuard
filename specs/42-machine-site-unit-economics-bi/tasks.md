@@ -2,7 +2,7 @@
 
 **Módulo:** `42-machine-site-unit-economics-bi` (Feature 31 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))  
 **Versión:** 1.2 (Alineado con `spec.md` v1.2 y `plan.md` v1.2: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6`)  
-**Estado:** Aprobado el 2026-12-11 · Puerta SDD Fase 2 superada · En ejecución (`8/9` tareas)\
+**Estado:** Aprobado el 2026-12-11 · Puerta SDD Fase 2 superada · ✅ Completado (`9/9` tareas)\
 **Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema, Diseño y Rendimiento  
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -129,7 +129,7 @@ flowchart LR
   - **Verificación prevista:** `php tests/run_all.php` y `php tests/run_new_engine.php`
   - **Cierre (2026-12-11):** las ocho suites del módulo se autodescubren por marca y por glob; no hizo falta tocar los corredores. Batería global **490/490 suites · 19.730/19.730 aserciones · `exit=0`**, con `DocMetricsGuard` coherente, 0 residuos y `new_engine` derivado (0 ejecutadas aquí). Canal `new_engine` **98/98 suites · 3.408/3.408 aserciones · 0 no ejecutables · `exit=0`**. La primera corrida destapó ocho rojos reales y los cerró: seis pins del Service Worker que seguían en `v38` tras el bump a `v39` de T-UEB-06 (`batch_recall_modals`, `coordinator_product_loading_tab`, `restocker_route_view` ×2, `N8nChatScopeTest`, `eva_dts_offline_queue`, `usage_wear_offline_queue`); la allowlist constitucional de M42, que no incluía la vista `CoordinatorMetricsView.js`; y el conteo ENUM de M38, que multiplicaba columnas por tipnames homónimos de otro esquema. Un esquema residual `t_offline24_api` de `OfflinePwaSyncApiTest` se drenó al ejecutar su suite y el canal terminó con **0 esquemas temporales**. Cifras vivas sincronizadas en `README.md` (insignia, resumen y árbol: **490 suites · 19.730 aserciones**; fases **221/119/147/3**) y en `docs/features_pendientes.md`; el comando del canal pasa a **98 suites** en `README.md` y `deploy/local/postgres/README.md`. **0 DDL**, 61 tablas / 67 ENUM / 38 migraciones y protegidos intactos.
 
-- [ ] **T-UEB-09 · Matriz de trazabilidad (`traceability-matrix.md`), cierre documental en `docs/features_pendientes.md` y guardas finales**
+- [x] **T-UEB-09 · Matriz de trazabilidad (`traceability-matrix.md`), cierre documental en `docs/features_pendientes.md` y guardas finales**
   - **Requisitos:** `RF-01`–`RF-06`, `RNF-01`–`RNF-05`, `Art. I`, `Art. VI`.
   - **Ficheros:**
     - Crear: `specs/42-machine-site-unit-economics-bi/traceability-matrix.md`.
@@ -137,3 +137,4 @@ flowchart LR
   - **Alcance:**
     - Mapear cada `RF`, `RNF`, `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6` y artículo constitucional a su archivo y suite verificada; confirmar `DocMetricsGuard` y `PostgresSchemaTest` (61 tablas / 67 `ENUM` / 38 migraciones intactas) al 100 % en verde.
   - **Verificación prevista:** `php tests/unit/DocMetricsGuardTest.php` (o suite equivalente) y `php tests/run_all.php`
+  - **Cierre (2026-12-11):** `traceability-matrix.md` creada con la trazabilidad completa de `RF-01`–`RF-06`, `RNF-01`–`RNF-05`, `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6` y Art. I–VII, cada fila con su suite y recuento reales. Feature 31 marcada como **✅ 100% IMPLEMENTADA (Módulo 42)** en `docs/features_pendientes.md`, con 8 suites propias (**484 aserciones**), `p95` de 30,6 ms y layout **38/38** a `360 × 800` y `1440 × 900`. `DocMetricsGuard` certificó **490 suites · 19.730 aserciones** en `php tests/run_all.php` (`exit=0`); `PostgresSchemaTest` **189/189**, `PostgresConstitutionalTest` **98/98** y `SchemaConvergenceParityTest` **42/42** (`exit=0`) confirman **61 tablas / 67 ENUM / 38 migraciones**, 0 DDL y 0 residuos. Canal `new_engine` **98/98 suites · 3.408 aserciones · `exit=0`**. Módulo cerrado con **5/5 DoD** y los seis protegidos intactos.

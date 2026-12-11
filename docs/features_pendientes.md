@@ -412,11 +412,12 @@ Nuevas capacidades funcionales propuestas sobre los 38 módulos existentes para 
 * **Complejidad:** Media (2–2.5 días).
 
 #### 31. 💹 Cuenta de Explotación y Rentabilidad Real por Máquina y Sede (*Machine & Site Unit Economics BI*)
-* **Estado:** 🆕 **PROPUESTA EN BACKLOG (Pendiente de Especificación SDD · 0 Migraciones DDL)**
+* **Estado:** ✅ **100% IMPLEMENTADO (Módulo 42: `42-machine-site-unit-economics-bi`)** — Motor BI de solo lectura, 0 migraciones DDL.
 * **Propósito:** Unificar los datos económicos dispersos en VendGuard para determinar la rentabilidad operativa neta real por máquina, modelo, sede y zona territorial, detectando puntos de venta deficitarios (*"máquinas vampiro"*).
 * **Componentes Técnicos:**
-  * Motor analítico de solo lectura en PHP 8.2 puro sobre las 51 tablas canónicas (mismo patrón minimalista del Módulo 38, sin nuevas tablas DDL): cruza ingresos arqueados en cámara (`vault_counted_eur`, Módulo 35) frente a coste de producto cargado (Módulos 32/34), mermas comerciales y térmicas (Módulos 29/34), coste congelado de repuestos instalados y ahorro neto de taller (Módulos 06/27).
-  * Sub-pestaña dedicada en Coordinación con ranking de margen operativo, detección de equipos deficitarios, sugerencias de reubicación o ajuste de planograma y exportación CSV UTF-8 BOM auditada.
+  * Motor analítico de solo lectura en PHP 8.2 puro sobre las 61 tablas canónicas (patrón minimalista del Módulo 38, sin nuevas tablas DDL): cruza ingresos arqueados en cámara (`vault_counted_eur`, Módulo 35) frente a coste de producto cargado (Módulos 32/34), mermas comerciales y sanitarias (Módulos 29/34/41), coste congelado de repuestos instalados y ahorro neto de taller (Módulos 06/27), reintegros digitales pagados (Módulo 08) y referencia de ventas `.dex` (Módulo 39), evitando dobles conteos.
+  * Sub-pestaña «💹 Rentabilidad y Explotación» en Coordinación con 10 KPIs, semáforo de 4 estados (`NO_AUDIT`, `DEFICIT_VAMPIRE`, `WATCHLIST`, `PROFITABLE`), agregaciones por Máquina/Modelo/Sede/Zona, sugerencias deterministas, dos gráficos Chart.js y exportación CSV UTF-8 BOM auditada.
+* **Certificación:** 8 suites propias con 484 aserciones (`UnitEconomicsBiDomainTest` 231/231, `UnitEconomicsBiServiceTest` 32/32, `PdoUnitEconomicsBiRepositoryTest` 63/63, `UnitEconomicsBiApiTest` 32/32, `UnitEconomicsBiConstitutionalTest` 37/37, `UnitEconomicsBiPerformanceTest` 2/2 con p95 de 30,6 ms, `unit_economics_bi_tab.test.mjs` 49/49 y `UnitEconomicsBiLayoutBrowserTest` 38/38 en Chromium a 360 × 800 y 1440 × 900), batería global 490 suites · 19.730 aserciones y canal `new_engine` 98/98 suites · 3.408 aserciones, todo con `exit=0`. Esquema intacto en 61 tablas / 67 tipos ENUM / 38 migraciones y seis ficheros protegidos sin cambios.
 * **Tradeoffs y Consideraciones Constitucionales:**
   * Máximo valor de negocio sin riesgo estructural sobre el esquema; requiere consultas agregadas bien indexadas para respetar el presupuesto de latencia y blindaje RBAC estricto para ocultar todo importe económico a Sede, Técnico y Reponedor (Art. V.4).
 * **Valor para el Negocio / Cliente:** Permite tomar decisiones basadas en margen neto real sobre renovación de contratos, retirada de máquinas no rentables y reajuste del surtido.
@@ -490,7 +491,7 @@ FASE DE OPERATIVA DE CARGA, REPOSICIÓN Y GESTIÓN DE REPONEDORES (CONCLUIDA AL 
 FASE DE EVOLUCIÓN POST-M38 SIN HARDWARE IOT (BACKLOG PROPUESTO):
  29. Mantenimiento Preventivo por Desgaste Real y Ciclos Manuales de Venta [✅ IMPLEMENTADO - Módulo 40]
  30. Alerta y Retirada Sanitaria Transversal de Lotes (HACCP Batch Recall) [✅ IMPLEMENTADO - Módulo 41]
- 31. Cuenta de Explotación y Rentabilidad Real por Máquina y Sede (Unit Economics BI) [🆕 PROPUESTA EN BACKLOG]
+ 31. Cuenta de Explotación y Rentabilidad Real por Máquina y Sede (Unit Economics BI) [✅ IMPLEMENTADO - Módulo 42]
  32. Archivo Histórico de Actuaciones, SLA y Albaranes A4 en el Portal de Sede [🆕 PROPUESTA EN BACKLOG]
  33. Auditoría Local mediante Importación de Ficheros Estándar EVA-DTS (.dex) en Ruta [✅ IMPLEMENTADO - Módulo 39]
 ------------------------------------------------------------------------------------
