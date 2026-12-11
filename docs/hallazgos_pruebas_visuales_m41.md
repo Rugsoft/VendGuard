@@ -5,7 +5,8 @@
 - **Sistema de diseño:** [`design.md`](design.md)
 - **Fecha de la corrida:** 2026-12-10
 - **Rama:** `feat/haccp-batch-recall-quarantine`
-- **HEAD actual:** `16816e03` · `style(m41): drop trailing blank line in campaign service test`
+- **Commit de la corrida visual:** `16816e03` · `style(m41): drop trailing blank line in campaign service test`
+- **HEAD actual de la rama al corregir esta acta:** `e4ed0ea0` · `test(m41): align evidence suites with the global battery`
 - **Entorno:** app local `http://127.0.0.1:8000` contra PostgreSQL local `127.0.0.1:55770`, base `vendguard_battery`.
 - **Alcance:** recorrido manual en Chromium a `1280 × 900 px` y `390 × 844 px` como Coordinación, Técnico (Jordi) y Reponedor (Lucía): login, panel de Coordinación, sub-pestaña M41, detalle de campaña, Informe A4, ruta del Técnico, modal de respaldo, stock del Reponedor, banner de retiradas y modal de furgoneta.
 - **Naturaleza:** acta de verificación visual y de UI sobre la aplicación ensamblada. **No sustituye** las suites automatizadas del M41 ni la matriz de trazabilidad.
