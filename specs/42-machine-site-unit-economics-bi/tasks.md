@@ -2,7 +2,7 @@
 
 **Módulo:** `42-machine-site-unit-economics-bi` (Feature 31 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))  
 **Versión:** 1.2 (Alineado con `spec.md` v1.2 y `plan.md` v1.2: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6`)  
-**Estado:** Aprobado el 2026-12-11 · Puerta SDD Fase 2 superada · Pendiente de Ejecución (`0/9` tareas)  
+**Estado:** Aprobado el 2026-12-11 · Puerta SDD Fase 2 superada · En ejecución (`1/9` tareas)\
 **Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema, Diseño y Rendimiento  
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -36,7 +36,7 @@ flowchart LR
 
 ## Detalle de Tareas
 
-- [ ] **T-UEB-01 · Dominio puro de filtrado, cuenta de explotación, semáforo y DTOs (`UnitEconomicsBiFilterValidator`, `UnitEconomicsBiCalculator`, `UnitEconomicsBiFilterDto`, `UnitEconomicsBiReportDto`) + suite `UnitEconomicsBiDomainTest.php`**
+- [x] **T-UEB-01 · Dominio puro de filtrado, cuenta de explotación, semáforo y DTOs (`UnitEconomicsBiFilterValidator`, `UnitEconomicsBiCalculator`, `UnitEconomicsBiFilterDto`, `UnitEconomicsBiReportDto`) + suite `UnitEconomicsBiDomainTest.php`**
   - **Requisitos:** `RF-01.1`, `RF-01.2`, `RF-01.4`, `RF-02`, `RF-03`, `RF-04`, `D1`–`D4`, `C1`–`C4`, `Q1`–`Q6`, `QA-1`, `QA-3`–`QA-6`.
   - **Ficheros:**
     - Crear: `src/Core/Service/UnitEconomicsBiFilterValidator.php`, `src/Core/Service/UnitEconomicsBiCalculator.php`, `src/Application/DTO/UnitEconomicsBiFilterDto.php`, `src/Application/DTO/UnitEconomicsBiReportDto.php`.
@@ -47,6 +47,7 @@ flowchart LR
     - Primero en rojo: validar ventana por defecto 30 días en `Europe/Madrid`, intervalo `[from 00:00:00, to+1d 00:00:00)`, `400` por par incompleto, fecha inválida, `from > to`, `> 366` días, `to > today` permitido, IDs `<= 0`, listas blancas `machine_type` y `profitability_status`.
     - Probar fórmula P&L sin doble conteo de mermas (`M34`/`M29`/`M41`), descuadres (`M35`) ni reintegros en mano; devengo puro negativo en `net_technical_cost_eur` (`Q1`) sin disparar falsamente `REVIEW_TECHNICAL_COSTS`; 4 estados de semáforo (`NO_AUDIT`, `DEFICIT_VAMPIRE`, `WATCHLIST < 15,00 %`, `PROFITABLE >= 15,00 %`); precedencia exacta de sugerencias (`25 %` técnico, `15 %` merma **solo** `M34` excluyendo `M29`/`M41` por `QA-3`, `5 %` reintegros digitales, fallback reubicación); orden financiero puro + `has_sanitary_alert` (`Q4`); recálculo bajo `profitability_status` manteniendo los 3 contadores territoriales (`Q2`, `Q3`, `QA-1`); Gráfico 2 excluyendo `NO_AUDIT` (`QA-4`); inclusión `NO_AUDIT` con solo pendiente `M35` o `.dex` `M39` (`QA-5`); etiqueta `by_model` determinista por menor `machine_code ASC` y recomputación de `net_margin_pct` en agrupaciones (`QA-6`, `C4`).
   - **Verificación prevista:** `php tests/unit/UnitEconomicsBiDomainTest.php`
+  - **Cierre (2026-12-11):** `UnitEconomicsBiFilterValidator`, `UnitEconomicsBiFilterDto`, `UnitEconomicsBiCalculator` y `UnitEconomicsBiReportDto` creados con `declare(strict_types=1);` etiquetas de grupo literales del contrato (`Sin zona` solo sin demarcación, sin valores de reserva inventados); `UnitEconomicsBiDomainTest.php` **231/231 aserciones · `exit=0`**; regresión directa `RestockingBiDomainTest` **250/250 · `exit=0`**; `php -l` limpio en los cinco ficheros y `git diff --check` sin hallazgos; **0 DDL**.
 
 - [ ] **T-UEB-02 · Contrato e implementación PDO de lectura agregada sin DDL (`UnitEconomicsBiRepositoryInterface`, `PdoUnitEconomicsBiRepository`) + suite `PdoUnitEconomicsBiRepositoryTest.php`**
   - **Requisitos:** `RF-01.1`, `RF-01.3`, `RF-02`, `RF-04.1`, `RNF-01`, `RNF-02`, `D6`, `C1`, `C2`, `Q3`, `Q5`, `Q6`, `QA-5`, `QA-6`, `Art. II`, `Art. III`, `Art. IV`.
