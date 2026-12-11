@@ -956,7 +956,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         <p style="margin: 0 0 12px; font-size: 12px; color: var(--color-ink-muted);">
           Mermas y descuadres quedan fuera de la resta del margen para no incurrir en doble descuento.
         </p>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;">
+        <div data-testid="ueb-leakage-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;">
           <div
             v-for="card in leakageCards"
             :key="card.key"

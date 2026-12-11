@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>VendGuard · sonda de layout M42 · Rentabilidad y Explotación</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/css/design-tokens.css">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100%; scrollbar-width: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    body { background: var(--color-canvas); font-family: var(--font-body); color: var(--color-slate); }
+    #app { min-width: 0; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script src="/assets/js/vendor/chart.umd.min.js"></script>
+  <script type="module">
+    import * as Vue from '/assets/js/vendor/vue.esm-browser.prod.js';
+    const { api } = await import('/assets/js/api.js');
+    const { CoordinatorMetricsView } = await import('/assets/js/views/CoordinatorMetricsView.js');
+
+    window.__requests = [];
+    window.__downloads = [];
+    window.__harnessScenario = null;
+
+    const nativeAnchorClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function clickHarnessAnchor() {
+      if (typeof this.download === 'string' && this.download !== '') {
+        window.__downloads.push({ download: this.download, href: String(this.href) });
+        return;
+      }
+
+      return nativeAnchorClick.call(this);
+    };
+
+    const jsonResponse = (payload) => new Response(JSON.stringify(payload), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+
+    const requestUrl = (input) => (typeof input === 'string' ? input : input.url);
+    const requestHeaders = (init) => {
+      if (init?.headers instanceof Headers) {
+        return Object.fromEntries(init.headers.entries());
+      }
+      return { ...(init?.headers ?? {}) };
+    };
+
+    const machine = (values) => ({
+      machine_id: 1,
+      machine_code: 'MAQ-001',
+      machine_type: 'SNACKS',
+      model: 'VendMax 500',
+      location_id: 3,
+      location_name: 'Hospital Universitario Central',
+      location_is_active: true,
+      zone_id: 1,
+      zone_name: 'Zona Norte',
+      zone_is_active: true,
+      is_active: true,
+      profitability_status: 'PROFITABLE',
+      is_vampire: false,
+      recommendation_code: 'NONE',
+      recommendation_label: '—',
+      sanitary_status: null,
+      has_sanitary_alert: false,
+      reconciled_collections_count: 1,
+      pending_vault_collections_count: 0,
+      vault_revenue_eur: 100,
+      loaded_product_cost_eur: 20,
+      sat_replaced_parts_cost_eur: 0,
+      workshop_net_savings_eur: 0,
+      net_technical_cost_eur: 0,
+      digital_refunds_paid_eur: 0,
+      total_net_costs_eur: 20,
+      net_operating_margin_eur: 80,
+      net_margin_pct: 80,
+      commercial_spoilage_eur: 0,
+      sanitary_spoilage_eur: 0,
+      batch_recall_spoilage_eur: 0,
+      total_spoilage_leakage_eur: 0,
+      cash_discrepancy_net_eur: 0,
+      cash_discrepancy_abs_eur: 0,
+      dex_reference_sales_eur: null,
+      dex_vs_vault_gap_eur: null,
+      dex_has_counter_reset_warning: false,
+      ...values
+    });
+
+    const buildReport = () => ({
+      filters: {
+        from: '2026-11-01',
+        to: '2026-11-30',
+        zone_id: null,
+        location_id: null,
+        machine_type: null,
+        profitability_status: null
+      },
+      available_filters: {
+        zones: [
+          { id: 1, code: 'ZN-NORTE', name: 'Zona Norte · Barcelona Litoral', is_active: true },
+          { id: 2, code: 'ZN-HIST', name: 'Zona Antigua · Histórico Metropolitano', is_active: false }
+        ],
+        locations: [
+          { id: 3, site_code: 'HOSP-01', name: 'Hospital Universitario Central · Ala Este', zone_id: 1, is_active: true },
+          { id: 8, site_code: 'EXT-04', name: 'Sede Sin Zona · Centro Comercial Diagonal', zone_id: null, is_active: true },
+          { id: 9, site_code: 'OLD-01', name: 'Sede Antigua · Residencial Norte', zone_id: 2, is_active: false }
+        ],
+        machine_types: ['HOT_DRINKS', 'COLD_DRINKS', 'SNACKS', 'PERISHABLE_FOOD', 'COMBO'],
+        profitability_statuses: ['NO_AUDIT', 'DEFICIT_VAMPIRE', 'WATCHLIST', 'PROFITABLE']
+      },
+      summary: {
+        machines_count: 4,
+        reconciled_collections_count: 3,
+        vampire_machines_count: 1,
+        watchlist_machines_count: 0,
+        profitable_machines_count: 2,
+        no_audit_machines_count: 1,
+        pending_vault_collections_count: 3,
+        silent_active_machines_count: 4,
+        sanitary_alert_machines_count: 2,
+        vault_revenue_eur: 300,
+        loaded_product_cost_eur: 120,
+        sat_replaced_parts_cost_eur: 50,
+        workshop_net_savings_eur: 10,
+        net_technical_cost_eur: 40,
+        digital_refunds_paid_eur: 5,
+        total_net_costs_eur: 165,
+        net_operating_margin_eur: 135,
+        net_margin_pct: 45,
+        commercial_spoilage_eur: 12,
+        sanitary_spoilage_eur: 7,
+        batch_recall_spoilage_eur: 3,
+        total_spoilage_leakage_eur: 22,
+        cash_discrepancy_net_eur: -1.5,
+        cash_discrepancy_abs_eur: 2.5
+      },
+      charts: {
+        pnl_decomposition: {
+          labels: ['Ingresos Cámara', 'Producto Cargado', 'Coste Técnico Neto', 'Reintegros Digitales', 'Margen Operativo Neto'],
+          keys: ['vault_revenue_eur', 'loaded_product_cost_eur', 'net_technical_cost_eur', 'digital_refunds_paid_eur', 'net_operating_margin_eur'],
+          values: [300, 120, -10, 5, -25]
+        },
+        top_machines: {
+          worst: [
+            { machine_id: 2, machine_code: 'MAQ-DIAG-17', net_operating_margin_eur: -25, net_margin_pct: -20, profitability_status: 'DEFICIT_VAMPIRE' },
+            { machine_id: 3, machine_code: 'MAQ-NORTE-03', net_operating_margin_eur: 75, net_margin_pct: 100, profitability_status: 'PROFITABLE' }
+          ],
+          best: [
+            { machine_id: 1, machine_code: 'MAQ-HOSP-02', net_operating_margin_eur: 80, net_margin_pct: 80, profitability_status: 'PROFITABLE' },
+            { machine_id: 3, machine_code: 'MAQ-NORTE-03', net_operating_margin_eur: 75, net_margin_pct: 100, profitability_status: 'PROFITABLE' }
+          ]
+        }
+      },
+      by_machine: [
+        machine({
+          machine_id: 1,
+          machine_code: 'MAQ-HOSP-02',
+          model: 'VendMax 500',
+          location_name: 'Hospital Universitario Central · Ala Este',
+          is_active: false,
+          sanitary_status: 'QUARANTINE',
+          has_sanitary_alert: true,
+          sanitary_spoilage_eur: 7,
+          batch_recall_spoilage_eur: 3,
+          total_spoilage_leakage_eur: 10,
+          dex_reference_sales_eur: 105,
+          dex_vs_vault_gap_eur: 5,
+          dex_has_counter_reset_warning: true
+        }),
+        machine({
+          machine_id: 2,
+          machine_code: 'MAQ-DIAG-17',
+          machine_type: 'COLD_DRINKS',
+          model: 'ChillMax',
+          location_id: 8,
+          location_name: 'Sede Sin Zona · Centro Comercial Diagonal',
+          zone_id: null,
+          zone_name: null,
+          profitability_status: 'DEFICIT_VAMPIRE',
+          is_vampire: true,
+          recommendation_code: 'REVIEW_TECHNICAL_COSTS',
+          recommendation_label: 'Revisar coste técnico / amortización',
+          vault_revenue_eur: 125,
+          loaded_product_cost_eur: 100,
+          sat_replaced_parts_cost_eur: 50,
+          net_technical_cost_eur: 50,
+          total_net_costs_eur: 150,
+          net_operating_margin_eur: -25,
+          net_margin_pct: -20
+        }),
+        machine({
+          machine_id: 3,
+          machine_code: 'MAQ-NORTE-03',
+          model: 'VendMax 500',
+          location_id: 3,
+          location_name: 'Hospital Universitario Central · Ala Este',
+          vault_revenue_eur: 75,
+          loaded_product_cost_eur: 0,
+          total_net_costs_eur: 0,
+          net_operating_margin_eur: 75,
+          net_margin_pct: 100,
+          reconciled_collections_count: 1
+        }),
+        machine({
+          machine_id: 4,
+          machine_code: 'MAQ-OCIO-09',
+          machine_type: 'COMBO',
+          model: 'ComboMax',
+          location_id: 9,
+          location_name: 'Sede Antigua · Residencial Norte',
+          location_is_active: false,
+          zone_id: 2,
+          zone_name: 'Zona Antigua · Histórico Metropolitano',
+          zone_is_active: false,
+          profitability_status: 'NO_AUDIT',
+          reconciled_collections_count: 0,
+          pending_vault_collections_count: 3,
+          vault_revenue_eur: 0,
+          loaded_product_cost_eur: 6,
+          total_net_costs_eur: 6,
+          net_operating_margin_eur: 0,
+          net_margin_pct: null,
+          sanitary_spoilage_eur: 5,
+          has_sanitary_alert: true,
+          total_spoilage_leakage_eur: 5
+        })
+      ],
+      by_model: [
+        {
+          model: 'VendMax 500', machines_count: 2, vampire_machines_count: 0,
+          watchlist_machines_count: 0, profitable_machines_count: 2, no_audit_machines_count: 0,
+          reconciled_collections_count: 2, vault_revenue_eur: 175, total_net_costs_eur: 20,
+          net_operating_margin_eur: 155, net_margin_pct: 88.57
+        },
+        {
+          model: 'ChillMax', machines_count: 1, vampire_machines_count: 1,
+          watchlist_machines_count: 0, profitable_machines_count: 0, no_audit_machines_count: 0,
+          reconciled_collections_count: 1, vault_revenue_eur: 125, total_net_costs_eur: 150,
+          net_operating_margin_eur: -25, net_margin_pct: -20
+        },
+        {
+          model: 'ComboMax', machines_count: 1, vampire_machines_count: 0,
+          watchlist_machines_count: 0, profitable_machines_count: 0, no_audit_machines_count: 1,
+          reconciled_collections_count: 0, vault_revenue_eur: 0, total_net_costs_eur: 6,
+          net_operating_margin_eur: 0, net_margin_pct: null
+        }
+      ],
+      by_location: [
+        {
+          location_id: 3, location_name: 'Hospital Universitario Central · Ala Este', is_active: true,
+          machines_count: 2, vampire_machines_count: 0, watchlist_machines_count: 0,
+          profitable_machines_count: 2, no_audit_machines_count: 0,
+          reconciled_collections_count: 2, vault_revenue_eur: 175, total_net_costs_eur: 20,
+          net_operating_margin_eur: 155, net_margin_pct: 88.57
+        },
+        {
+          location_id: 8, location_name: 'Sede Sin Zona · Centro Comercial Diagonal', is_active: true,
+          machines_count: 1, vampire_machines_count: 1, watchlist_machines_count: 0,
+          profitable_machines_count: 0, no_audit_machines_count: 0,
+          reconciled_collections_count: 1, vault_revenue_eur: 125, total_net_costs_eur: 150,
+          net_operating_margin_eur: -25, net_margin_pct: -20
+        },
+        {
+          location_id: 9, location_name: 'Sede Antigua · Residencial Norte', is_active: false,
+          machines_count: 1, vampire_machines_count: 0, watchlist_machines_count: 0,
+          profitable_machines_count: 0, no_audit_machines_count: 1,
+          reconciled_collections_count: 0, vault_revenue_eur: 0, total_net_costs_eur: 6,
+          net_operating_margin_eur: 0, net_margin_pct: null
+        }
+      ],
+      by_zone: [
+        {
+          zone_id: 1, zone_name: 'Zona Norte · Barcelona Litoral', is_active: true,
+          machines_count: 2, vampire_machines_count: 0, watchlist_machines_count: 0,
+          profitable_machines_count: 2, no_audit_machines_count: 0,
+          reconciled_collections_count: 2, vault_revenue_eur: 175, total_net_costs_eur: 20,
+          net_operating_margin_eur: 155, net_margin_pct: 88.57
+        },
+        {
+          zone_id: null, zone_name: 'Sin zona', is_active: true,
+          machines_count: 1, vampire_machines_count: 1, watchlist_machines_count: 0,
+          profitable_machines_count: 0, no_audit_machines_count: 0,
+          reconciled_collections_count: 1, vault_revenue_eur: 125, total_net_costs_eur: 150,
+          net_operating_margin_eur: -25, net_margin_pct: -20
+        },
+        {
+          zone_id: 2, zone_name: 'Zona Antigua · Histórico Metropolitano', is_active: false,
+          machines_count: 1, vampire_machines_count: 0, watchlist_machines_count: 0,
+          profitable_machines_count: 0, no_audit_machines_count: 1,
+          reconciled_collections_count: 0, vault_revenue_eur: 0, total_net_costs_eur: 6,
+          net_operating_margin_eur: 0, net_margin_pct: null
+        }
+      ]
+    });
+
+    const noAuditVariant = (report) => {
+      const row = report.by_machine.find((machineRow) => machineRow.profitability_status === 'NO_AUDIT');
+      return {
+        ...report,
+        summary: {
+          ...report.summary,
+          machines_count: 1,
+          reconciled_collections_count: 0,
+          vampire_machines_count: 0,
+          watchlist_machines_count: 0,
+          profitable_machines_count: 0,
+          no_audit_machines_count: 1,
+          vault_revenue_eur: 0,
+          loaded_product_cost_eur: 6,
+          sat_replaced_parts_cost_eur: 0,
+          workshop_net_savings_eur: 0,
+          net_technical_cost_eur: 0,
+          digital_refunds_paid_eur: 0,
+          total_net_costs_eur: 6,
+          net_operating_margin_eur: 0,
+          net_margin_pct: null
+        },
+        charts: {
+          pnl_decomposition: {
+            ...report.charts.pnl_decomposition,
+            values: [0, 6, 0, 0, 0]
+          },
+          top_machines: { worst: [], best: [] }
+        },
+        by_machine: [row],
+        by_model: report.by_model.filter((group) => group.model === 'ComboMax'),
+        by_location: report.by_location.filter((group) => group.location_id === 9),
+        by_zone: report.by_zone.filter((group) => group.zone_id === 2)
+      };
+    };
+
+    const csvBody = '\uFEFFDOCUMENTO INTERNO DE COORDINACIÓN — CONFIDENCIAL ART. V.4: PROHIBIDA SU DISTRIBUCIÓN A SEDES CLIENTE\r\nPeriodo;2026-11-01;2026-11-30\r\n';
+
+    window.fetch = async (input, init = {}) => {
+      const url = requestUrl(input);
+      const method = (init.method ?? 'GET').toUpperCase();
+      const headers = requestHeaders(init);
+      window.__requests.push({ url, method, headers });
+
+      if (url.includes('/coordinator/metrics/unit-economics/export')) {
+        return new Response(csvBody, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/csv; charset=UTF-8',
+            'Content-Disposition': 'attachment; filename="vendguard_unit_economics_bi_2026-11-01_2026-11-30.csv"'
+          }
+        });
+      }
+
+      if (url.includes('/coordinator/metrics/unit-economics')) {
+        const parsed = new URL(url, window.location.origin);
+        const base = buildReport();
+        const zoneId = parsed.searchParams.get('zone_id');
+        let data = zoneId === null
+          ? base
+          : { ...base, filters: { ...base.filters, zone_id: Number(zoneId) } };
+        if (window.__harnessScenario === 'no-audit') {
+          data = noAuditVariant(data);
+        }
+        return jsonResponse({ success: true, data });
+      }
+
+      if (url.includes('/coordinator/metrics/breakdown')) {
+        return jsonResponse({ success: true, data: { by_location: [] } });
+      }
+
+      if (url.includes('/coordinator/metrics/csat')) {
+        return jsonResponse({ success: true, data: { summary: { responses: 0, average: null, distribution: {} }, by_site: [], by_technician: [], monthly_trend: [] } });
+      }
+
+      if (url.includes('/coordinator/metrics')) {
+        return jsonResponse({ success: true, data: { total_incidents: 12, resolved_incidents: 9, avg_resolution_hours: 4.2 } });
+      }
+
+      return jsonResponse({ success: true, data: {} });
+    };
+
+    api.setToken('harness-coordinator-token');
+
+    const app = Vue.createApp(CoordinatorMetricsView);
+    const vm = app.mount('#app');
+    window.__vm = vm;
+
+    vm.activeSubTab = 'unit-economics-bi';
+    await vm.$nextTick();
+
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline) {
+      const canvases = [...document.querySelectorAll('[data-testid="unit-economics-bi-tab"] canvas')];
+      const chartsReady = canvases.length >= 2 && typeof window.Chart === 'function'
+        && canvases.every((canvas) => window.Chart.getChart(canvas) !== undefined);
+      if (chartsReady) {
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+
+    await document.fonts.ready;
+    await vm.$nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    window.__harnessState = {
+      activeSubTab: vm.activeSubTab,
+      canvases: document.querySelectorAll('[data-testid="unit-economics-bi-tab"] canvas').length,
+      blockPresent: document.querySelector('[data-testid="unit-economics-bi-tab"]') !== null,
+      globalBarPresent: document.querySelector('select option[value="last_30_days"]') !== null
+    };
+    window.__harnessReady = true;
+  </script>
+</body>
+</html>
