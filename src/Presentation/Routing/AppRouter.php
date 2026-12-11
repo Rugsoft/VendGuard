@@ -369,6 +369,11 @@ class AppRouter
         // `/restocking/export` caería de otro modo en la ruta del informe.
         $router->get('/api/coordinator/metrics/restocking/export', [\VendGuard\Presentation\Controller\CoordinatorMetricsController::class, 'exportRestockingBiCsv'], [$coordinatorAuth]);
         $router->get('/api/coordinator/metrics/restocking', [\VendGuard\Presentation\Controller\CoordinatorMetricsController::class, 'getRestockingBi'], [$coordinatorAuth]);
+        // Cuenta de Explotación y Rentabilidad por Máquina y Sede (Módulo 42).
+        // La descarga se declara antes que el informe por el mismo motivo que
+        // en restocking: el router evalúa en orden de registro.
+        $router->get('/api/coordinator/metrics/unit-economics/export', [\VendGuard\Presentation\Controller\CoordinatorMetricsController::class, 'exportUnitEconomicsBiCsv'], [$coordinatorAuth]);
+        $router->get('/api/coordinator/metrics/unit-economics', [\VendGuard\Presentation\Controller\CoordinatorMetricsController::class, 'getUnitEconomicsBi'], [$coordinatorAuth]);
         $router->get('/api/coordinator/audit-log', [\VendGuard\Presentation\Controller\CoordinatorMetricsController::class, 'getAuditLog'], [$coordinatorAuth]);
         $router->get('/api/coordinator/audit-log/export', [\VendGuard\Presentation\Controller\CoordinatorMetricsController::class, 'exportAuditLog'], [$coordinatorAuth]);
 

@@ -75,7 +75,7 @@ flowchart LR
   - **Verificación prevista:** `php tests/unit/UnitEconomicsBiServiceTest.php`
   - **Cierre (2026-12-11):** `UnitEconomicsBiAnalyticsService` orquesta las 10 lecturas agregadas del repositorio y delega el ensamblado en `UnitEconomicsBiCalculator`; `UnitEconomicsBiExportService` genera CSV `UTF-8 BOM` con `;`, aviso de confidencialidad Art. V.4, cinco secciones siempre presentes (incluso en periodo vacío), contadores territoriales en la Sección 1, `.dex` e insignias sanitarias solo en la Sección 2, decimales con coma y neutralización `=+-@\t\r`; la descarga deja un único `EXPORT_UNIT_ECONOMICS_BI_CSV` bajo `ENTITY_MACHINE_CASH_COLLECTION` con `entity_id = 0` y los filtros completos. `UnitEconomicsBiServiceTest.php` **32/32 aserciones · `exit=0`**; regresión directa `UnitEconomicsBiDomainTest` **231/231 · `exit=0`**; `php -l` limpio en los tres ficheros y `git diff --check` sin hallazgos; **0 DDL**.
 
-- [ ] **T-UEB-04 · Capa HTTP REST y cliente API (`AppRouter.php`, `CoordinatorMetricsController.php`, `public/assets/js/api.js`) + suite `UnitEconomicsBiApiTest.php`**
+- [x] **T-UEB-04 · Capa HTTP REST y cliente API (`AppRouter.php`, `CoordinatorMetricsController.php`, `public/assets/js/api.js`) + suite `UnitEconomicsBiApiTest.php`**
   - **Requisitos:** `RF-01.2`, `RF-06.1`, `RF-06.2`, `RNF-03`, `C5`, `Q6`, `Art. V.4`.
   - **Ficheros:**
     - Modificar: `src/Presentation/Routing/AppRouter.php`, `src/Presentation/Controller/CoordinatorMetricsController.php`, `public/assets/js/api.js`.
@@ -85,6 +85,7 @@ flowchart LR
   - **Alcance TDD:**
     - Primero en rojo: `401` sin sesión, `403` para `TECHNICIAN` y `RESTOCKER`, `400 INVALID_FILTER_PARAMS` en parámetros sintácticamente inválidos, `200 OK` vacío ante IDs inexistentes o cruce `zone_id`+`location_id` incompatible (`Q6`), payload JSON de 8 bloques, descarga CSV con cabeceras `Content-Type` / `Content-Disposition` `vendguard_unit_economics_bi_{from}_{to}.csv` y registro verificado en `audit_log`; comprobación sintáctica `node --check public/assets/js/api.js`.
   - **Verificación prevista:** `php tests/integration/UnitEconomicsBiApiTest.php`
+  - **Cierre (2026-12-11):** rutas `GET /api/coordinator/metrics/unit-economics/export` (registrada antes que el informe) y `GET /api/coordinator/metrics/unit-economics`, ambas con `InternalAuthMiddleware(COORDINATOR)`; `CoordinatorMetricsController` publica `getUnitEconomicsBi()` y `exportUnitEconomicsBiCsv()` con filtro validado por `UnitEconomicsBiFilterValidator` y servicios perezosos; `api.metrics` publica `getUnitEconomicsBi(params)` y `downloadUnitEconomicsBiCsv(params)` vía `fetch` + `Blob` (`downloadFile`), sin token en URL. `UnitEconomicsBiApiTest.php` **32/32 aserciones · `exit=0`**; regresiones directas `RestockingBiApiTest` **23/23 · `exit=0`**, `UnitEconomicsBiServiceTest` **32/32 · `exit=0`** y `UnitEconomicsBiDomainTest` **231/231 · `exit=0`**; `php -l` limpio, `node --check public/assets/js/api.js` limpio y `git diff --check` sin hallazgos; **0 DDL**.
 
 - [ ] **T-UEB-05 · Blindaje constitucional integral (`UnitEconomicsBiConstitutionalTest.php`) y certificación de rendimiento SQL `0 DDL` (`UnitEconomicsBiPerformanceTest.php`)**
   - **Requisitos:** `Art. II`, `Art. III.1–III.3`, `Art. IV`, `Art. V.4`, `Art. VI`, `RNF-01`, `RNF-02`, `RNF-03`, `C6`, `QA-2`, `QA-6`.
