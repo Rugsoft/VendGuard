@@ -6,7 +6,7 @@
  * (`campaign_allocations[]`, Q1=A), retirada `VAN_STOCK`, aviso expreso
  * Art. V.4 junto a `sanitary_notes` (QA-2), bloqueo sin conexión (C3),
  * validación de foto ≤ 5 MB (Art. V.5), Informe Consolidado A4 imprimible
- * sin importes y bump del Service Worker a `vendguard-app-shell-v38`.
+ * sin importes y bump del Service Worker a `vendguard-app-shell-v39`.
  *
  * Dogma Vanilla: runner ES Module puro sin dependencias externas.
  */
@@ -125,8 +125,8 @@ assert(
     && apiSource.includes('/technician/batch-recalls/machines/')
 );
 assert(
-  'El Service Worker sube a v38 y precachea los dos modales nuevos',
-  /const CACHE_NAME = 'vendguard-app-shell-v38'/.test(swSource)
+  'El Service Worker sube a v39 y precachea los dos modales nuevos',
+  /const CACHE_NAME = 'vendguard-app-shell-v39'/.test(swSource)
     && swSource.includes("'/assets/js/components/BatchRecallExecutionModal.js'")
     && swSource.includes("'/assets/js/components/BatchRecallReportModal.js'")
 );

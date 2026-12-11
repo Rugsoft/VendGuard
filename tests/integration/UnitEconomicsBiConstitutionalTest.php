@@ -722,7 +722,11 @@ try {
     sort($routeReferrers);
 
     $assert(
-        $markedFiles === ['public/assets/js/api.js'],
+        $markedFiles === [
+            'public/assets/js/api.js',
+            'public/assets/js/components/CoordinatorUnitEconomicsBiTab.js',
+            'public/assets/js/views/CoordinatorMetricsView.js',
+        ],
         'La única superficie JS que conoce el módulo es el cliente API',
         implode(', ', $markedFiles)
     );

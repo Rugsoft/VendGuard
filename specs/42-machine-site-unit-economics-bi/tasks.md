@@ -2,7 +2,7 @@
 
 **Módulo:** `42-machine-site-unit-economics-bi` (Feature 31 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))  
 **Versión:** 1.2 (Alineado con `spec.md` v1.2 y `plan.md` v1.2: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6`)  
-**Estado:** Aprobado el 2026-12-11 · Puerta SDD Fase 2 superada · En ejecución (`7/9` tareas)\
+**Estado:** Aprobado el 2026-12-11 · Puerta SDD Fase 2 superada · En ejecución (`8/9` tareas)\
 **Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema, Diseño y Rendimiento  
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -120,13 +120,14 @@ flowchart LR
   - **Verificación prevista:** `php tests/integration/UnitEconomicsBiLayoutBrowserTest.php`
   - **Cierre (2026-12-11):** `UnitEconomicsBiLayoutBrowserTest.php` **38/38 aserciones · `exit=0`** sobre Chromium real (Playwright Chromium 1228) a `360 × 800` y `1440 × 900`: documento sin desbordamiento horizontal, sub-pestaña montada y barra global de SAT oculta con un único CSV; seis filtros con altura táctil y cascada zona/sede que limpia `location_id`; tres avisos territoriales, diez tarjetas KPI y cuatro fugas; dos `<canvas>` Chart.js reales con P&L negativo (`Q1`) y Top 10 solo auditado (`QA-4`) más conmutador Peores/Mejores; estado vacío «Sin máquinas con arqueo cerrado en el filtro activo» y recuperación posterior; cuatro tablas (Máquina, Modelo, Sede, Zona) con insignias *Baja*, *Cuarentena*, *Merma APPCC*, *Recall* y aviso `.dex`; descarga CSV por `fetch` con `Bearer`; consola sin errores; ida y vuelta con la barra global; escritorio `1440 × 900` con gráficos de más de 1000 px y todas las tablas contenidas. El único ajuste de producto fue el testid `ueb-leakage-grid` para medir la rejilla. Regresiones `unit_economics_bi_tab.test.mjs` **49/49**, `restocking_bi_tab.test.mjs` **55/55** y `AuditActionCatalogTest` **27/27**, todas `exit=0`; `php -l`, `node --check` y `git diff --check` limpios; **0 DDL** y protegidos intactos.
 
-- [ ] **T-UEB-08 · Integración en corredores de pruebas, batería global (`php tests/run_all.php`) y canal `new_engine`**
+- [x] **T-UEB-08 · Integración en corredores de pruebas, batería global (`php tests/run_all.php`) y canal `new_engine`**
   - **Requisitos:** `RNF-05`, `Art. I`, `Art. IV`.
   - **Ficheros:**
     - Modificar (si procede según registro del corredor): `tests/run_all.php` / `tests/run_new_engine.php`.
   - **Alcance TDD:**
     - Incorporar las nuevas suites del Módulo 42 en el registro estándar si no se autodescubren, ejecutar la batería global completa (`php tests/run_all.php`) y el canal `new_engine` (`.env.docker-tls`), asegurando `100 %` en verde y residuo `0` de esquemas temporales.
   - **Verificación prevista:** `php tests/run_all.php` y `php tests/run_new_engine.php`
+  - **Cierre (2026-12-11):** las ocho suites del módulo se autodescubren por marca y por glob; no hizo falta tocar los corredores. Batería global **490/490 suites · 19.730/19.730 aserciones · `exit=0`**, con `DocMetricsGuard` coherente, 0 residuos y `new_engine` derivado (0 ejecutadas aquí). Canal `new_engine` **98/98 suites · 3.408/3.408 aserciones · 0 no ejecutables · `exit=0`**. La primera corrida destapó ocho rojos reales y los cerró: seis pins del Service Worker que seguían en `v38` tras el bump a `v39` de T-UEB-06 (`batch_recall_modals`, `coordinator_product_loading_tab`, `restocker_route_view` ×2, `N8nChatScopeTest`, `eva_dts_offline_queue`, `usage_wear_offline_queue`); la allowlist constitucional de M42, que no incluía la vista `CoordinatorMetricsView.js`; y el conteo ENUM de M38, que multiplicaba columnas por tipnames homónimos de otro esquema. Un esquema residual `t_offline24_api` de `OfflinePwaSyncApiTest` se drenó al ejecutar su suite y el canal terminó con **0 esquemas temporales**. Cifras vivas sincronizadas en `README.md` (insignia, resumen y árbol: **490 suites · 19.730 aserciones**; fases **221/119/147/3**) y en `docs/features_pendientes.md`; el comando del canal pasa a **98 suites** en `README.md` y `deploy/local/postgres/README.md`. **0 DDL**, 61 tablas / 67 ENUM / 38 migraciones y protegidos intactos.
 
 - [ ] **T-UEB-09 · Matriz de trazabilidad (`traceability-matrix.md`), cierre documental en `docs/features_pendientes.md` y guardas finales**
   - **Requisitos:** `RF-01`–`RF-06`, `RNF-01`–`RNF-05`, `Art. I`, `Art. VI`.
