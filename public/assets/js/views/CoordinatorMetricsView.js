@@ -26,6 +26,7 @@ import { ExecutiveReportModal } from '../components/ExecutiveReportModal.js';
 import { CoordinatorWorkHoursTab } from '../components/CoordinatorWorkHoursTab.js';
 import { CoordinatorRootCauseParetoTab } from '../components/CoordinatorRootCauseParetoTab.js';
 import { CoordinatorRestockingBiTab } from '../components/CoordinatorRestockingBiTab.js';
+import { CoordinatorUnitEconomicsBiTab } from '../components/CoordinatorUnitEconomicsBiTab.js';
 
 export const CoordinatorMetricsView = {
   name: 'CoordinatorMetricsView',
@@ -36,11 +37,12 @@ export const CoordinatorMetricsView = {
     ExecutiveReportModal,
     CoordinatorWorkHoursTab,
     CoordinatorRootCauseParetoTab,
-    CoordinatorRestockingBiTab
+    CoordinatorRestockingBiTab,
+    CoordinatorUnitEconomicsBiTab
   },
   data() {
     return {
-      activeSubTab: 'kpis', // 'kpis' | 'breakdown' | 'cause-pareto' | 'audit' | 'csat' | 'work-hours' | 'restocking-bi'
+      activeSubTab: 'kpis', // 'kpis' | 'breakdown' | 'cause-pareto' | 'audit' | 'csat' | 'work-hours' | 'restocking-bi' | 'unit-economics-bi'
       selectedPeriod: 'last_30_days', // 'last_7_days' | 'last_30_days' | 'current_month' | 'last_month' | 'custom'
       customFrom: '',
       customTo: '',
@@ -229,9 +231,9 @@ export const CoordinatorMetricsView = {
   template: `
     <div class="vg-coordinator-metrics-view" style="display: flex; flex-direction: column; gap: 20px;">
       
-      <!-- Barra Superior de Control y Período: se oculta en la pestaña de
-           reposición, que trae su propia barra de filtros y su CSV (QA-3). -->
-      <div v-if="activeSubTab !== 'restocking-bi'" style="background: #ffffff; border-radius: 8px; border: 1px solid #c8cfda; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
+      <!-- Barra Superior de Control y Período: se oculta en las pestañas con
+           barra de filtros y CSV propios (reposición y rentabilidad). -->
+      <div v-if="activeSubTab !== 'restocking-bi' && activeSubTab !== 'unit-economics-bi'" style="background: #ffffff; border-radius: 8px; border: 1px solid #c8cfda; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
         
         <!-- Selector de Período -->
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
@@ -363,6 +365,17 @@ export const CoordinatorMetricsView = {
           data-testid="tab-restocking-bi"
         >
           📦 Métricas de Carga y Reposición
+        </button>
+
+        <!-- Módulo 42: Cuenta de Explotación y Rentabilidad Real (D4) -->
+        <button
+          type="button"
+          class="vg-btn vg-btn-tab"
+          :class="{ 'vg-btn-tab-active': activeSubTab === 'unit-economics-bi' }"
+          @click="activeSubTab = 'unit-economics-bi'"
+          data-testid="tab-unit-economics-bi"
+        >
+          💹 Rentabilidad y Explotación
         </button>
       </div>
 
@@ -539,6 +552,11 @@ export const CoordinatorMetricsView = {
       <!-- SUBPESTAÑA 7: Métricas de Carga, Reposición y Mermas (Módulo 38, D4) -->
       <div v-else-if="activeSubTab === 'restocking-bi'" data-testid="restocking-bi-block">
         <CoordinatorRestockingBiTab />
+      </div>
+
+      <!-- SUBPESTAÑA 8: Cuenta de Explotación y Rentabilidad por Máquina y Sede (Módulo 42, D4) -->
+      <div v-else-if="activeSubTab === 'unit-economics-bi'" data-testid="unit-economics-bi-block">
+        <CoordinatorUnitEconomicsBiTab />
       </div>
 
       <!-- Modal de Informe Resumen Ejecutivo Imprimible (RF-06, EARS 6.3) -->

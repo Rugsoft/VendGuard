@@ -763,8 +763,9 @@ async function runTests() {
       && CoordinatorMetricsView.template.includes('📦 Métricas de Carga y Reposición')
   );
   assert(
-    '7.3 La barra global de SAT se oculta solo en la pestaña de reposición (QA-3)',
-    CoordinatorMetricsView.template.includes('v-if="activeSubTab !== \'restocking-bi\'"')
+    '7.3 La barra global de SAT se oculta en reposición y rentabilidad (QA-3)',
+    CoordinatorMetricsView.template.includes("activeSubTab !== 'restocking-bi'")
+      && CoordinatorMetricsView.template.includes("activeSubTab !== 'unit-economics-bi'")
   );
   assert(
     '7.4 El bloque se monta con v-else-if después del registro de jornada',
@@ -782,9 +783,9 @@ async function runTests() {
     )
   );
   assert(
-    '7.6 El Service Worker precachea el componente y sube la caché a v38',
+    '7.6 El Service Worker precachea el componente y sube la caché a v39',
     swSource.includes('/assets/js/components/CoordinatorRestockingBiTab.js')
-      && /const CACHE_NAME = 'vendguard-app-shell-v38'/.test(swSource)
+      && /const CACHE_NAME = 'vendguard-app-shell-v39'/.test(swSource)
   );
   assert(
     '7.7 El fichero precacheado existe en disco',
