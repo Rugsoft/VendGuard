@@ -37,3 +37,6 @@ deploy/local/postgres/.env.battery
 
 # Capturas y PDF de revisión visual (evidencia local, no se versiona)
 screenshots/
+public/docs/assets/
+public/docs/manual_vol1_responsable_sede_a4.html
+public/docs/manual_vol1_responsable_sede_a4.pdf

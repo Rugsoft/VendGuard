@@ -53,7 +53,6 @@ $assert = static function (bool $ok, string $what, string $detail = '') use (&$a
     }
 };
 
-PostgresFixtureBuilder::gateOrExit();
 $pdo = ConnectionFactory::getConnection();
 $residue = null;
 $tempPhoto = null;

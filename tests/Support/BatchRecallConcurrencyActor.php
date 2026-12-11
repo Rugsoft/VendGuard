@@ -9,7 +9,8 @@ declare(strict_types=1);
  * Se ejecuta en un proceso aparte para competir de verdad por los cerrojos
  * `FOR UPDATE` del motor. El actor:
  *
- *   1. Abre su propia conexión PDO con `PG_TEST_DSN` y fija el `search_path`
+ *   1. Abre su propia conexión PDO con `DATABASE_URL` (o `PG_TEST_DSN` si está
+ *      declarado) y fija el `search_path`
  *      al esquema aislado de la suite.
  *   2. Avisa de que está listo y espera la señal de salida del padre, de modo
  *      que los dos actores crucen la puerta a la vez.
@@ -96,9 +97,12 @@ $writeResult = static function (array $result) use ($resultFile, $operation): ne
     exit(isset($result['fatal']) ? 1 : 0);
 };
 
-$dsn = getenv('PG_TEST_DSN');
-if ($dsn === false || trim($dsn) === '') {
-    $writeResult(['ok' => false, 'fatal' => 'falta PG_TEST_DSN']);
+$dsn = getenv('DATABASE_URL');
+if ($dsn === false || trim((string)$dsn) === '') {
+    $dsn = getenv('PG_TEST_DSN');
+}
+if ($dsn === false || trim((string)$dsn) === '') {
+    $writeResult(['ok' => false, 'fatal' => 'falta DATABASE_URL o PG_TEST_DSN']);
 }
 
 $actor = is_array($payload['actor'] ?? null) ? $payload['actor'] : [];

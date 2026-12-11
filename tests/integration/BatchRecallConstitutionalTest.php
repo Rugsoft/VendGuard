@@ -129,7 +129,6 @@ echo "======================================================================\n";
 echo " VENDGUARD · T-BRC-11 · Blindaje constitucional de la retirada sanitaria\n";
 echo "======================================================================\n\n";
 
-PostgresFixtureBuilder::gateOrExit();
 $pdo = ConnectionFactory::getConnection();
 $residue = null;
 

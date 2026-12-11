@@ -5,7 +5,7 @@
 - **Sistema de diseño:** [`design.md`](design.md)
 - **Fecha de la corrida:** 2026-12-10
 - **Rama:** `feat/haccp-batch-recall-quarantine`
-- **HEAD:** `a7fcba5a` · `fix(m41): show pending campaign in technician recall fallback`
+- **HEAD actual:** `16816e03` · `style(m41): drop trailing blank line in campaign service test`
 - **Entorno:** app local `http://127.0.0.1:8000` contra PostgreSQL local `127.0.0.1:55770`, base `vendguard_battery`.
 - **Alcance:** recorrido manual en Chromium a `1280 × 900 px` y `390 × 844 px` como Coordinación, Técnico (Jordi) y Reponedor (Lucía): login, panel de Coordinación, sub-pestaña M41, detalle de campaña, Informe A4, ruta del Técnico, modal de respaldo, stock del Reponedor, banner de retiradas y modal de furgoneta.
 - **Naturaleza:** acta de verificación visual y de UI sobre la aplicación ensamblada. **No sustituye** las suites automatizadas del M41 ni la matriz de trazabilidad.
@@ -91,7 +91,7 @@ El usuario no puede verificar el lote dentro del formulario de confirmación. El
 
 **Corrección aplicada (2026-12-10).** El modal resuelve `target.campaign.recall_code` y `target.campaign.batch_code`, y conserva los campos planos como respaldo. `modalSubtitle`, el encabezado «Furgoneta · …» y el texto «del lote …» usan `vanRecallCode`, `vanBatchCode` y `vanBatchLabel`. La prueba frontend cubre un target anidado y otro plano.
 
-**Evidencia.** `node tests/frontend/batch_recall_modals.test.mjs` → **22/22** aserciones, incluidas «El modal de furgoneta resuelve campaña y lote anidados» y «La plantilla de furgoneta usa los campos normalizados». `php tests/integration/BatchRecallLayoutBrowserTest.php` → **31/31**, incluida la aserción 3.4 que abre el modal real de furgoneta con un target anidado y comprueba campaña, lote y unidades.
+**Evidencia.** `node tests/frontend/batch_recall_modals.test.mjs` → **25/25** aserciones, incluidas «El modal de furgoneta resuelve campaña y lote anidados» y «La plantilla de furgoneta usa los campos normalizados». `php tests/integration/BatchRecallLayoutBrowserTest.php` → **37/37**, incluida la aserción 3.4 que abre el modal real de furgoneta con un target anidado y comprueba campaña, lote y unidades.
 
 **Estado:** Cerrado (2026-12-10).
 
@@ -138,7 +138,7 @@ El grupo `.batch-recall-field` es un `<label>` en línea; el textarea es `inline
 
 **Corrección aplicada (2026-12-10).** Se añadió el bloque `.batch-recall-field` en `styles.css`: etiqueta y control en columna, control al 100% del ancho, textarea de 96 px mínimo y contador debajo. La rejilla térmica pasa a una columna por debajo de 560 px. El textarea mide **286 × 96 px a 360 px** y **678 × 96 px a 1440 px**, sin solapar la etiqueta ni el título.
 
-**Evidencia.** `php tests/integration/BatchRecallLayoutBrowserTest.php` → **31/31** aserciones, con las nuevas 3.3, 3.4 y 5.7; `node tests/frontend/batch_recall_modals.test.mjs` → **22/22**, incluida la regla CSS.
+**Evidencia.** `php tests/integration/BatchRecallLayoutBrowserTest.php` → **37/37** aserciones, con las nuevas 3.3, 3.4 y 5.7; `node tests/frontend/batch_recall_modals.test.mjs` → **25/25**, incluida la regla CSS.
 
 **Estado:** Cerrado (2026-12-10).
 
@@ -173,7 +173,7 @@ El detalle muestra 2 objetivos de máquina pendientes. El cierre solo es válido
 
 **Corrección aplicada (2026-12-10).** `detailCanClose` exige una campaña `ACTIVE` y cero objetivos pendientes de máquina, furgoneta u orden. El botón sigue visible para campañas activas, queda deshabilitado y muestra el motivo «Resuelve N objetivos pendientes antes de cerrar la campaña». `openClose()` también rechaza la apertura mientras quede alguno.
 
-**Evidencia.** `node tests/frontend/coordinator_batch_recall_tab.test.mjs` → **25/25** aserciones: bloqueo con 2 pendientes, guarda de apertura y habilitación con 0. `php tests/integration/BatchRecallLayoutBrowserTest.php` → **31/31**; la aserción 2.4 comprueba en Chromium real que el botón está deshabilitado y que el aviso existe.
+**Evidencia.** `node tests/frontend/coordinator_batch_recall_tab.test.mjs` → **30/30** aserciones: bloqueo con 2 pendientes, guarda de apertura y habilitación con 0. `php tests/integration/BatchRecallLayoutBrowserTest.php` → **37/37**; la aserción 2.4 comprueba en Chromium real que el botón está deshabilitado y que el aviso existe.
 
 **Estado:** Cerrado (2026-12-10).
 
@@ -185,7 +185,7 @@ El detalle muestra 2 objetivos de máquina pendientes. El cierre solo es válido
 
 ### H-41-UI-04 · Media · Cerrado (2026-12-10) · La fila de furgoneta ofrece retirada a Coordinación
 
-**Decisión.** Coordinación **sí** ejecuta la retirada de furgoneta. La especificación D1 le permite tramitarla indicando el ejecutor activo y la ruta `POST /api/coordinator/batch-recalls/van-targets/{targetId}/execute` ya la admite. El ejecutor es el Reponedor titular del objetivo, que el servicio exige activo y con rol `RESTOCKER`; Coordinación la registra en su nombre. La depuración de líneas M33 sigue siendo una acción separada.
+**Decisión.** Coordinación **sí** ejecuta la retirada de furgoneta. La consola de Coordinación expone **12 rutas** propias; la especificación D1 permite tramitar la retirada indicando el ejecutor activo y la ruta `POST /api/coordinator/batch-recalls/van-targets/{targetId}/execute` ya la admite. El ejecutor es el Reponedor titular del objetivo, que el servicio exige activo y con rol `RESTOCKER`; Coordinación la registra en su nombre. La depuración de líneas M33 sigue siendo una acción separada.
 
 **Corrección aplicada.** La tabla de «Furgonetas y órdenes de carga» pinta «🚨 Retirar furgoneta» solo para objetivos `VAN_STOCK` en `PENDING`. El botón abre `BatchRecallExecutionModal` en modo `van` con el target completo, la campaña y el lote normalizados, y `executor_user_id` del Reponedor titular. La misma fila conserva «🧹 Depurar línea» para `LOADING_ORDER_ITEM` y muestra una nota que explica quién ejecuta la retirada. Si el objetivo no tiene Reponedor titular, el botón queda deshabilitado.
 
@@ -193,9 +193,9 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 
 **Evidencia.**
 
-- `node tests/frontend/coordinator_batch_recall_tab.test.mjs` → **28/28**: la fila ofrece la acción, el modal abre en modo `van` con el target y el ejecutor titular, y el uploader de Coordinación transporta el archivo.
-- `node tests/frontend/batch_recall_modals.test.mjs` → **24/24**: Coordinación envía `executor_user_id` y evidencia a la ruta de furgoneta; el modal identifica al ejecutor titular.
-- `php tests/integration/BatchRecallLayoutBrowserTest.php` → **33/33**: Chromium real comprueba la acción de la fila y el modal con campaña, lote y ejecutor (aserciones 2.6 y 2.7).
+- `node tests/frontend/coordinator_batch_recall_tab.test.mjs` → **30/30**: la fila ofrece la acción, el modal abre en modo `van` con el target y el ejecutor titular, y el uploader de Coordinación transporta el archivo.
+- `node tests/frontend/batch_recall_modals.test.mjs` → **25/25**: Coordinación envía `executor_user_id` y evidencia a la ruta de furgoneta; el modal identifica al ejecutor titular.
+- `php tests/integration/BatchRecallLayoutBrowserTest.php` → **37/37**: Chromium real comprueba la acción de la fila y el modal con campaña, lote y ejecutor (aserciones 2.6 y 2.7).
 - `php tests/integration/BatchRecallApiTest.php` → **54/54**: la ruta de evidencia responde `403`/`401` a roles ajenos y `400 NO_FILE_PROVIDED` sin archivo; además, sube un PNG real, comprueba que queda en `public/uploads/`, ejecuta un `VAN_STOCK` como Coordinación con `executor_user_id` y verifica en la respuesta y en la base `RESOLVED`, `executed_by`, `registered_by` y el stock a cero.
 - `php tests/unit/BatchRecallDomainModelsTest.php` → incluye la aceptación de la ruta interna `/uploads/<hash>.<ext>` en `resolveVanStock()`.
 
@@ -264,7 +264,7 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 **Evidencia.**
 
 - `node tests/unit/MobileShellLayoutGuardTest.mjs` → **16/16**: colapso al cruzar el breakpoint, un solo «Salir», identidad de campo oculta en el navbar móvil y guía duplicada oculta.
-- `node tests/frontend/technician_route_view.test.mjs` → **25/25**; `node tests/frontend/restocker_route_view.test.mjs` → **276/276**.
+- `node tests/frontend/technician_route_view.test.mjs` → **25/25**; `node tests/frontend/restocker_route_view.test.mjs` → **279/279**.
 - Chromium real con el shell montado: a **1280 × 900 px** el panel demo está abierto y hay un solo «Salir»; al pasar a **390 × 844 px** el panel queda cerrado (`Ver credenciales demo`), la identidad del navbar se oculta, queda un solo «Salir», la cabecera del Técnico mide **70 px** y nombre/estado comparten línea. La barra de turno empieza en **372,8 px**, dentro del primer viewport, con `scrollY=0` y sin scroll horizontal (`scrollWidth=390`).
 
 **Estado:** Cerrado (2026-12-10).
@@ -299,7 +299,7 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 
 **Evidencia.**
 
-- `node tests/Support/BatchRecallLayoutBrowserRunner.mjs` → **36/36** (antes 33/36), con las nuevas comprobaciones: el resumen mide `scrollWidth = clientWidth` a 360 px, el código de máquina calcula `white-space: nowrap` y las dos tablas largas muestran la indicación de desplazamiento. La hoja A4 mide **286 px** dentro de un diálogo de 328 px a 360 × 800 y **316 px** dentro de 358 px a 390 × 844, con `scrollWidth = clientWidth` en ambos casos y sin desbordamiento del documento.
+- `node tests/Support/BatchRecallLayoutBrowserRunner.mjs` → **37/37** (antes 36/37), con las nuevas comprobaciones: el resumen mide `scrollWidth = clientWidth` a 360 px, el código de máquina calcula `white-space: nowrap` y las dos tablas largas muestran la indicación de desplazamiento. La hoja A4 mide **286 px** dentro de un diálogo de 328 px a 360 × 800 y **316 px** dentro de 358 px a 390 × 844, con `scrollWidth = clientWidth` en ambos casos y sin desbordamiento del documento.
 - `node tests/frontend/batch_recall_modals.test.mjs` → **25/25**: la plantilla del informe publica el resumen etiquetado, la clase de código y la indicación de desplazamiento.
 - Medición en Chromium real a 390 × 844: la hoja no mide 618 px ni desborda el modal; el desbordamiento del documento del acta original no se reproduce. Los defectos de legibilidad que sí se reproducían (resumen recortado, códigos partidos y ausencia de aviso de desplazamiento) quedan corregidos y cubiertos.
 
@@ -332,7 +332,7 @@ El modal mostraba «este rol no puede subir la evidencia» a Coordinación. Se a
 **Evidencia.**
 
 - `node tests/Support/BatchRecallLayoutBrowserRunner.mjs` → **37/37** (antes 36/37), con la nueva comprobación 1.6 que mide la etiqueta más larga con la fuente real del select y la compara con su ancho útil a 360 × 800 (caso más estrecho que los 390 px del hallazgo): **53,9 px ≤ 114 px**. El mismo control fijo de 160 px se usa a 1440 px, por lo que la comprobación cubre también el escritorio.
-- `node tests/frontend/coordinator_batch_recall_tab.test.mjs` → **29/29**: guarda que ninguna etiqueta del filtro de estado supere los 10 caracteres.
+- `node tests/frontend/coordinator_batch_recall_tab.test.mjs` → **30/30**: guarda que ninguna etiqueta del filtro de estado supere los 10 caracteres.
 
 **Estado:** Cerrado (2026-12-10).
 

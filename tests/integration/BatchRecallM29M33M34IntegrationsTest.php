@@ -42,6 +42,7 @@ use VendGuard\Core\Domain\Exception\SanitarySpoilageValidationException;
 use VendGuard\Core\Domain\Model\BatchRecallCampaign;
 use VendGuard\Core\Domain\Model\BatchRecallMachineTarget;
 use VendGuard\Core\Domain\Model\BatchRecallVanTarget;
+use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Database\PdoTransactionManager;
 use VendGuard\Infrastructure\Repository\PdoBatchRecallCampaignRepository;
 use VendGuard\Infrastructure\Repository\PdoBatchRecallTargetRepository;
@@ -81,7 +82,7 @@ echo "======================================================================\n";
 echo " VENDGUARD · T-BRC-08 · Retirada transversal M29 + M33 + M34\n";
 echo "======================================================================\n\n";
 
-$pdo = PostgresFixtureBuilder::gateOrExit();
+$pdo = ConnectionFactory::getConnection();
 $residue = null;
 
 try {

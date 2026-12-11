@@ -52,6 +52,7 @@ use VendGuard\Core\Domain\Exception\BatchRecallConflictException;
 use VendGuard\Core\Domain\Model\BatchRecallCampaign;
 use VendGuard\Core\Domain\Model\BatchRecallMachineTarget;
 use VendGuard\Core\Domain\Model\BatchRecallVanTarget;
+use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Repository\PdoBatchRecallCampaignRepository;
 use VendGuard\Infrastructure\Repository\PdoBatchRecallGateway;
 use VendGuard\Infrastructure\Repository\PdoBatchRecallTargetRepository;
@@ -72,7 +73,7 @@ echo "======================================================================\n";
 echo " VENDGUARD · T-BRC-05 · Repositorios PDO de la retirada sanitaria\n";
 echo "======================================================================\n\n";
 
-$pdo = PostgresFixtureBuilder::gateOrExit();
+$pdo = ConnectionFactory::getConnection();
 $residue = null;
 $crash = null;
 

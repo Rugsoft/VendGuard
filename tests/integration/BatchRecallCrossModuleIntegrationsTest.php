@@ -38,6 +38,7 @@ use VendGuard\Core\Domain\Exception\MachineTransferBlockedException;
 use VendGuard\Core\Domain\Model\BatchRecallCampaign;
 use VendGuard\Core\Domain\Model\BatchRecallMachineTarget;
 use VendGuard\Core\Domain\Repository\UsageReadingRecorderInterface;
+use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
 use VendGuard\Infrastructure\Repository\PdoBatchRecallCampaignRepository;
 use VendGuard\Infrastructure\Repository\PdoBatchRecallTargetRepository;
@@ -67,7 +68,7 @@ echo "======================================================================\n";
 echo " VENDGUARD · T-BRC-09 · Integraciones M37 + M04 + M38 + M40\n";
 echo "======================================================================\n\n";
 
-$pdo = PostgresFixtureBuilder::gateOrExit();
+$pdo = ConnectionFactory::getConnection();
 $residue = null;
 
 try {

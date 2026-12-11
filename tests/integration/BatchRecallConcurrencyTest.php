@@ -21,13 +21,12 @@ declare(strict_types=1);
  * los actores cruzan una barrera común y quedan esperando el cerrojo
  * (`pg_stat_activity.wait_event_type = 'Lock'`); al liberar, compiten.
  *
- * CATEGORÍA: `new_engine`. Exige PostgreSQL real y trabaja en un esquema
- * aislado; sin motor responde código 2, nunca un verde silencioso. El esquema
- * se retira con `CASCADE` en el `finally`.
+ * CATEGORÍA: batería global (`DATABASE_URL`). Exige PostgreSQL real y trabaja
+ * en un esquema aislado; sin motor responde código 1, nunca un verde silencioso.
+ * El esquema se retira con `CASCADE` en el `finally`.
  *
  * Uso:
- *   source deploy/local/postgres/.env.battery && \
- *       PG_TEST_DSN="$DATABASE_URL" php tests/integration/BatchRecallConcurrencyTest.php
+ *   source deploy/local/postgres/.env.battery && php tests/integration/BatchRecallConcurrencyTest.php
  *
  * Dogma Vanilla: PHP 8.2+ puro, PDO nativo, cero dependencias externas.
  * Dualismo Lingüístico: código en inglés, documentación y mensajes en castellano.
@@ -40,6 +39,7 @@ require_once __DIR__ . '/../../src/Infrastructure/Database/PostgresMigrationRunn
 
 use VendGuard\Application\Service\AuditLogger;
 use VendGuard\Application\Service\BatchRecallCampaignService;
+use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Database\PdoTransactionManager;
 use VendGuard\Infrastructure\Notification\NotificationOutboxEnqueuerFactory;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
@@ -66,10 +66,10 @@ $assert = static function (string $what, bool $ok, string $detail = '') use (&$a
 
 echo "======================================================================\n";
 echo " VENDGUARD · T-BRC-11 · Concurrencia real de la retirada sanitaria\n";
-echo " Categoría: new_engine (canal propio, fuera de la batería hermética)\n";
+echo " Categoría: batería global (PostgreSQL con esquema aislado)\n";
 echo "======================================================================\n";
 
-$pdo = PostgresFixtureBuilder::gateOrExit();
+$pdo = ConnectionFactory::getConnection();
 $pdo->exec("SET application_name TO 'vendguard-brc-concurrency-parent'");
 
 $schemaReady = false;
