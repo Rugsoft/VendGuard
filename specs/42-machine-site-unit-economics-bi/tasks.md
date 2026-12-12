@@ -1,8 +1,8 @@
 # Plan de Tareas de Implementación (`tasks.md`): Cuenta de Explotación y Rentabilidad Real por Máquina y Sede (`42-machine-site-unit-economics-bi`)
 
 **Módulo:** `42-machine-site-unit-economics-bi` (Feature 31 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))  
-**Versión:** 1.2 (Alineado con `spec.md` v1.2 y `plan.md` v1.2: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6`)  
-**Estado:** Aprobado el 2026-12-11 · Puerta SDD Fase 2 superada · ✅ Completado (`9/9` tareas)\
+**Versión:** 1.3 (Alineado con `spec.md` v1.3 y `plan.md` v1.3: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6`)<br>
+**Estado:** v1.3 actualizado el 2026-12-12 · Puerta SDD Fase 2 superada · ✅ Completado (`9/9` tareas)\
 **Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema, Diseño y Rendimiento  
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -138,3 +138,4 @@ flowchart LR
     - Mapear cada `RF`, `RNF`, `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6` y artículo constitucional a su archivo y suite verificada; confirmar `DocMetricsGuard` y `PostgresSchemaTest` (61 tablas / 67 `ENUM` / 38 migraciones intactas) al 100 % en verde.
   - **Verificación prevista:** `php tests/unit/DocMetricsGuardTest.php` (o suite equivalente) y `php tests/run_all.php`
   - **Cierre (2026-12-11):** `traceability-matrix.md` creada con la trazabilidad completa de `RF-01`–`RF-06`, `RNF-01`–`RNF-05`, `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6` y Art. I–VII, cada fila con su suite y recuento reales. Feature 31 marcada como **✅ 100% IMPLEMENTADA (Módulo 42)** en `docs/features_pendientes.md`, con 8 suites propias (**484 aserciones**), `p95` de 30,6 ms y layout **38/38** a `360 × 800` y `1440 × 900`. `DocMetricsGuard` certificó **490 suites · 19.730 aserciones** en `php tests/run_all.php` (`exit=0`); `PostgresSchemaTest` **189/189**, `PostgresConstitutionalTest` **98/98** y `SchemaConvergenceParityTest` **42/42** (`exit=0`) confirman **61 tablas / 67 ENUM / 38 migraciones**, 0 DDL y 0 residuos. Canal `new_engine` **98/98 suites · 3.408 aserciones · `exit=0`**. Módulo cerrado con **5/5 DoD** y los seis protegidos intactos.
+  - **Post-cierre (2026-12-12):** QA-1 amplía la cobertura funcional: `UnitEconomicsBiApiTest` **43/43 · `exit=0`** y `UnitEconomicsBiLayoutBrowserTest` **39/39 · `exit=0`** certifican una cuarentena activa sin actividad y el incremento del contador y del banner de 2 a 3 sin fila en `by_machine`. Las 8 suites propias suman **497 aserciones**; cifra viva **490 suites · 19.741 aserciones** y canal `new_engine` **3.410 aserciones**; **0 DDL** y protegidos intactos.

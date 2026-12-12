@@ -16,9 +16,9 @@ declare(strict_types=1);
  *      `InternalAuthMiddleware(COORDINATOR)`. El responsable de ubicación no
  *      tiene `UserRole` interno: su credencial es un `site_token_`, y el
  *      middleware interno la rechaza con `401 UNAUTHORIZED` antes del
- *      controlador. La Spec 42 nombra `403` para `LOCATION_RESPONSIBLE`; el
- *      canal real de sede no emite tokens internos, así que la prueba certifica
- *      el `401` efectivo y documenta esa diferencia.
+ *      controlador. La Spec 42 v1.3 documenta este `401` para el canal de
+ *      sede: `LOCATION_RESPONSIBLE` no es un rol interno y su `site_token_` no
+ *      atraviesa `InternalAuthMiddleware`.
  *   2. **Validación fail-fast (`C5`).** Par de fechas incompleto, orden
  *      invertido, fecha civil imposible, identificadores no positivos y valores
  *      fuera de las listas blancas producen `400 INVALID_FILTER_PARAMS`, también
@@ -33,13 +33,19 @@ declare(strict_types=1);
  *   6. **Auditoría (`QA-2`, Art. III.3).** `EXPORT_UNIT_ECONOMICS_BI_CSV` bajo
  *      `ENTITY_MACHINE_CASH_COLLECTION` con `entity_id = 0`, el coordinador
  *      autenticado y los filtros aplicados.
+ *   7. **Cuarentena silenciosa (`QA-1`, `Q3`).** Una máquina activa en
+ *      `QUARANTINE` sin actividad sube el contador sanitario exactamente 1 y
+ *      no entra en `by_machine`; la transacción se revierte al terminar.
  *   7. **Cliente API.** `api.metrics.getUnitEconomicsBi()` y
  *      `downloadUnitEconomicsBiCsv()` existen y apuntan a las rutas del
  *      contrato.
  *   8. **Fallo interno (`RNF-04`).** Un fallo real del motor en ambas rutas
  *      responde `500 INTERNAL_SERVER_ERROR` con el mensaje genérico y sin SQL,
  *      nombres de tablas ni trazas en el cuerpo; el rastro queda en el log del
- *      servidor. La prueba solo cambia el `search_path` de sesión y lo restaura.
+ *      servidor. La prueba recorre `AppRouter` con el token real de coordinación
+ *      y bloquea `machines` desde otra conexión: el middleware autentica y el
+ *      repositorio falla al leer la tabla. El bloqueo y `lock_timeout` se
+ *      restauran en `finally`.
  *
  * CATEGORÍA: motor real (`tests/integration/`), base `vendguard_battery` bajo el
  * contrato de la batería. El esquema no se toca: la prueba solo lee agregados y
@@ -60,10 +66,8 @@ use VendGuard\Infrastructure\Database\SeedRunner;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
 use VendGuard\Infrastructure\Repository\PdoLocationRepository;
 use VendGuard\Infrastructure\Repository\PdoUserRepository;
-use VendGuard\Presentation\Controller\CoordinatorMetricsController;
 use VendGuard\Presentation\Http\Request;
 use VendGuard\Presentation\Routing\AppRouter;
-use VendGuard\Presentation\Routing\Router;
 
 $pdo = ConnectionFactory::getConnection();
 (new SeedRunner($pdo))->seedAll();
@@ -147,29 +151,19 @@ try {
 
     echo "--- Fallo interno controlado y no filtrado ---\n";
 
-    // El actor ya autenticado se inyecta sin consultar `users`: el fallo se
-    // provoca después de la puerta de rol para aislar el manejo del 500.
-    $failureRouter = new Router();
-    $failureController = new CoordinatorMetricsController();
-    $injectCoordinator = static function (Request $request, callable $next) {
-        $request->setAttribute('user_id', 1);
-        $request->setAttribute('user_role', 'COORDINATOR');
-        $request->setAttribute('user_name', 'Coordinación de Servicio');
-
-        return $next($request);
-    };
-    $failureRouter->get($exportUrl, [$failureController, 'exportUnitEconomicsBiCsv'], [$injectCoordinator]);
-    $failureRouter->get($reportUrl, [$failureController, 'getUnitEconomicsBi'], [$injectCoordinator]);
-
-    $originalSearchPath = (string)$pdo->query('SHOW search_path')->fetchColumn();
+    // La ruta real autentica con el token de coordinación. El bloqueo de
+    // `machines` se toma después de la puerta y solo afecta a las lecturas del
+    // M42; así el fallo nace en el repositorio, no en el middleware.
+    $originalLockTimeout = (string)$pdo->query('SHOW lock_timeout')->fetchColumn();
     $failureLog = sys_get_temp_dir() . '/vendguard_ueb_failure_' . getmypid() . '.log';
     @unlink($failureLog);
     $previousErrorLog = ini_set('error_log', $failureLog);
+    $blocker = ConnectionFactory::getConnection([], true);
 
     try {
-        // El motor real no encuentra `machines` ni el resto de tablas del M42:
-        // el fallo nace en PDO y atraviesa el mismo camino que un error de SQL.
-        $pdo->exec('SET search_path TO pg_catalog');
+        $blocker->beginTransaction();
+        $blocker->exec('LOCK TABLE machines IN ACCESS EXCLUSIVE MODE');
+        $pdo->exec("SET lock_timeout = '100ms'");
 
         $failureCases = [
             [$reportUrl, 'No se pudo calcular la cuenta de explotación por máquina y sede.'],
@@ -177,11 +171,11 @@ try {
         ];
 
         foreach ($failureCases as [$endpoint, $expectedMessage]) {
-            $failureResponse = $failureRouter->dispatch(new Request(
-                'GET',
+            $failureResponse = $dispatch(
                 $endpoint,
-                ['from' => '2026-11-01', 'to' => '2026-11-30']
-            ));
+                ['from' => '2026-11-01', 'to' => '2026-11-30'],
+                $coordinatorToken
+            );
             $failureBody = $decode($failureResponse);
             $failureRaw = (string)$failureResponse->getBody();
 
@@ -199,7 +193,8 @@ try {
                 && !str_contains($failureRaw, 'SELECT')
                 && !str_contains($failureRaw, 'machines')
                 && !str_contains($failureRaw, 'relation')
-                && !str_contains($failureRaw, '42P01'),
+                && !str_contains($failureRaw, '42P01')
+                && !str_contains($failureRaw, '55P03'),
                 "{$endpoint} no filtra SQL, nombres de tablas ni trazas"
             );
             $assert(
@@ -211,11 +206,14 @@ try {
         $loggedFailure = is_file($failureLog) ? (string)file_get_contents($failureLog) : '';
         $assert(
             str_contains($loggedFailure, 'SQLSTATE')
-            && str_contains($loggedFailure, 'machines'),
-            'El fallo real queda en el log del servidor y no en la respuesta'
+            && str_contains($loggedFailure, '55P03'),
+            'El fallo real de bloqueo queda en el log del servidor y no en la respuesta'
         );
     } finally {
-        $pdo->exec('SET search_path TO ' . ($originalSearchPath !== '' ? $originalSearchPath : 'public'));
+        if ($blocker->inTransaction()) {
+            $blocker->rollBack();
+        }
+        $pdo->exec('SET lock_timeout TO ' . $pdo->quote($originalLockTimeout));
         if ($previousErrorLog !== false) {
             ini_set('error_log', $previousErrorLog);
         } else {
@@ -311,6 +309,41 @@ try {
         && is_array($report['by_zone']),
         'Los gráficos y las cuatro agrupaciones salen completos'
     );
+
+    echo "--- QA-1: cuarentena activa sin actividad ---\n";
+
+    $baseSanitaryAlerts = (int)($report['summary']['sanitary_alert_machines_count'] ?? 0);
+    $quarantineMachineCode = 'QA1-QUAR-API';
+    $quarantineLocationId = (int)$pdo->query(
+        "SELECT id FROM locations WHERE deleted_at IS NULL AND is_active = TRUE ORDER BY id ASC LIMIT 1"
+    )->fetchColumn();
+
+    $pdo->beginTransaction();
+    try {
+        $insertQuarantine = $pdo->prepare(
+            "INSERT INTO machines (location_id, code, model, machine_type, floor_wing, is_active, sanitary_status)
+             VALUES (?, ?, 'QA1 Quarantine', 'SNACKS', 'QA', TRUE, 'QUARANTINE')"
+        );
+        $insertQuarantine->execute([$quarantineLocationId, $quarantineMachineCode]);
+
+        $quarantineResponse = $dispatch($reportUrl, $filter, $coordinatorToken);
+        $quarantineReport = $decode($quarantineResponse)['data'] ?? [];
+        $quarantineMachines = array_column($quarantineReport['by_machine'] ?? [], 'machine_code');
+
+        $assert(
+            $quarantineResponse->getStatusCode() === 200
+            && ($quarantineReport['summary']['sanitary_alert_machines_count'] ?? null) === $baseSanitaryAlerts + 1,
+            'Una máquina activa en cuarentena sin actividad sube el contador sanitario (QA-1)'
+        );
+        $assert(
+            !in_array($quarantineMachineCode, $quarantineMachines, true),
+            'La cuarentena sin actividad no entra en by_machine (Q3)'
+        );
+    } finally {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+    }
 
     echo "--- Intersección vacía sin error (Q6) ---\n";
 

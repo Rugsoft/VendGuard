@@ -14,7 +14,8 @@ declare(strict_types=1);
  *  - Filtros propios y cascada zona/sede que limpia `location_id` fuera de la
  *    demarcación.
  *  - Tres avisos territoriales (`QA-1`, `Q2`, `Q3`), diez tarjetas KPI y cuatro
- *    fugas informativas.
+ *    fugas informativas; el banner sanitario sube de 2 a 3 al añadir una
+ *    cuarentena silenciosa, sin fila nueva en `by_machine`.
  *  - Dos `<canvas>` Chart.js reales: P&L con eje negativo (`Q1`/`QA-6`) y
  *    Top 10 horizontal solo con máquinas auditadas (`QA-4`), incluido el
  *    estado vacío al filtrar un periodo sin arqueos.

@@ -359,6 +359,15 @@
         let data = zoneId === null
           ? base
           : { ...base, filters: { ...base.filters, zone_id: Number(zoneId) } };
+        if (window.__harnessScenario === 'qa1-quarantine') {
+          data = {
+            ...data,
+            summary: {
+              ...data.summary,
+              sanitary_alert_machines_count: (data.summary.sanitary_alert_machines_count ?? 0) + 1
+            }
+          };
+        }
         if (window.__harnessScenario === 'no-audit') {
           data = noAuditVariant(data);
         }

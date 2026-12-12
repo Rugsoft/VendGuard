@@ -814,6 +814,41 @@ try {
     formatDetails(warnings)
   );
 
+  await surface.evaluate(`window.__harnessScenario = 'qa1-quarantine'`);
+  const reportRequestsBeforeZoneChange = await surface.evaluate(`window.__requests.filter((entry) => entry.url.includes('/coordinator/metrics/unit-economics') && !entry.url.includes('/export')).length`);
+  const zoneChanged = await writeSelect(surface, 'ueb-filter-zone', 2);
+  const quarantineApplied = await waitForCondition(
+    surface,
+    `document.querySelector('[data-testid="ueb-sanitary-banner"]')?.textContent?.includes('3 máquinas') === true`
+  );
+  const reportRequestsAfterAutoReload = await surface.evaluate(`window.__requests.filter((entry) => entry.url.includes('/coordinator/metrics/unit-economics') && !entry.url.includes('/export')).length`);
+  const applyReady = await waitForCondition(
+    surface,
+    `(() => {
+      const button = document.querySelector('[data-testid="ueb-apply-filters"]');
+      return button !== null && button.disabled === false;
+    })()`
+  );
+  await surface.evaluate(`document.querySelector('[data-testid="ueb-apply-filters"]').click()`);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  const reportRequestsAfterApply = await surface.evaluate(`window.__requests.filter((entry) => entry.url.includes('/coordinator/metrics/unit-economics') && !entry.url.includes('/export')).length`);
+  const quarantineState = await surface.evaluate(`(() => ({
+    sanitary: document.querySelector('[data-testid="ueb-sanitary-banner"]')?.textContent?.trim() ?? null,
+    rows: document.querySelectorAll('[data-testid="ueb-machines-table"] tbody tr').length
+  }))()`);
+  assert(
+    '3.1b Una cuarentena sin actividad sube el banner y Aplicar no repite la recarga automática (QA-1, Q3)',
+    warnings.sanitary?.includes('2 máquinas') === true
+      && zoneChanged === '2'
+      && quarantineApplied === true
+      && applyReady === true
+      && reportRequestsAfterAutoReload === reportRequestsBeforeZoneChange + 1
+      && reportRequestsAfterApply === reportRequestsAfterAutoReload
+      && quarantineState.sanitary?.includes('3 máquinas') === true
+      && quarantineState.rows === 4,
+    formatDetails({ zoneChanged, applyReady, reportRequestsBeforeZoneChange, reportRequestsAfterAutoReload, reportRequestsAfterApply, ...quarantineState })
+  );
+
   const kpis = await surface.evaluate(`(() => {
     const container = document.querySelector('[data-testid="ueb-summary-cards"]');
     if (container === null) return { count: 0, bad: [], margin: null, pct: null };
