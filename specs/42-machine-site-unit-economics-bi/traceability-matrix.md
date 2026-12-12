@@ -4,9 +4,9 @@
 
 **Esquema de referencia canónico:** `RF-01` filtrado, ventana `Europe/Madrid` y cero DDL · `RF-02` P&L sin dobles conteos y fugas informativas · `RF-03` semáforo, máquinas vampiro y sugerencias · `RF-04` agrupaciones Máquina/Modelo/Sede/Zona · `RF-05` sub-pestaña Vue 3, Chart.js y `360 × 800` / `1440 × 900` · `RF-06` endpoints REST, CSV `UTF-8 BOM` y auditoría.
 
-**Corrida de certificación:** 2026-12-12 para la cobertura 401 de sede/500 del API y la regresión QA-1 · cifra viva de la batería global **490 suites · 19.741 aserciones** (19.730 de la última corrida completa, 0 fallos y `DocMetricsGuard` coherente, más 11 aserciones nuevas del API) · canal `new_engine`: **98 evaluadas · 98 verdes · 3.410 aserciones · 0 no ejecutables · `exit=0`** · PostgreSQL 16 local con TLS (`vendguard_battery`).
+**Corrida de certificación:** 2026-12-12 para la cobertura 401 de sede/500 del API y la certificación QA-1 en API, UI y E2E real · cifra viva de la batería global **490 suites · 19.741 aserciones** (19.730 de la última corrida completa, 0 fallos y `DocMetricsGuard` coherente, más 11 aserciones nuevas del API; el E2E suma 11 en el canal) · canal `new_engine`: **99 evaluadas · 99 verdes · 3.421 aserciones · 0 no ejecutables · `exit=0`** · PostgreSQL 16 local con TLS (`vendguard_battery`).
 
-**Estado:** ✅ Módulo 42 cerrado al 100 % · **9/9 tareas** (`T-UEB-01` a `T-UEB-09`) · **8 suites propias con 497 aserciones verdes** + regresiones de esquema, API, PWA, diseño y documentación · **5/5 DoD** · esquema intacto en **61 tablas / 67 tipos `ENUM` / 38 migraciones** · protectores Art. VI sin cambios.
+**Estado:** ✅ Módulo 42 cerrado al 100 % · **9/9 tareas** (`T-UEB-01` a `T-UEB-09`) · **9 suites propias con 508 aserciones verdes** + regresiones de esquema, API, PWA, diseño y documentación · **5/5 DoD** · esquema intacto en **61 tablas / 67 tipos `ENUM` / 38 migraciones** · protectores Art. VI sin cambios.
 
 ---
 
@@ -33,6 +33,7 @@
 | `UnitEconomicsBiPerformanceTest` | [`tests/integration/UnitEconomicsBiPerformanceTest.php`](../../tests/integration/UnitEconomicsBiPerformanceTest.php) | 2/2 · p95 33,5 ms |
 | `unit_economics_bi_tab.test.mjs` | [`tests/frontend/unit_economics_bi_tab.test.mjs`](../../tests/frontend/unit_economics_bi_tab.test.mjs) | 49/49 |
 | `UnitEconomicsBiLayoutBrowserTest` | [`tests/integration/UnitEconomicsBiLayoutBrowserTest.php`](../../tests/integration/UnitEconomicsBiLayoutBrowserTest.php) | 39/39 · Chromium real `360 × 800` y `1440 × 900` |
+| `UnitEconomicsBiQuarantineE2ETest` | [`tests/integration/UnitEconomicsBiQuarantineE2ETest.php`](../../tests/integration/UnitEconomicsBiQuarantineE2ETest.php) | 11/11 · app real + PostgreSQL + Chromium |
 | `PostgresSchemaTest` | [`tests/integration/PostgresSchemaTest.php`](../../tests/integration/PostgresSchemaTest.php) | 189/189 |
 | `PostgresConstitutionalTest` | [`tests/integration/PostgresConstitutionalTest.php`](../../tests/integration/PostgresConstitutionalTest.php) | 98/98 |
 | `SchemaConvergenceParityTest` | [`tests/integration/SchemaConvergenceParityTest.php`](../../tests/integration/SchemaConvergenceParityTest.php) | 42/42 |
@@ -52,7 +53,7 @@
 | **RNF-02** · Eficiencia SQL y cero producto cartesiano | Consultas agregadas independientes por fuente, cruce en memoria PHP sin N+1 y `p95 < 250 ms` | `PdoUnitEconomicsBiRepositoryTest` **64/64**; `UnitEconomicsBiPerformanceTest` **2/2** (p95 33,5 ms); `UnitEconomicsBiDomainTest` **231/231** |
 | **RNF-03** · RBAC, opacidad económica y error seguro | `401` sin sesión, `403` para técnico y reponedor, `401` para el token de sede (`LOCATION_RESPONSIBLE`, sin `UserRole` interno), rutas ausentes en Sede/QR/público, `500` genérico sin SQL ni trazas con fallo real inducido por la ruta real, token de coordinación y bloqueo de `machines`, y descarga solo `fetch` + `Blob` | `UnitEconomicsBiApiTest` **43/43**; `UnitEconomicsBiConstitutionalTest` **37/37**; `UnitEconomicsBiLayoutBrowserTest` **39/39** |
 | **RNF-04** · Dogma Vanilla y conformidad visual | PHP 8.2+ estricto, PDO puro, Vue 3 ESM, Chart.js reutilizado, cero hex en JS, tokens por `getComputedStyle` y sin desbordamiento a `360 × 800` y `1440 × 900` | `unit_economics_bi_tab.test.mjs` **49/49**; `UnitEconomicsBiLayoutBrowserTest` **39/39**; `DesignTokenDebtRatchetTest` **3/3**; `FrontendTemplateCompileTest` **15/15**; `OfflinePwaAssetsAndUiGuardTest` **45/45** |
-| **RNF-05** · Trazabilidad y cobertura de certificación | 8 suites propias con 497 aserciones, batería global y canal `new_engine` en verde, matriz viva y guardas documentales | **Cifra viva 490 suites · 19.741 aserciones**; última corrida completa `php tests/run_all.php` → **490 suites · 19.730 aserciones · `exit=0`** · `php tests/run_new_engine.php` → **98/98 suites · 3.410 aserciones · `exit=0`** |
+| **RNF-05** · Trazabilidad y cobertura de certificación | 9 suites propias con 508 aserciones, batería global y canal `new_engine` en verde, matriz viva y guardas documentales | **Cifra viva 490 suites · 19.741 aserciones**; última corrida completa `php tests/run_all.php` → **490 suites · 19.730 aserciones · `exit=0`** · `php tests/run_new_engine.php` → **99/99 suites · 3.421 aserciones · `exit=0`** |
 
 ---
 
@@ -84,7 +85,7 @@
 | **QA-4** | Top 10 sin `NO_AUDIT`, conmutador Peores/Mejores y vacío explícito | `UnitEconomicsBiDomainTest` **231/231**; `unit_economics_bi_tab.test.mjs` **49/49**; `UnitEconomicsBiLayoutBrowserTest` **39/39** |
 | **QA-5** | Inclusión `NO_AUDIT` por bolsa pendiente o `.dex` elegible | `UnitEconomicsBiDomainTest` **231/231**; `PdoUnitEconomicsBiRepositoryTest` **64/64** |
 | **QA-6** | Etiqueta `by_model`, `.dex` solo por máquina, `is_active` y escala negativa | `UnitEconomicsBiDomainTest` **231/231**; `PdoUnitEconomicsBiRepositoryTest` **64/64**; `UnitEconomicsBiApiTest` **43/43**; `UnitEconomicsBiLayoutBrowserTest` **39/39** |
-| **Art. I** | SDD aprobado, datos reales sin mocks en producción y cierre con matriz | Spec v1.3 aprobada; 8 suites propias; banner global y canal `new_engine` |
+| **Art. I** | SDD aprobado, datos reales sin mocks en producción y cierre con matriz | Spec v1.3 aprobada; 9 suites propias, incluida E2E con app real; banner global y canal `new_engine` |
 | **Art. II** | Exclusión térmica y prioridad sanitaria sin subordinar APPCC | `UnitEconomicsBiDomainTest` **231/231**; `UnitEconomicsBiConstitutionalTest` **37/37** |
 | **Art. III** | Históricos inmutables, bajas lógicas y auditoría append-only | `PdoUnitEconomicsBiRepositoryTest` **64/64**; `UnitEconomicsBiServiceTest` **32/32**; `UnitEconomicsBiConstitutionalTest` **37/37** |
 | **Art. IV** | Cero DDL, cero dependencias y PHP/Vue nativos | `UnitEconomicsBiConstitutionalTest` **37/37**; `PostgresSchemaTest` **189/189** |
@@ -102,7 +103,7 @@
 | **2.** Repositorio PDO sin DDL y `p95 < 250 ms` | `PdoUnitEconomicsBiRepositoryTest` **64/64**; `UnitEconomicsBiPerformanceTest` **2/2** (p95 33,5 ms); `PostgresSchemaTest` **189/189** |
 | **3.** Rutas REST con RBAC y auditoría `EXPORT_UNIT_ECONOMICS_BI_CSV` | `UnitEconomicsBiApiTest` **43/43**; `UnitEconomicsBiConstitutionalTest` **37/37** |
 | **4.** Sub-pestaña integrada, precacheada `v39`, Chart.js y ambos tamaños | `unit_economics_bi_tab.test.mjs` **49/49**; `UnitEconomicsBiLayoutBrowserTest` **39/39**; `OfflinePwaAssetsAndUiGuardTest` **45/45** |
-| **5.** Batería global, canal, guardas, matriz y cierre documental | **Cifra viva 490 suites · 19.741 aserciones**; última corrida completa `php tests/run_all.php` → **490 suites · 19.730 aserciones · 0 fallos · `DocMetricsGuard` coherente · `exit=0`**. `php tests/run_new_engine.php` → **98/98 suites · 3.410 aserciones · 0 no ejecutables · `exit=0`**. Residuo **0** de esquemas `t_*`. |
+| **5.** Batería global, canal, guardas, matriz y cierre documental | **Cifra viva 490 suites · 19.741 aserciones**; última corrida completa `php tests/run_all.php` → **490 suites · 19.730 aserciones · 0 fallos · `DocMetricsGuard` coherente · `exit=0`**. `php tests/run_new_engine.php` → **99/99 suites · 3.421 aserciones · 0 no ejecutables · `exit=0`**. Residuo **0** de esquemas `t_*`. |
 
 ---
 
@@ -111,13 +112,13 @@
 | Puerta | Comando | Resultado |
 | :--- | :--- | :--- |
 | Batería global | `source deploy/local/postgres/.env.battery && php tests/run_all.php` | **Última corrida completa: 490 suites · 19.730 aserciones · 0 fallos** · `DocMetricsGuard` coherente · base restablecida · `exit=0`; cifra viva **19.741** |
-| Canal `new_engine` | `PG_TEST_DSN` del motor TLS vigente + `php tests/run_new_engine.php` | **98 evaluadas · 98 verdes · 3.410 aserciones · 0 fallos · 0 no ejecutables · `exit=0`** |
+| Canal `new_engine` | `PG_TEST_DSN` del motor TLS vigente + `php tests/run_new_engine.php` | **99 evaluadas · 99 verdes · 3.421 aserciones · 0 fallos · 0 no ejecutables · `exit=0`** |
 | Esquema y despliegue | `PostgresSchemaTest` + `PostgresConstitutionalTest` + `SchemaConvergenceParityTest` | **189/189 · 98/98 · 42/42** · `exit=0` |
-| Suites propias | Las 8 suites del mapa 1.1 | **497 aserciones · 0 fallos · `exit=0`** |
+| Suites propias | Las 9 suites del mapa 1.1 | **508 aserciones · 0 fallos · `exit=0`** |
 | Guardas de interfaz, PWA y auditoría | `AuditActionCatalogTest` + PWA + plantillas + tokens | **27/27 · 45/45 · 15/15 · 3/3** |
 | Residuo de esquemas temporales | Consulta a `pg_namespace` tras el canal | **0** esquemas `t_*` ni `contract_convergence_check*` |
 
-**Nota de cierre:** la cifra viva es **490 suites / 19.741 aserciones** (la última corrida completa midió **19.730**); las 8 suites propias suman **497** y el canal `new_engine` mide **98/98 suites / 3.410 aserciones**. La guarda constitucional admite como superficies frontend aprobadas el cliente API, la sub-pestaña y su vista de métricas, manteniendo que solo `api.js` compone las rutas HTTP. El esquema permanece en **61 tablas / 67 tipos `ENUM` / 38 migraciones** y los seis ficheros protegidos conservan sus huellas. La regresión de `QA-1` (cuarentena sin actividad) se verificó el 2026-12-12: `PdoUnitEconomicsBiRepositoryTest` **64/64**, `UnitEconomicsBiApiTest` **43/43**, `UnitEconomicsBiLayoutBrowserTest` **39/39** y canal `new_engine` **98/98 suites · 3.410 aserciones**.
+**Nota de cierre:** la cifra viva es **490 suites / 19.741 aserciones** (la última corrida completa midió **19.730**); las 9 suites propias suman **508** y el canal `new_engine` mide **99/99 suites / 3.421 aserciones**. La guarda constitucional admite como superficies frontend aprobadas el cliente API, la sub-pestaña y su vista de métricas, manteniendo que solo `api.js` compone las rutas HTTP. El esquema permanece en **61 tablas / 67 tipos `ENUM` / 38 migraciones** y los seis ficheros protegidos conservan sus huellas. La regresión de `QA-1` (cuarentena sin actividad) se verificó el 2026-12-12: `PdoUnitEconomicsBiRepositoryTest` **64/64**, `UnitEconomicsBiApiTest` **43/43**, `UnitEconomicsBiLayoutBrowserTest` **39/39**, `UnitEconomicsBiQuarantineE2ETest` **11/11** y canal `new_engine` **99/99 suites · 3.421 aserciones**.
 
 ---
 
