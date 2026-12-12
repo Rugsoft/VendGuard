@@ -13,7 +13,9 @@ declare(strict_types=1);
  *
  *   1. **RBAC (Art. V.4).** Sin sesión, ambos endpoints responden `401`; con
  *      rol `TECHNICIAN` o `RESTOCKER`, `403`. La puerta la impone
- *      `InternalAuthMiddleware(COORDINATOR)`.
+ *      `InternalAuthMiddleware(COORDINATOR)` y la guarda del controlador
+ *      devuelve `403` explícito a `LOCATION_RESPONSIBLE` como defensa en
+ *      profundidad.
  *   2. **Validación fail-fast (`C5`).** Par de fechas incompleto, orden
  *      invertido, fecha civil imposible, identificadores no positivos y valores
  *      fuera de las listas blancas producen `400 INVALID_FILTER_PARAMS`, también
@@ -31,6 +33,10 @@ declare(strict_types=1);
  *   7. **Cliente API.** `api.metrics.getUnitEconomicsBi()` y
  *      `downloadUnitEconomicsBiCsv()` existen y apuntan a las rutas del
  *      contrato.
+ *   8. **Fallo interno (`RNF-04`).** Un fallo real del motor en ambas rutas
+ *      responde `500 INTERNAL_SERVER_ERROR` con el mensaje genérico y sin SQL,
+ *      nombres de tablas ni trazas en el cuerpo; el rastro queda en el log del
+ *      servidor. La prueba solo cambia el `search_path` de sesión y lo restaura.
  *
  * CATEGORÍA: motor real (`tests/integration/`), base `vendguard_battery` bajo el
  * contrato de la batería. El esquema no se toca: la prueba solo lee agregados y
@@ -50,8 +56,10 @@ use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Database\SeedRunner;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
 use VendGuard\Infrastructure\Repository\PdoUserRepository;
+use VendGuard\Presentation\Controller\CoordinatorMetricsController;
 use VendGuard\Presentation\Http\Request;
 use VendGuard\Presentation\Routing\AppRouter;
+use VendGuard\Presentation\Routing\Router;
 
 $pdo = ConnectionFactory::getConnection();
 (new SeedRunner($pdo))->seedAll();
@@ -111,6 +119,113 @@ try {
 
         $asRestocker = $dispatch($endpoint, [], $restockerToken);
         $assert($asRestocker->getStatusCode() === 403, "{$endpoint} responde 403 con rol RESTOCKER");
+    }
+
+    // `LOCATION_RESPONSIBLE` no es un `UserRole` interno: su credencial es el
+    // `site_token_` de sede. Se inyecta el actor para certificar la guarda de
+    // defensa en profundidad del controlador, que responde 403 si llegara aquí.
+    $locationRouter = new Router();
+    $locationController = new CoordinatorMetricsController();
+    $injectLocationResponsible = static function (Request $request, callable $next) {
+        $request->setAttribute('user_id', 999999);
+        $request->setAttribute('user_role', 'LOCATION_RESPONSIBLE');
+        $request->setAttribute('user_name', 'Responsable de sede de prueba');
+
+        return $next($request);
+    };
+    $locationRouter->get($exportUrl, [$locationController, 'exportUnitEconomicsBiCsv'], [$injectLocationResponsible]);
+    $locationRouter->get($reportUrl, [$locationController, 'getUnitEconomicsBi'], [$injectLocationResponsible]);
+
+    foreach ([$reportUrl, $exportUrl] as $endpoint) {
+        $locationResponse = $locationRouter->dispatch(new Request('GET', $endpoint, []));
+        $locationBody = $decode($locationResponse);
+
+        $assert(
+            $locationResponse->getStatusCode() === 403
+            && ($locationBody['error']['code'] ?? null) === 'FORBIDDEN'
+            && ($locationBody['error']['details']['user_role'] ?? null) === 'LOCATION_RESPONSIBLE'
+            && ($locationBody['error']['details']['required_role'] ?? null) === 'COORDINATOR',
+            "{$endpoint} responde 403 explícito a LOCATION_RESPONSIBLE (guarda del controlador)"
+        );
+    }
+
+    echo "--- Fallo interno controlado y no filtrado ---\n";
+
+    // El actor ya autenticado se inyecta sin consultar `users`: el fallo se
+    // provoca después de la puerta de rol para aislar el manejo del 500.
+    $failureRouter = new Router();
+    $failureController = new CoordinatorMetricsController();
+    $injectCoordinator = static function (Request $request, callable $next) {
+        $request->setAttribute('user_id', 1);
+        $request->setAttribute('user_role', 'COORDINATOR');
+        $request->setAttribute('user_name', 'Coordinación de Servicio');
+
+        return $next($request);
+    };
+    $failureRouter->get($exportUrl, [$failureController, 'exportUnitEconomicsBiCsv'], [$injectCoordinator]);
+    $failureRouter->get($reportUrl, [$failureController, 'getUnitEconomicsBi'], [$injectCoordinator]);
+
+    $originalSearchPath = (string)$pdo->query('SHOW search_path')->fetchColumn();
+    $failureLog = sys_get_temp_dir() . '/vendguard_ueb_failure_' . getmypid() . '.log';
+    @unlink($failureLog);
+    $previousErrorLog = ini_set('error_log', $failureLog);
+
+    try {
+        // El motor real no encuentra `machines` ni el resto de tablas del M42:
+        // el fallo nace en PDO y atraviesa el mismo camino que un error de SQL.
+        $pdo->exec('SET search_path TO pg_catalog');
+
+        $failureCases = [
+            [$reportUrl, 'No se pudo calcular la cuenta de explotación por máquina y sede.'],
+            [$exportUrl, 'No se pudo exportar la cuenta de explotación por máquina y sede.'],
+        ];
+
+        foreach ($failureCases as [$endpoint, $expectedMessage]) {
+            $failureResponse = $failureRouter->dispatch(new Request(
+                'GET',
+                $endpoint,
+                ['from' => '2026-11-01', 'to' => '2026-11-30']
+            ));
+            $failureBody = $decode($failureResponse);
+            $failureRaw = (string)$failureResponse->getBody();
+
+            $assert(
+                $failureResponse->getStatusCode() === 500
+                && ($failureBody['error']['code'] ?? null) === 'INTERNAL_SERVER_ERROR'
+                && ($failureBody['error']['message'] ?? null) === $expectedMessage
+                && ($failureBody['success'] ?? null) === false
+                && str_contains((string)$failureResponse->getHeader('Content-Type'), 'application/json'),
+                "{$endpoint} responde 500 INTERNAL_SERVER_ERROR con el mensaje genérico"
+            );
+            $assert(
+                !str_contains($failureRaw, 'SQLSTATE')
+                && !str_contains($failureRaw, 'PDOException')
+                && !str_contains($failureRaw, 'SELECT')
+                && !str_contains($failureRaw, 'machines')
+                && !str_contains($failureRaw, 'relation')
+                && !str_contains($failureRaw, '42P01'),
+                "{$endpoint} no filtra SQL, nombres de tablas ni trazas"
+            );
+            $assert(
+                array_keys($failureBody['error'] ?? []) === ['code', 'message'],
+                "{$endpoint} publica solo code y message en el error"
+            );
+        }
+
+        $loggedFailure = is_file($failureLog) ? (string)file_get_contents($failureLog) : '';
+        $assert(
+            str_contains($loggedFailure, 'SQLSTATE')
+            && str_contains($loggedFailure, 'machines'),
+            'El fallo real queda en el log del servidor y no en la respuesta'
+        );
+    } finally {
+        $pdo->exec('SET search_path TO ' . ($originalSearchPath !== '' ? $originalSearchPath : 'public'));
+        if ($previousErrorLog !== false) {
+            ini_set('error_log', $previousErrorLog);
+        } else {
+            ini_restore('error_log');
+        }
+        @unlink($failureLog);
     }
 
     echo "--- Validación y errores del contrato ---\n";
