@@ -1,9 +1,9 @@
 # Plan de Tareas de Implementación (`tasks.md`): Cuenta de Explotación y Rentabilidad Real por Máquina y Sede (`42-machine-site-unit-economics-bi`)
 
-**Módulo:** `42-machine-site-unit-economics-bi` (Feature 31 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))  
-**Versión:** 1.3 (Alineado con `spec.md` v1.3 y `plan.md` v1.3: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6`)<br>
-**Estado:** v1.3 actualizado el 2026-12-12 · Puerta SDD Fase 2 superada · ✅ Completado (`9/9` tareas)\
-**Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema, Diseño y Rendimiento  
+**Módulo:** `42-machine-site-unit-economics-bi` (Feature 31 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))
+**Versión:** 1.4 (Alineado con `spec.md` v1.4 y `plan.md` v1.4: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6`)<br>
+**Estado:** v1.4 actualizado el 2026-12-12 · Puerta SDD Fase 2 superada · ✅ Completado (`9/9` tareas)\
+**Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema, Diseño y Rendimiento
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
 ---

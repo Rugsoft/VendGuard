@@ -605,7 +605,7 @@ try {
     assertUebFloat(10.00, $summary['cash_discrepancy_abs_eur'], 'The summary publishes the absolute discrepancy');
     assertUebCondition($summary['pending_vault_collections_count'] === 2, 'Pending bags are territorial (Q2)');
     assertUebCondition($summary['silent_active_machines_count'] === 3, 'Silent active machines come from the repository (Q3)');
-    assertUebCondition($summary['sanitary_alert_machines_count'] === 2, 'Active machines with sanitary alert are territorial (QA-1)');
+    assertUebCondition($summary['sanitary_alert_machines_count'] === 3, 'Sanitary alerts are territorial for active and logically discharged machines (QA-1)');
     assertUebCondition(
         !array_key_exists('dex_reference_sales_eur', $summary),
         'The .dex reference is exclusive of by_machine (QA-6)'
@@ -646,7 +646,7 @@ try {
     assertUebFloat(-40.00, $vampireSummary['net_margin_pct'], 'The filtered margin rate uses the subset totals');
     assertUebCondition($vampireSummary['pending_vault_collections_count'] === 2, 'Pending bags stay territorial (Q2)');
     assertUebCondition($vampireSummary['silent_active_machines_count'] === 3, 'Silent machines stay territorial (Q3)');
-    assertUebCondition($vampireSummary['sanitary_alert_machines_count'] === 2, 'Sanitary alerts stay territorial (QA-1)');
+    assertUebCondition($vampireSummary['sanitary_alert_machines_count'] === 3, 'Sanitary alerts stay territorial (QA-1)');
     assertUebCondition(
         count($vampireReport->byModel()) === 2,
         'The model grouping is recomputed over the filtered subset'

@@ -138,8 +138,9 @@ try {
     $machineCode = 'E2E-QA1-QUARANTINE';
 
     // El Art. III.1 prohíbe el borrado físico. La fila E2E es fija y se reutiliza:
-    // se desactiva antes de medir y se vuelve a desactivar al terminar.
-    $pdo->prepare('UPDATE machines SET is_active = FALSE WHERE code = ?')->execute([$machineCode]);
+    // se desactiva y se limpia la cuarentena antes de medir, y se deja igual al
+    // terminar, para que la propia fila no contamine el contador territorial.
+    $pdo->prepare("UPDATE machines SET is_active = FALSE, sanitary_status = 'OK' WHERE code = ?")->execute([$machineCode]);
     $port = e2eFreePort();
     $baseUrl = "http://127.0.0.1:{$port}";
 
@@ -341,7 +342,7 @@ try {
 } finally {
     if ($pdo !== null && $machineId > 0) {
         try {
-            $pdo->prepare('UPDATE machines SET is_active = FALSE WHERE id = ?')->execute([$machineId]);
+            $pdo->prepare("UPDATE machines SET is_active = FALSE, sanitary_status = 'OK' WHERE id = ?")->execute([$machineId]);
         } catch (Throwable $cleanupError) {
             echo "  [WARN] No se pudo retirar la máquina E2E: {$cleanupError->getMessage()}\n";
         }

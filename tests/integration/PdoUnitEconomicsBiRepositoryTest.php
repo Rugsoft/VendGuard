@@ -28,10 +28,11 @@ declare(strict_types=1);
  *      orígenes de cuarentena.
  *   8. **M39 elegible (`Q5`).** `out_of_order_sync = TRUE` queda fuera y
  *      `counter_reset_detected` se agrega con `BOOL_OR`.
- *   9. **Actividad, catálogo y silencio (`Q3`, `QA-5`).** La máquina inactiva con
- *      actividad entra con `is_active = false`; la que solo tiene bolsa pendiente
- *      o `.dex` entra; la activa sin movimientos no entra y se cuenta aparte, y
- *      la pausa estacional no cuenta.
+ *   9. **Actividad, catálogo y silencio (`Q3`, `QA-5`, `QA-1`).** La máquina
+ *      inactiva con actividad entra con `is_active = false`; la inactiva en
+ *      cuarentena sin actividad también suma al aviso sanitario; la que solo
+ *      tiene bolsa pendiente o `.dex` entra; la activa sin movimientos se cuenta
+ *      aparte y la pausa estacional no cuenta.
  *  10. **Filtros territoriales (`Q6`, `QA-6`).** Zona, sede y tipología acotan
  *      todas las fuentes; un ID positivo inexistente o un cruce incompatible
  *      devuelve listas vacías sin error; los catálogos conservan las entidades
@@ -126,7 +127,7 @@ try {
     // ─────────────────────────────────────────────────────────────────────
     // Escenario
     // ─────────────────────────────────────────────────────────────────────
-    echo "\n--- Escenario (3 zonas, 4 sedes, 7 máquinas) ---\n";
+    echo "\n--- Escenario (3 zonas, 4 sedes, 8 máquinas) ---\n";
 
     $zoneNorth = $insertId($pdo, "INSERT INTO operational_zones (code, name) VALUES ('ZN1', 'Zona Norte')", []);
     $zoneSouth = $insertId($pdo, "INSERT INTO operational_zones (code, name) VALUES ('ZN2', 'Zona Sur')", []);
@@ -177,11 +178,13 @@ try {
     $machineSilent = $insertMachine($pdo, $insertId, $locNoZone, 'MAQ-005', 'SnackPro', 'SNACKS');
     $machineSeasonal = $insertMachine($pdo, $insertId, $locNorth, 'MAQ-006', 'SnackPro', 'SNACKS');
     $machineDex = $insertMachine($pdo, $insertId, $locNorth, 'MAQ-007', 'FoodMax', 'PERISHABLE_FOOD');
+    $machineInactiveQuarantine = $insertMachine($pdo, $insertId, $locNorth, 'MAQ-008', 'SnackPro', 'SNACKS');
     $pdo->exec("UPDATE machines SET is_active = FALSE WHERE id = {$machineInactive}");
     $pdo->exec("UPDATE machines SET is_seasonal_pause = TRUE WHERE id = {$machineSeasonal}");
     // Cuarentena sin actividad: debe sumar al aviso sanitario aunque no entre en
-    // `by_machine` (Q3, QA-1).
+    // `by_machine`, sea activa o con baja lógica (Q3, QA-1).
     $pdo->exec("UPDATE machines SET sanitary_status = 'QUARANTINE' WHERE id = {$machineSilent}");
+    $pdo->exec("UPDATE machines SET is_active = FALSE, sanitary_status = 'QUARANTINE' WHERE id = {$machineInactiveQuarantine}");
 
     $insertUser = static function (
         PDO $pdo,
@@ -698,9 +701,9 @@ try {
     $quarantineSilent = $repository->countTerritorialQuarantinedMachinesWithoutActivity($filter);
     $report = (new UnitEconomicsBiAnalyticsService($repository))->buildReport($filter);
     $assert(
-        'La cuarentena sin actividad suma al aviso sanitario territorial (QA-1)',
-        $quarantineSilent === 1 && $report->summary()['sanitary_alert_machines_count'] === 3,
-        'MAQ-005 en cuarentena + MAQ-001/002 con merma'
+        'La cuarentena sin actividad y las bajas lógicas suman al aviso sanitario territorial (QA-1)',
+        $quarantineSilent === 2 && $report->summary()['sanitary_alert_machines_count'] === 5,
+        'MAQ-005/MAQ-008 en cuarentena + MAQ-001/002/004 con merma'
     );
 
     echo "\n--- Filtros territoriales y tipología (Q6, QA-6) ---\n";

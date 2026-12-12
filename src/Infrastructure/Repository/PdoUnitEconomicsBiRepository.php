@@ -362,9 +362,7 @@ final class PdoUnitEconomicsBiRepository implements UnitEconomicsBiRepositoryInt
             SELECT COUNT(*) AS quarantined_silent_machines
               FROM machines m
               JOIN locations l ON l.id = m.location_id
-             WHERE m.is_active = TRUE
-               AND m.deleted_at IS NULL
-               AND m.sanitary_status = 'QUARANTINE'{$where}
+             WHERE m.sanitary_status = 'QUARANTINE'{$where}
                AND NOT {$activity}
         ";
 

@@ -166,10 +166,11 @@ final class UnitEconomicsBiCalculator
         $territorialPending = 0;
         // La cuarentena sin actividad no entra en `by_machine` (Q3), así que el
         // repositorio la cuenta aparte y aquí se suma sin doble conteo (QA-1).
+        // Las máquinas con baja lógica conservan su alerta sanitaria (Art. III).
         $sanitaryAlerts = $quarantinedMachinesWithoutActivity;
         foreach ($territorialRows as $row) {
             $territorialPending += (int)$row['pending_vault_collections_count'];
-            if ($row['is_active'] === true && $row['has_sanitary_alert'] === true) {
+            if ($row['has_sanitary_alert'] === true) {
                 $sanitaryAlerts++;
             }
         }

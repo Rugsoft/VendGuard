@@ -1,10 +1,10 @@
 # Plan de Implementación Técnica: Cuenta de Explotación y Rentabilidad Real por Máquina y Sede (`42-machine-site-unit-economics-bi`)
 
-**Módulo:** `42-machine-site-unit-economics-bi` (Feature 31 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))  
-**Versión:** 1.3 (Alineado con `spec.md` v1.3: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6`)<br>
-**Estado:** Plan Técnico v1.3 actualizado el 2026-12-12 · Puerta SDD Fase 2 superada · Listo para Ejecución SDD (Fases 3–4)<br>
-**Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)  
-**Especificación Funcional:** [`specs/42-machine-site-unit-economics-bi/spec.md`](./spec.md) (`v1.3`) · [`specs/functional/machine_site_unit_economics_bi_spec.md`](../functional/machine_site_unit_economics_bi_spec.md)
+**Módulo:** `42-machine-site-unit-economics-bi` (Feature 31 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))
+**Versión:** 1.4 (Alineado con `spec.md` v1.4: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-6`)<br>
+**Estado:** Plan Técnico v1.4 actualizado el 2026-12-12 · Puerta SDD Fase 2 superada · Listo para Ejecución SDD (Fases 3–4)<br>
+**Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)
+**Especificación Funcional:** [`specs/42-machine-site-unit-economics-bi/spec.md`](./spec.md) (`v1.4`) · [`specs/functional/machine_site_unit_economics_bi_spec.md`](../functional/machine_site_unit_economics_bi_spec.md)
 
 ---
 
