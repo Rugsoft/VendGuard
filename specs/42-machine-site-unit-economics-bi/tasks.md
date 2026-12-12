@@ -37,7 +37,7 @@ flowchart LR
 ## Detalle de Tareas
 
 - [x] **T-UEB-01 · Dominio puro de filtrado, cuenta de explotación, semáforo y DTOs (`UnitEconomicsBiFilterValidator`, `UnitEconomicsBiCalculator`, `UnitEconomicsBiFilterDto`, `UnitEconomicsBiReportDto`) + suite `UnitEconomicsBiDomainTest.php`**
-  - **Requisitos:** `RF-01.1`, `RF-01.2`, `RF-01.4`, `RF-02`, `RF-03`, `RF-04`, `D1`–`D4`, `C1`–`C4`, `Q1`–`Q6`, `QA-1`, `QA-3`–`QA-6`.
+  - **Requisitos:** `RF-01.1`, `RF-01.2`, `RF-01.3`, `RF-02`, `RF-03`, `RF-04`, `D1`–`D4`, `C1`–`C4`, `Q1`–`Q6`, `QA-1`, `QA-3`–`QA-6`.
   - **Ficheros:**
     - Crear: `src/Core/Service/UnitEconomicsBiFilterValidator.php`, `src/Core/Service/UnitEconomicsBiCalculator.php`, `src/Application/DTO/UnitEconomicsBiFilterDto.php`, `src/Application/DTO/UnitEconomicsBiReportDto.php`.
     - Test: `tests/unit/UnitEconomicsBiDomainTest.php`.
@@ -63,7 +63,7 @@ flowchart LR
   - **Cierre (2026-12-11):** `UnitEconomicsBiRepositoryInterface` con los 10 métodos de lectura y `PdoUnitEconomicsBiRepository` con una consulta agregada por fuente (`GROUP BY machine_id`, sin producto cartesiano `1:N`), ventana semiabierta `[fromAt, toExclusiveAt)` por marca operativa de cada tabla y ámbito `zone_id`/`location_id`/`machine_type` resuelto vía `locations`; `M35` separa cerradas de pendientes, `M34` solo `COMPLETED`, `M27` solo `REFURBISHED_RESTORED`, `M08` solo `PAID_DIGITAL` vivo con `COALESCE(paid_amount, 0.00)`, `M29`/`M41` separados por `BATCH_RECALL`, `.dex` elegible sin `out_of_order_sync` con `BOOL_OR(counter_reset_detected)`, silencio territorial sin pausas estacionales y catálogos con `zone_id` para cascada. `PdoUnitEconomicsBiRepositoryTest.php` **63/63 aserciones · `exit=0`** sobre esquema aislado `t_ueb02_repositorio` (61 tablas, residuo 0); regresión directa `UnitEconomicsBiDomainTest` **231/231 · `exit=0`**; `php -l` limpio en los tres ficheros y `git diff --check` sin hallazgos; **0 DDL**.
 
 - [x] **T-UEB-03 · Servicios de aplicación BI y exportación CSV auditada (`UnitEconomicsBiAnalyticsService`, `UnitEconomicsBiExportService`) + suite `UnitEconomicsBiServiceTest.php`**
-  - **Requisitos:** `RF-01.4`, `RF-06.2`, `D5`, `C3`, `C5`, `QA-1`, `QA-2`, `QA-6`, `Art. III.3`, `Art. V.4`.
+  - **Requisitos:** `RF-02`, `RF-06.2`, `D5`, `C3`, `C5`, `QA-1`, `QA-2`, `QA-6`, `Art. III.3`, `Art. V.4`.
   - **Ficheros:**
     - Crear: `src/Application/Service/UnitEconomicsBiAnalyticsService.php`, `src/Application/Service/UnitEconomicsBiExportService.php`.
     - Test: `tests/unit/UnitEconomicsBiServiceTest.php`.
