@@ -56,6 +56,7 @@ require_once __DIR__ . '/../../src/Infrastructure/Database/PostgresMigrationRunn
 require_once __DIR__ . '/../../src/Infrastructure/Database/ConnectionFactory.php';
 
 use VendGuard\Application\DTO\UnitEconomicsBiFilterDto;
+use VendGuard\Application\Service\UnitEconomicsBiAnalyticsService;
 use VendGuard\Core\Domain\Repository\UnitEconomicsBiRepositoryInterface;
 use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Repository\PdoUnitEconomicsBiRepository;
@@ -178,6 +179,9 @@ try {
     $machineDex = $insertMachine($pdo, $insertId, $locNorth, 'MAQ-007', 'FoodMax', 'PERISHABLE_FOOD');
     $pdo->exec("UPDATE machines SET is_active = FALSE WHERE id = {$machineInactive}");
     $pdo->exec("UPDATE machines SET is_seasonal_pause = TRUE WHERE id = {$machineSeasonal}");
+    // Cuarentena sin actividad: debe sumar al aviso sanitario aunque no entre en
+    // `by_machine` (Q3, QA-1).
+    $pdo->exec("UPDATE machines SET sanitary_status = 'QUARANTINE' WHERE id = {$machineSilent}");
 
     $insertUser = static function (
         PDO $pdo,
@@ -690,6 +694,14 @@ try {
     $silent = $repository->countTerritorialSilentActiveMachines($filter);
     $assert('La activa sin movimientos se cuenta como silenciosa', $silent === 1, 'contadas ' . $silent);
     $assert('La pausa estacional no se cuenta como silenciosa', $silent === 1, 'MAQ-006 excluida');
+
+    $quarantineSilent = $repository->countTerritorialQuarantinedMachinesWithoutActivity($filter);
+    $report = (new UnitEconomicsBiAnalyticsService($repository))->buildReport($filter);
+    $assert(
+        'La cuarentena sin actividad suma al aviso sanitario territorial (QA-1)',
+        $quarantineSilent === 1 && $report->summary()['sanitary_alert_machines_count'] === 3,
+        'MAQ-005 en cuarentena + MAQ-001/002 con merma'
+    );
 
     echo "\n--- Filtros territoriales y tipología (Q6, QA-6) ---\n";
 

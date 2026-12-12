@@ -158,6 +158,20 @@ interface UnitEconomicsBiRepositoryInterface
     public function countTerritorialSilentActiveMachines(UnitEconomicsBiFilterDto $filter): int;
 
     /**
+     * Máquinas activas en cuarentena sin actividad en la ventana (`QA-1`).
+     *
+     * El resumen ya cuenta las máquinas con actividad que están en
+     * `QUARANTINE` o tienen merma `M29`/`M41`. Esta consulta añade las que
+     * están en cuarentena pero no registraron ningún movimiento en el periodo,
+     * para que el aviso sanitario no las oculte. Son conjuntos disjuntos: una
+     * máquina con actividad ya viaja en el catálogo y no se cuenta aquí.
+     *
+     * El ámbito es el territorial (`zone_id`, `location_id`, `machine_type`) y
+     * es inmune a `profitability_status`.
+     */
+    public function countTerritorialQuarantinedMachinesWithoutActivity(UnitEconomicsBiFilterDto $filter): int;
+
+    /**
      * Catálogos estables de filtros (`QA-6`).
      *
      * Incluye las entidades activas, las inactivas con actividad en la ventana y

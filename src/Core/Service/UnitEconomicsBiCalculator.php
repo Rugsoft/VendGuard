@@ -110,6 +110,7 @@ final class UnitEconomicsBiCalculator
      * @param list<array<string, mixed>> $dexReferenceSales Agregados `M39` por máquina.
      * @param int $silentActiveMachinesCount Activas sin pausa estacional y sin movimientos (`Q3`).
      * @param array<string, mixed> $availableFilters Catálogos de selectores del repositorio.
+     * @param int $quarantinedMachinesWithoutActivity Activas en cuarentena sin actividad (`QA-1`).
      */
     public static function buildReport(
         UnitEconomicsBiFilterDto $filter,
@@ -122,7 +123,8 @@ final class UnitEconomicsBiCalculator
         array $sanitarySpoilage,
         array $dexReferenceSales,
         int $silentActiveMachinesCount,
-        array $availableFilters = []
+        array $availableFilters = [],
+        int $quarantinedMachinesWithoutActivity = 0
     ): UnitEconomicsBiReportDto {
         $catalog = self::indexByMachine($machineCatalog);
         $cash = self::indexByMachine($cashCollections);
@@ -162,7 +164,9 @@ final class UnitEconomicsBiCalculator
 
         // Contadores territoriales: inmunes al filtro de estado (Q2, Q3, QA-1).
         $territorialPending = 0;
-        $sanitaryAlerts = 0;
+        // La cuarentena sin actividad no entra en `by_machine` (Q3), así que el
+        // repositorio la cuenta aparte y aquí se suma sin doble conteo (QA-1).
+        $sanitaryAlerts = $quarantinedMachinesWithoutActivity;
         foreach ($territorialRows as $row) {
             $territorialPending += (int)$row['pending_vault_collections_count'];
             if ($row['is_active'] === true && $row['has_sanitary_alert'] === true) {

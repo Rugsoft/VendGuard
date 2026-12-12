@@ -351,6 +351,29 @@ final class PdoUnitEconomicsBiRepository implements UnitEconomicsBiRepositoryInt
     /**
      * {@inheritDoc}
      */
+    public function countTerritorialQuarantinedMachinesWithoutActivity(UnitEconomicsBiFilterDto $filter): int
+    {
+        $params = [];
+        $conditions = $this->scopeConditions('l', 'm', $filter, $params);
+        $where = $conditions === [] ? '' : ' AND ' . implode(' AND ', $conditions);
+        $activity = $this->activitySql('m.id', $this->fromStamp($filter), $this->toStamp($filter), $params);
+
+        $sql = "
+            SELECT COUNT(*) AS quarantined_silent_machines
+              FROM machines m
+              JOIN locations l ON l.id = m.location_id
+             WHERE m.is_active = TRUE
+               AND m.deleted_at IS NULL
+               AND m.sanitary_status = 'QUARANTINE'{$where}
+               AND NOT {$activity}
+        ";
+
+        return (int)$this->fetchValue($sql, $params);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function fetchAvailableFilters(UnitEconomicsBiFilterDto $filter): array
     {
         return [

@@ -13,10 +13,10 @@ use VendGuard\Core\Service\UnitEconomicsBiCalculator;
  * UnitEconomicsBiAnalyticsService
  *
  * Caso de uso de lectura de la Cuenta de Explotación y Rentabilidad Real por
- * Máquina y Sede (Módulo 42; `RF-01.4`, `RF-02`, `RNF-02`, `Q2`, `Q3`, `QA-1`).
+ * Máquina y Sede (Módulo 42; `RF-01.3`, `RF-02`, `RNF-02`, `Q2`, `Q3`, `QA-1`).
  *
- * No calcula: pide al repositorio las diez lecturas agregadas —una por fuente y
- * los dos contadores/catálogos territoriales— y entrega el ensamblado
+ * No calcula: pide al repositorio las once lecturas agregadas —una por fuente y
+ * los tres contadores/catálogos territoriales— y entrega el ensamblado
  * determinista a `UnitEconomicsBiCalculator`. Así el JSON de pantalla y el CSV
  * de auditoría consumen exactamente las mismas cifras, y el controlador no
  * necesita conocer ninguna regla de negocio.
@@ -55,7 +55,8 @@ final class UnitEconomicsBiAnalyticsService
             $this->repository->fetchSanitarySpoilageByMachine($filter),
             $this->repository->fetchDexReferenceSalesByMachine($filter),
             $this->repository->countTerritorialSilentActiveMachines($filter),
-            $this->repository->fetchAvailableFilters($filter)
+            $this->repository->fetchAvailableFilters($filter),
+            $this->repository->countTerritorialQuarantinedMachinesWithoutActivity($filter)
         );
     }
 }

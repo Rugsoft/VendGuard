@@ -7,13 +7,13 @@ declare(strict_types=1);
  *
  * Certifica la orquestación de lecturas y la exportación CSV auditada de la
  * Cuenta de Explotación y Rentabilidad Real por Máquina y Sede (Módulo 42;
- * `RF-01.4`, `RF-06.2`, `D5`, `C3`, `C5`, `QA-1`, `QA-2`, `QA-6`, Art. III.3
+ * `RF-02`, `RF-06.2`, `D5`, `C3`, `C5`, `QA-1`, `QA-2`, `QA-6`, Art. III.3
  * y Art. V.4).
  *
  * Bloques que cubre:
  *
- *   1. **Orquestación (`RF-01.4`).** El servicio pide exactamente una vez cada
- *      una de las diez lecturas agregadas y entrega el ensamblado al calculador;
+ *   1. **Orquestación (`RF-02`).** El servicio pide exactamente una vez cada
+ *      una de las once lecturas agregadas y entrega el ensamblado al calculador;
  *      el informe publica los ocho bloques del contrato con las mismas cifras
  *      que consumirá el JSON.
  *   2. **Contadores territoriales (`Q2`, `Q3`, `QA-1`).** El filtro de estado
@@ -88,6 +88,7 @@ final class FakeUnitEconomicsBiRepository implements UnitEconomicsBiRepositoryIn
         private readonly array $sanitarySpoilage = [],
         private readonly array $dexReferenceSales = [],
         private readonly int $silentActiveMachines = 0,
+        private readonly int $quarantinedMachinesWithoutActivity = 0,
         private readonly array $availableFilters = [
             'zones' => [],
             'locations' => [],
@@ -142,6 +143,13 @@ final class FakeUnitEconomicsBiRepository implements UnitEconomicsBiRepositoryIn
         $this->record('countTerritorialSilentActiveMachines', $filter, []);
 
         return $this->silentActiveMachines;
+    }
+
+    public function countTerritorialQuarantinedMachinesWithoutActivity(UnitEconomicsBiFilterDto $filter): int
+    {
+        $this->record('countTerritorialQuarantinedMachinesWithoutActivity', $filter, []);
+
+        return $this->quarantinedMachinesWithoutActivity;
     }
 
     public function fetchAvailableFilters(UnitEconomicsBiFilterDto $filter): array
@@ -282,6 +290,7 @@ function buildUnitEconomicsBiScenario(): FakeUnitEconomicsBiRepository
             ],
         ],
         silentActiveMachines: 3,
+        quarantinedMachinesWithoutActivity: 1,
         availableFilters: [
             'zones' => [
                 ['id' => 1, 'code' => 'ZN1', 'name' => 'Zona Norte', 'is_active' => true],
@@ -301,7 +310,7 @@ try {
     $repository = buildUnitEconomicsBiScenario();
     $service = new UnitEconomicsBiAnalyticsService($repository);
 
-    echo "--- Orquestación de las diez lecturas ---\n";
+    echo "--- Orquestación de las once lecturas ---\n";
 
     $report = $service->buildReport($filter);
 
@@ -316,6 +325,7 @@ try {
         'fetchDexReferenceSalesByMachine',
         'countTerritorialSilentActiveMachines',
         'fetchAvailableFilters',
+        'countTerritorialQuarantinedMachinesWithoutActivity',
     ];
     $allOnce = true;
     foreach ($expectedReads as $method) {
@@ -324,8 +334,8 @@ try {
         }
     }
     assertUebServiceCondition(
-        $allOnce && count($repository->calls) === 10,
-        'El caso de uso pide exactamente una vez cada una de las diez lecturas (RNF-02)'
+        $allOnce && count($repository->calls) === 11,
+        'El caso de uso pide exactamente una vez cada una de las once lecturas (RNF-02)'
     );
     assertUebServiceCondition(
         $repository->lastFilter === $filter,
@@ -359,7 +369,7 @@ try {
     assertUebServiceCondition(
         $summary['pending_vault_collections_count'] === 2
         && $summary['silent_active_machines_count'] === 3
-        && $summary['sanitary_alert_machines_count'] === 1,
+        && $summary['sanitary_alert_machines_count'] === 2,
         'Los tres contadores territoriales llegan íntegros al resumen (Q2, Q3, QA-1)'
     );
     assertUebServiceCondition(
@@ -395,7 +405,7 @@ try {
         && $profitableSummary['machines_count'] === 0
         && $profitableSummary['pending_vault_collections_count'] === 2
         && $profitableSummary['silent_active_machines_count'] === 3
-        && $profitableSummary['sanitary_alert_machines_count'] === 1,
+        && $profitableSummary['sanitary_alert_machines_count'] === 2,
         'El filtro de estado recalcula filas y mantiene los contadores territoriales (Q2, QA-1)'
     );
     assertUebServiceCondition(
@@ -429,7 +439,7 @@ try {
     assertUebServiceCondition(
         str_contains($csv, 'Arqueos_Pendientes_Territoriales;2')
         && str_contains($csv, 'Maquinas_Activas_Silenciosas;3')
-        && str_contains($csv, 'Maquinas_Con_Alerta_Sanitaria;1'),
+        && str_contains($csv, 'Maquinas_Con_Alerta_Sanitaria;2'),
         'La Sección 1 publica los tres contadores territoriales (Q2, Q3, QA-1)'
     );
     assertUebServiceCondition(
