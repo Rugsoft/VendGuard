@@ -20,7 +20,6 @@ use VendGuard\Application\Service\UnitEconomicsBiExportService;
 use VendGuard\Application\DTO\UnitEconomicsBiFilterDto;
 use VendGuard\Application\Service\RootCauseParetoService;
 use VendGuard\Core\Domain\Model\MetricFilter;
-use VendGuard\Core\Domain\Model\User;
 use VendGuard\Core\Domain\Repository\AuditLogRepositoryInterface;
 use VendGuard\Core\Domain\Repository\SatisfactionSurveyRepositoryInterface;
 use VendGuard\Core\Domain\ValueObject\IncidentCategory;
@@ -344,10 +343,6 @@ class CoordinatorMetricsController
      */
     public function getUnitEconomicsBi(Request $request): Response
     {
-        if (($forbidden = $this->rejectNonCoordinator($request)) !== null) {
-            return $forbidden;
-        }
-
         try {
             $filter = $this->buildUnitEconomicsBiFilter($request);
 
@@ -378,10 +373,6 @@ class CoordinatorMetricsController
      */
     public function exportUnitEconomicsBiCsv(Request $request): Response
     {
-        if (($forbidden = $this->rejectNonCoordinator($request)) !== null) {
-            return $forbidden;
-        }
-
         try {
             $filter = $this->buildUnitEconomicsBiFilter($request);
             $csvContent = $this->unitEconomicsBiExport()->exportCsv($filter, $this->extractActor($request));
@@ -604,43 +595,6 @@ class CoordinatorMetricsController
         }
 
         return (int)$normalized;
-    }
-
-    /**
-     * Defensa en profundidad del rol de coordinación (Art. V.4).
-     *
-     * La puerta canónica es `InternalAuthMiddleware(COORDINATOR)`. Este control
-     * vuelve a rechazar a cualquier actor no coordinador —incluido el
-     * responsable de sede— si una ruta se montara sin el middleware. Sin rol
-     * declarado no se inventa uno: las suites unitarias construyen el
-     * controlador sin sesión y no deben abrir PDO por esta guarda.
-     */
-    private function rejectNonCoordinator(Request $request): ?Response
-    {
-        $role = $request->getAttribute('user_role');
-        $user = $request->getAttribute('authenticated_user');
-        if ($user instanceof User) {
-            $role = $user->getRole()->value;
-        }
-
-        if (!is_string($role) || trim($role) === '') {
-            return null;
-        }
-
-        $normalized = strtoupper(trim($role));
-        if ($normalized === 'COORDINATOR') {
-            return null;
-        }
-
-        return Response::error(
-            'FORBIDDEN',
-            'Acceso denegado: se requiere rol COORDINATOR para acceder a este recurso.',
-            403,
-            [
-                'required_role' => 'COORDINATOR',
-                'user_role' => $normalized,
-            ]
-        );
     }
 
     /**

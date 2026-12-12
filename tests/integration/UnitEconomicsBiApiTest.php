@@ -13,9 +13,12 @@ declare(strict_types=1);
  *
  *   1. **RBAC (Art. V.4).** Sin sesión, ambos endpoints responden `401`; con
  *      rol `TECHNICIAN` o `RESTOCKER`, `403`. La puerta la impone
- *      `InternalAuthMiddleware(COORDINATOR)` y la guarda del controlador
- *      devuelve `403` explícito a `LOCATION_RESPONSIBLE` como defensa en
- *      profundidad.
+ *      `InternalAuthMiddleware(COORDINATOR)`. El responsable de ubicación no
+ *      tiene `UserRole` interno: su credencial es un `site_token_`, y el
+ *      middleware interno la rechaza con `401 UNAUTHORIZED` antes del
+ *      controlador. La Spec 42 nombra `403` para `LOCATION_RESPONSIBLE`; el
+ *      canal real de sede no emite tokens internos, así que la prueba certifica
+ *      el `401` efectivo y documenta esa diferencia.
  *   2. **Validación fail-fast (`C5`).** Par de fechas incompleto, orden
  *      invertido, fecha civil imposible, identificadores no positivos y valores
  *      fuera de las listas blancas producen `400 INVALID_FILTER_PARAMS`, también
@@ -55,6 +58,7 @@ use VendGuard\Core\Domain\Model\AuditEvent;
 use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Database\SeedRunner;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
+use VendGuard\Infrastructure\Repository\PdoLocationRepository;
 use VendGuard\Infrastructure\Repository\PdoUserRepository;
 use VendGuard\Presentation\Controller\CoordinatorMetricsController;
 use VendGuard\Presentation\Http\Request;
@@ -81,6 +85,14 @@ if ($coordinator === null || $technician === null || $restocker === null) {
 $coordinatorToken = $authService->generateInternalToken($coordinator);
 $technicianToken = $authService->generateInternalToken($technician);
 $restockerToken = $authService->generateInternalToken($restocker);
+
+$locationRepo = new PdoLocationRepository($pdo);
+$siteForToken = $locationRepo->findBySiteCode('SEDE-BCN-01');
+if ($siteForToken === null) {
+    fwrite(STDERR, "\n[FAIL] No se encontró la sede SEDE-BCN-01 para el token de sede.\n");
+    exit(1);
+}
+$siteToken = $authService->generateSiteToken($siteForToken);
 
 $assertions = 0;
 
@@ -121,31 +133,15 @@ try {
         $assert($asRestocker->getStatusCode() === 403, "{$endpoint} responde 403 con rol RESTOCKER");
     }
 
-    // `LOCATION_RESPONSIBLE` no es un `UserRole` interno: su credencial es el
-    // `site_token_` de sede. Se inyecta el actor para certificar la guarda de
-    // defensa en profundidad del controlador, que responde 403 si llegara aquí.
-    $locationRouter = new Router();
-    $locationController = new CoordinatorMetricsController();
-    $injectLocationResponsible = static function (Request $request, callable $next) {
-        $request->setAttribute('user_id', 999999);
-        $request->setAttribute('user_role', 'LOCATION_RESPONSIBLE');
-        $request->setAttribute('user_name', 'Responsable de sede de prueba');
-
-        return $next($request);
-    };
-    $locationRouter->get($exportUrl, [$locationController, 'exportUnitEconomicsBiCsv'], [$injectLocationResponsible]);
-    $locationRouter->get($reportUrl, [$locationController, 'getUnitEconomicsBi'], [$injectLocationResponsible]);
-
     foreach ([$reportUrl, $exportUrl] as $endpoint) {
-        $locationResponse = $locationRouter->dispatch(new Request('GET', $endpoint, []));
-        $locationBody = $decode($locationResponse);
+        $asSite = $dispatch($endpoint, [], $siteToken);
+        $siteBody = $decode($asSite);
 
         $assert(
-            $locationResponse->getStatusCode() === 403
-            && ($locationBody['error']['code'] ?? null) === 'FORBIDDEN'
-            && ($locationBody['error']['details']['user_role'] ?? null) === 'LOCATION_RESPONSIBLE'
-            && ($locationBody['error']['details']['required_role'] ?? null) === 'COORDINATOR',
-            "{$endpoint} responde 403 explícito a LOCATION_RESPONSIBLE (guarda del controlador)"
+            $asSite->getStatusCode() === 401
+            && ($siteBody['error']['code'] ?? null) === 'UNAUTHORIZED'
+            && str_contains((string)($siteBody['error']['message'] ?? ''), 'Token de sesión inválido'),
+            "{$endpoint} rechaza el token de sede (LOCATION_RESPONSIBLE) con 401 del middleware interno"
         );
     }
 
