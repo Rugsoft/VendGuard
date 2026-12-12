@@ -1092,6 +1092,77 @@ export class ApiClient {
     );
   }
 
+  /**
+   * Cuenta de Explotación y Rentabilidad Real por Máquina y Sede (Módulo 42).
+   *
+   * Envía únicamente los filtros con valor: `URLSearchParams` convertiría un
+   * `undefined` en la cadena "undefined" y el validador lo rechazaría. Sin
+   * fechas, el servidor aplica los últimos 30 días en `Europe/Madrid`.
+   *
+   * @param {{from?: string, to?: string, zone_id?: number|string|null,
+   *   location_id?: number|string|null, machine_type?: string|null,
+   *   profitability_status?: string|null}} [filters={}]
+   * @returns {Promise<Object>}
+   */
+  getUnitEconomicsBi(filters = {}) {
+    const params = {};
+    const pairs = [
+      ['from', filters.from],
+      ['to', filters.to],
+      ['zone_id', filters.zone_id ?? filters.zoneId],
+      ['location_id', filters.location_id ?? filters.locationId],
+      ['machine_type', filters.machine_type],
+      ['profitability_status', filters.profitability_status]
+    ];
+
+    for (const [key, value] of pairs) {
+      if (value !== null && value !== undefined && String(value).trim() !== '') {
+        params[key] = String(value).trim();
+      }
+    }
+
+    const q = new URLSearchParams(params).toString();
+
+    return this.get(`/coordinator/metrics/unit-economics${q ? `?${q}` : ''}`);
+  }
+
+  /**
+   * Descarga autenticada del CSV de cinco secciones (Módulo 42, RF-06.2).
+   *
+   * Usa `fetch` + `Blob` a través de `downloadFile`: el token viaja en la
+   * cabecera `Authorization`, nunca en la URL, y el nombre definitivo lo impone
+   * el `Content-Disposition` del servidor.
+   *
+   * @param {{from?: string, to?: string, zone_id?: number|string|null,
+   *   location_id?: number|string|null, machine_type?: string|null,
+   *   profitability_status?: string|null}} [filters={}]
+   * @returns {Promise<boolean>}
+   */
+  downloadUnitEconomicsBiCsv(filters = {}) {
+    const today = new Date().toISOString().slice(0, 10);
+    const params = {};
+    const pairs = [
+      ['from', filters.from],
+      ['to', filters.to],
+      ['zone_id', filters.zone_id ?? filters.zoneId],
+      ['location_id', filters.location_id ?? filters.locationId],
+      ['machine_type', filters.machine_type],
+      ['profitability_status', filters.profitability_status]
+    ];
+
+    for (const [key, value] of pairs) {
+      if (value !== null && value !== undefined && String(value).trim() !== '') {
+        params[key] = String(value).trim();
+      }
+    }
+
+    return this.downloadFile(
+      '/coordinator/metrics/unit-economics/export',
+      `vendguard_unit_economics_bi_${today}.csv`,
+      params
+    );
+  }
+
   // =========================================================================
   // HIGH-LEVEL DOMAIN METHODS (VendGuard REST Contracts)
   // =========================================================================

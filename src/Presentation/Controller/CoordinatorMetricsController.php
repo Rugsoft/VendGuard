@@ -15,15 +15,20 @@ use VendGuard\Application\Service\MetricsCalculationService;
 use VendGuard\Application\Service\MetricsExportService;
 use VendGuard\Application\Service\RestockingBiAnalyticsService;
 use VendGuard\Application\Service\RestockingBiExportService;
+use VendGuard\Application\Service\UnitEconomicsBiAnalyticsService;
+use VendGuard\Application\Service\UnitEconomicsBiExportService;
+use VendGuard\Application\DTO\UnitEconomicsBiFilterDto;
 use VendGuard\Application\Service\RootCauseParetoService;
 use VendGuard\Core\Domain\Model\MetricFilter;
 use VendGuard\Core\Domain\Repository\AuditLogRepositoryInterface;
 use VendGuard\Core\Domain\Repository\SatisfactionSurveyRepositoryInterface;
 use VendGuard\Core\Domain\ValueObject\IncidentCategory;
 use VendGuard\Core\Service\RestockingBiFilterValidator;
+use VendGuard\Core\Service\UnitEconomicsBiFilterValidator;
 use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
 use VendGuard\Infrastructure\Repository\PdoRestockingBiAnalyticsRepository;
+use VendGuard\Infrastructure\Repository\PdoUnitEconomicsBiRepository;
 use VendGuard\Infrastructure\Repository\PdoRootCauseParetoAnalyticsRepository;
 use VendGuard\Infrastructure\Repository\PdoSatisfactionSurveyRepository;
 use VendGuard\Presentation\Http\Request;
@@ -76,6 +81,11 @@ class CoordinatorMetricsController
 
     private ?RestockingBiExportService $restockingBiExportService;
 
+    /** Servicios de rentabilidad unitaria (Módulo 42), también perezosos. */
+    private ?UnitEconomicsBiAnalyticsService $unitEconomicsBiService;
+
+    private ?UnitEconomicsBiExportService $unitEconomicsBiExportService;
+
     public function __construct(
         ?MetricsCalculationService $metricsService = null,
         ?MetricsExportService $exportService = null,
@@ -83,7 +93,9 @@ class CoordinatorMetricsController
         ?SatisfactionSurveyRepositoryInterface $surveyRepo = null,
         ?RootCauseParetoService $paretoService = null,
         ?RestockingBiAnalyticsService $restockingBiService = null,
-        ?RestockingBiExportService $restockingBiExportService = null
+        ?RestockingBiExportService $restockingBiExportService = null,
+        ?UnitEconomicsBiAnalyticsService $unitEconomicsBiService = null,
+        ?UnitEconomicsBiExportService $unitEconomicsBiExportService = null
     ) {
         $this->metricsService = $metricsService ?? new MetricsCalculationService();
         $this->exportService = $exportService ?? new MetricsExportService();
@@ -92,6 +104,8 @@ class CoordinatorMetricsController
         $this->paretoService = $paretoService;
         $this->restockingBiService = $restockingBiService;
         $this->restockingBiExportService = $restockingBiExportService;
+        $this->unitEconomicsBiService = $unitEconomicsBiService;
+        $this->unitEconomicsBiExportService = $unitEconomicsBiExportService;
     }
 
     /**
@@ -319,6 +333,75 @@ class CoordinatorMetricsController
     }
 
     /**
+     * GET /api/coordinator/metrics/unit-economics
+     *
+     * Cuenta de Explotación y Rentabilidad Real por Máquina y Sede
+     * (`RF-01.2`): P&L sin dobles conteos, semáforo, sugerencias, series de los
+     * dos gráficos, cuatro agrupaciones y catálogos. Un filtro inválido responde
+     * `400 INVALID_FILTER_PARAMS`; la puerta de rol la impone
+     * `InternalAuthMiddleware(COORDINATOR)` en el router (Art. V.4).
+     */
+    public function getUnitEconomicsBi(Request $request): Response
+    {
+        try {
+            $filter = $this->buildUnitEconomicsBiFilter($request);
+
+            return Response::json($this->unitEconomicsBi()->buildReport($filter)->toArray());
+        } catch (InvalidArgumentException $exception) {
+            return Response::error(
+                UnitEconomicsBiFilterValidator::INVALID_FILTER_PARAMS,
+                $exception->getMessage(),
+                400
+            );
+        } catch (Throwable $exception) {
+            $this->logInternalFailure($exception);
+
+            return Response::error(
+                'INTERNAL_SERVER_ERROR',
+                'No se pudo calcular la cuenta de explotación por máquina y sede.',
+                500
+            );
+        }
+    }
+
+    /**
+     * GET /api/coordinator/metrics/unit-economics/export
+     *
+     * Descarga CSV `UTF-8 BOM` de cinco secciones (`RF-06.2`, `QA-2`). El
+     * exportador registra `EXPORT_UNIT_ECONOMICS_BI_CSV` con el actor
+     * autenticado y los filtros normalizados, antes de devolver el archivo.
+     */
+    public function exportUnitEconomicsBiCsv(Request $request): Response
+    {
+        try {
+            $filter = $this->buildUnitEconomicsBiFilter($request);
+            $csvContent = $this->unitEconomicsBiExport()->exportCsv($filter, $this->extractActor($request));
+
+            $filename = 'vendguard_unit_economics_bi_' . $filter->from() . '_' . $filter->to() . '.csv';
+
+            return new Response($csvContent, 200, [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+                'Cache-Control' => 'no-cache, no-store, must-revalidate',
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            return Response::error(
+                UnitEconomicsBiFilterValidator::INVALID_FILTER_PARAMS,
+                $exception->getMessage(),
+                400
+            );
+        } catch (Throwable $exception) {
+            $this->logInternalFailure($exception);
+
+            return Response::error(
+                'INTERNAL_SERVER_ERROR',
+                'No se pudo exportar la cuenta de explotación por máquina y sede.',
+                500
+            );
+        }
+    }
+
+    /**
      * Construye el filtro del contrato §2 con el validador puro del dominio.
      *
      * No reinterpreta fechas ni identificadores: el validador es la única
@@ -327,6 +410,11 @@ class CoordinatorMetricsController
     private function buildRestockingBiFilter(Request $request): RestockingBiFilterDto
     {
         return RestockingBiFilterValidator::validate($request->getQueryParams());
+    }
+
+    private function buildUnitEconomicsBiFilter(Request $request): UnitEconomicsBiFilterDto
+    {
+        return UnitEconomicsBiFilterValidator::validate($request->getQueryParams());
     }
 
     /**
@@ -348,6 +436,25 @@ class CoordinatorMetricsController
     {
         return $this->restockingBiExportService ??= new RestockingBiExportService(
             $this->restockingBi(),
+            new AuditLogger($this->auditRepo)
+        );
+    }
+
+    /**
+     * Rentabilidad unitaria se resuelve bajo demanda: la suite unitaria
+     * construye el controlador sin base de datos y no debe abrir PDO.
+     */
+    private function unitEconomicsBi(): UnitEconomicsBiAnalyticsService
+    {
+        return $this->unitEconomicsBiService ??= new UnitEconomicsBiAnalyticsService(
+            new PdoUnitEconomicsBiRepository(ConnectionFactory::getConnection())
+        );
+    }
+
+    private function unitEconomicsBiExport(): UnitEconomicsBiExportService
+    {
+        return $this->unitEconomicsBiExportService ??= new UnitEconomicsBiExportService(
+            $this->unitEconomicsBi(),
             new AuditLogger($this->auditRepo)
         );
     }

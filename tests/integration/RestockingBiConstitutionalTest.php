@@ -550,9 +550,12 @@ try {
 
     $enumColumns = (int)$pdo->query(
         "SELECT COUNT(*)
-           FROM information_schema.columns c
+                      FROM information_schema.columns c
            JOIN pg_type t ON t.typname = c.udt_name
-          WHERE c.table_schema = current_schema() AND t.typtype = 'e'"
+           JOIN pg_namespace n ON n.oid = t.typnamespace
+           WHERE c.table_schema = current_schema()
+             AND n.nspname = c.table_schema
+             AND t.typtype = 'e'"
     )->fetchColumn();
     $assert(
         $enumColumns === RBI05_EXPECTED_ENUM_COLUMNS,

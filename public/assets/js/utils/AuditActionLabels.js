@@ -291,6 +291,10 @@ export const AUDIT_ACTION_CATALOG = Object.freeze([
   // `entity_id = 0` bajo `MACHINE_RESTOCK_VISIT`; sin etiqueta el visor
   // mostraría el código crudo (`QA-1`, Art. III.3).
   { code: 'EXPORT_RESTOCKING_BI_CSV', label: 'Exportación CSV de Métricas de Carga y Reposición', tone: 'neutral', group: 'restock' },
+  // Módulo 42: la descarga del cuadro de rentabilidad se audita con
+  // `entity_id = 0` bajo `MACHINE_CASH_COLLECTION`; sin etiqueta el visor
+  // mostraría el código crudo (`QA-2`, Art. III.3).
+  { code: 'EXPORT_UNIT_ECONOMICS_BI_CSV', label: 'Exportación CSV de Rentabilidad y Explotación', tone: 'neutral', group: 'restock' },
   // Módulo 37: la revocación automática del desvío por cierre de turno, ausencia
   // o baja del receptor se audita con acción propia (`QA-3`, `C1`).
   { code: 'RESTOCK_ROUTE_REASSIGNMENT_AUTO_REVOKED', label: 'Revocación Automática de Desvío de Ruta', tone: 'warning', group: 'restock' },
