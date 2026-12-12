@@ -413,9 +413,22 @@ async function runTests() {
   component.filters.zone_id = '';
   await component.handleZoneChange();
 
+  const autoReloadParams = calls[0]?.params;
+  calls.length = 0;
+  await component.applyFilters();
+  const repeatedRequestCount = calls.length;
+  component.filters.machine_type = 'SNACKS';
+  await component.applyFilters();
+  const changedFilterParams = calls[0]?.params;
+  component.filters.machine_type = '';
+
   assert(
-    '2.3 Sin zona se conserva la sede elegida para la consulta general',
-    component.filters.location_id === 10 && calls[0].params.location_id === 10
+    '2.3 Sin zona se conserva la sede y Aplicar no repite la carga automática',
+    component.filters.location_id === 10
+      && autoReloadParams?.location_id === 10
+      && repeatedRequestCount === 0
+      && calls.length === 1
+      && changedFilterParams?.machine_type === 'SNACKS'
   );
   assert(
     '2.4 El selector de sedes sin zona no ofrece sedes de otra demarcación',

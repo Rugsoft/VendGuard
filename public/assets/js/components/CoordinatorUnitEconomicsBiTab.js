@@ -16,7 +16,8 @@
  *   - Sin `window.Chart` el componente degrada a un aviso: las tarjetas y las
  *     tablas siguen disponibles (D5).
  *   - Filtros en cascada: cambiar de zona limpia la sede que ya no pertenece a
- *     la nueva demarcación antes de recargar el informe.
+ *     la nueva demarcación antes de recargar el informe. Esa recarga automática
+ *     ya deja los filtros aplicados: «Aplicar filtros» no repite la misma firma.
  *   - El Gráfico 1 no fuerza el eje a cero: `Coste Técnico Neto` y `Margen`
  *     admiten valores negativos (Q1, QA-6). El Gráfico 2 excluye `NO_AUDIT`
  *     porque el motor ya entrega solo máquinas con arqueo cerrado (QA-4).
@@ -128,6 +129,7 @@ export const CoordinatorUnitEconomicsBiTab = {
       isExporting: false,
       errorMessage: '',
       successMessage: '',
+      lastAutoLoadedFilterSignature: null,
       chartUnavailable: false,
       pnlChartInstance: null,
       topChartInstance: null
@@ -418,6 +420,15 @@ export const CoordinatorUnitEconomicsBiTab = {
     },
 
     applyFilters() {
+      const signature = JSON.stringify(this.buildFilterParams());
+
+      // La recarga automática de zona ya dejó estos filtros cargados.
+      if (signature === this.lastAutoLoadedFilterSignature) {
+        this.lastAutoLoadedFilterSignature = null;
+        return;
+      }
+
+      this.lastAutoLoadedFilterSignature = null;
       return this.loadReport();
     },
 
@@ -436,7 +447,12 @@ export const CoordinatorUnitEconomicsBiTab = {
         }
       }
 
+      const signature = JSON.stringify(this.buildFilterParams());
       await this.loadReport();
+
+      if (this.errorMessage === '') {
+        this.lastAutoLoadedFilterSignature = signature;
+      }
     },
 
     setActiveView(view) {
