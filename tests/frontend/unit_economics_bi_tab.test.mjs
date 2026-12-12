@@ -422,13 +422,59 @@ async function runTests() {
   const changedFilterParams = calls[0]?.params;
   component.filters.machine_type = '';
 
+  const realRaceGet = api.getUnitEconomicsBi;
+  let resolveRaceFirst;
+  let resolveRaceSecond;
+  const race = buildInstance();
+  let raceReportVault = null;
+  let raceLoading = null;
+  let raceSignature = null;
+
+  try {
+    api.getUnitEconomicsBi = (params) => new Promise((resolve) => {
+      const report = buildReport();
+      const response = {
+        success: true,
+        data: {
+          ...report,
+          summary: { ...report.summary, vault_revenue_eur: params.zone_id === 1 ? 111 : 222 }
+        }
+      };
+      if (params.zone_id === 1) {
+        resolveRaceFirst = () => resolve(response);
+        return;
+      }
+      resolveRaceSecond = () => resolve(response);
+    });
+
+    race.filters.zone_id = 1;
+    const raceFirst = race.handleZoneChange();
+    race.filters.zone_id = 2;
+    const raceSecond = race.handleZoneChange();
+    resolveRaceSecond();
+    await raceSecond;
+    resolveRaceFirst();
+    await raceFirst;
+
+    raceReportVault = race.summary.vault_revenue_eur;
+    raceLoading = race.isLoading;
+    raceSignature = race.lastAutoLoadedFilterSignature === null
+      ? null
+      : JSON.parse(race.lastAutoLoadedFilterSignature);
+  } finally {
+    api.getUnitEconomicsBi = realRaceGet;
+  }
+
   assert(
-    '2.3 Sin zona se conserva la sede y Aplicar no repite la carga automática',
+    '2.3 Sin zona se conserva la sede, Aplicar no repite la carga y una respuesta vieja no pisa la actual',
     component.filters.location_id === 10
       && autoReloadParams?.location_id === 10
       && repeatedRequestCount === 0
       && calls.length === 1
       && changedFilterParams?.machine_type === 'SNACKS'
+      && raceReportVault === 222
+      && raceLoading === false
+      && raceSignature?.zone_id === 2
   );
   assert(
     '2.4 El selector de sedes sin zona no ofrece sedes de otra demarcación',

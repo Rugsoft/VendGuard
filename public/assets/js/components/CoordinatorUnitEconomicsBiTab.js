@@ -156,6 +156,7 @@ export const CoordinatorUnitEconomicsBiTab = {
       errorMessage: '',
       successMessage: '',
       lastAutoLoadedFilterSignature: null,
+      reportRequestSequence: 0,
       chartUnavailable: false,
       pnlChartInstance: null,
       topChartInstance: null
@@ -460,15 +461,19 @@ export const CoordinatorUnitEconomicsBiTab = {
 
     async loadReport() {
       if (!this.validateDateRange()) {
-        return;
+        return false;
       }
 
+      const requestId = ++this.reportRequestSequence;
       this.isLoading = true;
       this.errorMessage = '';
       this.successMessage = '';
 
       try {
         const payload = unwrap(await api.getUnitEconomicsBi(this.buildFilterParams()));
+        if (requestId !== this.reportRequestSequence) {
+          return false;
+        }
         const base = emptyReport();
         this.report = {
           filters: payload?.filters || {},
@@ -498,14 +503,24 @@ export const CoordinatorUnitEconomicsBiTab = {
         if (typeof this.$nextTick === 'function') {
           await this.$nextTick();
         }
+        if (requestId !== this.reportRequestSequence) {
+          return false;
+        }
         this.renderCharts();
+        return true;
       } catch (error) {
+        if (requestId !== this.reportRequestSequence) {
+          return false;
+        }
         this.errorMessage = this.friendlyErrorMessage(
           error,
           'No se pudo cargar la cuenta de explotación por máquina y sede.'
         );
+        return false;
       } finally {
-        this.isLoading = false;
+        if (requestId === this.reportRequestSequence) {
+          this.isLoading = false;
+        }
       }
     },
 
@@ -538,9 +553,9 @@ export const CoordinatorUnitEconomicsBiTab = {
       }
 
       const signature = JSON.stringify(this.buildFilterParams());
-      await this.loadReport();
+      const applied = await this.loadReport();
 
-      if (this.errorMessage === '') {
+      if (applied && this.errorMessage === '') {
         this.lastAutoLoadedFilterSignature = signature;
       }
     },
