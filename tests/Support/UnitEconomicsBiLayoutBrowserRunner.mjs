@@ -572,6 +572,8 @@ async function measureTable(surface, selector) {
     return {
       found: true,
       rows: table.querySelectorAll('tbody tr').length,
+      headers: [...table.querySelectorAll('thead th')]
+        .map((header) => (header.textContent ?? '').trim()),
       table: {
         left: Number(tableRect.left.toFixed(1)),
         right: Number(tableRect.right.toFixed(1)),
@@ -671,6 +673,7 @@ function chartStateExpression() {
         labels: Array.from(topChart.data.labels ?? []),
         values: Array.from(topChart.data.datasets?.[0]?.data ?? []),
         indexAxis: topChart.options?.indexAxis ?? 'x',
+        xMin: topChart.scales?.x?.min ?? null,
         animation: topChart.options?.animation ?? null,
         rect: rectOf(topCanvas)
       }
@@ -730,15 +733,23 @@ try {
     formatDetails(globalBarState)
   );
 
-  const filterIds = [
+  const touchIds = [
     'ueb-filter-from',
     'ueb-filter-to',
     'ueb-filter-zone',
     'ueb-filter-location',
     'ueb-filter-machine-type',
-    'ueb-filter-profitability'
+    'ueb-filter-profitability',
+    'ueb-apply-filters',
+    'ueb-export-csv',
+    'ueb-top-worst',
+    'ueb-top-best',
+    'ueb-view-machine',
+    'ueb-view-model',
+    'ueb-view-location',
+    'ueb-view-zone'
   ];
-  const filters = await surface.evaluate(`(() => ${JSON.stringify(filterIds)}.map((testid) => {
+  const touchTargets = await surface.evaluate(`(() => ${JSON.stringify(touchIds)}.map((testid) => {
     const element = document.querySelector('[data-testid="' + testid + '"]');
     if (element === null) return { testid, found: false };
     const rect = element.getBoundingClientRect();
@@ -752,13 +763,14 @@ try {
     };
   }))()`);
   assert(
-    '1.5 Los seis controles de la barra propia están montados, contenidos y con altura táctil',
-    filters.every((filter) => filter.found === true
-      && filter.left >= 0
-      && filter.right <= 360
-      && filter.width > 0
-      && filter.height >= 40),
-    formatDetails(filters)
+    '1.5 Los seis filtros y los ocho botones de la pestaña son táctiles y caben a 360 px (EARS 05.1.5)',
+    touchTargets.length === 14
+      && touchTargets.every((target) => target.found === true
+        && target.left >= 0
+        && target.right <= 360
+        && target.width > 0
+        && target.height >= 44),
+    formatDetails(touchTargets)
   );
 
   // ───────────────────────────────────────────────────────────────────────
@@ -927,10 +939,11 @@ try {
   );
   const bestState = await surface.evaluate(chartStateExpression());
   assert(
-    '4.4 El conmutador «Mejores» repinta el Top 10 con las máquinas rentables',
+    '4.4 El conmutador «Mejores» repinta el Top 10 desde cero con las máquinas rentables',
     bestApplied === true
       && bestState.top?.labels[0] === 'MAQ-HOSP-02'
-      && bestState.top.values[0] === 80,
+      && bestState.top.values[0] === 80
+      && bestState.top?.xMin === 0,
     formatDetails(bestState.top)
   );
 
@@ -998,6 +1011,8 @@ try {
     ['zone', 'ueb-zones-table', 3, 'zonas']
   ];
 
+  const statusHeaders = ['Vampiros', 'Vigilancia', 'Rentables', 'Sin arqueo'];
+
   for (const [view, testId, expectedRows, label] of tableSpecs) {
     await click(surface, `[data-testid="ueb-view-${view}"]`);
     const tableVisible = await waitForCondition(
@@ -1006,10 +1021,12 @@ try {
     );
     const table = await measureTable(surface, `[data-testid="${testId}"]`);
     assert(
-      `6.1 La tabla de ${label} se monta con ${expectedRows} filas y cabe en su wrapper`,
+      `6.1 La tabla de ${label} se monta con ${expectedRows} filas, sus contadores y cabe en su wrapper`,
       tableVisible === true
         && table.found === true
         && table.rows === expectedRows
+        && table.headers.length === (view === 'machine' ? 8 : (view === 'model' ? 9 : 10))
+        && (view === 'machine' || statusHeaders.every((header) => table.headers.includes(header)))
         && table.wrapper !== null
         && table.wrapper.left >= 0
         && table.wrapper.right <= 360

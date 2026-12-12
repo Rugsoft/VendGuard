@@ -463,9 +463,21 @@ async function runTests() {
     '3.4 Un importe nulo no inventa cifra y uno real usa coma decimal',
     component.formatCurrency(null) === '—' && component.formatCurrency(-25).includes('-25,00')
   );
+  const singularCounts = buildInstance();
+  singularCounts.report = {
+    ...buildReport(),
+    summary: {
+      ...buildReport().summary,
+      reconciled_collections_count: 1,
+      profitable_machines_count: 1
+    }
+  };
   assert(
-    '3.5 Un contador ausente también se declara con raya',
-    component.formatInteger(undefined) === '—' && component.formatInteger(0) === '0'
+    '3.5 Un contador ausente se declara con raya y el singular concuerda',
+    component.formatInteger(undefined) === '—'
+      && component.formatInteger(0) === '0'
+      && singularCounts.summaryCards.find((card) => card.key === 'vault').hint === '1 arqueo cerrado'
+      && singularCounts.summaryCards.find((card) => card.key === 'statuses').hint.startsWith('1 rentable ·')
   );
   assert(
     '3.6 El margen porcentual nulo de una máquina se pinta con raya',
@@ -482,22 +494,53 @@ async function runTests() {
   // ───────────────────────────────────────────────────────────────────────
   console.log('\n--- 4. Avisos territoriales ---');
 
+  const singularSanitary = buildInstance();
+  singularSanitary.report = {
+    ...buildReport(),
+    summary: { ...buildReport().summary, sanitary_alert_machines_count: 1 }
+  };
   assert(
-    '4.1 El banner sanitario cuenta las máquinas del ámbito (QA-1)',
+    '4.1 El banner sanitario cuenta las máquinas del ámbito con concordancia (QA-1)',
     component.sanitaryAlertCount === 2
       && CoordinatorUnitEconomicsBiTab.template.includes('data-testid="ueb-sanitary-banner"')
-      && CoordinatorUnitEconomicsBiTab.template.includes('{{ sanitaryAlertCount }}')
+      && CoordinatorUnitEconomicsBiTab.template.includes('{{ sanitaryAlertMessage }}')
+      && component.sanitaryAlertMessage.includes('2 máquinas')
+      && component.sanitaryAlertMessage.includes('están')
+      && component.sanitaryAlertMessage.includes('registran')
+      && singularSanitary.sanitaryAlertMessage.includes('1 máquina')
+      && singularSanitary.sanitaryAlertMessage.includes('está')
+      && singularSanitary.sanitaryAlertMessage.includes('registra')
+      && !singularSanitary.sanitaryAlertMessage.includes('1 máquinas')
   );
+  const singularPending = buildInstance();
+  singularPending.report = {
+    ...buildReport(),
+    summary: { ...buildReport().summary, pending_vault_collections_count: 1 }
+  };
   assert(
-    '4.2 El banner de bolsas pendientes aclara que no computan (Q2)',
+    '4.2 El banner de bolsas pendientes concuerda y aclara que no computan (Q2)',
     component.pendingCollectionsCount === 3
       && CoordinatorUnitEconomicsBiTab.template.includes('data-testid="ueb-pending-banner"')
-      && CoordinatorUnitEconomicsBiTab.template.includes('no computan')
+      && component.pendingBannerMessage.includes('3 bolsas')
+      && component.pendingBannerMessage.includes('no computan')
+      && singularPending.pendingBannerMessage.includes('1 bolsa')
+      && singularPending.pendingBannerMessage.includes('sigue pendiente')
+      && singularPending.pendingBannerMessage.includes('no computa en')
+      && !singularPending.pendingBannerMessage.includes('no computan')
   );
+  const singularSilent = buildInstance();
+  singularSilent.report = {
+    ...buildReport(),
+    summary: { ...buildReport().summary, silent_active_machines_count: 1 }
+  };
   assert(
-    '4.3 El aviso de activas silenciosas publica su contador (Q3)',
+    '4.3 El aviso de activas silenciosas publica su contador con concordancia (Q3)',
     component.silentMachinesCount === 4
       && CoordinatorUnitEconomicsBiTab.template.includes('data-testid="ueb-silent-banner"')
+      && component.silentBannerMessage.includes('4 máquinas activas')
+      && singularSilent.silentBannerMessage.includes('1 máquina activa')
+      && singularSilent.silentBannerMessage.includes('no registra')
+      && !singularSilent.silentBannerMessage.includes('no registran')
   );
 
   // ───────────────────────────────────────────────────────────────────────
@@ -512,11 +555,17 @@ async function runTests() {
     )
   );
   assert(
-    '5.2 Las cuatro tablas tienen testid estable y filas del contrato',
+    '5.2 Las cuatro tablas tienen testid, filas y los cuatro contadores de estado',
     ['machines', 'models', 'locations', 'zones'].every((name) =>
       CoordinatorUnitEconomicsBiTab.template.includes(`data-testid="ueb-${name}-table"`)
     )
       && component.activeRows.length === 3
+      && ['Vampiros', 'Vigilancia', 'Rentables', 'Sin arqueo'].every((label) =>
+        (CoordinatorUnitEconomicsBiTab.template.match(new RegExp(`>${label}</th>`, 'g')) || []).length === 3
+      )
+      && ['vampire', 'watchlist', 'profitable', 'no_audit'].every((key) =>
+        CoordinatorUnitEconomicsBiTab.template.includes(`formatInteger(row.${key}_machines_count)`)
+      )
   );
   assert(
     '5.3 La vista por modelo cambia las filas activas',
@@ -575,8 +624,9 @@ async function runTests() {
       && topChart?.config?.options?.animation === false
   );
   assert(
-    '6.4 El Gráfico 2 es horizontal y arranca en los peores márgenes',
+    '6.4 El Gráfico 2 es horizontal, parte de cero y arranca en los peores márgenes',
     topChart?.config?.options?.indexAxis === 'y'
+      && topChart?.config?.options?.scales?.x?.beginAtZero === true
       && topChart?.config?.data?.labels[0] === 'MAQ-002'
       && topChart?.config?.data?.datasets[0].data[0] === -25
   );
@@ -644,25 +694,47 @@ async function runTests() {
   );
 
   calls.length = 0;
-  await component.exportCsv();
+  const invalidOrder = buildInstance();
+  invalidOrder.filters.from = '2026-12-12';
+  invalidOrder.filters.to = '2026-01-01';
+  await invalidOrder.exportCsv();
+
+  const oversized = buildInstance();
+  oversized.filters.from = '2024-01-01';
+  oversized.filters.to = '2026-12-12';
+  await oversized.exportCsv();
+
+  const successful = buildInstance();
+  await successful.exportCsv();
   assert(
-    '6.10 La descarga CSV usa el cliente autenticado con los filtros vigentes',
+    '6.10 La descarga CSV valida el rango antes de pedir el archivo',
     calls.length === 1
       && calls[0].method === 'downloadUnitEconomicsBiCsv'
-      && component.isExporting === false
-      && component.successMessage.includes('CSV')
+      && successful.isExporting === false
+      && successful.successMessage.includes('CSV')
+      && invalidOrder.errorMessage.includes('posterior')
+      && oversized.errorMessage.includes('366')
+      && !invalidOrder.errorMessage.includes('INVALID_FILTER_PARAMS')
+      && !oversized.errorMessage.includes('INVALID_FILTER_PARAMS')
   );
 
   const failing = buildInstance();
   const realGet = api.getUnitEconomicsBi;
   api.getUnitEconomicsBi = async () => {
-    throw new Error('El rango temporal máximo permitido es de 366 días naturales.');
+    const error = new Error(
+      'INVALID_FILTER_PARAMS: el rango temporal máximo permitido es de 366 días naturales; '
+        + 'se solicitaron 500 (field: to).'
+    );
+    error.code = 'INVALID_FILTER_PARAMS';
+    throw error;
   };
   await failing.loadReport();
   api.getUnitEconomicsBi = realGet;
   assert(
-    '6.11 Un 400 del servidor se declara en la banda de error sin romper la vista',
-    failing.errorMessage.includes('366') && failing.isLoading === false
+    '6.11 Un 400 del servidor se declara en la banda de error sin mostrar el código interno',
+    failing.errorMessage.includes('366')
+      && !failing.errorMessage.includes('INVALID_FILTER_PARAMS')
+      && failing.isLoading === false
   );
 
   // ───────────────────────────────────────────────────────────────────────
@@ -718,7 +790,6 @@ async function runTests() {
       && componentSource.includes('var(--radius-card)')
       && componentSource.includes('var(--font-display)')
       && componentSource.includes("'--font-body'")
-      && !componentSource.includes('beginAtZero: true')
   );
   assert(
     '7.10 Los marcadores data-testid del contrato están presentes',

@@ -2640,3 +2640,13 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ======================================================================
+   M42 · Cuenta de Explotación y Rentabilidad (EARS 05.1.5)
+   La barra de filtros y los conmutadores de la pestaña son controles
+   táctiles. Los botones compactos (.vg-btn-sm) también necesitan 44 px.
+   ====================================================================== */
+.vg-unit-economics-bi .vg-btn {
+  min-height: 44px;
+  height: auto;
+}

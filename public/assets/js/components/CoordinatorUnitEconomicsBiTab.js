@@ -58,6 +58,9 @@ const EMPTY_REPORT = () => ({
 
 const TOP_EMPTY_MESSAGE = 'Sin máquinas con arqueo cerrado en el filtro activo';
 
+/** Techo del contrato REST para el rango civil inclusivo. */
+const MAX_INCLUSIVE_DAYS = 366;
+
 const MACHINE_TYPE_LABELS = Object.freeze({
   HOT_DRINKS: 'Bebidas calientes',
   COLD_DRINKS: 'Bebidas frías',
@@ -82,6 +85,29 @@ function shiftIsoDate(isoDate, days) {
   const noonUtc = new Date(`${isoDate}T12:00:00Z`);
   noonUtc.setUTCDate(noonUtc.getUTCDate() + days);
   return noonUtc.toISOString().slice(0, 10);
+}
+
+/**
+ * Días naturales inclusivos entre dos fechas ISO, o `null` si alguna no es una
+ * fecha civil real. Se ancla a medianoche UTC para no contar horas de más en
+ * los cambios de hora de Madrid.
+ */
+function inclusiveCivilDays(from, to) {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(from) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(to)) {
+    return null;
+  }
+
+  const fromDate = new Date(`${from}T00:00:00Z`);
+  const toDate = new Date(`${to}T00:00:00Z`);
+  if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime())) {
+    return null;
+  }
+
+  if (fromDate.toISOString().slice(0, 10) !== from || toDate.toISOString().slice(0, 10) !== to) {
+    return null;
+  }
+
+  return Math.round((toDate.getTime() - fromDate.getTime()) / 86400000) + 1;
 }
 
 /** Ventana por defecto del contrato: últimos 30 días naturales en Madrid. */
@@ -209,6 +235,33 @@ export const CoordinatorUnitEconomicsBiTab = {
         || this.pendingCollectionsCount > 0
         || this.silentMachinesCount > 0;
     },
+    /** Texto del aviso sanitario con concordancia singular/plural. */
+    sanitaryAlertMessage() {
+      const count = this.sanitaryAlertCount;
+      const amount = this.formatInteger(count);
+
+      return count === 1
+        ? `${amount} máquina del ámbito territorial está en cuarentena vigente o registra merma M29/M41 en el periodo.`
+        : `${amount} máquinas del ámbito territorial están en cuarentena vigente o registran merma M29/M41 en el periodo.`;
+    },
+    /** Texto del aviso de bolsas con concordancia singular/plural. */
+    pendingBannerMessage() {
+      const count = this.pendingCollectionsCount;
+      const amount = this.formatInteger(count);
+
+      return count === 1
+        ? `${amount} bolsa M35 del ámbito territorial sigue pendiente; no computa en los ingresos hasta ser conciliada.`
+        : `${amount} bolsas M35 del ámbito territorial siguen pendientes; no computan en los ingresos hasta ser conciliadas.`;
+    },
+    /** Texto del aviso de máquinas silenciosas con concordancia. */
+    silentBannerMessage() {
+      const count = this.silentMachinesCount;
+      const amount = this.formatInteger(count);
+
+      return count === 1
+        ? `${amount} máquina activa sin pausa estacional no registra actividad en el periodo.`
+        : `${amount} máquinas activas sin pausa estacional no registran actividad en el periodo.`;
+    },
     summaryCards() {
       const summary = this.summary;
 
@@ -217,7 +270,7 @@ export const CoordinatorUnitEconomicsBiTab = {
           key: 'vault',
           label: 'Ingresos de cámara',
           value: this.formatCurrency(summary.vault_revenue_eur),
-          hint: `${this.formatInteger(summary.reconciled_collections_count)} arqueos cerrados`
+          hint: `${this.formatInteger(summary.reconciled_collections_count)} ${this.pluralize(summary.reconciled_collections_count, 'arqueo cerrado', 'arqueos cerrados')}`
         },
         {
           key: 'loaded',
@@ -259,7 +312,7 @@ export const CoordinatorUnitEconomicsBiTab = {
           key: 'statuses',
           label: 'Vampiros / vigilancia',
           value: `${this.formatInteger(summary.vampire_machines_count)} / ${this.formatInteger(summary.watchlist_machines_count)}`,
-          hint: `${this.formatInteger(summary.profitable_machines_count)} rentables · ${this.formatInteger(summary.no_audit_machines_count)} sin arqueo`
+          hint: `${this.formatInteger(summary.profitable_machines_count)} ${this.pluralize(summary.profitable_machines_count, 'rentable', 'rentables')} · ${this.formatInteger(summary.no_audit_machines_count)} sin arqueo`
         },
         {
           key: 'sanitary-alerts',
@@ -360,15 +413,49 @@ export const CoordinatorUnitEconomicsBiTab = {
     validateDateRange() {
       if (!this.filters.from || !this.filters.to) {
         this.errorMessage = 'Indique la fecha inicial y la fecha final del informe.';
+        this.successMessage = '';
         return false;
       }
 
       if (this.filters.from > this.filters.to) {
         this.errorMessage = 'La fecha inicial no puede ser posterior a la fecha final.';
+        this.successMessage = '';
+        return false;
+      }
+
+      const days = inclusiveCivilDays(this.filters.from, this.filters.to);
+      if (days === null) {
+        this.errorMessage = 'Indique fechas válidas para el informe.';
+        this.successMessage = '';
+        return false;
+      }
+
+      if (days > MAX_INCLUSIVE_DAYS) {
+        this.errorMessage = `El rango de fechas no puede superar los ${MAX_INCLUSIVE_DAYS} días naturales.`;
+        this.successMessage = '';
         return false;
       }
 
       return true;
+    },
+
+    /** Traduce el error del servidor a un mensaje para la persona usuaria. */
+    friendlyErrorMessage(error, fallback) {
+      const raw = String(error?.message || '').trim();
+      const invalidFilter = error?.code === 'INVALID_FILTER_PARAMS'
+        || raw.startsWith('INVALID_FILTER_PARAMS');
+
+      if (invalidFilter) {
+        if (raw.includes('366')) {
+          return `El rango de fechas no puede superar los ${MAX_INCLUSIVE_DAYS} días naturales.`;
+        }
+        if (raw.includes('posterior')) {
+          return 'La fecha inicial no puede ser posterior a la fecha final.';
+        }
+        return 'Los filtros del informe no son válidos. Revisa las fechas y vuelve a intentarlo.';
+      }
+
+      return raw || fallback;
     },
 
     async loadReport() {
@@ -413,7 +500,10 @@ export const CoordinatorUnitEconomicsBiTab = {
         }
         this.renderCharts();
       } catch (error) {
-        this.errorMessage = error?.message || 'No se pudo cargar la cuenta de explotación por máquina y sede.';
+        this.errorMessage = this.friendlyErrorMessage(
+          error,
+          'No se pudo cargar la cuenta de explotación por máquina y sede.'
+        );
       } finally {
         this.isLoading = false;
       }
@@ -472,6 +562,10 @@ export const CoordinatorUnitEconomicsBiTab = {
     },
 
     async exportCsv() {
+      if (!this.validateDateRange()) {
+        return;
+      }
+
       this.isExporting = true;
       this.errorMessage = '';
       this.successMessage = '';
@@ -480,7 +574,10 @@ export const CoordinatorUnitEconomicsBiTab = {
         await api.downloadUnitEconomicsBiCsv(this.buildFilterParams());
         this.successMessage = 'El CSV de rentabilidad y explotación se ha descargado con UTF-8 BOM.';
       } catch (error) {
-        this.errorMessage = error?.message || 'No se pudo descargar el CSV de rentabilidad y explotación.';
+        this.errorMessage = this.friendlyErrorMessage(
+          error,
+          'No se pudo descargar el CSV de rentabilidad y explotación.'
+        );
       } finally {
         this.isExporting = false;
       }
@@ -493,6 +590,11 @@ export const CoordinatorUnitEconomicsBiTab = {
     formatInteger(value) {
       const number = numeric(value);
       return number === null ? '—' : new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(number);
+    },
+
+    /** Concordancia de un contador: singular solo cuando vale exactamente 1. */
+    pluralize(count, singular, plural) {
+      return (numeric(count) ?? 0) === 1 ? singular : plural;
     },
 
     formatPercent(value) {
@@ -764,7 +866,10 @@ export const CoordinatorUnitEconomicsBiTab = {
           },
           scales: {
             x: {
-              beginAtZero: false,
+              // El cero es la referencia del margen: sin él, una máquina de
+              // 149,50 € parece casi igual a otra de 214,50 €. Los márgenes
+              // negativos siguen visibles por debajo de cero.
+              beginAtZero: true,
               ticks: {
                 color: muted,
                 font: { family: fontFamily, size: 12 },
@@ -918,8 +1023,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         data-testid="ueb-sanitary-banner"
         style="padding: 12px 16px; background-color: var(--color-error-bg); color: var(--color-error-text); border: 1px solid var(--color-error-border); border-radius: var(--radius-card); font-size: 13px;"
       >
-        <strong>🛡️ Alerta sanitaria:</strong> {{ sanitaryAlertCount }} máquinas del ámbito territorial
-        están en cuarentena vigente o registran merma M29/M41 en el periodo.
+        <strong>🛡️ Alerta sanitaria:</strong> {{ sanitaryAlertMessage }}
       </div>
 
       <div
@@ -927,8 +1031,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         data-testid="ueb-pending-banner"
         style="padding: 12px 16px; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); border-radius: var(--radius-card); font-size: 13px;"
       >
-        <strong>💰 Bolsas pendientes de arqueo:</strong> {{ pendingCollectionsCount }} bolsas M35 del
-        ámbito territorial siguen pendientes; no computan en los ingresos hasta ser conciliadas.
+        <strong>💰 Bolsas pendientes de arqueo:</strong> {{ pendingBannerMessage }}
       </div>
 
       <div
@@ -936,8 +1039,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         data-testid="ueb-silent-banner"
         style="padding: 12px 16px; background-color: var(--color-primary-subtle); color: var(--color-info-text); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); font-size: 13px;"
       >
-        <strong>🕵️ Activas sin movimientos:</strong> {{ silentMachinesCount }} máquinas activas sin
-        pausa estacional no registran actividad en el periodo.
+        <strong>🕵️ Activas sin movimientos:</strong> {{ silentBannerMessage }}
       </div>
 
       <!-- Tarjetas KPI del P&L -->
@@ -1144,6 +1246,7 @@ export const CoordinatorUnitEconomicsBiTab = {
                 <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Margen %</th>
                 <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Vampiros</th>
                 <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Vigilancia</th>
+                <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Rentables</th>
                 <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Sin arqueo</th>
               </tr>
             </thead>
@@ -1156,6 +1259,7 @@ export const CoordinatorUnitEconomicsBiTab = {
                 <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatPercent(row.net_margin_pct) }}</td>
                 <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatInteger(row.vampire_machines_count) }}</td>
                 <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatInteger(row.watchlist_machines_count) }}</td>
+                <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatInteger(row.profitable_machines_count) }}</td>
                 <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatInteger(row.no_audit_machines_count) }}</td>
               </tr>
             </tbody>
@@ -1173,6 +1277,9 @@ export const CoordinatorUnitEconomicsBiTab = {
                 <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Margen</th>
                 <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Margen %</th>
                 <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Vampiros</th>
+                <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Vigilancia</th>
+                <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Rentables</th>
+                <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Sin arqueo</th>
               </tr>
             </thead>
             <tbody>
@@ -1190,6 +1297,9 @@ export const CoordinatorUnitEconomicsBiTab = {
                 <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatCurrency(row.net_operating_margin_eur) }}</td>
                 <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatPercent(row.net_margin_pct) }}</td>
                 <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatInteger(row.vampire_machines_count) }}</td>
+                <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatInteger(row.watchlist_machines_count) }}</td>
+                <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatInteger(row.profitable_machines_count) }}</td>
+                <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatInteger(row.no_audit_machines_count) }}</td>
               </tr>
             </tbody>
           </table>
@@ -1206,6 +1316,9 @@ export const CoordinatorUnitEconomicsBiTab = {
                 <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Margen</th>
                 <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Margen %</th>
                 <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Vampiros</th>
+                <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Vigilancia</th>
+                <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Rentables</th>
+                <th style="text-align: right; padding: 6px 8px; color: var(--color-ink-muted); border-bottom: 1px solid var(--color-hairline);">Sin arqueo</th>
               </tr>
             </thead>
             <tbody>
@@ -1223,6 +1336,9 @@ export const CoordinatorUnitEconomicsBiTab = {
                 <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatCurrency(row.net_operating_margin_eur) }}</td>
                 <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatPercent(row.net_margin_pct) }}</td>
                 <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatInteger(row.vampire_machines_count) }}</td>
+                <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatInteger(row.watchlist_machines_count) }}</td>
+                <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatInteger(row.profitable_machines_count) }}</td>
+                <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); text-align: right;">{{ formatInteger(row.no_audit_machines_count) }}</td>
               </tr>
             </tbody>
           </table>
