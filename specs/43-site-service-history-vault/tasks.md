@@ -2,7 +2,7 @@
 
 **Módulo:** `43-site-service-history-vault` (Feature 32 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))
 **Versión:** 1.2 (Alineado con `spec.md` v1.2 y `plan.md` v1.2: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-4`)<br>
-**Estado:** v1.2 actualizado el 2026-12-12 · Puerta SDD Fase 2 superada · Pendiente de ejecución (`0/9` tareas)\
+**Estado:** v1.2 actualizado el 2026-12-12 · Puerta SDD Fase 2 superada · En ejecución (`1/9` tareas)\
 **Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema, Diseño y Rendimiento
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -36,7 +36,7 @@ flowchart LR
 
 ## Detalle de Tareas
 
-- [ ] **T-SHV-01 · Dominio puro de filtrado, SLA mensual, alias y proyector A4 (`SiteServiceHistoryFilterValidator`, `SiteServiceHistoryCalculator`, `SiteServiceSheetProjector`, `SiteServiceHistoryFilterDto`) + suite `SiteServiceHistoryDomainTest.php`**
+- [x] **T-SHV-01 · Dominio puro de filtrado, SLA mensual, alias y proyector A4 (`SiteServiceHistoryFilterValidator`, `SiteServiceHistoryCalculator`, `SiteServiceSheetProjector`, `SiteServiceHistoryFilterDto`) + suite `SiteServiceHistoryDomainTest.php`**
   - **Requisitos:** `RF-01.2`, `RF-01.3`, `RF-02`, `RF-03.2`, `RF-04.1`, `D1`–`D4`, `C1`–`C4`, `Q2`–`Q4`, `Q6`, `QA-3`, `QA-4`.
   - **Ficheros:**
     - Crear: `src/Core/Service/SiteServiceHistoryFilterValidator.php`, `src/Core/Service/SiteServiceHistoryCalculator.php`, `src/Core/Service/SiteServiceSheetProjector.php`, `src/Application/DTO/SiteServiceHistoryFilterDto.php`.
@@ -47,6 +47,7 @@ flowchart LR
     - Primero en rojo: validar `month` por defecto en `Europe/Madrid`, `'all'` permitido solo en listado, intervalos semiabiertos `[01 00:00:00, siguiente 00:00:00)`, rechazo `400 INVALID_FILTER_PARAMS` y `400 INVALID_SHEET_ID`, recorte de espacios y `#` en `q` (`<= 64`), paginación `1..50`.
     - Probar cálculo SLA neto descontando `PENDING_INFO` + techo `240 min` (`SlaTargetCalculator::isColdChainRisk()`), exclusión de `CANCELLED` y `CLOSED` sin `resolved_at` (`null` y `NOT_APPLICABLE`), `in_warranty_window` `<= 48 h`, paridad `L1_RESTOCKER` + `L2_SAT` en SLA/MTTR y solo `L2_SAT` en denominador de albaranes (`Q3`), regla `S7` (`Q4`), `mixed_sla_tiers_in_month` (`QA-4`), orden sanitario `by_machine` (`QA-3`), tope `200` en `interventions` (`Q6`), exclusión absoluta de `cancellation_reason` (`Q2`), proyección `parts` solo `{name, quantity}`, enmascaramiento de operario por `s.technician_id` (`QA-4`) y enmascaramiento parcial de `signer_document` (`*****567A` / `*` si `<= 4`, `Q6`).
   - **Verificación prevista:** `php tests/unit/SiteServiceHistoryDomainTest.php`
+  - **Cierre (2026-12-13):** creados `SiteServiceHistoryFilterValidator` (mes por defecto en `Europe/Madrid`, `'all'` solo en listado, ventana semiabierta `[01 00:00:00, siguiente 00:00:00)`, `q` sin espacios ni `#` y `<= 64`, paginación `1..50` con `20` por defecto y `INVALID_FILTER_PARAMS` / `INVALID_SHEET_ID` con el campo culpable), `SiteServiceHistoryFilterDto` (bloque `filters` de siete claves), `SiteServiceHistoryCalculator` (SLA neto descontando `PENDING_INFO`, techo de `240 min` vía `SlaTargetCalculator::isColdChainRisk()`, `NOT_APPLICABLE` en `CANCELLED` y `CLOSED` sin `resolved_at`, ventana de garantía de `48 h`, alias enmascarado `L1_RESTOCKER`/`L2_SAT` desde `s.technician_id`, regla `S7`, `mixed_sla_tiers_in_month`, orden sanitario `QA-3` y tope `200` en `interventions`) y `SiteServiceSheetProjector` (lista blanca, `parts` solo `{name, quantity}`, técnico sustituido por alias y `signer_document` con los 4 últimos caracteres). `SiteServiceHistoryDomainTest.php` **187/187 aserciones · `exit=0`**; `php -l` limpio en los 5 ficheros y `git diff --check` sin hallazgos; **0 DDL**.
 
 - [ ] **T-SHV-02 · Contrato e implementación PDO de lectura sin DDL (`SiteServiceHistoryRepositoryInterface`, `PdoSiteServiceHistoryRepository`) + suite `PdoSiteServiceHistoryRepositoryTest.php`**
   - **Requisitos:** `RF-01.1`, `RF-01.2`, `RF-02`, `RF-03.1`, `RF-04.1`, `RNF-01`, `RNF-02`, `D1`–`D3`, `D6`, `C1`, `C2`, `Q1`, `Q4`, `QA-1`, `QA-2`, `QA-4`, `Art. II`, `Art. III`, `Art. IV`.
