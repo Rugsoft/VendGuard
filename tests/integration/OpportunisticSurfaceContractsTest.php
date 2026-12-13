@@ -230,6 +230,7 @@ $expectedKeys = [
     'opportunistic_informant_name',
     'technician_name',
     'public_comments_count',
+    'has_previous_service_sheet',
 ];
 $actualKeys = array_keys($activeIncident ?? []);
 sort($actualKeys);
