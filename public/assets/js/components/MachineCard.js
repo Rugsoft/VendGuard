@@ -461,7 +461,7 @@ export const MachineCard = {
         <button
           v-if="hasPreviousServiceSheet"
           type="button"
-          class="vg-btn vg-btn-secondary"
+          class="vg-btn vg-btn-secondary vg-machine-previous-sheet"
           data-testid="btn-machine-previous-sheet"
           style="width: 100%; margin-bottom: 8px; border-radius: var(--radius-interactive, 4px); font-size: 13px;"
           @click="handlePreviousSheetClick"
