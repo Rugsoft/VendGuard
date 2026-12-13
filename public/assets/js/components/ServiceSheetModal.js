@@ -53,8 +53,9 @@ export const ServiceSheetModal = {
       default: null
     },
     /**
-     * Rol del lector: `technician` lee por su ruta (asignado o firmante) y `coordinator`
-     * por la de coordinación. El servidor es quien autoriza (RD-17).
+     * Rol del lector: `technician` lee por su ruta (asignado o firmante), `coordinator`
+     * por la de coordinación y `site` por la del Portal de Sede (Módulo 43). El
+     * servidor es quien autoriza (RD-17, Art. V.4).
      */
     audience: {
       type: String,
@@ -139,6 +140,9 @@ export const ServiceSheetModal = {
   methods: {
     /** Cliente del rol que lee: el servidor decide si tiene derecho (RD-17). */
     clientFor(audience = this.audience) {
+      if (audience === 'site') {
+        return api.site;
+      }
       return audience === 'coordinator' ? api.coordinator : api.technician;
     },
 

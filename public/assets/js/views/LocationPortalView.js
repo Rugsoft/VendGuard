@@ -26,6 +26,8 @@ import { SiteSanitaryStatusTab } from '../components/SiteSanitaryStatusTab.js';
 import { SanitaryCertificateModal } from '../components/SanitaryCertificateModal.js';
 import { SiteGlobalCertificateModal } from '../components/SiteGlobalCertificateModal.js';
 import { LocationRefundsTab } from '../components/LocationRefundsTab.js';
+import { LocationServiceHistoryTab } from '../components/LocationServiceHistoryTab.js';
+import { ServiceSheetModal } from '../components/ServiceSheetModal.js';
 import { isPendingInfoStatus, AMBER_TECHNICAL_TOKENS } from '../utils/IncidentStatusPermissions.js';
 import { PAUSE_REASON_CATEGORIES } from '../components/PendingInfoPauseModal.js';
 
@@ -40,6 +42,8 @@ export const LocationPortalView = {
     SanitaryCertificateModal,
     SiteGlobalCertificateModal,
     LocationRefundsTab,
+    LocationServiceHistoryTab,
+    ServiceSheetModal,
     SatisfactionSurveyModal
   },
   emits: ['report-incident', 'open-comments', 'reopen-incident'],
@@ -65,7 +69,7 @@ export const LocationPortalView = {
       machines: [],
       isLoadingMachines: false,
       machinesError: '',
-      activePortalTab: 'machines', // 'machines' | 'sanitary' | 'refunds'
+      activePortalTab: 'machines', // 'machines' | 'sanitary' | 'refunds' | 'history'
       activeFilter: 'all', // 'all' | 'incident' | 'operational'
       selectedMachine: null,
       showReportModal: false,
@@ -79,7 +83,10 @@ export const LocationPortalView = {
       /** Total real de pendientes: no se recorta al tope de 20 de la lista. */
       pendingSurveyTotal: 0,
       isLoadingSurveys: false,
-      showSurveyModal: false
+      showSurveyModal: false,
+      /** Albarán previo de una reapertura abierto desde la tarjeta (QA-1). */
+      showPreviousSheetModal: false,
+      previousSheetIncidentId: null
     };
   },
   computed: {
@@ -417,6 +424,19 @@ export const LocationPortalView = {
 
     onViewGlobalCertificate() {
       this.showGlobalCertModal = true;
+    },
+
+    /**
+     * Abre el albarán de la visita anterior de una reapertura (Módulo 43, QA-1).
+     * La tarjeta solo ofrece la puerta cuando el servidor publica la hoja previa.
+     */
+    onPreviousServiceSheet(machine) {
+      const incidentId = Number(machine?.active_incident?.id) || null;
+      if (incidentId === null) {
+        return;
+      }
+      this.previousSheetIncidentId = incidentId;
+      this.showPreviousSheetModal = true;
     }
   },
   template: `
@@ -639,6 +659,24 @@ export const LocationPortalView = {
           >
             💶 Reintegros
           </button>
+          <button
+            type="button"
+            class="vg-btn"
+            data-testid="location-portal-tab-history"
+            :style="{
+              backgroundColor: activePortalTab === 'history' ? 'var(--color-primary)' : 'var(--color-surface-card)',
+              color: activePortalTab === 'history' ? 'var(--color-surface-card)' : 'var(--color-slate)',
+              border: '1px solid ' + (activePortalTab === 'history' ? 'var(--color-primary)' : 'var(--color-hairline)'),
+              borderRadius: 'var(--radius-interactive, 4px)',
+              fontSize: '13px',
+              fontWeight: '600',
+              height: '36px',
+              padding: '0 16px'
+            }"
+            @click="setPortalTab('history')"
+          >
+            🏛️ Histórico y Albaranes
+          </button>
         </div>
 
         <!-- TAB 1: Machines & Incidents View -->
@@ -823,6 +861,7 @@ export const LocationPortalView = {
                 @report="onReport"
                 @open-comments="onOpenComments"
                 @reopen="onReopen"
+                @previous-sheet="onPreviousServiceSheet"
               />
             </div>
           </div>
@@ -839,6 +878,11 @@ export const LocationPortalView = {
         <!-- TAB 3: Refunds Desk Tab (RF-REF-06, RF-REF-10, Art. V.4) -->
         <div v-else-if="activePortalTab === 'refunds'">
           <LocationRefundsTab />
+        </div>
+
+        <!-- TAB 4: Historia, SLA y Albaranes A4 (Módulo 43, RF-05) -->
+        <div v-else-if="activePortalTab === 'history'">
+          <LocationServiceHistoryTab />
         </div>
 
         <!-- Incident Report Modal. El buzón oficial de la sede viaja como prop para
@@ -880,6 +924,13 @@ export const LocationPortalView = {
         <!-- Site Global Consolidated Certificate Modal (RF-PREV-07, EARS 7.2) -->
         <SiteGlobalCertificateModal
           v-model="showGlobalCertModal"
+        />
+
+        <!-- Albarán previo de una reapertura, canal de sede (Módulo 43, QA-1) -->
+        <ServiceSheetModal
+          v-model="showPreviousSheetModal"
+          :incident-id="previousSheetIncidentId"
+          audience="site"
         />
 
         <!-- Post-resolution satisfaction survey (Módulo 20, RF-05.1–05.5, R3) -->
