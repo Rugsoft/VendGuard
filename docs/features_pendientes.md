@@ -424,12 +424,13 @@ Nuevas capacidades funcionales propuestas sobre los 38 módulos existentes para 
 * **Complejidad:** Media (2 días).
 
 #### 32. 🏛️ Archivo Histórico de Actuaciones, SLA y Albaranes A4 en el Portal de Sede (*B2B Site Service History & Signed Sheets Vault*)
-* **Estado:** 🆕 **PROPUESTA EN BACKLOG (Pendiente de Especificación SDD)**
+* **Estado:** ✅ **100% IMPLEMENTADA (Módulo 43: `43-site-service-history-vault`)**
 * **Propósito:** Cubrir la brecha de autoservicio B2B del Portal de Sede permitiendo al Responsable de Ubicación consultar su histórico cerrado de actuaciones, descargar o imprimir los Albaranes de Servicio A4 firmados en su centro (alcance diferido del Módulo 19) y supervisar el cumplimiento mensual de su SLA contractual (Módulo 30).
 * **Componentes Técnicos:**
-  * Nueva pestaña en `LocationPortalView.js` con listado paginado de expedientes cerrados (`CLOSED`, > 48 h) pertenecientes exclusivamente a la sede autenticada.
-  * Visor e impresión A4 de los Albaranes de Servicio (`signed_document` del Módulo 19) correspondientes a la sede, y panel resumen mensual de cumplimiento según su `sla_tier` vigente.
-  * Capa de proyección filtrada que excluye taxativamente notas internas (`is_internal`), costes de piezas, causa raíz interna, cadena de custodia e identidades personales de técnicos (Art. V.4).
+  * Cuarta pestaña **«🏛️ Histórico y Albaranes»** en `LocationPortalView.js` con listado paginado de `RESOLVED`, `CLOSED` y `CANCELLED` de la sede autenticada, filtros por mes/máquina/estado/SLA/ticket y conmutador `month=all`.
+  * Visor e impresión A4 de los Albaranes de Servicio (hoja vigente e histórica), panel mensual de SLA y modal `SiteMonthlySlaReportModal.js` con desglose por máquina e intervenciones.
+  * Cuatro endpoints de solo lectura bajo `SiteAuthMiddleware`, proyección por lista blanca y auditoría `VIEW_SERVICE_SHEET` / `VIEW_SITE_SLA_REPORT`, sin DDL y sin exponer notas internas, costes, causa raíz, custodia ni identidades personales (Art. V.4).
+* **Certificación (2026-12-13):** **8 suites propias con 574 aserciones verdes** (`SiteServiceHistoryDomainTest` 187/187, `SiteServiceHistoryServiceTest` 111/111, `PdoSiteServiceHistoryRepositoryTest` 80/80, `SiteServiceHistoryApiTest` 89/89, `SiteServiceHistoryConstitutionalTest` 47/47, `SiteServiceHistoryPerformanceTest` 8/8 con p95 11,1 / 8,9 / 15,9 ms, `site_service_history_tab.test.mjs` 32/32 y `SiteServiceHistoryLayoutBrowserTest` 20/20 en Chromium real a 360 × 800 y 1440 × 900), batería global **493 suites · 19.961 aserciones** y canal `new_engine` **104/104 suites · 3.665 aserciones**, todo con `exit=0`. Esquema intacto en 61 tablas / 67 tipos `ENUM` / 38 migraciones, 0 DDL y protectores Art. VI sin cambios. Matriz: `specs/43-site-service-history-vault/traceability-matrix.md`.
 * **Tradeoffs y Consideraciones Constitucionales:**
   * Reduce drásticamente las solicitudes administrativas hacia Coordinación en hospitales y grandes cuentas; exige cobertura exhaustiva de pruebas de segregación de datos bajo el Art. V.4.
 * **Valor para el Negocio / Cliente:** Transparencia contractual continua y respaldo documental inmediato para auditorías internas de clientes corporativos y administraciones públicas.
@@ -492,7 +493,7 @@ FASE DE EVOLUCIÓN POST-M38 SIN HARDWARE IOT (BACKLOG PROPUESTO):
  29. Mantenimiento Preventivo por Desgaste Real y Ciclos Manuales de Venta [✅ IMPLEMENTADO - Módulo 40]
  30. Alerta y Retirada Sanitaria Transversal de Lotes (HACCP Batch Recall) [✅ IMPLEMENTADO - Módulo 41]
  31. Cuenta de Explotación y Rentabilidad Real por Máquina y Sede (Unit Economics BI) [✅ IMPLEMENTADO - Módulo 42]
- 32. Archivo Histórico de Actuaciones, SLA y Albaranes A4 en el Portal de Sede [🆕 PROPUESTA EN BACKLOG]
+ 32. Archivo Histórico de Actuaciones, SLA y Albaranes A4 en el Portal de Sede [✅ IMPLEMENTADO - Módulo 43]
  33. Auditoría Local mediante Importación de Ficheros Estándar EVA-DTS (.dex) en Ruta [✅ IMPLEMENTADO - Módulo 39]
 ------------------------------------------------------------------------------------
 FASE FUTURA (Industria 4.0 / IoT · Aparcada):

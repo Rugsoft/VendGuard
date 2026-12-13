@@ -2,7 +2,7 @@
 
 **Módulo:** `43-site-service-history-vault` (Feature 32 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))
 **Versión:** 1.2 (Alineado con `spec.md` v1.2 y `plan.md` v1.2: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-4`)<br>
-**Estado:** v1.2 actualizado el 2026-12-12 · Puerta SDD Fase 2 superada · En ejecución (`8/9` tareas)\
+**Estado:** v1.2 actualizado el 2026-12-12 · Puerta SDD Fase 2 superada · Cerrado (`9/9` tareas)\
 **Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema, Diseño y Rendimiento
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -130,7 +130,7 @@ flowchart LR
   - **Verificación prevista:** `php tests/run_all.php` y `php tests/run_new_engine.php`
   - **Cierre (2026-12-13):** el rojo inicial confirmó que 8 suites heredadas fijaban literalmente `vendguard-app-shell-v39` (9 referencias): `batch_recall_modals`, `coordinator_product_loading_tab`, `restocker_route_view` (2), `restocking_bi_tab`, `unit_economics_bi_tab`, `N8nChatScopeTest`, `eva_dts_offline_queue` y `usage_wear_offline_queue`; las 8 fallaron con `exit=1`. Actualizadas a `vendguard-app-shell-v40`; las 8 pasan (`8/8`). La primera batería global descubrió tres regresiones reales de integración: los selectores de impresión de `ServiceSheetModalTest` no reconocían la generalización `:is(.vg-service-sheet__paper, .vg-sla-report__paper)`, la huella protegida de `LocationPortalView.js` en `UnitEconomicsBiConstitutionalTest` y el contrato del portal de `OpportunisticSurfaceContractsTest` sin `has_previous_service_sheet`; las tres causas se corrigieron y sus suites pasan. Sincronizadas las cifras vivas exigidas por `DocMetricsGuard`: README **493 suites / 19.961 aserciones**, `docs/features_pendientes.md` y el recuento del canal en `deploy/local/postgres/README.md` (**104 suites**, auditado por `NewEngineChannelDocumentationTest` **9/9**). Resultado final: `php tests/run_all.php` **493/493 suites · 19.961 aserciones · `exit=0`**, 0 fallos y cifras coherentes; `php tests/run_new_engine.php` **104/104 suites · 3.665 aserciones · `exit=0`**, 0 no ejecutables. Residuo de esquemas temporales **0**; **0 migraciones DDL** (61 tablas / 67 `ENUM` / 38 migraciones); `php -l`, `node --check` y `git diff --check` limpios.
 
-- [ ] **T-SHV-09 · Matriz de trazabilidad (`traceability-matrix.md`), cierre documental en `docs/features_pendientes.md` y guardas finales**
+- [x] **T-SHV-09 · Matriz de trazabilidad (`traceability-matrix.md`), cierre documental en `docs/features_pendientes.md` y guardas finales**
   - **Requisitos:** `RF-01`–`RF-06`, `RNF-01`–`RNF-05`, `Art. I`, `Art. VI`.
   - **Ficheros:**
     - Crear: `specs/43-site-service-history-vault/traceability-matrix.md`.
@@ -138,3 +138,4 @@ flowchart LR
   - **Alcance:**
     - Mapear cada `RF`, `RNF`, `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-4` y artículo constitucional a su código y suite verificada; confirmar `DocMetricsGuard`, `ApiContractDriftGuardTest` y `PostgresSchemaTest` (61 tablas / 67 `ENUM` / 38 migraciones intactas) al 100 % en verde tras la última edición.
   - **Verificación prevista:** `php tests/run_all.php` y `php tests/run_new_engine.php`
+  - **Cierre (2026-12-13):** creada `specs/43-site-service-history-vault/traceability-matrix.md` con la trazabilidad completa de `RF-01`–`RF-06`, `RNF-01`–`RNF-05`, `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-4` y Art. I–VII, cada fila con su código y suite medida; las **8 suites propias suman 574 aserciones verdes**. `docs/features_pendientes.md` marca la Feature 32 como **100 % implementada en el Módulo 43** con las métricas reales y actualiza el índice del roadmap. Guardas finales verificadas: `DocMetricsGuard` **493 suites / 19.961 aserciones coherentes**, `ApiContractDriftGuardTest` **18/18**, `PostgresSchemaTest` **189/189** (61 tablas / 67 `ENUM` / 38 migraciones) y `PostgresConstitutionalTest` **98/98**. Resultado final: `php tests/run_all.php` **493/493 suites · 19.961 aserciones · `exit=0`**, 0 fallos; `php tests/run_new_engine.php` **104/104 suites · 3.665 aserciones · `exit=0`**, 0 no ejecutables; residuo de esquemas temporales **0**; **0 DDL**; `git diff --check` limpio; no se modificaron PHP ni JS de producción, por lo que no hubo objetivos nuevos de `php -l` ni `node --check`.
