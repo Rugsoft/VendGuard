@@ -2,7 +2,7 @@
 
 **Módulo:** `43-site-service-history-vault` (Feature 32 de [`docs/features_pendientes.md`](../../docs/features_pendientes.md))
 **Versión:** 1.2 (Alineado con `spec.md` v1.2 y `plan.md` v1.2: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-4`)<br>
-**Estado:** v1.2 actualizado el 2026-12-12 · Puerta SDD Fase 2 superada · En ejecución (`1/9` tareas)\
+**Estado:** v1.2 actualizado el 2026-12-12 · Puerta SDD Fase 2 superada · En ejecución (`2/9` tareas)\
 **Metodología:** SDD (Specification-Driven Development) · Clean Architecture · TDD / Guardas de Esquema, Diseño y Rendimiento
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -49,7 +49,7 @@ flowchart LR
   - **Verificación prevista:** `php tests/unit/SiteServiceHistoryDomainTest.php`
   - **Cierre (2026-12-13):** creados `SiteServiceHistoryFilterValidator` (mes por defecto en `Europe/Madrid`, `'all'` solo en listado, ventana semiabierta `[01 00:00:00, siguiente 00:00:00)`, `q` sin espacios ni `#` y `<= 64`, paginación `1..50` con `20` por defecto y `INVALID_FILTER_PARAMS` / `INVALID_SHEET_ID` con el campo culpable), `SiteServiceHistoryFilterDto` (bloque `filters` de siete claves), `SiteServiceHistoryCalculator` (SLA neto descontando `PENDING_INFO`, techo de `240 min` vía `SlaTargetCalculator::isColdChainRisk()`, `NOT_APPLICABLE` en `CANCELLED` y `CLOSED` sin `resolved_at`, ventana de garantía de `48 h`, alias enmascarado `L1_RESTOCKER`/`L2_SAT` desde `s.technician_id`, regla `S7`, `mixed_sla_tiers_in_month`, orden sanitario `QA-3` y tope `200` en `interventions`) y `SiteServiceSheetProjector` (lista blanca, `parts` solo `{name, quantity}`, técnico sustituido por alias y `signer_document` con los 4 últimos caracteres). `SiteServiceHistoryDomainTest.php` **187/187 aserciones · `exit=0`**; `php -l` limpio en los 5 ficheros y `git diff --check` sin hallazgos; **0 DDL**.
 
-- [ ] **T-SHV-02 · Contrato e implementación PDO de lectura sin DDL (`SiteServiceHistoryRepositoryInterface`, `PdoSiteServiceHistoryRepository`) + suite `PdoSiteServiceHistoryRepositoryTest.php`**
+- [x] **T-SHV-02 · Contrato e implementación PDO de lectura sin DDL (`SiteServiceHistoryRepositoryInterface`, `PdoSiteServiceHistoryRepository`) + suite `PdoSiteServiceHistoryRepositoryTest.php`**
   - **Requisitos:** `RF-01.1`, `RF-01.2`, `RF-02`, `RF-03.1`, `RF-04.1`, `RNF-01`, `RNF-02`, `D1`–`D3`, `D6`, `C1`, `C2`, `Q1`, `Q4`, `QA-1`, `QA-2`, `QA-4`, `Art. II`, `Art. III`, `Art. IV`.
   - **Ficheros:**
     - Crear: `src/Core/Domain/Repository/SiteServiceHistoryRepositoryInterface.php`, `src/Infrastructure/Repository/PdoSiteServiceHistoryRepository.php`.
@@ -60,6 +60,7 @@ flowchart LR
   - **Alcance TDD:**
     - Primero en rojo sobre PostgreSQL hermético: aislamiento estricto por `location_id`, `i.deleted_at IS NULL` en todas las consultas (`QA-4`), inclusión de `preventive_order_id IS NOT NULL` (`QA-2`) y exclusión de `preventive_maintenance_orders`, máquinas en baja lógica con actividad (`is_active = false`), `machine_id` de otra sede devolviendo vacío (`C2`), `LATERAL` de regla `S7` (`sh.resolution_at = i.resolved_at`, `Q4`) sin N+1, escape literal de `\`, `%` y `_` en `q` (`ILIKE`), lectura de `s.technician_id` en hojas vigentes e históricas (`QA-4`), detección batch de hojas previas para reaperturas (`QA-1`) y generación de `available_months` (12 meses + históricos).
   - **Verificación prevista:** `php tests/integration/PdoSiteServiceHistoryRepositoryTest.php`
+  - **Cierre (2026-12-13):** creados `SiteServiceHistoryRepositoryInterface` (6 métodos de lectura pura, contrato de fila documentado y `findServiceSheetContext` con `has_previous_service_sheet`, `requested_sheet_found` y `operator_id`) y `PdoSiteServiceHistoryRepository` con CTE común de histórico (`i.deleted_at IS NULL`, estados finalizados, correctivas con `preventive_order_id`), SLA calculado en SQL (`GREATEST(0, …)` con descuento de pausas y techo de `240 min`), hoja vigente por `LATERAL` anclado a la regla `S7`, conteo de hojas y `COUNT` independiente de la página, escape `LIKE` de `\`, `%` y `_`, selector de máquinas activas más bajas con historial y `available_months` (12 naturales + históricos), y contexto de albarán con `s.technician_id`, documento congelado o vivo y detección batch de hojas previas. `PdoSiteServiceHistoryRepositoryTest.php` **80/80 aserciones · `exit=0`** sobre esquema aislado `t_shv02_repositorio` (61 tablas, residuo 0); regresión directa `SiteServiceHistoryDomainTest` **187/187 · `exit=0`**; `php -l` limpio en los tres ficheros y `git diff --check` sin hallazgos; **0 DDL**.
 
 - [ ] **T-SHV-03 · Servicio de aplicación y trazabilidad de auditoría (`SiteServiceHistoryService`) + suite `SiteServiceHistoryServiceTest.php`**
   - **Requisitos:** `RF-01`–`RF-04`, `RF-06.2`, `D3`, `D4`, `C4`, `C5`, `Q1`, `Q3`, `Q4`, `Q6`, `QA-1`, `QA-3`, `QA-4`, `Art. III.3`, `Art. V.4`.
