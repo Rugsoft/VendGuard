@@ -1277,6 +1277,57 @@ export class ApiClient {
       return this.post(`/location/refunds/${encodeURIComponent(refundId)}/deliver`, {
         pickup_pin: String(pickupPin ?? '')
       });
+    },
+
+    /**
+     * Página del Archivo Histórico de Actuaciones de la sede autenticada (RF-01).
+     * Solo viajan los filtros del contrato; los vacíos se omiten para que el
+     * backend aplique sus valores por defecto.
+     * @param {Object} [params={}]
+     * @returns {Promise<Object>}
+     */
+    getServiceHistory: (params = {}) => {
+      const allowed = ['month', 'machine_id', 'status', 'sla_outcome', 'q', 'page', 'per_page'];
+      const search = new URLSearchParams();
+      for (const key of allowed) {
+        const value = params[key];
+        if (value !== undefined && value !== null && String(value).trim() !== '') {
+          search.append(key, String(value).trim());
+        }
+      }
+      const qs = search.toString() ? `?${search.toString()}` : '';
+      return this.get(`/site/service-history${qs}`);
+    },
+
+    /**
+     * Resumen mensual de SLA sin auditoría (RF-02, D4).
+     * @param {string} month - `YYYY-MM`
+     * @returns {Promise<Object>}
+     */
+    getMonthlySlaSummary: (month) => {
+      return this.get(`/site/service-history/sla-summary?month=${encodeURIComponent(month)}`);
+    },
+
+    /**
+     * Informe mensual A4 de SLA; el backend firma VIEW_SITE_SLA_REPORT (RF-04).
+     * @param {string} month - `YYYY-MM`
+     * @returns {Promise<Object>}
+     */
+    getMonthlySlaReport: (month) => {
+      return this.get(`/site/service-history/sla-report?month=${encodeURIComponent(month)}`);
+    },
+
+    /**
+     * Albarán A4 proyectado de una incidencia terminada (RF-03, Q1).
+     * @param {number|string} incidentId
+     * @param {number|string|null} [sheetId=null]
+     * @returns {Promise<Object>}
+     */
+    getServiceSheet: (incidentId, sheetId = null) => {
+      const suffix = sheetId !== null && sheetId !== undefined && String(sheetId).trim() !== ''
+        ? `?sheet_id=${encodeURIComponent(sheetId)}`
+        : '';
+      return this.get(`/site/incidents/${encodeURIComponent(incidentId)}/service-sheet${suffix}`);
     }
   };
 

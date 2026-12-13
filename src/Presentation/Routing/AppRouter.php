@@ -154,6 +154,14 @@ class AppRouter
         $router->get('/api/site/certificates/machine/{code}', [\VendGuard\Presentation\Controller\SiteSanitaryController::class, 'getMachineCertificate'], [$siteAuth]);
         $router->get('/api/site/certificates/global', [\VendGuard\Presentation\Controller\SiteSanitaryController::class, 'getGlobalCertificate'], [$siteAuth]);
 
+        // Archivo Histórico de Actuaciones, SLA y Albaranes A4 (Módulo 43: T-SHV-04).
+        // Las dos rutas estáticas se registran antes que el listado y el albarán es
+        // una ruta propia: ninguna lectura de otra sede escapa del token de centro.
+        $router->get('/api/site/service-history/sla-summary', [\VendGuard\Presentation\Controller\SiteServiceHistoryController::class, 'getSlaSummary'], [$siteAuth]);
+        $router->get('/api/site/service-history/sla-report', [\VendGuard\Presentation\Controller\SiteServiceHistoryController::class, 'getSlaReport'], [$siteAuth]);
+        $router->get('/api/site/service-history', [\VendGuard\Presentation\Controller\SiteServiceHistoryController::class, 'getHistory'], [$siteAuth]);
+        $router->get('/api/site/incidents/{id}/service-sheet', [\VendGuard\Presentation\Controller\SiteServiceHistoryController::class, 'getServiceSheet'], [$siteAuth]);
+
         // -----------------------------------------------------------------
         // 4. Módulo de Coordinación y Triaje (T-25, T-26, T-27)
         // -----------------------------------------------------------------
