@@ -2554,7 +2554,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   display: flex;
   gap: 8px;
   margin-bottom: 20px;
-  border-bottom: 1px solid var(--color-hairline, #c8cfda);
+  border-bottom: 1px solid var(--color-hairline);
   padding-bottom: 10px;
   flex-wrap: nowrap;
   max-width: 100%;
