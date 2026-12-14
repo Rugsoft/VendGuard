@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>VendGuard · sonda de layout M43 · Histórico de sede</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/css/design-tokens.css">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/service-sheet.css">
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100%; scrollbar-width: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    body { background: var(--color-canvas); font-family: var(--font-body); color: var(--color-slate); }
+    #app { min-width: 0; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import * as Vue from '/assets/js/vendor/vue.esm-browser.prod.js';
+    const { api } = await import('/assets/js/api.js');
+    const { store } = await import('/assets/js/store.js');
+    const { LocationPortalView } = await import('/assets/js/views/LocationPortalView.js');
+
+    window.__requests = [];
+    window.__auditEvents = [];
+    window.__harnessReady = false;
+    window.__harnessState = {};
+
+    const jsonResponse = (payload) => new Response(JSON.stringify(payload), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+
+    const location = {
+      id: 1,
+      site_code: 'SEDE-01',
+      name: 'Hospital Universitario Central',
+      address: 'Avenida de la Salud 43, Barcelona',
+      contact_name: 'Marta Soler',
+      contact_email: 'sede@example.test',
+      sla_tier: 'STANDARD',
+      sla_tier_label: 'Estándar'
+    };
+
+    const machines = [
+      {
+        id: 1,
+        code: 'SEDE-A1',
+        model: 'VendMax 500',
+        machine_type: 'PERISHABLE_FOOD',
+        floor_wing: 'Planta baja · Ala Este',
+        sanitary_status: null,
+        is_blocked_no_access: false,
+        active_incident: {
+          id: 101,
+          ticket_code: 'INC-SHV-0001',
+          status: 'RESOLVED',
+          urgency: 'HIGH',
+          sla_tier_label: 'Estándar',
+          sla_target_minutes: 240,
+          sla_target_at: '2026-12-03 12:00:00+01',
+          resolved_at: '2026-12-03 09:30:00+01',
+          public_comments_count: 2,
+          has_previous_service_sheet: true,
+          pending_info_reason_category: null,
+          pending_info_reason_text: null,
+          opportunistic_mode: null
+        }
+      },
+      {
+        id: 2,
+        code: 'SEDE-B2',
+        model: 'SnackPro',
+        machine_type: 'SNACKS',
+        floor_wing: 'Planta primera',
+        sanitary_status: null,
+        is_blocked_no_access: false,
+        active_incident: null
+      }
+    ];
+
+    const historyItems = [
+      {
+        incident_id: 101,
+        ticket_code: 'INC-SHV-0001',
+        machine_id: 1,
+        machine_code: 'SEDE-A1',
+        machine_model: 'VendMax 500',
+        machine_type: 'PERISHABLE_FOOD',
+        machine_is_active: true,
+        category: 'TEMPERATURE_COLD',
+        category_label: 'Cadena de frío',
+        urgency: 'HIGH',
+        status: 'RESOLVED',
+        status_label: 'Resuelta',
+        in_warranty_window: true,
+        dispatch_level: 'L2_SAT',
+        is_level1_restocker: false,
+        cancellation_notice: null,
+        technician_alias: 'Servicio Técnico Oficial · Operador #07',
+        sla_tier: 'STANDARD',
+        sla_tier_label: 'Estándar',
+        is_cold_chain_risk: true,
+        effective_sla_target_minutes: 240,
+        net_resolution_seconds: 5400,
+        sla_outcome: 'BREACHED',
+        created_at: '2026-12-03 08:00:00+01',
+        resolved_at: '2026-12-03 09:30:00+01',
+        closed_at: null,
+        cancelled_at: null,
+        effective_activity_at: '2026-12-03 09:30:00+01',
+        can_open_service_sheet: true,
+        has_current_service_sheet: true,
+        service_sheet_signed: true,
+        service_sheets_count: 2
+      },
+      {
+        incident_id: 102,
+        ticket_code: 'INC-SHV-0002',
+        machine_id: 2,
+        machine_code: 'SEDE-B2',
+        machine_model: 'SnackPro',
+        machine_type: 'SNACKS',
+        machine_is_active: false,
+        category: 'OTHER',
+        category_label: 'Otros',
+        urgency: 'LOW',
+        status: 'CANCELLED',
+        status_label: 'Cancelada',
+        in_warranty_window: false,
+        dispatch_level: 'L1_RESTOCKER',
+        is_level1_restocker: true,
+        cancellation_notice: 'Actuación cancelada · No computa en SLA',
+        technician_alias: 'Servicio de Reposición · Operador #03',
+        sla_tier: 'STANDARD',
+        sla_tier_label: 'Estándar',
+        is_cold_chain_risk: false,
+        effective_sla_target_minutes: 240,
+        net_resolution_seconds: null,
+        sla_outcome: 'NOT_APPLICABLE',
+        created_at: '2026-12-04 09:00:00+01',
+        resolved_at: null,
+        closed_at: null,
+        cancelled_at: '2026-12-04 10:00:00+01',
+        effective_activity_at: '2026-12-04 10:00:00+01',
+        can_open_service_sheet: false,
+        has_current_service_sheet: false,
+        service_sheet_signed: null,
+        service_sheets_count: 0
+      }
+    ];
+
+    const summary = {
+      resolved_total: 12,
+      cancelled_total: 1,
+      sla_compliant_count: 9,
+      sla_breached_count: 3,
+      sla_compliance_pct: 75,
+      avg_net_mttr_seconds: 5400,
+      cold_chain_total: 4,
+      cold_chain_compliant_count: 3,
+      cold_chain_breached_count: 1,
+      cold_chain_compliance_pct: 75,
+      has_cold_chain_alert: true,
+      sat_resolved_total: 12,
+      signed_sheets_count: 8,
+      attested_absence_sheets_count: 2,
+      mixed_sla_tiers_in_month: true
+    };
+
+    const report = {
+      generated_at: '2026-12-13 10:00:00+01',
+      month: '2026-12',
+      month_label: 'diciembre de 2026',
+      location,
+      summary,
+      by_machine: [
+        {
+          machine_id: 1,
+          machine_code: 'SEDE-A1',
+          machine_model: 'VendMax 500',
+          machine_type: 'PERISHABLE_FOOD',
+          machine_is_active: true,
+          resolved_count: 4,
+          compliant_count: 3,
+          breached_count: 1,
+          compliance_pct: 75,
+          avg_net_mttr_seconds: 5400,
+          cold_chain_breached_count: 1
+        }
+      ],
+      interventions_limit: 200,
+      interventions_total: 201,
+      interventions_truncated: true,
+      interventions: [historyItems[0]]
+    };
+
+    const sheet = (sheetId) => ({
+      current: sheetId !== 8,
+      ticket_code: 'INC-SHV-0001',
+      status: 'RESOLVED',
+      document: {
+        ticket_code: 'INC-SHV-0001',
+        resolved_at: '2026-12-03 09:30:00+01',
+        location: { name: location.name, address: location.address },
+        machine: { code: 'SEDE-A1', model: 'VendMax 500' },
+        technician: { name: 'Servicio Técnico Oficial · Operador #07' },
+        diagnosis: 'Termostato descalibrado en el módulo de frío.',
+        action: 'Calibración y prueba de estabilidad térmica durante una hora.',
+        parts: [{ name: 'Sonda térmica', quantity: 1 }]
+      },
+      sheet: {
+        id: sheetId,
+        signed: true,
+        signer_name: 'Ana Ruiz',
+        signer_document: '*****678Z',
+        png_base64: '',
+        recorded_at: sheetId === 8 ? '2026-11-20 12:00:00+01' : '2026-12-03 09:35:00+01',
+        resolved_at: sheetId === 8 ? '2026-11-20 11:30:00+01' : '2026-12-03 09:30:00+01'
+      },
+      history: [
+        { id: 9, signed: true, current: true, resolved_at: '2026-12-03 09:30:00+01' },
+        { id: 8, signed: true, current: false, resolved_at: '2026-11-20 11:30:00+01' }
+      ]
+    });
+
+    window.fetch = async (input, init = {}) => {
+      const url = String(typeof input === 'string' ? input : input.url);
+      const parsed = new URL(url, window.location.origin);
+      const headers = init.headers instanceof Headers
+        ? Object.fromEntries(init.headers.entries())
+        : { ...(init.headers ?? {}) };
+      window.__requests.push({ url: parsed.pathname + parsed.search, method: init.method ?? 'GET', headers });
+
+      if (parsed.pathname === '/api/locations/SEDE-01/machines') {
+        return jsonResponse({ success: true, data: machines });
+      }
+
+      if (parsed.pathname === '/api/satisfaction/pending') {
+        return jsonResponse({ success: true, data: { items: [], pending_total: 0 } });
+      }
+
+      if (parsed.pathname === '/api/site/service-history/sla-summary') {
+        return jsonResponse({
+          success: true,
+          data: { month: '2026-12', month_label: 'diciembre de 2026', location, summary }
+        });
+      }
+
+      if (parsed.pathname === '/api/site/service-history/sla-report') {
+        return jsonResponse({ success: true, data: report });
+      }
+
+      if (parsed.pathname === '/api/site/service-history') {
+        const page = Number(parsed.searchParams.get('page') ?? '1');
+        return jsonResponse({
+          success: true,
+          data: {
+            filters: { month: parsed.searchParams.get('month') ?? '2026-12', page, per_page: 20 },
+            available_filters: {
+              machines: [
+                { id: 1, code: 'SEDE-A1', model: 'VendMax 500', is_active: true },
+                { id: 2, code: 'SEDE-B2', model: 'SnackPro', is_active: false }
+              ],
+              available_months: [
+                { value: '2026-12', label: 'Diciembre 2026' },
+                { value: '2026-11', label: 'Noviembre 2026' }
+              ],
+              statuses: ['RESOLVED', 'CLOSED', 'CANCELLED'],
+              sla_outcomes: ['COMPLIANT', 'BREACHED', 'NOT_APPLICABLE']
+            },
+            pagination: { page, per_page: 20, total: 21, total_pages: 2 },
+            items: page === 2
+              ? [{ ...historyItems[0], incident_id: 103, ticket_code: 'INC-SHV-0003' }]
+              : historyItems
+          }
+        });
+      }
+
+      if (parsed.pathname === '/api/site/incidents/101/service-sheet') {
+        const requested = Number(parsed.searchParams.get('sheet_id') ?? '9');
+        window.__auditEvents.push({
+          ticket_code: 'INC-SHV-0001',
+          sheet_id: parsed.searchParams.has('sheet_id') ? requested : null
+        });
+        return jsonResponse({ success: true, data: sheet(requested === 8 ? 8 : 9) });
+      }
+
+      return jsonResponse({ success: true, data: { items: [], pending_total: 0 } });
+    };
+
+    store.setSiteSession(location, 'site_token_harness');
+
+    const app = Vue.createApp(LocationPortalView);
+    app.mount('#app');
+
+    setTimeout(() => {
+      window.__harnessState = {
+        authenticated: store.isSiteSession,
+        machines: document.querySelectorAll('.vg-machine-card').length,
+        tabs: document.querySelectorAll('[data-testid^="location-portal-tab-"]').length
+      };
+      window.__harnessReady = true;
+    }, 500);
+  </script>
+</body>
+</html>

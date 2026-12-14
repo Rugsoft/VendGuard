@@ -24,6 +24,7 @@
  */
 
 import { api } from '../api.js';
+import { formatDateTime as formatDateTimeShared } from '../utils/DateTimeFormat.js';
 import { ModalDialog } from './ModalDialog.js';
 
 /** Etiqueta normativa del bloque de firma (Q8, RD-15). */
@@ -53,8 +54,9 @@ export const ServiceSheetModal = {
       default: null
     },
     /**
-     * Rol del lector: `technician` lee por su ruta (asignado o firmante) y `coordinator`
-     * por la de coordinación. El servidor es quien autoriza (RD-17).
+     * Rol del lector: `technician` lee por su ruta (asignado o firmante), `coordinator`
+     * por la de coordinación y `site` por la del Portal de Sede (Módulo 43). El
+     * servidor es quien autoriza (RD-17, Art. V.4).
      */
     audience: {
       type: String,
@@ -67,7 +69,8 @@ export const ServiceSheetModal = {
       isLoading: false,
       loadError: '',
       data: null,
-      selectedSheetId: null
+      selectedSheetId: null,
+      inFlightKey: null
     };
   },
   computed: {
@@ -139,6 +142,9 @@ export const ServiceSheetModal = {
   methods: {
     /** Cliente del rol que lee: el servidor decide si tiene derecho (RD-17). */
     clientFor(audience = this.audience) {
+      if (audience === 'site') {
+        return api.site;
+      }
       return audience === 'coordinator' ? api.coordinator : api.technician;
     },
 
@@ -152,6 +158,15 @@ export const ServiceSheetModal = {
       if (!this.incidentId) {
         return null;
       }
+
+      // Abrir el modal cambia `incidentId` y `modelValue` a la vez, y sus dos
+      // watchers llaman aquí. Se descarta la segunda carga idéntica en vuelo
+      // para no duplicar la petición ni el evento de auditoría del servidor.
+      const requestKey = `${this.incidentId}:${sheetId ?? 'current'}`;
+      if (this.inFlightKey === requestKey) {
+        return null;
+      }
+      this.inFlightKey = requestKey;
 
       this.isLoading = true;
       this.loadError = '';
@@ -168,6 +183,9 @@ export const ServiceSheetModal = {
         this.$emit('error', error);
         return null;
       } finally {
+        if (this.inFlightKey === requestKey) {
+          this.inFlightKey = null;
+        }
         this.isLoading = false;
       }
     },
@@ -185,27 +203,15 @@ export const ServiceSheetModal = {
     },
 
     /**
-     * Fecha legible para el papel. Acepta ISO con zona y la marca `Y-m-d H:i:s` de la base,
-     * y devuelve cadena vacía cuando no hay valor utilizable.
+     * Fecha legible para el papel. La utilidad compartida normaliza ISO, la marca SQL
+     * de la base y el offset corto `+00`; sin valor se conserva la cadena vacía.
      */
     formatDateTime(value) {
       if (value === null || value === undefined || value === '') {
         return '';
       }
 
-      const normalized = String(value).replace(' ', 'T');
-      const parsed = new Date(normalized);
-      if (Number.isNaN(parsed.getTime())) {
-        return String(value);
-      }
-
-      return parsed.toLocaleString('es-ES', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
+      return formatDateTimeShared(value);
     }
   },
   template: `

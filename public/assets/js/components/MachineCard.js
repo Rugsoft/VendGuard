@@ -42,13 +42,20 @@ export const MachineCard = {
       required: true
     }
   },
-  emits: ['report', 'open-comments', 'reopen', 'select'],
+  emits: ['report', 'open-comments', 'reopen', 'select', 'previous-sheet'],
   computed: {
     activeIncident() {
       return this.machine?.active_incident || null;
     },
     hasActiveIncident() {
       return this.activeIncident !== null;
+    },
+    /**
+     * Reapertura con albarán previo (Módulo 43, QA-1): solo entonces la tarjeta
+     * ofrece la lectura del papel firmado de la visita anterior.
+     */
+    hasPreviousServiceSheet() {
+      return this.activeIncident?.has_previous_service_sheet === true;
     },
     isUnderWarranty() {
       if (!this.activeIncident) return false;
@@ -191,6 +198,9 @@ export const MachineCard = {
     handleReopenClick() {
       this.$emit('reopen', this.machine);
     },
+    handlePreviousSheetClick() {
+      this.$emit('previous-sheet', this.machine);
+    },
     handleCardClick() {
       this.$emit('select', this.machine);
     }
@@ -214,6 +224,9 @@ export const MachineCard = {
         transition: 'box-shadow 0.2s ease, border-color 0.2s ease'
       }"
     >
+      <!-- Optional slot for the site SLA strip, inside the card border. -->
+      <slot name="incident-sla"></slot>
+
       <!-- Top: Header & Badges -->
       <div>
         <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
@@ -448,6 +461,16 @@ export const MachineCard = {
 
       <!-- Bottom: Action Buttons (4px interactive radius) -->
       <div>
+        <button
+          v-if="hasPreviousServiceSheet"
+          type="button"
+          class="vg-btn vg-btn-secondary vg-machine-previous-sheet"
+          data-testid="btn-machine-previous-sheet"
+          style="width: 100%; margin-bottom: 8px; border-radius: var(--radius-interactive, 4px); font-size: 13px;"
+          @click="handlePreviousSheetClick"
+        >
+          📄 Albarán anterior
+        </button>
         <!-- If operational -> Report button -->
         <button
           v-if="!hasActiveIncident"

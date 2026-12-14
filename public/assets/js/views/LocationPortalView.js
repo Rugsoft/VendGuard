@@ -26,6 +26,8 @@ import { SiteSanitaryStatusTab } from '../components/SiteSanitaryStatusTab.js';
 import { SanitaryCertificateModal } from '../components/SanitaryCertificateModal.js';
 import { SiteGlobalCertificateModal } from '../components/SiteGlobalCertificateModal.js';
 import { LocationRefundsTab } from '../components/LocationRefundsTab.js';
+import { LocationServiceHistoryTab } from '../components/LocationServiceHistoryTab.js';
+import { ServiceSheetModal } from '../components/ServiceSheetModal.js';
 import { isPendingInfoStatus, AMBER_TECHNICAL_TOKENS } from '../utils/IncidentStatusPermissions.js';
 import { PAUSE_REASON_CATEGORIES } from '../components/PendingInfoPauseModal.js';
 
@@ -40,6 +42,8 @@ export const LocationPortalView = {
     SanitaryCertificateModal,
     SiteGlobalCertificateModal,
     LocationRefundsTab,
+    LocationServiceHistoryTab,
+    ServiceSheetModal,
     SatisfactionSurveyModal
   },
   emits: ['report-incident', 'open-comments', 'reopen-incident'],
@@ -65,7 +69,7 @@ export const LocationPortalView = {
       machines: [],
       isLoadingMachines: false,
       machinesError: '',
-      activePortalTab: 'machines', // 'machines' | 'sanitary' | 'refunds'
+      activePortalTab: 'machines', // 'machines' | 'sanitary' | 'refunds' | 'history'
       activeFilter: 'all', // 'all' | 'incident' | 'operational'
       selectedMachine: null,
       showReportModal: false,
@@ -79,7 +83,10 @@ export const LocationPortalView = {
       /** Total real de pendientes: no se recorta al tope de 20 de la lista. */
       pendingSurveyTotal: 0,
       isLoadingSurveys: false,
-      showSurveyModal: false
+      showSurveyModal: false,
+      /** Albarán previo de una reapertura abierto desde la tarjeta (QA-1). */
+      showPreviousSheetModal: false,
+      previousSheetIncidentId: null
     };
   },
   computed: {
@@ -417,6 +424,19 @@ export const LocationPortalView = {
 
     onViewGlobalCertificate() {
       this.showGlobalCertModal = true;
+    },
+
+    /**
+     * Abre el albarán de la visita anterior de una reapertura (Módulo 43, QA-1).
+     * La tarjeta solo ofrece la puerta cuando el servidor publica la hoja previa.
+     */
+    onPreviousServiceSheet(machine) {
+      const incidentId = Number(machine?.active_incident?.id) || null;
+      if (incidentId === null) {
+        return;
+      }
+      this.previousSheetIncidentId = incidentId;
+      this.showPreviousSheetModal = true;
     }
   },
   template: `
@@ -532,17 +552,18 @@ export const LocationPortalView = {
       <div v-else>
         <!-- Location Header Banner (8px card radius) -->
         <div
-          class="vg-card"
-          style="border-radius: var(--radius-card, 8px); margin-bottom: 24px; padding: 20px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;"
+          class="vg-card vg-location-portal-header"
+          style="border-radius: var(--radius-card, 8px); margin-bottom: 24px; padding: 20px 24px;"
         >
-          <div>
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+          <div class="vg-location-portal-header__identity">
+            <div class="vg-location-portal-header__title">
               <span
+                class="vg-location-portal-header__badge"
                 style="background-color: var(--color-primary, #2560ff); color: #ffffff; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: var(--radius-interactive, 4px);"
               >
                 {{ location.site_code }}
               </span>
-              <h2 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 20px; font-weight: 700; color: var(--color-ink, #000000); margin: 0;">
+              <h2 class="vg-location-portal-header__name" style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 20px; font-weight: 700; color: var(--color-ink, #000000); margin: 0;">
                 {{ location.name }}
               </h2>
             </div>
@@ -555,13 +576,12 @@ export const LocationPortalView = {
             </div>
           </div>
 
-          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <div class="vg-location-portal-header__actions">
             <a
               href="/docs/guia_rapida_por_rol_a4.html#guia-sede"
               target="_blank"
               rel="noopener"
-              class="vg-btn vg-btn-secondary"
-              style="height: 36px; padding: 0 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border-radius: var(--radius-interactive, 4px);"
+              class="vg-btn vg-btn-secondary vg-location-portal-header__action"
               title="Guía rápida del Responsable de Sede (A4 imprimible): reportar averías, seguimiento y reaperturas"
               aria-label="Abrir guía rápida de sede en formato A4"
               data-testid="btn-role-guide-location"
@@ -571,12 +591,11 @@ export const LocationPortalView = {
 
             <button
               type="button"
-              class="vg-btn vg-btn-secondary"
-              style="border-radius: var(--radius-interactive, 4px); font-size: 13px; height: 36px;"
+              class="vg-btn vg-btn-secondary vg-location-portal-header__action"
               :disabled="isLoadingMachines"
               @click="loadMachines"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="23 4 23 10 17 10"></polyline>
                 <polyline points="1 20 1 14 7 14"></polyline>
                 <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
@@ -587,7 +606,7 @@ export const LocationPortalView = {
         </div>
 
         <!-- Portal Section Tabs: Machines vs Sanitary (RF-PREV-06, RF-PREV-07) -->
-        <div class="vg-location-portal-tabs" style="display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--color-hairline, #c8cfda); padding-bottom: 10px;">
+        <div class="vg-location-portal-tabs">
           <button
             type="button"
             class="vg-btn"
@@ -638,6 +657,24 @@ export const LocationPortalView = {
             @click="setPortalTab('refunds')"
           >
             💶 Reintegros
+          </button>
+          <button
+            type="button"
+            class="vg-btn"
+            data-testid="location-portal-tab-history"
+            :style="{
+              backgroundColor: activePortalTab === 'history' ? 'var(--color-primary)' : 'var(--color-surface-card)',
+              color: activePortalTab === 'history' ? 'var(--color-surface-card)' : 'var(--color-slate)',
+              border: '1px solid ' + (activePortalTab === 'history' ? 'var(--color-primary)' : 'var(--color-hairline)'),
+              borderRadius: 'var(--radius-interactive, 4px)',
+              fontSize: '13px',
+              fontWeight: '600',
+              height: '36px',
+              padding: '0 16px'
+            }"
+            @click="setPortalTab('history')"
+          >
+            🏛️ Histórico y Albaranes
           </button>
         </div>
 
@@ -806,24 +843,28 @@ export const LocationPortalView = {
             style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;"
           >
             <div v-for="m in filteredMachines" :key="m.id" class="vg-machine-card-wrap">
-              <!-- Plazo comprometido de cada aviso de la sede (Módulo 30, RF-07.3). -->
-              <div
-                v-if="m.active_incident"
-                class="vg-sla-contract-row vg-portal-incident-sla"
-                data-testid="location-portal-incident-sla"
-              >
-                <span class="vg-sla-contract-badge">{{ m.active_incident.sla_tier_label || locationSlaLabel || 'Contrato de sede' }}</span>
-                <span>Plazo objetivo: <strong>{{ slaTargetLabel(m.active_incident.sla_target_minutes) }}</strong></span>
-                <span v-if="m.active_incident.sla_target_at" class="vg-sla-contract-deadline">
-                  · Vence: {{ formatPortalDeadline(m.active_incident.sla_target_at) }}
-                </span>
-              </div>
               <MachineCard
                 :machine="m"
                 @report="onReport"
                 @open-comments="onOpenComments"
                 @reopen="onReopen"
-              />
+                @previous-sheet="onPreviousServiceSheet"
+              >
+                <!-- Plazo comprometido de cada aviso de la sede (Módulo 30, RF-07.3). -->
+                <template #incident-sla>
+                  <div
+                    v-if="m.active_incident"
+                    class="vg-sla-contract-row vg-portal-incident-sla"
+                    data-testid="location-portal-incident-sla"
+                  >
+                    <span class="vg-sla-contract-badge">{{ m.active_incident.sla_tier_label || locationSlaLabel || 'Contrato de sede' }}</span>
+                    <span>Plazo objetivo: <strong>{{ slaTargetLabel(m.active_incident.sla_target_minutes) }}</strong></span>
+                    <span v-if="m.active_incident.sla_target_at" class="vg-sla-contract-deadline">
+                      · Vence: {{ formatPortalDeadline(m.active_incident.sla_target_at) }}
+                    </span>
+                  </div>
+                </template>
+              </MachineCard>
             </div>
           </div>
         </div>
@@ -839,6 +880,11 @@ export const LocationPortalView = {
         <!-- TAB 3: Refunds Desk Tab (RF-REF-06, RF-REF-10, Art. V.4) -->
         <div v-else-if="activePortalTab === 'refunds'">
           <LocationRefundsTab />
+        </div>
+
+        <!-- TAB 4: Historia, SLA y Albaranes A4 (Módulo 43, RF-05) -->
+        <div v-else-if="activePortalTab === 'history'">
+          <LocationServiceHistoryTab />
         </div>
 
         <!-- Incident Report Modal. El buzón oficial de la sede viaja como prop para
@@ -880,6 +926,13 @@ export const LocationPortalView = {
         <!-- Site Global Consolidated Certificate Modal (RF-PREV-07, EARS 7.2) -->
         <SiteGlobalCertificateModal
           v-model="showGlobalCertModal"
+        />
+
+        <!-- Albarán previo de una reapertura, canal de sede (Módulo 43, QA-1) -->
+        <ServiceSheetModal
+          v-model="showPreviousSheetModal"
+          :incident-id="previousSheetIncidentId"
+          audience="site"
         />
 
         <!-- Post-resolution satisfaction survey (Módulo 20, RF-05.1–05.5, R3) -->

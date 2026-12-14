@@ -171,6 +171,7 @@ export const AUDIT_ACTION_CATALOG = Object.freeze([
   { code: 'LOCATION_ACCESS_CODE_REISSUED', label: 'Reemisión de Clave de Centro', tone: 'warning', group: 'location' },
   { code: 'LOCATION_ZONE_REASSIGNED', label: 'Sede Recolocada por Traslado de Código Postal', tone: 'info', group: 'location' },
   { code: 'LOCATION_ZONE_MANUAL_OVERRIDE', label: 'Zona de Sede Forzada a Mano', tone: 'warning', group: 'location' },
+  { code: 'VIEW_SITE_SLA_REPORT', label: 'Consulta del Informe Mensual de SLA', tone: 'info', group: 'location' },
   { code: 'ZONE_CREATED', label: 'Alta de Zona Operativa', tone: 'success', group: 'zone' },
   { code: 'ZONE_UPDATED', label: 'Modificación de Zona Operativa', tone: 'neutral', group: 'zone' },
   { code: 'ZONE_DEACTIVATED', label: 'Desactivación de Zona Operativa', tone: 'danger', group: 'zone' },

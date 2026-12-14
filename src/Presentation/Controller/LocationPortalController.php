@@ -32,6 +32,7 @@ use VendGuard\Core\Domain\Repository\IncidentRepositoryInterface;
 use VendGuard\Core\Domain\Repository\LocationRepositoryInterface;
 use VendGuard\Core\Domain\Repository\MachineRepositoryInterface;
 use VendGuard\Core\Domain\Repository\RefundRequestRepositoryInterface;
+use VendGuard\Core\Domain\Repository\SiteServiceHistoryRepositoryInterface;
 use VendGuard\Core\Domain\Repository\TransactionManagerInterface;
 use VendGuard\Core\Service\SlaTargetCalculator;
 use VendGuard\Core\Service\UrgencyCalculator;
@@ -39,6 +40,7 @@ use VendGuard\Core\Domain\ValueObject\IncidentCategory;
 use VendGuard\Core\Domain\ValueObject\Level1IssueType;
 use VendGuard\Core\Service\RestockerSatSynergyValidator;
 use VendGuard\Core\Domain\ValueObject\IncidentStatus;
+use VendGuard\Infrastructure\Database\ConnectionFactory;
 use VendGuard\Infrastructure\Database\PdoTransactionManager;
 use VendGuard\Infrastructure\Notification\NotificationOutboxEnqueuerFactory;
 use VendGuard\Infrastructure\Repository\PdoAuditLogRepository;
@@ -46,6 +48,7 @@ use VendGuard\Infrastructure\Repository\PdoIncidentRepository;
 use VendGuard\Infrastructure\Repository\PdoLocationRepository;
 use VendGuard\Infrastructure\Repository\PdoMachineRepository;
 use VendGuard\Infrastructure\Repository\PdoRefundRequestRepository;
+use VendGuard\Infrastructure\Repository\PdoSiteServiceHistoryRepository;
 use VendGuard\Infrastructure\Storage\FileStorageCompensator;
 use VendGuard\Infrastructure\Storage\LocalFileUploader;
 use VendGuard\Presentation\Http\Request;
@@ -91,6 +94,9 @@ class LocationPortalController
     private ?TransactionManagerInterface $transactionManager;
     private ?IncidentTicketAllocator $ticketAllocator;
 
+    /** Lectura batch de hojas previas para la puerta `QA-1`; se resuelve bajo demanda. */
+    private ?SiteServiceHistoryRepositoryInterface $siteHistoryRepo;
+
     /** Transaccionalidad compensatoria del fichero (EARS-05.3); se resuelve bajo demanda. */
     private ?FileStorageCompensator $fileCompensator;
 
@@ -106,8 +112,10 @@ class LocationPortalController
         ?FileStorageCompensator $fileCompensator = null,
         ?NotificationOutboxEnqueuerService $notificationEnqueuer = null,
         ?TransactionManagerInterface $transactionManager = null,
-        ?IncidentTicketAllocator $ticketAllocator = null
+        ?IncidentTicketAllocator $ticketAllocator = null,
+        ?SiteServiceHistoryRepositoryInterface $siteHistoryRepo = null
     ) {
+        $this->siteHistoryRepo = $siteHistoryRepo;
         $this->ticketAllocator = $ticketAllocator;
         $this->machineRepo = $machineRepo ?? new PdoMachineRepository();
         $this->locationRepo = $locationRepo ?? new PdoLocationRepository();
@@ -295,6 +303,8 @@ class LocationPortalController
             ];
         }
 
+        $payload = $this->withPreviousServiceSheets($payload);
+
         usort($payload, static fn(array $left, array $right): int => strcmp((string)$left['code'], (string)$right['code']));
 
         return Response::json($payload, 200);
@@ -325,6 +335,58 @@ class LocationPortalController
             : 0;
 
         return $incident;
+    }
+
+    /**
+     * Anuncia en la tarjeta activa si el expediente ya tiene alguna hoja previa
+     * (Módulo 43, `QA-1`).
+     *
+     * La puerta *«📄 Albarán anterior»* necesita saber si una reapertura tiene
+     * histórico consultable. Se resuelve en **una sola** consulta `IN (...)`, no
+     * en una por máquina, y solo viaja un booleano público: ni piezas, ni
+     * firmantes, ni importes cruzan esta frontera (`Art. V.4`).
+     *
+     * @param list<array<string, mixed>> $payload Tarjetas ya saneadas de la sede.
+     * @return list<array<string, mixed>>
+     */
+    private function withPreviousServiceSheets(array $payload): array
+    {
+        $incidentIds = [];
+        foreach ($payload as $machine) {
+            $incidentId = (int)($machine['active_incident']['id'] ?? 0);
+            if ($incidentId > 0) {
+                $incidentIds[$incidentId] = true;
+            }
+        }
+
+        if ($incidentIds === []) {
+            return $payload;
+        }
+
+        $withPrevious = array_fill_keys(
+            $this->siteHistory()->findIncidentIdsWithPreviousSheets(array_keys($incidentIds)),
+            true
+        );
+
+        foreach ($payload as &$machine) {
+            if (!is_array($machine['active_incident'] ?? null)) {
+                continue;
+            }
+
+            $incidentId = (int)($machine['active_incident']['id'] ?? 0);
+            $machine['active_incident']['has_previous_service_sheet'] = isset($withPrevious[$incidentId]);
+        }
+        unset($machine);
+
+        return $payload;
+    }
+
+    /**
+     * Lector batch del histórico de sede, resuelto en el primer uso.
+     */
+    private function siteHistory(): SiteServiceHistoryRepositoryInterface
+    {
+        return $this->siteHistoryRepo ??= new PdoSiteServiceHistoryRepository(ConnectionFactory::getConnection());
     }
 
     /**

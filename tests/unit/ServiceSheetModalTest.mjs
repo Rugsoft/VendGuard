@@ -350,6 +350,15 @@ console.log('\n--- Grupo 4: Carga, selector de hojas e impresión (RF-05.1, RF-0
     `${iso} | ${sql} | ${instance.formatDateTime(null)}`);
 }
 
+{
+  const instance = createInstance();
+  const postgres = instance.formatDateTime('2026-10-22 17:42:11+00');
+
+  assert('4.6 El offset corto +00 se formatea con la utilidad compartida',
+    postgres !== '' && !postgres.includes('+00') && !postgres.includes('2026-'),
+    postgres);
+}
+
 // ─── Grupo 5: Hoja de impresión A4 ──────────────────────────────────────────
 console.log('\n--- Grupo 5: Hoja de estilos A4 (RF-04.7, RF-05.2) ---');
 
@@ -377,8 +386,8 @@ assert('5.5 La página carga la hoja de estilos del albarán',
 // Regresión del PDF en blanco: `metrics-print.css` y `qr-print.css` ocultan todo
 // `.vg-modal-backdrop`, y el albarán vive dentro de uno.
 assert('5.6 Al imprimir se devuelve la caja a los modales que contienen el papel',
-  /@media\s+print[\s\S]*?\.vg-modal-backdrop:has\(\.vg-service-sheet__paper\)[\s\S]*?display:\s*block\s*!important/i.test(CSS_SOURCE)
-    && /@media\s+print[\s\S]*?\.vg-modal:has\(\.vg-service-sheet__paper\)[\s\S]*?position:\s*static\s*!important/i.test(CSS_SOURCE),
+  /@media\s+print[\s\S]*?\.vg-modal-backdrop:has\(:is\(\.vg-service-sheet__paper, \.vg-sla-report__paper\)\)[\s\S]*?display:\s*block\s*!important/i.test(CSS_SOURCE)
+    && /@media\s+print[\s\S]*?\.vg-modal:has\(:is\(\.vg-service-sheet__paper, \.vg-sla-report__paper\)\)[\s\S]*?position:\s*static\s*!important/i.test(CSS_SOURCE),
   'el modal que contiene el albarán seguiría oculto al imprimir');
 
 assert('5.7 La hoja del albarán gana el empate de `!important` frente a las otras hojas de impresión',
@@ -389,8 +398,8 @@ assert('5.7 La hoja del albarán gana el empate de `!important` frente a las otr
 // Regresión de las páginas en blanco: la interfaz oculta con `visibility` sigue
 // ocupando altura y el navegador añade una hoja por cada pantalla de aplicación.
 assert('5.8 Al imprimir se vacía la cadena de ancestros y solo queda el albarán en el flujo',
-  /body:has\(\.vg-service-sheet__paper\)[^{]*>\s*\*:not\(:has\(\.vg-service-sheet__paper\)\):not\(\.vg-service-sheet__paper\)[^{]*\{[^}]*display:\s*none\s*!important/i.test(CSS_SOURCE)
-    && /body:has\(\.vg-service-sheet__paper\)\s*\*:has\(\.vg-service-sheet__paper\)\s*>\s*\*:not\(:has\(\.vg-service-sheet__paper\)\):not\(\.vg-service-sheet__paper\)\s*\{[^}]*display:\s*none\s*!important/i.test(CSS_SOURCE),
+  /body:has\(:is\(\.vg-service-sheet__paper, \.vg-sla-report__paper\)\)[^{]*>\s*\*:not\(:has\(:is\(\.vg-service-sheet__paper, \.vg-sla-report__paper\)\)\):not\(:is\(\.vg-service-sheet__paper, \.vg-sla-report__paper\)\)[^{]*\{[^}]*display:\s*none\s*!important/i.test(CSS_SOURCE)
+    && /body:has\(:is\(\.vg-service-sheet__paper, \.vg-sla-report__paper\)\)\s*\*:has\(:is\(\.vg-service-sheet__paper, \.vg-sla-report__paper\)\)\s*>\s*\*:not\(:has\(:is\(\.vg-service-sheet__paper, \.vg-sla-report__paper\)\)\):not\(:is\(\.vg-service-sheet__paper, \.vg-sla-report__paper\)\)\s*\{[^}]*display:\s*none\s*!important/i.test(CSS_SOURCE),
   'la altura de la aplicación oculta añadiría páginas vacías al PDF o escondería el papel');
 
 // ─── Resumen ────────────────────────────────────────────────────────────────

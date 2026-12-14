@@ -1,7 +1,8 @@
 /**
  * VendGuard - Hoja de servicio A4 (service-sheet.css)
  *
- * Estilos del albarán de intervención (Módulo 19: RF-04.7, RF-05.2, RNF-03).
+ * Estilos del albarán de intervención (Módulo 19: RF-04.7, RF-05.2, RNF-03) y
+ * del informe mensual de SLA del Portal de Sede (Módulo 43: RF-04.2).
  *
  * Reglas que esta hoja hace cumplir:
  * 1. El papel mide A4 en pantalla y `@page` fija A4 y sus márgenes al imprimir.
@@ -12,6 +13,7 @@
  *    (`metrics-print.css`, `qr-print.css`) ocultan todo `.vg-modal-backdrop`.
  * 3. El bloque de firma nunca se parte entre páginas; el documento sí puede ocupar varias.
  * 4. El lienzo de firma cancela el gesto táctil para que firmar no arrastre la página.
+ * 5. Los controles del histórico y de los dos A4 son táctiles (>= 44 px).
  *
  * El papel no depende de que el navegador imprima fondos: todo lo esencial es texto y
  * borde sólido. Nada de esta hoja pinta dinero ni datos internos (Art. V.4).
@@ -120,125 +122,115 @@
   touch-action: none;
 }
 
-.vg-signature-warning {
-  margin: 6px 0 0;
+.vg-service-sheet {
   font-family: var(--font-body, Inter, sans-serif);
-  font-size: 12px;
-  color: var(--color-warning-text, #92400e);
+  color: var(--color-slate, #2c333f);
 }
 
 .vg-service-sheet__toolbar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.vg-service-sheet__toolbar .vg-btn {
+  min-height: 44px;
 }
 
 .vg-service-sheet__selector {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-body, Inter, sans-serif);
   font-size: 12px;
-  color: var(--color-ink-muted, #6c7e9d);
+  font-weight: 600;
 }
 
 .vg-service-sheet__selector select {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 8px;
-  font-family: var(--font-body, Inter, sans-serif);
-  font-size: 13px;
-  color: var(--color-slate, #2c333f);
   border: 1px solid var(--color-hairline, #c8cfda);
   border-radius: var(--radius-interactive, 4px);
   background-color: var(--color-surface-card, #ffffff);
+  color: var(--color-slate, #2c333f);
 }
 
-.vg-service-sheet__feedback {
-  padding: 24px 12px;
-  text-align: center;
-  font-family: var(--font-body, Inter, sans-serif);
-  font-size: 14px;
-  color: var(--color-ink-muted, #6c7e9d);
+.vg-service-sheet__feedback,
+.vg-service-sheet__notice {
+  border: 1px solid var(--color-hairline, #c8cfda);
+  border-radius: var(--radius-interactive, 4px);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
 }
 
 .vg-service-sheet__feedback--error {
+  border-color: var(--color-error, #dc2626);
+  background-color: var(--color-urgency-critical-bg, #fee2e2);
   color: var(--color-error-text, #b91c1c);
 }
 
 .vg-service-sheet__notice {
-  padding: 10px 12px;
-  margin-bottom: 12px;
-  border: 1px solid var(--color-warning, #f8b60f);
-  border-radius: var(--radius-interactive, 4px);
-  background-color: var(--color-warning-bg, #fef8e7);
+  border-color: var(--color-warning, #f59e0b);
+  background-color: var(--color-warning-bg, #fef3c7);
   color: var(--color-warning-text, #92400e);
-  font-family: var(--font-body, Inter, sans-serif);
-  font-size: 13px;
 }
 
 .vg-service-sheet__paper {
-  width: 210mm;
-  max-width: 100%;
-  min-height: 297mm;
-  box-sizing: border-box;
-  padding: 18mm 16mm;
   background-color: var(--color-surface-card, #ffffff);
   border: 1px solid var(--color-hairline, #c8cfda);
-  color: var(--color-slate, #2c333f);
-  font-family: var(--font-body, Inter, sans-serif);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.vg-service-sheet__paper h1,
-.vg-service-sheet__paper h2,
-.vg-service-sheet__paper p {
-  margin: 0;
+  border-radius: var(--radius-card, 8px);
+  padding: 24px;
 }
 
 .vg-service-sheet__header {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 10px;
-  border-bottom: 2px solid var(--color-slate, #2c333f);
-  margin-bottom: 14px;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid var(--color-primary, #2560ff);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .vg-service-sheet__title {
   font-family: var(--font-display, 'DM Sans', sans-serif);
-  font-size: 20px;
-  font-weight: 500;
+  font-size: 22px;
+  margin: 0;
 }
 
 .vg-service-sheet__ticket {
-  font-family: var(--font-mono, monospace);
-  font-size: 13px;
+  margin: 3px 0 0 0;
+  font-size: 12px;
   font-weight: 700;
 }
 
-.vg-service-sheet__meta {
+.vg-service-sheet__meta p {
+  margin: 0 0 3px 0;
   font-size: 11px;
-  text-align: right;
+  color: var(--color-ink-muted, #6c7e9d);
 }
 
 .vg-service-sheet__section {
-  margin-bottom: 12px;
-  break-inside: auto;
+  margin-bottom: 14px;
 }
 
 .vg-service-sheet__section h2 {
+  font-family: var(--font-body, Inter, sans-serif);
   font-size: 11px;
-  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-ink-muted, #6c7e9d);
-  margin-bottom: 3px;
+  margin: 0 0 4px 0;
+}
+
+.vg-service-sheet__section p {
+  margin: 0 0 3px 0;
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .vg-service-sheet__strong {
@@ -290,6 +282,438 @@
   border: 1px solid var(--color-hairline, #c8cfda);
 }
 
+/* Histórico de actuaciones y SLA del Portal de Sede (Módulo 43). */
+.vg-machine-previous-sheet {
+  min-height: 44px;
+}
+
+.vg-sla-history {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: var(--font-body, Inter, sans-serif);
+  color: var(--color-slate, #2c333f);
+  min-width: 0;
+}
+
+.vg-sla-history__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vg-sla-history__title {
+  font-family: var(--font-display, 'DM Sans', sans-serif);
+  font-size: 20px;
+  margin: 0 0 4px 0;
+}
+
+.vg-sla-history__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-ink-muted, #6c7e9d);
+}
+
+.vg-sla-history__actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vg-sla-history__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-muted, #6c7e9d);
+  min-width: 0;
+}
+
+.vg-sla-history__field--grow {
+  flex: 1 1 180px;
+}
+
+.vg-sla-history__control {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid var(--color-hairline, #c8cfda);
+  border-radius: var(--radius-interactive, 4px);
+  background-color: var(--color-surface-card, #ffffff);
+  color: var(--color-slate, #2c333f);
+  font-family: var(--font-body, Inter, sans-serif);
+  font-size: 14px;
+}
+
+.vg-sla-history .vg-btn {
+  min-height: 44px;
+}
+
+.vg-sla-history__alert {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--color-hairline, #c8cfda);
+  border-radius: var(--radius-card, 8px);
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.vg-sla-history__alert--error {
+  border-color: var(--color-error, #dc2626);
+  background-color: var(--color-urgency-critical-bg, #fee2e2);
+  color: var(--color-error-text, #b91c1c);
+}
+
+.vg-sla-history__alert--sanitary {
+  border-color: var(--color-urgency-critical, #dc2626);
+  border-left-width: 4px;
+  background-color: var(--color-urgency-critical-bg, #fee2e2);
+  color: var(--color-error-text, #b91c1c);
+}
+
+.vg-sla-history__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.vg-sla-history__kpi {
+  border: 1px solid var(--color-hairline, #c8cfda);
+  border-radius: var(--radius-card, 8px);
+  background-color: var(--color-surface-card, #ffffff);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vg-sla-history__kpi-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-muted, #6c7e9d);
+}
+
+.vg-sla-history__kpi-value {
+  font-family: var(--font-display, 'DM Sans', sans-serif);
+  font-size: 20px;
+  color: var(--color-ink, #000000);
+}
+
+.vg-sla-history__kpi-hint {
+  font-size: 11px;
+  color: var(--color-ink-muted, #6c7e9d);
+}
+
+.vg-sla-history__filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vg-sla-history__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vg-sla-history__toggle input {
+  width: 20px;
+  height: 20px;
+}
+
+.vg-sla-history__empty {
+  border: 1px dashed var(--color-hairline, #c8cfda);
+  border-radius: var(--radius-card, 8px);
+  background-color: var(--color-surface-card, #ffffff);
+  padding: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-ink-muted, #6c7e9d);
+}
+
+.vg-sla-history__table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-hairline, #c8cfda);
+  border-radius: var(--radius-card, 8px);
+  background-color: var(--color-surface-card, #ffffff);
+}
+
+.vg-sla-history__table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.vg-sla-history__table th,
+.vg-sla-history__table td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-hairline, #c8cfda);
+}
+
+.vg-sla-history__table th {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-muted, #6c7e9d);
+  white-space: nowrap;
+}
+
+.vg-sla-history__table tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .vg-sla-history__table th:last-child,
+  .vg-sla-history__table td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: var(--color-surface-card, #ffffff);
+    border-left: 1px solid var(--color-hairline, #c8cfda);
+  }
+
+  .vg-sla-history__table th:last-child {
+    z-index: 2;
+  }
+
+  .vg-sla-history__table td:last-child {
+    white-space: nowrap;
+  }
+}
+
+.vg-sla-history__sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--color-ink-muted, #6c7e9d);
+}
+
+.vg-sla-history__badge {
+  display: inline-block;
+  margin-top: 3px;
+  border: 1px solid var(--color-hairline, #c8cfda);
+  border-radius: var(--radius-interactive, 4px);
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.vg-sla-history__badge--muted {
+  background-color: var(--color-canvas, #f9fafb);
+  color: var(--color-ink-muted, #6c7e9d);
+}
+
+.vg-sla-history__badge--info {
+  background-color: var(--color-primary-subtle, #e5f2fc);
+  border-color: var(--color-primary, #2560ff);
+  color: var(--color-primary-dark, #003db5);
+}
+
+.vg-sla-history__badge--ok {
+  background-color: var(--color-success-bg, #dcfce7);
+  border-color: var(--color-success, #16a34a);
+  color: var(--color-success-text, #15803d);
+}
+
+.vg-sla-history__badge--danger {
+  background-color: var(--color-urgency-critical-bg, #fee2e2);
+  border-color: var(--color-urgency-critical, #dc2626);
+  color: var(--color-error-text, #b91c1c);
+}
+
+.vg-sla-history__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--color-ink-muted, #6c7e9d);
+}
+
+@media (max-width: 640px) {
+  .vg-sla-history__pagination {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .vg-sla-history__pagination > span {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: center;
+  }
+
+  .vg-sla-history__pagination > button {
+    grid-row: 2;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Informe mensual de SLA de la sede (Módulo 43, RF-04.2). */
+.vg-sla-report {
+  font-family: var(--font-body, Inter, sans-serif);
+  color: var(--color-slate, #2c333f);
+}
+
+.vg-sla-report__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.vg-sla-report__toolbar .vg-btn {
+  min-height: 44px;
+}
+
+.vg-sla-report__warning {
+  border: 1px solid var(--color-warning, #f59e0b);
+  border-radius: var(--radius-interactive, 4px);
+  background-color: var(--color-warning-bg, #fef3c7);
+  color: var(--color-warning-text, #92400e);
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.vg-sla-report__paper {
+  background-color: var(--color-surface-card, #ffffff);
+  border: 1px solid var(--color-hairline, #c8cfda);
+  border-radius: var(--radius-card, 8px);
+  padding: 24px;
+}
+
+.vg-sla-report__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid var(--color-primary, #2560ff);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.vg-sla-report__title {
+  font-family: var(--font-display, 'DM Sans', sans-serif);
+  font-size: 24px;
+  margin: 0 0 4px 0;
+}
+
+.vg-sla-report__site {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.vg-sla-report__muted {
+  color: var(--color-ink-muted, #6c7e9d);
+  font-size: 12px;
+  margin: 2px 0 0 0;
+}
+
+.vg-sla-report__meta p {
+  margin: 0 0 3px 0;
+  font-size: 12px;
+}
+
+.vg-sla-report__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.vg-sla-report__metric {
+  border: 1px solid var(--color-hairline, #c8cfda);
+  border-radius: var(--radius-interactive, 4px);
+  padding: 8px 10px;
+}
+
+.vg-sla-report__metric span {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-muted, #6c7e9d);
+}
+
+.vg-sla-report__metric strong {
+  font-family: var(--font-display, 'DM Sans', sans-serif);
+  font-size: 18px;
+}
+
+.vg-sla-report__section {
+  margin-top: 16px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.vg-sla-report__section h2 {
+  font-family: var(--font-display, 'DM Sans', sans-serif);
+  font-size: 14px;
+  margin: 0 0 6px 0;
+}
+
+.vg-sla-report__table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.vg-sla-report__table th,
+.vg-sla-report__table td {
+  border-bottom: 1px solid var(--color-hairline, #c8cfda);
+  padding: 5px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.vg-sla-report__table th {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-muted, #6c7e9d);
+}
+
+.vg-sla-report__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.vg-sla-report__badge {
+  display: inline-block;
+  margin-left: 4px;
+  border: 1px solid var(--color-hairline, #c8cfda);
+  border-radius: var(--radius-interactive, 4px);
+  padding: 0 4px;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
 @media print {
   @page {
     size: A4;
@@ -305,11 +729,14 @@
   }
 
   .vg-service-sheet__paper,
-  .vg-service-sheet__paper * {
+  .vg-service-sheet__paper *,
+  .vg-sla-report__paper,
+  .vg-sla-report__paper * {
     visibility: visible;
   }
 
-  .vg-service-sheet__paper {
+  .vg-service-sheet__paper,
+  .vg-sla-report__paper {
     position: absolute;
     top: 0;
     left: 0;
@@ -323,8 +750,20 @@
   .vg-service-sheet__no-print,
   .vg-service-sheet__toolbar,
   .vg-service-sheet__notice,
-  .vg-service-sheet__feedback {
+  .vg-service-sheet__feedback,
+  .vg-sla-report__no-print,
+  .vg-sla-report__toolbar {
     display: none !important;
+  }
+
+  /* La tabla A4 no necesita scroll en papel. */
+  .vg-sla-report__section {
+    overflow: visible !important;
+  }
+
+  .vg-sla-report__table,
+  .vg-service-sheet__parts {
+    min-width: 0;
   }
 
   /*
@@ -335,8 +774,8 @@
    * `!important`. Se hace `static` para que el papel absoluto se ancle a la página y
    * pueda repartirse entre varias hojas.
    */
-  .vg-modal-backdrop:has(.vg-service-sheet__paper),
-  .vg-modal:has(.vg-service-sheet__paper) {
+  .vg-modal-backdrop:has(:is(.vg-service-sheet__paper, .vg-sla-report__paper)),
+  .vg-modal:has(:is(.vg-service-sheet__paper, .vg-sla-report__paper)) {
     display: block !important;
     position: static !important;
     inset: auto !important;
@@ -360,9 +799,11 @@
    * que hay que vaciar la cadena de ancestros del papel: cada contenedor conserva solo
    * el hijo que lleva al albarán y descarta sus hermanos.
    */
-  body:has(.vg-service-sheet__paper) > *:not(:has(.vg-service-sheet__paper)):not(.vg-service-sheet__paper),
-  body:has(.vg-service-sheet__paper) *:has(.vg-service-sheet__paper)
-    > *:not(:has(.vg-service-sheet__paper)):not(.vg-service-sheet__paper) {
+  body:has(:is(.vg-service-sheet__paper, .vg-sla-report__paper))
+    > *:not(:has(:is(.vg-service-sheet__paper, .vg-sla-report__paper))):not(:is(.vg-service-sheet__paper, .vg-sla-report__paper)),
+  body:has(:is(.vg-service-sheet__paper, .vg-sla-report__paper))
+    *:has(:is(.vg-service-sheet__paper, .vg-sla-report__paper))
+    > *:not(:has(:is(.vg-service-sheet__paper, .vg-sla-report__paper))):not(:is(.vg-service-sheet__paper, .vg-sla-report__paper)) {
     display: none !important;
   }
 
