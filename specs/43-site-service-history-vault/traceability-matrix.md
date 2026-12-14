@@ -39,7 +39,7 @@
 | `DesignTokenDebtRatchetTest` | [`tests/unit/DesignTokenDebtRatchetTest.mjs`](../../tests/unit/DesignTokenDebtRatchetTest.mjs) | 3/3 |
 | `FrontendTemplateCompileTest` | [`tests/unit/FrontendTemplateCompileTest.mjs`](../../tests/unit/FrontendTemplateCompileTest.mjs) | verde |
 | `MobileShellLayoutGuardTest` | [`tests/unit/MobileShellLayoutGuardTest.mjs`](../../tests/unit/MobileShellLayoutGuardTest.mjs) | verde |
-| `PostgresSchemaTest` | [`tests/integration/PostgresSchemaTest.php`](../../tests/integration/PostgresSchemaTest.php) | 190/190 |
+| `PostgresSchemaTest` | [`tests/integration/PostgresSchemaTest.php`](../../tests/integration/PostgresSchemaTest.php) | 189/189 |
 | `PostgresConstitutionalTest` | [`tests/integration/PostgresConstitutionalTest.php`](../../tests/integration/PostgresConstitutionalTest.php) | 98/98 |
 | `ApiContractDriftGuardTest` | [`tests/unit/ApiContractDriftGuardTest.php`](../../tests/unit/ApiContractDriftGuardTest.php) | 18/18 |
 | `NewEngineChannelDocumentationTest` | [`tests/unit/NewEngineChannelDocumentationTest.php`](../../tests/unit/NewEngineChannelDocumentationTest.php) | 9/9 |
@@ -50,7 +50,7 @@
 
 | Requisito | Regla verificada | Evidencia |
 | :--- | :--- | :--- |
-| **RNF-01** · Cero evolución DDL | 61 tablas, 67 tipos `ENUM`, 38 migraciones, cero DDL y baja lógica preservada | `SiteServiceHistoryConstitutionalTest` **47/47**; `PostgresSchemaTest` **190/190**; `PostgresConstitutionalTest` **98/98** |
+| **RNF-01** · Cero evolución DDL | 61 tablas, 67 tipos `ENUM`, 38 migraciones, cero DDL y baja lógica preservada | `SiteServiceHistoryConstitutionalTest` **47/47**; `PostgresSchemaTest` **189/189**; `PostgresConstitutionalTest` **98/98** |
 | **RNF-02** · Rendimiento SQL y cero N+1 | Lecturas acotadas por sede, `LATERAL` de hoja vigente y `p95 < 250 ms` | `PdoSiteServiceHistoryRepositoryTest` **80/80**; `SiteServiceHistoryPerformanceTest` **8/8** (p95 11,1 / 8,9 / 15,9 ms); `SiteServiceHistoryConstitutionalTest` **47/47** |
 | **RNF-03** · RBAC, aislamiento y error seguro | `401` sin sesión o con JWT interno, `403` inter-sede, `500` sin SQL y proyección Art. V.4 | `SiteServiceHistoryApiTest` **95/95**; `SiteServiceHistoryServiceTest` **114/114**; `SiteServiceHistoryConstitutionalTest` **47/47** |
 | **RNF-04** · Dogma Vanilla y conformidad visual | PHP 8.2+ estricto, PDO puro, Vue 3 ESM sin dependencias, A4 nativa y cero desbordamiento en ambos tamaños | `site_service_history_tab.test.mjs` **34/34**; `SiteServiceHistoryLayoutBrowserTest` **26/26**; `DesignTokenDebtRatchetTest` **3/3**; `OfflinePwaAssetsAndUiGuardTest` **45/45**; `FrontendTemplateCompileTest` y `MobileShellLayoutGuardTest` verdes |
@@ -67,7 +67,7 @@
 | **D3** | Albarán A4 por lista blanca, doble enmascaramiento, reapertura y auditoría | `SiteServiceHistoryDomainTest` **190/190**; `SiteServiceHistoryServiceTest` **114/114**; `SiteServiceHistoryApiTest` **95/95**; `SiteServiceHistoryConstitutionalTest` **47/47**; `SiteServiceHistoryLayoutBrowserTest` **26/26** |
 | **D4** | Resumen ligero sin auditoría frente a informe A4 auditado | `SiteServiceHistoryServiceTest` **114/114**; `SiteServiceHistoryApiTest` **95/95**; `site_service_history_tab.test.mjs` **34/34**; `SiteServiceHistoryLayoutBrowserTest` **26/26** |
 | **D5** | Cuarta pestaña, botón de hoja previa, modal `audience="site"` y shell `v40` | `site_service_history_tab.test.mjs` **34/34**; `SiteServiceHistoryLayoutBrowserTest` **26/26**; `OfflinePwaAssetsAndUiGuardTest` **45/45**; `SiteServiceHistoryServiceTest` **114/114** |
-| **D6** | Arquitectura de solo lectura, sin tocar M19/M30 y con 0 DDL | `SiteServiceHistoryConstitutionalTest` **47/47**; `PostgresSchemaTest` **190/190**; `PdoSiteServiceHistoryRepositoryTest` **80/80**; `SiteServiceHistoryPerformanceTest` **8/8** |
+| **D6** | Arquitectura de solo lectura, sin tocar M19/M30 y con 0 DDL | `SiteServiceHistoryConstitutionalTest` **47/47**; `PostgresSchemaTest` **189/189**; `PdoSiteServiceHistoryRepositoryTest` **80/80**; `SiteServiceHistoryPerformanceTest` **8/8** |
 | **C1** | Mes por defecto, meses vacíos o futuros y `month=all` solo en el listado | `SiteServiceHistoryDomainTest` **190/190**; `SiteServiceHistoryServiceTest` **114/114**; `SiteServiceHistoryApiTest` **95/95**; `site_service_history_tab.test.mjs` **34/34** |
 | **C2** | Bajas lógicas visibles (`is_active` en `available_filters.machines`; `machine_is_active` en filas, `by_machine` e intervenciones) y `machine_id` ajeno con `200` vacío | `SiteServiceHistoryDomainTest` **190/190**; `PdoSiteServiceHistoryRepositoryTest` **80/80**; `SiteServiceHistoryApiTest` **95/95**; `SiteServiceHistoryConstitutionalTest` **47/47** |
 | **C3** | Validación fail-fast `400`, `sheet_id` y parámetros fuera de rango | `SiteServiceHistoryDomainTest` **190/190**; `SiteServiceHistoryServiceTest` **114/114**; `SiteServiceHistoryApiTest` **95/95** |
@@ -87,7 +87,7 @@
 | **Art. I** | SDD aprobado, datos reales sin mocks en producción y cierre con matriz | Spec v1.2 aprobada; 9 suites propias con 614 aserciones; batería global y canal `new_engine` en verde; E2E real del portal |
 | **Art. II** | Techo sanitario de `240 min`, aviso y orden por frío | `SiteServiceHistoryDomainTest` **190/190**; `SiteServiceHistoryConstitutionalTest` **47/47**; `SiteServiceHistoryPerformanceTest` **8/8**; `SiteServiceHistoryLayoutBrowserTest` **26/26** |
 | **Art. III** | Históricos inmutables, baja lógica, solo lectura y auditoría append-only | `PdoSiteServiceHistoryRepositoryTest` **80/80**; `SiteServiceHistoryServiceTest` **114/114**; `SiteServiceHistoryConstitutionalTest` **47/47**; `SiteServiceHistoryApiTest` **95/95** |
-| **Art. IV** | Cero DDL, cero dependencias y PHP/Vue nativos | `SiteServiceHistoryConstitutionalTest` **47/47**; `PostgresSchemaTest` **190/190**; `PostgresConstitutionalTest` **98/98**; `OfflinePwaAssetsAndUiGuardTest` **45/45** |
+| **Art. IV** | Cero DDL, cero dependencias y PHP/Vue nativos | `SiteServiceHistoryConstitutionalTest` **47/47**; `PostgresSchemaTest` **189/189**; `PostgresConstitutionalTest` **98/98**; `OfflinePwaAssetsAndUiGuardTest` **45/45** |
 | **Art. V.4** | Aislamiento de sede, alias de operario, DNI parcial y exclusión de datos internos | `SiteServiceHistoryApiTest` **95/95**; `SiteServiceHistoryConstitutionalTest` **47/47**; `SiteServiceHistoryDomainTest` **190/190**; `SiteServiceHistoryLayoutBrowserTest` **26/26** |
 | **Art. VI** | Ficheros protegidos intactos y alcance delimitado | `SiteServiceHistoryConstitutionalTest` **47/47** (huellas SHA-256 de 6 ficheros); `git diff` sin cambios en los protectores |
 | **Art. VII** | Sin enmienda constitucional; alcance y *Non-Goals* respetados | `spec.md` v1.2 · `plan.md` v1.2 · `C6` en **47/47** constitucional |
@@ -99,7 +99,7 @@
 | DoD | Evidencia |
 | :--- | :--- |
 | **1.** Dominio y servicios con cobertura `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6` y `QA-1`–`QA-4` | `SiteServiceHistoryDomainTest` **190/190**; `SiteServiceHistoryServiceTest` **114/114** |
-| **2.** Repositorio PDO sin DDL y `p95 < 250 ms` | `PdoSiteServiceHistoryRepositoryTest` **80/80**; `SiteServiceHistoryPerformanceTest` **8/8** (p95 11,1 / 8,9 / 15,9 ms); `PostgresSchemaTest` **190/190** |
+| **2.** Repositorio PDO sin DDL y `p95 < 250 ms` | `PdoSiteServiceHistoryRepositoryTest` **80/80**; `SiteServiceHistoryPerformanceTest` **8/8** (p95 11,1 / 8,9 / 15,9 ms); `PostgresSchemaTest` **189/189** |
 | **3.** Cuatro rutas REST con RBAC, proyección y auditoría | `SiteServiceHistoryApiTest` **95/95**; `SiteServiceHistoryConstitutionalTest` **47/47**; `AuditActionCatalogTest` **27/27** |
 | **4.** Pestaña, modal A4, hoja previa, impresión y shell `v40` en ambos tamaños | `site_service_history_tab.test.mjs` **34/34**; `SiteServiceHistoryLayoutBrowserTest` **26/26**; `SiteServiceHistoryPortalE2ETest` **20/20**; `OfflinePwaAssetsAndUiGuardTest` **45/45** |
 | **5.** Batería global, canal, guardas, matriz y cierre documental | `php tests/run_all.php` → **493/493 suites · 19.967 aserciones · 0 fallos · cifras coherentes · `exit=0`**; `php tests/run_new_engine.php` → **105/105 suites · 3.697 aserciones · 0 no ejecutables · `exit=0`**; `SiteServiceHistoryPortalE2ETest` **20/20**; `ApiContractDriftGuardTest` **18/18**; `DocMetricsGuard` coherente; residuo **0** |
@@ -112,7 +112,7 @@
 | :--- | :--- | :--- |
 | Batería global | `source deploy/local/postgres/.env.battery && php tests/run_all.php` | **493/493 suites · 19.967 aserciones · 0 fallos · `DocMetricsGuard` coherente · base restablecida · `exit=0`** |
 | Canal `new_engine` | `PG_TEST_DSN` del motor del arnés + `php tests/run_new_engine.php` | **105 evaluadas · 105 verdes · 3.697 aserciones · 0 fallos · 0 no ejecutables · `exit=0`** |
-| Esquema y despliegue | `PostgresSchemaTest` + `PostgresConstitutionalTest` | **190/190 · 98/98** · 61 tablas · 67 `ENUM` · 38 migraciones · `exit=0` |
+| Esquema y despliegue | `PostgresSchemaTest` + `PostgresConstitutionalTest` | **189/189 · 98/98** · 61 tablas · 67 `ENUM` · 38 migraciones · `exit=0` |
 | Contrato del hilo | `ApiContractDriftGuardTest` | **18/18** · 44 códigos documentados · 1.091 emitibles · `exit=0` |
 | Suites propias | Las 9 suites del mapa 1.1 | **614 aserciones · 0 fallos · `exit=0`** |
 | Guardas de interfaz, PWA y auditoría | `AuditActionCatalogTest` + PWA + plantillas + tokens + móvil | **27/27 · 45/45 · 3/3** y guardas de plantillas/móvil verdes |

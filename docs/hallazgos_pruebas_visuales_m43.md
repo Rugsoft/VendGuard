@@ -6,6 +6,7 @@
 - **Fecha de la corrida:** 2026-12-14
 - **Rama:** `feat/site-service-history-vault`
 - **HEAD de la corrida:** `e8e1b91d` · `test(m43): certify site history pagination on the real portal`
+- **HEAD de cierre (hallazgos y regresiones):** `b72b3c53` (`1204f98b`, `8e134f52` y `b72b3c53`)
 - **Entorno:** app local `http://127.0.0.1:8000` contra PostgreSQL local `127.0.0.1:55770`, base `vendguard_battery`.
 - **Alcance:** recorrido manual en Chromium a `1440 × 900 px` y `360 × 800 px` como Responsable de Sede: login real, catálogo de máquinas, pestaña «Histórico y Albaranes», cinco KPI, selector de mes, filtros, paginación de 22 actuaciones, Informe Mensual A4, albarán A4 actual y «Albarán anterior» de una reapertura.
 - **Naturaleza:** acta de verificación visual y de UI sobre la aplicación ensamblada. **No sustituye** las suites automatizadas del M43 ni la matriz de trazabilidad.
