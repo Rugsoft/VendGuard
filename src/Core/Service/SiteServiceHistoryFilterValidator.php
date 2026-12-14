@@ -18,11 +18,11 @@ use VendGuard\Application\DTO\SiteServiceHistoryFilterDto;
  *
  * Reglas que muerde, en el orden del contrato:
  *
- *   1. **Mes por defecto y ventana semiabierta (`C1`, `D2`).** Sin `month`, se
- *      toma el mes actual en `Europe/Madrid` —no en la zona del servidor— y se
- *      construye `[YYYY-MM-01 00:00:00, mes_siguiente-01 00:00:00)`. El
- *      intervalo es semiabierto para no perder los últimos segundos del mes ni
- *      duplicar el primer instante del siguiente.
+ *   1. **Mes por defecto y ventana semiabierta (`C1`, `D2`).** Sin `month` o con
+ *      `month` vacío, se toma el mes actual en `Europe/Madrid` —no en la zona
+ *      del servidor— y se construye `[YYYY-MM-01 00:00:00, mes_siguiente-01
+ *      00:00:00)`. El intervalo es semiabierto para no perder los últimos
+ *      segundos del mes ni duplicar el primer instante del siguiente.
  *   2. **`month=all` solo en el listado (`Q5`).** El resumen mensual y el
  *      informe A4 exigen un `YYYY-MM` concreto: `'all'` se rechaza con
  *      `400 INVALID_FILTER_PARAMS` en `validateMonthQuery()`.
@@ -197,7 +197,9 @@ final class SiteServiceHistoryFilterValidator
             ? new DateTimeImmutable('now', $timezone)
             : $now->setTimezone($timezone);
 
-        if ($raw === null) {
+        if ($raw === null || (is_string($raw) && trim($raw) === '')) {
+            // Un mes ausente o vacío no es un filtro inválido: el contrato toma el
+            // mes actual en `Europe/Madrid` (C1, EARS 02.1.1 y 04.1.1).
             $month = $reference->format('Y-m');
         } elseif (!is_string($raw)) {
             throw self::invalid('month debe ser una cadena YYYY-MM', 'month');

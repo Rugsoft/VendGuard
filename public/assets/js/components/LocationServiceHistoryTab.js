@@ -111,14 +111,24 @@ export const LocationServiceHistoryTab = {
     },
     /** Máquinas del filtro, con la baja lógica rotulada. */
     machineOptions() {
-      return (this.availableMachines || []).map((machine) => ({
-        value: Number(machine.id),
-        label: `${machine.code || 'Máquina'} · ${machine.model || 'Modelo estándar'}${machine.machine_is_active === false ? ' (Baja)' : ''}`
-      }));
+      return (this.availableMachines || []).map((machine) => {
+        // El backend publica `is_active` en `available_filters.machines`; se
+        // acepta `machine_is_active` para no romper una proyección antigua.
+        const isActive = machine.is_active ?? machine.machine_is_active;
+        return {
+          value: Number(machine.id),
+          label: `${machine.code || 'Máquina'} · ${machine.model || 'Modelo estándar'}${isActive === false ? ' (Baja)' : ''}`
+        };
+      });
     },
     /** Meses del selector: el actual y los que ya tienen actividad. */
     monthOptions() {
-      const values = new Set([this.filters.month, ...(this.availableMonths || [])]);
+      // `available_months` llega como `[{ value, label }]`; se acepta también
+      // una lista de cadenas para no romper una respuesta antigua.
+      const serverMonths = (this.availableMonths || [])
+        .map((entry) => (typeof entry === 'string' ? entry : entry?.value))
+        .filter((value) => typeof value === 'string' && /^\d{4}-\d{2}$/.test(value));
+      const values = new Set([this.filters.month, ...serverMonths]);
       return Array.from(values)
         .filter((value) => /^\d{4}-\d{2}$/.test(String(value)))
         .sort()

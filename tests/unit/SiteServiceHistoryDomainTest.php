@@ -188,6 +188,11 @@ try {
         'El resumen mensual no admite month=all (C1)'
     );
 
+    $monthDefault = SiteServiceHistoryFilterValidator::validateMonthQuery([], shvNow());
+    assertShvSame('2026-12', $monthDefault['month'], 'Sin month, el resumen toma el mes actual en Europe/Madrid (C1)');
+    $monthEmpty = SiteServiceHistoryFilterValidator::validateMonthQuery(['month' => ''], shvNow());
+    assertShvSame('2026-12', $monthEmpty['month'], 'Un month vacío equivale a no enviarlo (C1)');
+
     $monthQuery = SiteServiceHistoryFilterValidator::validateMonthQuery(['month' => '2026-12'], shvNow());
     assertShvSame('2026-12', $monthQuery['month'], 'validateMonthQuery devuelve el mes normalizado');
     assertShvSame('Diciembre 2026', $monthQuery['month_label'], 'El mes viaja con etiqueta legible en español');

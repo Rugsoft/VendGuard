@@ -606,11 +606,15 @@ try {
   const historyState = await surface.evaluate(`(() => {
     const kpis = document.querySelectorAll('[data-testid="history-kpi-cards"] > *');
     const months = document.querySelectorAll('[data-testid="history-month-select"]');
+    const monthOptions = months.length === 1
+      ? [...months[0].options].map((option) => option.value)
+      : [];
     const machineOptions = [...document.querySelectorAll('[data-testid="history-filter-machine"] option')]
       .map((option) => option.textContent.trim());
     return {
       kpis: kpis.length,
       months: months.length,
+      monthOptions,
       banner: document.querySelector('[data-testid="history-cold-chain-banner"]')?.textContent?.trim() ?? '',
       machineOptions,
       bodyText: document.body.textContent ?? ''
@@ -621,6 +625,7 @@ try {
     '2.2 Hay cinco KPI, un único selector de mes y el aviso sanitario Art. II',
     historyState.kpis === 5
       && historyState.months === 1
+      && historyState.monthOptions.includes('2026-11')
       && historyState.banner.includes('Alerta sanitaria')
       && historyState.bodyText.includes('75,00 %')
       && historyState.bodyText.includes('1 h 30 min'),

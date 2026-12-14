@@ -406,6 +406,18 @@ $assert('3.5 El resumen no escribe en audit_log (D4)', count($auditRows($pdo, 'V
 $assert('3.6 month=all se rechaza en el resumen (400)', $response->getStatusCode() === 400);
 $assert('3.7 El código es INVALID_FILTER_PARAMS', ($json($response)['error']['code'] ?? '') === 'INVALID_FILTER_PARAMS');
 
+$currentMonth = (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('Y-m');
+[$response] = $siteGet('/api/site/service-history/sla-summary', $siteToken);
+$assert(
+    '3.8 Sin month el resumen toma el mes actual (C1)',
+    $response->getStatusCode() === 200 && ($json($response)['data']['month'] ?? '') === $currentMonth
+);
+[$response] = $siteGet('/api/site/service-history/sla-report', $siteToken);
+$assert(
+    '3.9 Sin month el informe toma el mes actual (C1)',
+    $response->getStatusCode() === 200 && ($json($response)['data']['month'] ?? '') === $currentMonth
+);
+
 // ---------------------------------------------------------------------------
 // 4. Informe A4 con VIEW_SITE_SLA_REPORT
 // ---------------------------------------------------------------------------

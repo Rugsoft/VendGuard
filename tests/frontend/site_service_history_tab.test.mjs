@@ -114,10 +114,13 @@ function buildHistory() {
     filters: { month: '2026-12', machine_id: null, status: null, sla_outcome: null, q: null, page: 1, per_page: 20 },
     available_filters: {
       machines: [
-        { id: 11, code: 'SEDE-A1', model: 'VendMax 500', machine_is_active: true },
-        { id: 12, code: 'SEDE-B2', model: 'SnackPro', machine_is_active: false }
+        { id: 11, code: 'SEDE-A1', model: 'VendMax 500', is_active: true },
+        { id: 12, code: 'SEDE-B2', model: 'SnackPro', is_active: false }
       ],
-      available_months: ['2026-12', '2026-11'],
+      available_months: [
+        { value: '2026-12', label: 'Diciembre 2026' },
+        { value: '2026-11', label: 'Noviembre 2026' }
+      ],
       statuses: ['RESOLVED', 'CLOSED', 'CANCELLED'],
       sla_outcomes: ['COMPLIANT', 'BREACHED', 'NOT_APPLICABLE']
     },
@@ -324,6 +327,11 @@ async function runTests() {
   assert(
     '1.6 El selector de máquinas distingue las bajas lógicas',
     component.machineOptions.some((option) => option.value === 12 && option.label.includes('(Baja)'))
+  );
+  assert(
+    '1.6b El selector de mes consume available_months del backend',
+    component.monthOptions.length === 2
+      && component.monthOptions.some((option) => option.value === '2026-11')
   );
 
   calls.length = 0;

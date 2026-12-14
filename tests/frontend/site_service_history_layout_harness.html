@@ -261,10 +261,13 @@
             filters: { month: parsed.searchParams.get('month') ?? '2026-12', page, per_page: 20 },
             available_filters: {
               machines: [
-                { id: 1, code: 'SEDE-A1', model: 'VendMax 500', machine_is_active: true },
-                { id: 2, code: 'SEDE-B2', model: 'SnackPro', machine_is_active: false }
+                { id: 1, code: 'SEDE-A1', model: 'VendMax 500', is_active: true },
+                { id: 2, code: 'SEDE-B2', model: 'SnackPro', is_active: false }
               ],
-              available_months: ['2026-12', '2026-11'],
+              available_months: [
+                { value: '2026-12', label: 'Diciembre 2026' },
+                { value: '2026-11', label: 'Noviembre 2026' }
+              ],
               statuses: ['RESOLVED', 'CLOSED', 'CANCELLED'],
               sla_outcomes: ['COMPLIANT', 'BREACHED', 'NOT_APPLICABLE']
             },
