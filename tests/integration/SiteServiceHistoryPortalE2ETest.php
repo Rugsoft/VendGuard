@@ -16,7 +16,8 @@ declare(strict_types=1);
  *   6. Una sola petición `service-sheet` por apertura (sin duplicar auditoría).
  *
  * La suite siembra su propio escenario `INC-E2E-SHV-*` en `SEDE-BCN-01`, usa un
- * puerto libre y retira los expedientes al terminar. No aplica DDL.
+ * puerto libre y retira los expedientes y las máquinas `E2E-SHV-*` al terminar.
+ * No aplica DDL.
  *
  * Requisitos: PostgreSQL real, Node.js 22+ y Chrome/Chromium.
  *
@@ -127,6 +128,7 @@ echo "  · Node: {$nodeVersion}\n";
 try {
     $pdo = ConnectionFactory::getConnection();
     TestDataCleaner::purgeIncidentsMatchingTicket($pdo, 'INC-E2E-SHV-%');
+    TestDataCleaner::purgeMachinesMatchingCode($pdo, 'E2E-SHV-%');
     (new SeedRunner($pdo))->seedAll();
 
     $siteCode = 'SEDE-BCN-01';
@@ -479,8 +481,31 @@ try {
     if ($pdo !== null) {
         try {
             TestDataCleaner::purgeIncidentsMatchingTicket($pdo, 'INC-E2E-SHV-%');
+            TestDataCleaner::purgeMachinesMatchingCode($pdo, 'E2E-SHV-%');
         } catch (Throwable $cleanupError) {
-            echo "  [WARN] No se pudieron retirar los expedientes E2E: {$cleanupError->getMessage()}\n";
+            echo "  [WARN] No se pudieron retirar los datos E2E: {$cleanupError->getMessage()}\n";
+        }
+
+        try {
+            $residueStatement = $pdo->prepare(
+                "SELECT
+                    (SELECT COUNT(*) FROM machines WHERE code LIKE :machine_pattern) AS machines,
+                    (SELECT COUNT(*) FROM incidents WHERE ticket_code LIKE :incident_pattern) AS incidents"
+            );
+            $residueStatement->execute([
+                ':machine_pattern' => 'E2E-SHV-%',
+                ':incident_pattern' => 'INC-E2E-SHV-%',
+            ]);
+            $residue = $residueStatement->fetch(PDO::FETCH_ASSOC) ?: [];
+            $machineResidue = (int)($residue['machines'] ?? -1);
+            $incidentResidue = (int)($residue['incidents'] ?? -1);
+            $assert(
+                $machineResidue === 0 && $incidentResidue === 0,
+                'Residuo cero de máquinas y expedientes E2E',
+                json_encode(['machines' => $machineResidue, 'incidents' => $incidentResidue])
+            );
+        } catch (Throwable $residueError) {
+            $assert(false, 'Residuo cero de máquinas y expedientes E2E', $residueError->getMessage());
         }
     }
 

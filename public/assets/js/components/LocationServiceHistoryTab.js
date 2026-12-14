@@ -25,6 +25,7 @@
  */
 
 import { api } from '../api.js';
+import { formatDateTime as formatDateTimeShared } from '../utils/DateTimeFormat.js';
 import { ServiceSheetModal } from './ServiceSheetModal.js';
 import { SiteMonthlySlaReportModal } from './SiteMonthlySlaReportModal.js';
 
@@ -366,21 +367,9 @@ export const LocationServiceHistoryTab = {
       return `${minutes} min`;
     },
 
+    /** Fecha legible; la utilidad compartida normaliza el offset corto de PostgreSQL. */
     formatDateTime(value) {
-      if (value === null || value === undefined || value === '') {
-        return '—';
-      }
-      const parsed = new Date(String(value).replace(' ', 'T'));
-      if (Number.isNaN(parsed.getTime())) {
-        return String(value);
-      }
-      return parsed.toLocaleString('es-ES', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
+      return formatDateTimeShared(value);
     }
   },
   template: `

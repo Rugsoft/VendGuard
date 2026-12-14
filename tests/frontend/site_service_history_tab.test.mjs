@@ -388,6 +388,13 @@ async function runTests() {
       && component.statusLabel(component.items[1]) === 'Cancelada'
       && component.cancellationNotice(component.items[1]).includes('No computa en SLA')
   );
+  assert(
+    '2.6 La actividad con offset corto +00 usa el formateador compartido',
+    (() => {
+      const formatted = LocationServiceHistoryTab.methods.formatDateTime.call({}, '2026-12-14 08:26:53+00');
+      return formatted !== '—' && !formatted.includes('+00') && !formatted.includes('2026-');
+    })()
+  );
 
   // ───────────────────────────────────────────────────────────────────────
   // 3. Conmutador de todos los meses, guarda de respuestas y paginación

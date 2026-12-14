@@ -339,6 +339,9 @@ try {
       text: text.slice(0, 500),
       byMachineRows: document.querySelectorAll('[data-testid="report-by-machine-table"] tbody tr').length,
       interventionRows: document.querySelectorAll('[data-testid="report-interventions-table"] tbody tr').length,
+      activityCells: Array.from(
+        document.querySelectorAll('[data-testid="report-interventions-table"] tbody tr td:nth-child(5)')
+      ).map((cell) => cell.textContent.trim()),
       printButton: document.querySelector('[data-testid="report-print"]') !== null
     };
   })()`);
@@ -353,6 +356,8 @@ try {
       && report.text.includes('Hospital del Mar')
       && report.byMachineRows >= 1
       && report.interventionRows >= 1
+      && report.activityCells.length === report.interventionRows
+      && report.activityCells.every((value) => value !== '' && value !== '—')
       && report.printButton,
     JSON.stringify(report)
   );

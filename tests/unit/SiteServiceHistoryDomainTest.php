@@ -581,6 +581,7 @@ try {
     );
 
     assertShvSame(203, $report['interventions'][0]['incident_id'], 'Las intervenciones ordenan por resolved_at descendente (QA-3)');
+    assertShvSame('2026-12-05 13:00:00', $report['interventions'][0]['effective_activity_at'], 'La tabla de intervenciones publica la actividad efectiva que consume el A4 (D2)');
     assertShvSame(202, $report['interventions'][1]['incident_id'], 'La segunda intervención es la más reciente restante (QA-3)');
     assertShvSame(201, $report['interventions'][2]['incident_id'], 'La tercera cierra el orden determinista (QA-3)');
     assertShvSame(
@@ -596,6 +597,7 @@ try {
             'technician_alias',
             'sla_tier_label',
             'resolved_at',
+            'effective_activity_at',
             'net_resolution_seconds',
             'effective_sla_target_minutes',
             'is_cold_chain_risk',
@@ -603,7 +605,7 @@ try {
             'service_sheet_signed',
         ],
         array_keys($report['interventions'][0]),
-        'La tabla de intervenciones publica las dieciséis claves del contrato §2.3'
+        'La tabla de intervenciones publica las diecisiete claves del contrato §2.3'
     );
     assertShvCondition(!array_key_exists('parts', $report['interventions'][0]), 'El informe A4 jamás publica piezas (Q6)');
     assertShvSame(false, $report['interventions'][0]['service_sheet_signed'], 'La regla S7 viaja en la tabla del informe (Q4)');

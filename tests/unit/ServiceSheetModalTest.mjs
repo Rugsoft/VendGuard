@@ -350,6 +350,15 @@ console.log('\n--- Grupo 4: Carga, selector de hojas e impresión (RF-05.1, RF-0
     `${iso} | ${sql} | ${instance.formatDateTime(null)}`);
 }
 
+{
+  const instance = createInstance();
+  const postgres = instance.formatDateTime('2026-10-22 17:42:11+00');
+
+  assert('4.6 El offset corto +00 se formatea con la utilidad compartida',
+    postgres !== '' && !postgres.includes('+00') && !postgres.includes('2026-'),
+    postgres);
+}
+
 // ─── Grupo 5: Hoja de impresión A4 ──────────────────────────────────────────
 console.log('\n--- Grupo 5: Hoja de estilos A4 (RF-04.7, RF-05.2) ---');
 

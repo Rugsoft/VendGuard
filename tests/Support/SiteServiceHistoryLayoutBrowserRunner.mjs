@@ -681,6 +681,23 @@ try {
   await click(surface, '[data-testid="history-prev-page"]');
   await waitForCondition(surface, `(document.body.textContent ?? '').includes('Página 1 de 2')`);
 
+  const mobileHistoryAction = await measureElement(surface, '[data-testid="history-table"] tbody tr [data-testid="btn-service-sheet"]');
+  const mobileTableScroll = await surface.evaluate(`(() => {
+    const wrap = document.querySelector('.vg-sla-history__table-wrap');
+    return { scrollLeft: wrap?.scrollLeft ?? -1, clientWidth: wrap?.clientWidth ?? 0 };
+  })()`);
+  assert(
+    '2.7 A 360 px la acción «Albarán A4» queda visible sin desplazar la tabla',
+    mobileHistoryAction.found === true
+      && mobileHistoryAction.visibility === 'visible'
+      && mobileHistoryAction.display !== 'none'
+      && mobileHistoryAction.left >= 0
+      && mobileHistoryAction.right <= 360
+      && mobileHistoryAction.height > 0
+      && mobileTableScroll.scrollLeft === 0,
+    formatDetails({ button: mobileHistoryAction, table: mobileTableScroll })
+  );
+
   // ───────────────────────────────────────────────────────────────────────
   // 3. Albarán A4, doble enmascaramiento y visitas históricas
   // ───────────────────────────────────────────────────────────────────────

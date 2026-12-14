@@ -421,6 +421,7 @@ final class SiteServiceHistoryCalculator
                     : self::maskOperatorAlias($operatorId, $dispatchLevel),
                 'sla_tier_label' => self::slaTierLabel($row),
                 'resolved_at' => self::timestampText($row['resolved_at'] ?? null),
+                'effective_activity_at' => self::firstTimestamp($row, ['resolved_at', 'closed_at', 'cancelled_at', 'created_at']),
                 'net_resolution_seconds' => $metrics['net'],
                 'effective_sla_target_minutes' => $metrics['target'],
                 'is_cold_chain_risk' => $metrics['cold'],

@@ -430,6 +430,23 @@ final class TestDataCleaner
     }
 
     /**
+     * Purga máquinas de prueba por patrón de código.
+     *
+     * `machines` es una maestra protegida por el Art. III.1, así que el borrado
+     * se ejecuta dentro de la ventana de purga del arnés y solo alcanza el
+     * escenario cuyo código coincide con el patrón. Devuelve las filas retiradas.
+     */
+    public static function purgeMachinesMatchingCode(PDO $pdo, string $likePattern): int
+    {
+        return self::withPurgeWindow($pdo, static function () use ($pdo, $likePattern): int {
+            $statement = $pdo->prepare('DELETE FROM machines WHERE code LIKE :pattern');
+            $statement->execute([':pattern' => $likePattern]);
+
+            return $statement->rowCount();
+        });
+    }
+
+    /**
      * Resuelve los ids de incidente que casan con un filtro y purga cada uno
      * con su subárbol de hijas.
      *

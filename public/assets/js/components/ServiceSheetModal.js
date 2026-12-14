@@ -24,6 +24,7 @@
  */
 
 import { api } from '../api.js';
+import { formatDateTime as formatDateTimeShared } from '../utils/DateTimeFormat.js';
 import { ModalDialog } from './ModalDialog.js';
 
 /** Etiqueta normativa del bloque de firma (Q8, RD-15). */
@@ -202,27 +203,15 @@ export const ServiceSheetModal = {
     },
 
     /**
-     * Fecha legible para el papel. Acepta ISO con zona y la marca `Y-m-d H:i:s` de la base,
-     * y devuelve cadena vacía cuando no hay valor utilizable.
+     * Fecha legible para el papel. La utilidad compartida normaliza ISO, la marca SQL
+     * de la base y el offset corto `+00`; sin valor se conserva la cadena vacía.
      */
     formatDateTime(value) {
       if (value === null || value === undefined || value === '') {
         return '';
       }
 
-      const normalized = String(value).replace(' ', 'T');
-      const parsed = new Date(normalized);
-      if (Number.isNaN(parsed.getTime())) {
-        return String(value);
-      }
-
-      return parsed.toLocaleString('es-ES', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
+      return formatDateTimeShared(value);
     }
   },
   template: `

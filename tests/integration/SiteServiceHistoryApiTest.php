@@ -429,6 +429,12 @@ $assert('4.1 El informe responde 200', $response->getStatusCode() === 200, (stri
 $assert('4.2 Publica la dirección de la sede', ($report['location']['address'] ?? '') === 'Passeig Marítim 25, Barcelona');
 $assert('4.3 Publica el desglose por máquina', count($report['by_machine'] ?? []) >= 1);
 $assert('4.4 Publica la tabla de intervenciones', ($report['interventions_total'] ?? 0) === 2 && count($report['interventions'] ?? []) === 2);
+$assert(
+    '4.4b Las intervenciones publican la actividad efectiva que consume el A4',
+    isset($report['interventions'][0]['effective_activity_at'])
+        && is_string($report['interventions'][0]['effective_activity_at'])
+        && trim($report['interventions'][0]['effective_activity_at']) !== ''
+);
 $assert('4.5 El techo de intervenciones es 200', ($report['interventions_limit'] ?? 0) === 200);
 $assert('4.6 generated_at viaja con zona horaria', preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/', (string)($report['generated_at'] ?? '')) === 1);
 $reportEvents = $auditRows($pdo, 'VIEW_SITE_SLA_REPORT');
