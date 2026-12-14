@@ -588,6 +588,94 @@ try {
     formatDetails(portalTabs)
   );
 
+  const mobileHeader = await surface.evaluate(`(() => {
+    const box = (element) => {
+      if (element === null) {
+        return null;
+      }
+      const rect = element.getBoundingClientRect();
+      return {
+        left: Number(rect.left.toFixed(1)),
+        right: Number(rect.right.toFixed(1)),
+        top: Number(rect.top.toFixed(1)),
+        bottom: Number(rect.bottom.toFixed(1)),
+        width: Number(rect.width.toFixed(1)),
+        height: Number(rect.height.toFixed(1))
+      };
+    };
+    const header = document.querySelector('.vg-location-portal-header');
+    const identity = document.querySelector('.vg-location-portal-header__identity');
+    const actions = document.querySelector('.vg-location-portal-header__actions');
+    const badge = document.querySelector('.vg-location-portal-header__badge');
+    const tabs = document.querySelector('.vg-location-portal-tabs');
+    if (header === null || identity === null || actions === null || badge === null || tabs === null) {
+      return { complete: false };
+    }
+    const tabStyle = getComputedStyle(tabs);
+    const actionStyle = getComputedStyle(actions);
+    const buttons = [...tabs.querySelectorAll('.vg-btn')];
+    return {
+      complete: true,
+      header: {
+        ...box(header),
+        display: getComputedStyle(header).display,
+        direction: getComputedStyle(header).flexDirection
+      },
+      identity: box(identity),
+      actions: {
+        ...box(actions),
+        display: actionStyle.display,
+        columns: actionStyle.gridTemplateColumns.split(' ').filter(Boolean).length
+      },
+      badge: {
+        ...box(badge),
+        whiteSpace: getComputedStyle(badge).whiteSpace,
+        lines: badge.getClientRects().length
+      },
+      tabs: {
+        ...box(tabs),
+        display: tabStyle.display,
+        columns: tabStyle.gridTemplateColumns.split(' ').filter(Boolean).length,
+        scrollWidth: tabs.scrollWidth,
+        clientWidth: tabs.clientWidth
+      },
+      buttons: buttons.map((button) => ({
+        ...box(button),
+        scrollWidth: button.scrollWidth,
+        clientWidth: button.clientWidth
+      }))
+    };
+  })()`);
+  const mobileTabButtons = mobileHeader.buttons ?? [];
+  const mobileTabWidths = mobileTabButtons.map((button) => button.width);
+  const mobileTabRows = new Set(mobileTabButtons.map((button) => Math.round(button.top)));
+  assert(
+    '1.4 A 360 px la cabecera apila identidad y acciones, y las pestañas forman una rejilla 2×2',
+    mobileHeader.complete === true
+      && mobileHeader.header.display === 'flex'
+      && mobileHeader.header.direction === 'column'
+      && mobileHeader.badge.whiteSpace === 'nowrap'
+      && mobileHeader.badge.lines === 1
+      && mobileHeader.actions.top >= mobileHeader.identity.bottom - 0.5
+      && Math.abs(mobileHeader.identity.width - mobileHeader.actions.width) <= 1
+      && mobileHeader.actions.display === 'grid'
+      && mobileHeader.actions.columns === 2
+      && mobileHeader.tabs.display === 'grid'
+      && mobileHeader.tabs.columns === 2
+      && mobileHeader.tabs.left >= 0
+      && mobileHeader.tabs.right <= 360
+      && mobileHeader.tabs.scrollWidth <= mobileHeader.tabs.clientWidth + 1
+      && mobileTabButtons.length === 4
+      && mobileTabRows.size === 2
+      && mobileTabWidths.length > 0
+      && Math.max(...mobileTabWidths) - Math.min(...mobileTabWidths) <= 1
+      && mobileTabButtons.every((button) => button.height >= 44
+        && button.left >= 0
+        && button.right <= 360.5
+        && button.scrollWidth <= button.clientWidth + 1),
+    formatDetails(mobileHeader)
+  );
+
   await click(surface, '[data-testid="location-portal-tab-history"]');
   const historyMounted = await waitForCondition(
     surface,
@@ -677,6 +765,64 @@ try {
       && (document.body.textContent ?? '').includes('Página 2 de 2')`
   );
   assert('2.6 La paginación avanza a la página 2 con su fila real', pageTwoApplied === true);
+
+  const mobilePagination = await surface.evaluate(`(() => {
+    const box = (element) => {
+      if (element === null) {
+        return null;
+      }
+      const rect = element.getBoundingClientRect();
+      return {
+        left: Number(rect.left.toFixed(1)),
+        right: Number(rect.right.toFixed(1)),
+        top: Number(rect.top.toFixed(1)),
+        bottom: Number(rect.bottom.toFixed(1)),
+        width: Number(rect.width.toFixed(1)),
+        height: Number(rect.height.toFixed(1))
+      };
+    };
+    const pagination = document.querySelector('[data-testid="history-pagination"]');
+    const prev = document.querySelector('[data-testid="history-prev-page"]');
+    const next = document.querySelector('[data-testid="history-next-page"]');
+    const summary = pagination?.querySelector('span') ?? null;
+    if (pagination === null || prev === null || next === null || summary === null) {
+      return { complete: false };
+    }
+    const style = getComputedStyle(pagination);
+    return {
+      complete: true,
+      pagination: {
+        ...box(pagination),
+        display: style.display,
+        columns: style.gridTemplateColumns.split(' ').filter(Boolean).length
+      },
+      summary: {
+        ...box(summary),
+        textAlign: getComputedStyle(summary).textAlign
+      },
+      prev: box(prev),
+      next: box(next)
+    };
+  })()`);
+  assert(
+    '2.6b A 360 px la paginación centra el contador arriba y alinea «Anterior» y «Siguiente» en dos columnas iguales',
+    mobilePagination.complete === true
+      && mobilePagination.pagination.display === 'grid'
+      && mobilePagination.pagination.columns === 2
+      && mobilePagination.pagination.left >= 0
+      && mobilePagination.pagination.right <= 360.5
+      && mobilePagination.summary.textAlign === 'center'
+      && Math.abs(mobilePagination.summary.width - mobilePagination.pagination.width) <= 1
+      && mobilePagination.prev.top >= mobilePagination.summary.bottom - 0.5
+      && Math.abs(mobilePagination.prev.top - mobilePagination.next.top) <= 1
+      && Math.abs(mobilePagination.prev.width - mobilePagination.next.width) <= 1
+      && mobilePagination.next.left >= mobilePagination.prev.right
+      && mobilePagination.prev.height >= 44
+      && mobilePagination.next.height >= 44
+      && mobilePagination.prev.left >= 0
+      && mobilePagination.next.right <= 360.5,
+    formatDetails(mobilePagination)
+  );
 
   await click(surface, '[data-testid="history-prev-page"]');
   await waitForCondition(surface, `(document.body.textContent ?? '').includes('Página 1 de 2')`);
@@ -793,6 +939,39 @@ try {
     formatDetails(reportState)
   );
 
+  const reportCloseButton = await surface.evaluate(`(() => {
+    const button = document.querySelector('.vg-modal [aria-label="Cerrar ventana modal"]');
+    if (button === null) {
+      return { found: false };
+    }
+    const rect = button.getBoundingClientRect();
+    const style = getComputedStyle(button);
+    return {
+      found: true,
+      left: Number(rect.left.toFixed(1)),
+      right: Number(rect.right.toFixed(1)),
+      width: Number(rect.width.toFixed(1)),
+      height: Number(rect.height.toFixed(1)),
+      display: style.display,
+      alignItems: style.alignItems,
+      justifyContent: style.justifyContent,
+      flexShrink: style.flexShrink
+    };
+  })()`);
+  assert(
+    '4.1b En móvil el botón de cerrar modal mide al menos 44 × 44 px y centra su icono',
+    reportCloseButton.found === true
+      && reportCloseButton.width >= 44
+      && reportCloseButton.height >= 44
+      && reportCloseButton.left >= 0
+      && reportCloseButton.right <= 360.5
+      && (reportCloseButton.display === 'inline-flex' || reportCloseButton.display === 'flex')
+      && reportCloseButton.alignItems === 'center'
+      && reportCloseButton.justifyContent === 'center'
+      && reportCloseButton.flexShrink === '0',
+    formatDetails(reportCloseButton)
+  );
+
   await surface.send('Emulation.setEmulatedMedia', { media: 'print' });
   await new Promise((resolveWait) => setTimeout(resolveWait, 150));
   const reportPrint = await measurePrintPaper(
@@ -867,6 +1046,29 @@ try {
       && desktopDocument.documentScrollWidth <= 1440
       && desktopDocument.bodyScrollWidth <= 1440,
     formatDetails(desktopDocument)
+  );
+
+  const desktopCards = await desktopSurface.evaluate(`(() => {
+    const cards = [...document.querySelectorAll('.vg-machine-grid .vg-machine-card')];
+    const sla = document.querySelector('.vg-machine-grid .vg-machine-card .vg-portal-incident-sla');
+    const slaCard = sla === null ? null : sla.closest('.vg-machine-card');
+    return {
+      count: cards.length,
+      tops: cards.map((card) => Number(card.getBoundingClientRect().top.toFixed(1))),
+      slaInsideCard: sla !== null,
+      slaOwner: slaCard?.dataset.machineCode ?? null,
+      slaOwnerHasIncident: slaCard?.dataset.hasIncident ?? null,
+      slaDirectChildOfWrap: document.querySelector('.vg-machine-card-wrap > .vg-portal-incident-sla') !== null
+    };
+  })()`);
+  assert(
+    '5.1b Las tarjetas de la misma fila alinean su borde superior y el SLA vive dentro de la tarjeta',
+    desktopCards.count >= 2
+      && Math.max(...desktopCards.tops) - Math.min(...desktopCards.tops) <= 0.5
+      && desktopCards.slaInsideCard === true
+      && desktopCards.slaOwnerHasIncident === 'true'
+      && desktopCards.slaDirectChildOfWrap === false,
+    formatDetails(desktopCards)
   );
 
   await click(desktopSurface, '[data-testid="location-portal-tab-history"]');

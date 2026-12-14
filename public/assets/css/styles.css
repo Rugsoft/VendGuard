@@ -1920,6 +1920,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 
 .vg-portal-incident-sla {
   margin-top: 0;
+  margin-bottom: 12px;
   padding: 8px 10px;
   background-color: var(--color-canvas);
   border: 1px solid var(--color-hairline);
@@ -2490,13 +2491,71 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 }
 
 /*
+ * Portal de sede · Cabecera de identidad y acciones.
+ *
+ * En escritorio la identidad y las acciones comparten una fila. En móvil se
+ * apilan como dos bloques de ancho completo y el nombre puede partirse sin
+ * arrastrar al badge ni desbordar la tarjeta.
+ */
+.vg-location-portal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.vg-location-portal-header__identity {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.vg-location-portal-header__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  min-width: 0;
+}
+
+.vg-location-portal-header__badge {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.vg-location-portal-header__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vg-location-portal-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vg-location-portal-header__action {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  gap: 6px;
+  text-decoration: none;
+}
+
+/*
  * Portal de sede · Pestañas de sección.
  *
- * A 360 px los tres botones se encogían y el texto se partía dentro de los
- * 36 px de alto. La tira conserva una sola fila, con scroll horizontal propio,
- * y cada botón mantiene su ancho intrínseco y su etiqueta sin saltos.
+ * A 360 px los botones se encogían y el texto se partía dentro de los
+ * 36 px de alto. En móvil se usa una rejilla de dos columnas con anchos
+ * uniformes; en escritorio se conserva una sola fila con scroll horizontal.
  */
 .vg-location-portal-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--color-hairline, #c8cfda);
+  padding-bottom: 10px;
   flex-wrap: nowrap;
   max-width: 100%;
   min-width: 0;
@@ -2509,6 +2568,55 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 .vg-location-portal-tabs .vg-btn {
   flex: 0 0 auto;
   white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .vg-location-portal-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .vg-location-portal-header__identity {
+    flex: none;
+    width: 100%;
+  }
+
+  .vg-location-portal-header__title {
+    align-items: flex-start;
+    row-gap: 6px;
+  }
+
+  .vg-location-portal-header__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .vg-location-portal-header__action {
+    height: auto;
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .vg-location-portal-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    overflow-x: visible;
+  }
+
+  .vg-location-portal-tabs .vg-btn {
+    width: 100%;
+    height: auto !important;
+    min-height: 44px;
+    padding: 8px 10px !important;
+    white-space: normal;
+    line-height: 1.25;
+  }
 }
 
 /*
@@ -2649,4 +2757,20 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 .vg-unit-economics-bi .vg-btn {
   min-height: 44px;
   height: auto;
+}
+
+/*
+ * Diálogos modales · Botón de cierre táctil en móvil (H-43-UI-08).
+ * Evita que el contenedor flex de la cabecera encoja `.vg-btn-close` por debajo
+ * del objetivo táctil mínimo de 44 × 44 px y mantiene centrado su icono.
+ */
+@media (max-width: 640px) {
+  .vg-modal .vg-btn-close {
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }

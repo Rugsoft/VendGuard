@@ -9,9 +9,9 @@
 - **Entorno:** app local `http://127.0.0.1:8000` contra PostgreSQL local `127.0.0.1:55770`, base `vendguard_battery`.
 - **Alcance:** recorrido manual en Chromium a `1440 × 900 px` y `360 × 800 px` como Responsable de Sede: login real, catálogo de máquinas, pestaña «Histórico y Albaranes», cinco KPI, selector de mes, filtros, paginación de 22 actuaciones, Informe Mensual A4, albarán A4 actual y «Albarán anterior» de una reapertura.
 - **Naturaleza:** acta de verificación visual y de UI sobre la aplicación ensamblada. **No sustituye** las suites automatizadas del M43 ni la matriz de trazabilidad.
-- **Árbol:** la corrida visual no modificó código. Las correcciones posteriores de H-43-UI-01, H-43-UI-02, H-43-UI-03 y H-43-UI-04 tocan el calculador, los dos componentes, los estilos, el limpiador de pruebas y las suites. Los datos temporales de paginación se retiraron al terminar y el servidor local se detuvo.
+- **Árbol:** la corrida visual no modificó código. Las correcciones posteriores de H-43-UI-01 a H-43-UI-08 tocan el calculador, los componentes, la cabecera, los estilos, el limpiador de pruebas y las suites. Los datos temporales de paginación se retiraron al terminar y el servidor local se detuvo.
 
-> Se registran **8 hallazgos**: 2 de prioridad alta, 2 media y 4 baja. H-43-UI-01, H-43-UI-02, H-43-UI-03 y H-43-UI-04 quedaron corregidos y cerrados; los otros 4 siguen abiertos. Ninguno bloquea el flujo completo ni pierde datos. Los dos altos afectaban a información del Informe A4 y a la lectura de fechas en el histórico y en el albarán; los demás son de responsive, limpieza de datos de prueba y acabado visual.
+> Se registran **8 hallazgos**: 2 de prioridad alta, 2 media y 4 baja. Los 8 hallazgos (H-43-UI-01 a H-43-UI-08) quedaron corregidos y cerrados. Ninguno bloqueaba el flujo completo ni perdía datos. Los dos altos afectaban a información del Informe A4 y a la lectura de fechas en el histórico y en el albarán; los demás eran de responsive, limpieza de datos de prueba y acabado visual.
 
 ---
 
@@ -23,10 +23,10 @@
 | 2 | **H-43-UI-02** | **Alta** | El histórico y el albarán muestran fechas UTC en crudo en vez de la fecha local | **Cerrado (2026-12-14)** |
 | 3 | **H-43-UI-03** | **Media** | En móvil, la tabla oculta SLA, actividad y «Albarán A4» tras un scroll horizontal | **Cerrado (2026-12-14)** |
 | 4 | **H-43-UI-04** | **Media** | Las máquinas de prueba `E2E-SHV-*` quedan visibles en el portal | **Cerrado (2026-12-14)** |
-| 5 | **H-43-UI-05** | **Baja** | La cabecera de sede se rompe visualmente a 360 px | **Abierto** |
-| 6 | **H-43-UI-06** | **Baja** | Las tarjetas de máquina de la misma fila no alinean su borde superior | **Abierto** |
-| 7 | **H-43-UI-07** | **Baja** | La paginación móvil apila «Siguiente» en una línea suelta | **Abierto** |
-| 8 | **H-43-UI-08** | **Baja** | El botón de cerrar modal mide 25 × 44 px en móvil | **Abierto** |
+| 5 | **H-43-UI-05** | **Baja** | La cabecera de sede se rompe visualmente a 360 px | **Cerrado (2026-12-14)** |
+| 6 | **H-43-UI-06** | **Baja** | Las tarjetas de máquina de la misma fila no alinean su borde superior | **Cerrado (2026-12-14)** |
+| 7 | **H-43-UI-07** | **Baja** | La paginación móvil apila «Siguiente» en una línea suelta | **Cerrado (2026-12-14)** |
+| 8 | **H-43-UI-08** | **Baja** | El botón de cerrar modal mide 25 × 44 px en móvil | **Cerrado (2026-12-14)** |
 
 **Lectura de prioridades:** Alta = dato esencial ausente o ilegible en una superficie principal, con workaround; Media = acción principal poco accesible o datos de prueba que contaminan la demostración; Baja = deuda de responsive, alineación o tamaño táctil sin impacto funcional.
 
@@ -180,7 +180,7 @@ La verificación final deja la batería global en **493 suites · 19.967 asercio
 
 ---
 
-### H-43-UI-05 · Baja · Abierto · La cabecera de sede se rompe a 360 px
+### H-43-UI-05 · Baja · Cerrado (2026-12-14) · La cabecera de sede se rompe a 360 px
 
 **Qué ocurre.** A 360 px, la cabecera superior no se reorganiza con claridad:
 
@@ -199,9 +199,13 @@ La verificación final deja la batería global en **493 suites · 19.967 asercio
 
 **Criterio de cierre.** Reorganizar la cabecera en dos bloques en móvil, mantener el badge en una línea y unificar el ancho de las pestañas.
 
+**Corrección aplicada (2026-12-14).** La cabecera autenticada separa identidad y acciones en dos bloques. En móvil se apilan a ancho completo; el badge no se parte y el nombre puede envolver sin desbordar. Las cuatro pestañas pasan a una rejilla 2×2 con celdas iguales y 44 px de alto mínimo. La regresión `1.4` de `SiteServiceHistoryLayoutBrowserRunner` mide la dirección de la cabecera, el badge, las dos columnas y el ancho uniforme a 360 px: **23/23** en Chromium real.
+
+La verificación final deja la batería global en **493 suites · 19.967 aserciones · 0 fallos** y el canal `new_engine` en **105/105 suites · 3.694 aserciones · 0 no ejecutables**; `DocMetricsGuard` queda coherente.
+
 ---
 
-### H-43-UI-06 · Baja · Abierto · Tarjetas de máquina desalineadas
+### H-43-UI-06 · Baja · Cerrado (2026-12-14) · Tarjetas de máquina desalineadas
 
 **Qué ocurre.** En el catálogo de escritorio, la fila de SLA (`Estándar · Plazo objetivo: 4 h`) se dibuja dentro del wrapper y antes de `MachineCard`. Las tarjetas con avería empiezan más abajo que las operativas de su misma fila; las tarjetas operativas dejan un hueco vacío a su lado.
 
@@ -215,13 +219,17 @@ La verificación final deja la batería global en **493 suites · 19.967 asercio
 
 **Criterio de cierre.** Integrar la fila de SLA en la tarjeta o reservar la misma altura para todas las tarjetas de la fila.
 
+**Corrección aplicada (2026-12-14).** La fila de SLA ya no es un hermano de la tarjeta: se inyecta en `MachineCard` mediante el slot `incident-sla`, dentro del borde de la tarjeta. La regresión `5.1b` mide las tarjetas de la primera fila a 1440 px, exige el mismo `top` y comprueba que el SLA pertenece a la tarjeta con incidencia, no al wrapper: **24/24** en Chromium real.
+
+La verificación final deja la batería global en **493 suites · 19.967 aserciones · 0 fallos** y el canal `new_engine` en **105/105 suites · 3.695 aserciones · 0 no ejecutables**; `DocMetricsGuard` queda coherente.
+
 ---
 
-### H-43-UI-07 · Baja · Abierto · La paginación móvil apila «Siguiente»
+### H-43-UI-07 · Baja · Cerrado (2026-12-14) · La paginación móvil apila «Siguiente»
 
 **Qué ocurre.** A 360 px, la paginación de la página 2 muestra «Anterior» a la izquierda, el contador en el centro y «Siguiente» en una línea inferior. El contenedor envuelve los controles sin una cuadrícula móvil.
 
-**Evidencia.** El componente declara la paginación en [`LocationServiceHistoryTab.js:538`](../public/assets/js/components/LocationServiceHistoryTab.js#L538) con botones y contador en un `div` flexible. La medición a 360 px muestra el botón «Siguiente» en una fila distinta.
+**Evidencia.** El componente declara la paginación en [`LocationServiceHistoryTab.js:527`](../public/assets/js/components/LocationServiceHistoryTab.js#L527) con botones y contador en un `div` flexible. La medición a 360 px muestra el botón «Siguiente» en una fila distinta.
 
 **Causa.** El layout flex no tiene una regla de dos columnas o de ancho completo para móvil.
 
@@ -231,9 +239,13 @@ La verificación final deja la batería global en **493 suites · 19.967 asercio
 
 **Criterio de cierre.** Usar una cuadrícula de dos columnas con el contador centrado, o botones de ancho completo apilados de forma simétrica.
 
+**Corrección aplicada (2026-12-14).** En viewports de hasta 640 px, `.vg-sla-history__pagination` pasa a una cuadrícula de dos columnas iguales (`repeat(2, minmax(0, 1fr))`): el contador ocupa el ancho completo centrado en la primera fila y «Anterior» y «Siguiente» comparten la segunda fila con anchos simétricos y altura táctil mínima de 44 px. La regresión `2.6b` de `SiteServiceHistoryLayoutBrowserRunner` mide el grid, el contador y ambos botones en la página 2 a 360 px: **25/25** en Chromium real.
+
+La verificación final deja la batería global en **493 suites · 19.967 aserciones · 0 fallos** y el canal `new_engine` en **105/105 suites · 3.696 aserciones · 0 no ejecutables**; `DocMetricsGuard` queda coherente.
+
 ---
 
-### H-43-UI-08 · Baja · Abierto · El botón de cerrar modal es demasiado estrecho en móvil
+### H-43-UI-08 · Baja · Cerrado (2026-12-14) · El botón de cerrar modal es demasiado estrecho en móvil
 
 **Qué ocurre.** En el modal del informe, el botón de cerrar mide **25 × 44 px** a 360 px. La altura cumple, pero el ancho queda por debajo del objetivo táctil de 44 × 44 px del sistema de diseño.
 
@@ -246,6 +258,10 @@ La verificación final deja la batería global en **493 suites · 19.967 asercio
 **Reproducción.** Abrir el informe a 360 px y medir el botón de cierre.
 
 **Criterio de cierre.** Aplicar `min-width: 44px` y centrar el icono.
+
+**Corrección aplicada (2026-12-14).** En viewports de hasta 640 px, `.vg-modal .vg-btn-close` fija `min-width: 44px`, `min-height: 44px`, `flex-shrink: 0` y centrado con `inline-flex` en `public/assets/css/styles.css`, evitando que la cabecera flex del modal encoja el botón. La regresión `4.1b` de `SiteServiceHistoryLayoutBrowserRunner` mide el botón de cierre del informe a 360 px y exige al menos 44 × 44 px, icono centrado y `flex-shrink: 0`: **26/26** en Chromium real.
+
+La verificación final deja la batería global en **493 suites · 19.967 aserciones · 0 fallos** y el canal `new_engine` en **105/105 suites · 3.697 aserciones · 0 no ejecutables**; `DocMetricsGuard` queda coherente.
 
 ---
 
@@ -265,5 +281,5 @@ La verificación final deja la batería global en **493 suites · 19.967 asercio
 
 - No se recorrieron las consolas de Coordinación, Técnico ni Reponedor; esta acta cubre las superficies del M43 en el portal de sede.
 - No se abrió el diálogo de impresión del navegador ni se generó un PDF.
-- La corrida visual no modificó código, esquema ni datos maestros; las correcciones posteriores de H-43-UI-01, H-43-UI-02, H-43-UI-03 y H-43-UI-04 se limitan al calculador, los dos componentes, los estilos, el limpiador de pruebas y las suites de regresión.
+- La corrida visual no modificó código, esquema ni datos maestros; las correcciones posteriores de H-43-UI-01 a H-43-UI-08 se limitan al calculador, los componentes, la cabecera, los estilos, el limpiador de pruebas y las suites de regresión.
 - Los datos temporales de paginación se retiraron; la limpieza de las máquinas E2E quedó cubierta por la corrección de H-43-UI-04.

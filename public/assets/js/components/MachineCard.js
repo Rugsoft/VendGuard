@@ -224,6 +224,9 @@ export const MachineCard = {
         transition: 'box-shadow 0.2s ease, border-color 0.2s ease'
       }"
     >
+      <!-- Optional slot for the site SLA strip, inside the card border. -->
+      <slot name="incident-sla"></slot>
+
       <!-- Top: Header & Badges -->
       <div>
         <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
