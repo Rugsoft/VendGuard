@@ -883,9 +883,12 @@ Las suites que declaran `VENDGUARD_TEST_CATEGORY = 'new_engine'` exigen un Postg
 
 ```bash
 source deploy/local/postgres/.env.local     # motor local; .env.docker-tls para el TLS
-php tests/run_new_engine.php                # las 99 suites del canal
+php tests/run_new_engine.php                # las 105 suites del canal
 php tests/run_new_engine.php Zone           # filtra por subcadena del nombre
+php tests/run_new_engine.php SiteServiceHistoryPortalE2E  # E2E real del portal de sede (M43)
 ```
+
+La suite `SiteServiceHistoryPortalE2ETest` recorre el portal real en Chromium: login de sede, histórico, filtros, paginación real con más de 20 actuaciones, informe A4 y «Albarán anterior». Necesita PostgreSQL, Node.js 22+ y Chrome/Chromium; si falta el navegador sale con código `2`. Su cabecera documenta el comando y los datos que siembra (`INC-E2E-SHV-*`).
 
 El canal lee `PG_TEST_DSN` del entorno y **falla cerrado**: sin la variable, o con el motor inalcanzable, sale con código `2` y un mensaje explícito en lugar de omitir suites en silencio. Cada suite corre en su propio proceso y el resumen publica verdes, aserciones y fallos. La medición de latencia contra el motor remoto (`PoolerLatencyMeasurementTest.php`) declara su **contrato de entorno propio** (`VENDGUARD_TEST_ENV_CONTRACT` → `deploy/local/supabase/.env.local`, ignorado por git); el canal lo resuelve solo para ese proceso hijo e inyecta `DATABASE_URL` y `DB_SSL_ROOT_CERT` sin publicar sus valores, mientras el resto de suites sigue midiendo el banco del arnés. Si el fichero falta, la suite declara `exit 2` y el informe la lista como **no ejecutable** con su motivo, sin contarla como fallo ni omitirla. La medición del pooler remoto sigue siendo la evidencia de RNF-01: si el enlace del proveedor incumple el presupuesto de 250 ms en alguna operación, el canal publica el fallo con su mediana y su p95, sin convertirlo en omisión.
 

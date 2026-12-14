@@ -471,6 +471,10 @@ $sheetMetadata = isset($sheetEvent['metadata']) ? json_decode((string)$sheetEven
 $assert('5.12 La lectura firma VIEW_SERVICE_SHEET sobre TICKET', ($sheetEvent['entity_type'] ?? '') === 'TICKET');
 $assert('5.13 El actor del albarán es SITE_MANAGER', ($sheetEvent['user_role'] ?? '') === 'SITE_MANAGER');
 $assert('5.14 Los metadatos registran hoja, vigencia y canal', ($sheetMetadata['ticket_code'] ?? '') === 'INC-SHV-A1' && ($sheetMetadata['sheet_id'] ?? 0) === $sheetA1 && ($sheetMetadata['current'] ?? false) === true && ($sheetMetadata['channel'] ?? '') === 'SITE_PORTAL');
+$assert(
+    '5.14b Una lectura del albarán escribe un único evento',
+    count(array_filter($sheetEvents, static fn (array $row): bool => (int)$row['entity_id'] === (int)$incidentA1['id'])) === 1
+);
 
 [$response] = $siteGet('/api/site/incidents/INC-SHV-A4/service-sheet?sheet_id=' . $sheetA4, $siteToken);
 $reopened = $json($response)['data'] ?? [];

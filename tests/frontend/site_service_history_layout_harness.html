@@ -25,6 +25,7 @@
     const { LocationPortalView } = await import('/assets/js/views/LocationPortalView.js');
 
     window.__requests = [];
+    window.__auditEvents = [];
     window.__harnessReady = false;
     window.__harnessState = {};
 
@@ -281,6 +282,10 @@
 
       if (parsed.pathname === '/api/site/incidents/101/service-sheet') {
         const requested = Number(parsed.searchParams.get('sheet_id') ?? '9');
+        window.__auditEvents.push({
+          ticket_code: 'INC-SHV-0001',
+          sheet_id: parsed.searchParams.has('sheet_id') ? requested : null
+        });
         return jsonResponse({ success: true, data: sheet(requested === 8 ? 8 : 9) });
       }
 

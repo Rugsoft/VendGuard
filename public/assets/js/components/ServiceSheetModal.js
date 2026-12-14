@@ -68,7 +68,8 @@ export const ServiceSheetModal = {
       isLoading: false,
       loadError: '',
       data: null,
-      selectedSheetId: null
+      selectedSheetId: null,
+      inFlightKey: null
     };
   },
   computed: {
@@ -157,6 +158,15 @@ export const ServiceSheetModal = {
         return null;
       }
 
+      // Abrir el modal cambia `incidentId` y `modelValue` a la vez, y sus dos
+      // watchers llaman aquí. Se descarta la segunda carga idéntica en vuelo
+      // para no duplicar la petición ni el evento de auditoría del servidor.
+      const requestKey = `${this.incidentId}:${sheetId ?? 'current'}`;
+      if (this.inFlightKey === requestKey) {
+        return null;
+      }
+      this.inFlightKey = requestKey;
+
       this.isLoading = true;
       this.loadError = '';
 
@@ -172,6 +182,9 @@ export const ServiceSheetModal = {
         this.$emit('error', error);
         return null;
       } finally {
+        if (this.inFlightKey === requestKey) {
+          this.inFlightKey = null;
+        }
         this.isLoading = false;
       }
     },

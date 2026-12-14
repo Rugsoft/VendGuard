@@ -686,11 +686,29 @@ try {
   // ───────────────────────────────────────────────────────────────────────
   console.log('\n--- 3. Albarán de sede y visitas históricas ---');
 
+  await surface.evaluate(`window.__sheetProbe = {
+    requests: window.__requests.length,
+    audits: window.__auditEvents.length
+  }; true`);
   await click(surface, '[data-testid="btn-service-sheet"]');
   const sheetOpened = await waitForCondition(
     surface,
     `document.querySelector('[data-testid="service-sheet-modal"]') !== null
       && document.querySelector('[data-testid="service-sheet-paper"]') !== null`
+  );
+  const singleLoad = await surface.evaluate(`(() => {
+    const probe = window.__sheetProbe ?? { requests: 0, audits: 0 };
+    const requests = window.__requests.slice(probe.requests)
+      .filter((entry) => entry.url.includes('/api/site/incidents/101/service-sheet')
+        && !entry.url.includes('sheet_id='));
+    const audits = window.__auditEvents.slice(probe.audits)
+      .filter((event) => event.sheet_id === null);
+    return { requests: requests.length, audits: audits.length };
+  })()`);
+  assert(
+    '3.1b Una apertura del albarán emite una sola petición y un solo evento de auditoría',
+    singleLoad.requests === 1 && singleLoad.audits === 1,
+    formatDetails(singleLoad)
   );
   const sheetState = await surface.evaluate(`(() => {
     const modal = document.querySelector('[data-testid="service-sheet-modal"]');
