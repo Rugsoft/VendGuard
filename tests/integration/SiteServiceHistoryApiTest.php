@@ -174,6 +174,15 @@ $incident = static function (string $ticket, int $locationId, int $machineId, ar
     );
 };
 
+// Resuelta dentro de la garantía de 48 h con su hoja vigente: no es una
+// reapertura, así que la tarjeta no debe ofrecer «Albarán anterior» (QA-1).
+$warrantyResolvedAt = (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))
+    ->modify('-1 hour')
+    ->format('Y-m-d H:i:sP');
+$warrantyCreatedAt = (new DateTimeImmutable($warrantyResolvedAt))
+    ->modify('-2 hours')
+    ->format('Y-m-d H:i:sP');
+
 $incidentA1 = $incident('INC-SHV-A1', $locationNorth->getId(), $machineA1, [
     'status' => 'RESOLVED',
     'category' => 'PAYMENT_SYSTEM',
@@ -181,8 +190,8 @@ $incidentA1 = $incident('INC-SHV-A1', $locationNorth->getId(), $machineA1, [
     'dispatch_level' => 'L2_SAT',
     'sla_tier_snapshot' => 'STANDARD',
     'sla_target_minutes' => 240,
-    'created_at' => '2026-12-05 09:00:00+01',
-    'resolved_at' => '2026-12-05 10:00:00+01',
+    'created_at' => $warrantyCreatedAt,
+    'resolved_at' => $warrantyResolvedAt,
     'assigned_technician_id' => $technician->getId(),
 ]);
 
@@ -285,7 +294,7 @@ $insertSignedSheet = static function (
     );
 };
 
-$sheetA1 = $insertSignedSheet((int)$incidentA1['id'], 'INC-SHV-A1', '2026-12-05 10:00:00+01', 'SHV-A1');
+$sheetA1 = $insertSignedSheet((int)$incidentA1['id'], 'INC-SHV-A1', $warrantyResolvedAt, 'SHV-A1');
 $sheetA4 = $insertSignedSheet((int)$incidentA4['id'], 'INC-SHV-A4', '2026-11-20 10:00:00+01', 'SHV-A4');
 
 $router = AppRouter::create();
@@ -418,6 +427,13 @@ $assert('4.8 El evento usa LOCATION y la sede autenticada', ($event['entity_type
 $assert('4.9 El actor es SITE_MANAGER sin identificador interno', ($event['user_role'] ?? '') === 'SITE_MANAGER' && $event['user_id'] === null);
 $assert('4.10 El nombre del actor identifica la sede', ($event['user_name'] ?? '') === 'Responsable de Sede · ' . $locationNorth->getName());
 $assert('4.11 Los metadatos declaran mes y canal', ($metadata['month'] ?? '') === '2026-12' && ($metadata['channel'] ?? '') === 'SITE_PORTAL');
+$assert(
+    '4.12 Los metadatos completan sede y KPIs del mes (EARS 04.1.2)',
+    ($metadata['site_code'] ?? '') === 'SEDE-BCN-01'
+        && ($metadata['resolved_total'] ?? null) == ($report['summary']['resolved_total'] ?? null)
+        && array_key_exists('sla_compliance_pct', $metadata)
+        && ($metadata['sla_compliance_pct'] ?? null) == ($report['summary']['sla_compliance_pct'] ?? null)
+);
 
 // ---------------------------------------------------------------------------
 // 5. Albarán A4: lectura correcta, proyección y auditoría
@@ -498,6 +514,10 @@ $byCode = array_column($machines, null, 'code');
 $assert('7.1 El parque responde 200', $response->getStatusCode() === 200);
 $assert('7.2 La reapertura anuncia albarán anterior', ($byCode['SHV-A4']['active_incident']['has_previous_service_sheet'] ?? null) === true);
 $assert('7.3 La incidencia viva sin hoja previa lo niega', ($byCode['SHV-A5']['active_incident']['has_previous_service_sheet'] ?? null) === false);
+$assert(
+    '7.3b Una resuelta en garantía con hoja vigente no es una reapertura (QA-1)',
+    ($byCode['SHV-A1']['active_incident']['has_previous_service_sheet'] ?? null) === false
+);
 $assert('7.4 La tarjeta no publica piezas ni documentos', !str_contains($response->getBody(), 'Monedero MFT') && !str_contains($response->getBody(), '12345678A'));
 $assert('7.5 La tarjeta no publica datos internos del expediente', !str_contains($response->getBody(), 'cancellation_reason') && !str_contains($response->getBody(), 'unit_cost'));
 

@@ -511,10 +511,14 @@ final class PdoSiteServiceHistoryRepository implements SiteServiceHistoryReposit
         $placeholders = implode(', ', array_fill(0, count($ids), '?'));
 
         $statement = $this->pdo->prepare(
-            "SELECT DISTINCT incident_id
-               FROM incident_service_sheets
-              WHERE incident_id IN ({$placeholders})
-              ORDER BY incident_id ASC"
+            "SELECT DISTINCT s.incident_id
+               FROM incident_service_sheets s
+               JOIN incidents i ON i.id = s.incident_id
+              WHERE s.incident_id IN ({$placeholders})
+                AND i.deleted_at IS NULL
+                AND i.dispatch_level = 'L2_SAT'
+                AND i.status IN ('REOPENED', 'ASSIGNED', 'IN_PROGRESS', 'PENDING_PARTS', 'PENDING_INFO')
+              ORDER BY s.incident_id ASC"
         );
         $statement->execute($ids);
 

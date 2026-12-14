@@ -18,7 +18,8 @@ declare(strict_types=1);
  *   2. **Resumen mensual.** Entrega la cabecera de sede y el resumen del mes sin
  *      una sola escritura en `audit_log` (`D4`).
  *   3. **Informe A4.** Registra `VIEW_SITE_SLA_REPORT` sobre `LOCATION` con
- *      actor `SITE_MANAGER` y metadatos del mes y del canal (`D3`).
+ *      actor `SITE_MANAGER` y metadatos del mes, la sede, los KPIs y el canal
+ *      (`D3`, `EARS 04.1.2`).
  *   4. **Albarán A4.** Respeta la precedencia `404 INCIDENT_NOT_FOUND` → `403
  *      SITE_MISMATCH` → `422 SERVICE_SHEET_NOT_AVAILABLE_L1` → `404
  *      SERVICE_SHEET_NOT_FOUND` → `422 SERVICE_SHEET_NOT_AVAILABLE`, abre las
@@ -461,6 +462,10 @@ assertShvService($evento->getUserId() === null, 'El actor de sede no expone un i
 assertShvService($evento->getMetadata()['month'] === '2026-11', 'Los metadatos del informe deben incluir el mes.');
 assertShvService($evento->getMetadata()['channel'] === 'SITE_PORTAL', 'Los metadatos del informe deben declarar el canal SITE_PORTAL.');
 assertShvService($evento->getMetadata()['interventions_total'] === 1, 'Los metadatos del informe deben incluir el total de intervenciones.');
+$metaInforme = $evento->getMetadata();
+assertShvService(($metaInforme['site_code'] ?? null) === $informe['location']['site_code'], 'Los metadatos del informe deben incluir el código de sede.');
+assertShvService(($metaInforme['resolved_total'] ?? null) === $informe['summary']['resolved_total'], 'Los metadatos del informe deben congelar el total resuelto.');
+assertShvService(array_key_exists('sla_compliance_pct', $metaInforme) && $metaInforme['sla_compliance_pct'] === $informe['summary']['sla_compliance_pct'], 'Los metadatos del informe deben congelar el cumplimiento SLA.');
 
 try {
     $ctx['service']->getMonthlySlaReport(shvServiceLocation(), 'all');

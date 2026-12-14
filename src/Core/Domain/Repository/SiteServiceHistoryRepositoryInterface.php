@@ -131,10 +131,13 @@ interface SiteServiceHistoryRepositoryInterface
     public function findServiceSheetContext(string $identifier, ?int $sheetId = null): ?array;
 
     /**
-     * Identificadores de expedientes con al menos una hoja de servicio (`QA-1`).
+     * Identificadores de reaperturas `L2_SAT` con al menos una hoja previa (`QA-1`).
      *
      * Resuelve la puerta *«📄 Albarán anterior»* de `MachineCard.js` en una sola
-     * consulta acotada, sin abrir una consulta por máquina.
+     * consulta acotada, sin abrir una consulta por máquina. Solo cuenta el
+     * expediente SAT en curso (`REOPENED`, `ASSIGNED`, `IN_PROGRESS`,
+     * `PENDING_PARTS`, `PENDING_INFO`) con una hoja anterior; una resolución en
+     * garantía con su hoja vigente no es una reapertura.
      *
      * @param list<int> $incidentIds
      * @return list<int>

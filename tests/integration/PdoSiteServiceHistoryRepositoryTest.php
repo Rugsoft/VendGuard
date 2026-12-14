@@ -619,12 +619,13 @@ try {
         (int)$incidentC['id'],
         (int)$incidentLive['id'],
         (int)$incidentResigned['id'],
+        (int)$incidentReopened['id'],
         999999,
     ]);
     sort($withSheets);
-    $expectedWithSheets = [(int)$incidentA['id'], (int)$incidentC['id'], (int)$incidentResigned['id']];
+    $expectedWithSheets = [(int)$incidentReopened['id']];
     sort($expectedWithSheets);
-    $assert('La detección batch de hojas previas resuelve en una consulta (QA-1)', $withSheets === $expectedWithSheets);
+    $assert('La detección batch solo anuncia reaperturas L2_SAT con hoja (QA-1)', $withSheets === $expectedWithSheets);
     $assert('La detección batch sin identificadores no consulta el motor (QA-1)', $repository->findIncidentIdsWithPreviousSheets([]) === []);
 } catch (Throwable $exception) {
     $crash = $exception;

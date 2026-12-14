@@ -32,7 +32,8 @@ use VendGuard\Core\Service\SiteServiceSheetProjector;
  *     una sola escritura en `audit_log` (`D4`).
  *  3. **Informe A4.** Añade la cabecera postal, el desglose por máquina y la
  *     tabla de intervenciones, y firma `VIEW_SITE_SLA_REPORT` sobre `LOCATION`
- *     con actor `SITE_MANAGER` (`D3`, `Art. III.3`).
+ *     con actor `SITE_MANAGER` y los metadatos del mes, la sede y sus KPIs
+ *     (`D3`, `EARS 04.1.2`, `Art. III.3`).
  *  4. **Albarán A4.** Aplica la precedencia del contrato —`404
  *     INCIDENT_NOT_FOUND` → `403 SITE_MISMATCH` → `422
  *     SERVICE_SHEET_NOT_AVAILABLE_L1` → `404 SERVICE_SHEET_NOT_FOUND` → `422
@@ -150,6 +151,9 @@ final class SiteServiceHistoryService
             ['month' => $window['month']],
             [
                 'month' => $window['month'],
+                'site_code' => $location->getSiteCode(),
+                'resolved_total' => $report['summary']['resolved_total'],
+                'sla_compliance_pct' => $report['summary']['sla_compliance_pct'],
                 'channel' => self::AUDIT_CHANNEL,
                 'interventions_total' => $report['interventions_total'],
                 'interventions_truncated' => $report['interventions_truncated'],
