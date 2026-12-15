@@ -292,12 +292,12 @@ h4 { font-size: var(--font-size-heading-md); }
 .vg-btn-secondary {
   background-color: #ffffff;
   color: var(--color-slate);
-  border-color: var(--color-hairline);
+  border-color: var(--color-ink-muted);
 }
 
 .vg-btn-secondary:hover:not(:disabled) {
   background-color: var(--color-surface-1);
-  border-color: var(--color-hairline-soft);
+  border-color: var(--color-ink-muted);
 }
 
 .vg-btn-danger {
@@ -318,7 +318,7 @@ h4 { font-size: var(--font-size-heading-md); }
 .vg-btn-warning {
   background-color: var(--color-warning-bg);
   color: var(--color-warning-text);
-  border-color: var(--color-warning-border);
+  border-color: var(--color-warning-text);
 }
 
 .vg-btn-warning:hover:not(:disabled) {
@@ -413,11 +413,11 @@ h4 { font-size: var(--font-size-heading-md); }
 .vg-btn-warning-soft {
   background-color: var(--color-warning-bg);
   color: var(--color-warning-text);
-  border-color: var(--color-warning-border);
+  border-color: var(--color-warning-text);
 }
 
 .vg-btn-warning-soft:hover:not(:disabled) {
-  border-color: var(--color-warning);
+  border-color: var(--color-warning-text);
 }
 
 /* Botón fantasma: sin fondo ni borde mientras no se apunta.
@@ -683,7 +683,7 @@ h4 { font-size: var(--font-size-heading-md); }
   font-size: var(--font-size-body-sm);
   color: var(--color-slate);
   background-color: #ffffff;
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-ink-muted);
   border-radius: var(--radius-interactive);
   padding: var(--spacing-sm) var(--spacing-md);
   outline: none;

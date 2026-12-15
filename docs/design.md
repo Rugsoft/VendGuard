@@ -155,7 +155,7 @@ components:
     rounded: "{rounded.interactive}"
     padding: "8px 12px"
     height: "36px"
-    borderColor: "{colors.hairline}"
+    borderColor: "{colors.ink-muted}"
   button-danger:
     backgroundColor: "{colors.danger}"
     textColor: "#ffffff"
@@ -183,7 +183,7 @@ components:
     typography: "{typography.body-sm}"
     rounded: "{rounded.interactive}"
     padding: "8px 12px"
-    borderColor: "{colors.hairline}"
+    borderColor: "{colors.ink-muted}"
 ---
 
 ## Visión general
@@ -227,7 +227,7 @@ La paleta sobria nunca atenúa la prioridad sanitaria del Artículo II de la Con
 - **Ink / Slate** (`#1f242d`): titulares, cuerpo y etiquetas.
 - **Ink Secondary** (`#525b6b`): texto secundario (6,07:1 sobre `#f5f1ec`).
 - **Ink Muted** (`#5e6776`): metadatos y encabezados de grupo (5,06:1 sobre `#f5f1ec`).
-- **Hairline** (`#e8e4de`) y **Hairline Soft** (`#d5cfc7`): bordes en reposo y en hover/controles secundarios.
+- **Hairline** (`#e8e4de`) y **Hairline Soft** (`#d5cfc7`): bordes decorativos de tarjetas, tablas y separadores. Los bordes de controles activos y alertas usan tonos accesibles (>= 3:1), nunca estos filos.
 
 ### Pasteles semánticos y Artículo II
 
@@ -241,6 +241,8 @@ La paleta sobria nunca atenúa la prioridad sanitaria del Artículo II de la Con
 | **Botón peligro** | `--color-danger*` | `#9e2f29` | `#7d221d` | `#ffffff` | Acción destructiva o cancelación supervisada |
 
 Las paletas de insignias (`BADGE_URGENCY_PALETTE`, `BADGE_STATUS_PALETTE` y `AMBER_TECHNICAL_TOKENS` en `public/assets/js/utils/IncidentStatusPermissions.js`) y los *fallbacks* de `IncidentBadge.js` consumen exclusivamente `var(--color-...)`: ningún componente JavaScript declara ya literales hexadecimales para estos estados.
+
+Los filos pastel de la tabla son decorativos; los bordes activos de controles y alertas usan tonos accesibles (>= 3:1): Ink Muted (`#5e6776`) en `.vg-input`, `.vg-select`, `.vg-textarea` y `.vg-btn-secondary`; Primary (`#3e5673`) en el borde activo de la barra lateral; y Warning Text (`#785525`) en el banner de espera prolongada, la insignia de pausa y los botones de aviso (`vg-btn-warning` y `vg-btn-warning-soft`).
 
 ## Tipografía
 
@@ -264,9 +266,9 @@ Las paletas de insignias (`BADGE_URGENCY_PALETTE`, `BADGE_STATUS_PALETTE` y `AMB
 
 **Insignias (`.vg-badge`)** — radio `--radius-badge`, tipografía Inter 12px/600 y parejas pastel por urgencia y estado definidas arriba. `IncidentBadge.js` conserva su radio de 6px y sus *fallbacks* neutros con `--color-surface-1`, `--color-ink-secondary` y `--color-hairline`.
 
-**Controles de formulario (`.vg-input`, `.vg-select`, `.vg-textarea`)** — fondo blanco, borde `--color-hairline`, radio `--radius-interactive` y foco con borde `--color-primary` más halo `--color-primary-subtle`.
+**Controles de formulario (`.vg-input`, `.vg-select`, `.vg-textarea`)** — fondo blanco, borde `--color-ink-muted` (>= 3:1 sobre blanco), radio `--radius-interactive` y foco con borde `--color-primary` más halo `--color-primary-subtle`.
 
-**Banners (`.vg-alert`)** — contrato de color de tres piezas (fondo pastel, borde y texto de la misma familia); nunca reutilizan variantes de acción.
+**Banners (`.vg-alert`)** — contrato de color de tres piezas (fondo pastel, borde y texto de la misma familia); nunca reutilizan variantes de acción. El banner de espera prolongada y la insignia de pausa usan borde `--color-warning-text` (>= 3:1 sobre `--color-warning-bg`).
 
 ### Escalera de botones `.vg-btn` (aplicación VendGuard)
 
@@ -279,7 +281,7 @@ Cada botón de VendGuard lee su caja de una única escalera declarada en `public
 Los tonos se declaran como variantes y se leen de los tokens semánticos:
 
 - Canónicos: `vg-btn-primary`, `vg-btn-secondary`, `vg-btn-danger` y `vg-btn-warning`.
-- Tintes suaves: `vg-btn-neutral`, `vg-btn-info-soft`, `vg-btn-success-soft`, `vg-btn-warning-soft` y `vg-btn-danger-soft` (fondo pastel, texto accesible y borde de la versión clara; un tinte nunca usa como borde el color pleno).
+- Tintes suaves: `vg-btn-neutral`, `vg-btn-info-soft`, `vg-btn-success-soft`, `vg-btn-warning-soft` y `vg-btn-danger-soft` (fondo pastel, texto accesible y borde de la versión clara; un tinte nunca usa como borde el color pleno; `vg-btn-warning-soft` declara `--color-warning-text` en reposo y hover para superar 3:1).
 - Contorno y fantasma: `vg-btn-primary-outline` y `vg-btn-ghost` con sus modificadores `vg-btn-ghost-danger`, `vg-btn-ghost-success`, `vg-btn-ghost-muted` e `vg-btn-ghost-inverse` (este último sobre cabeceras oscuras).
 
 **Lectura frente a acción.** El ámbar de arena es, ante todo, un color de *lectura* (chip de SLA pausado, borde de fila en pausa, banner de espera prolongada). Solo llega a un botón cuando el botón es el paso cauteloso: `vg-btn-warning-soft` abre la cola de expedientes en espera de sede y `vg-btn-warning` viste los commits cautelosos. Las acciones destructivas usan `vg-btn-danger` o `vg-btn-danger-soft`, nunca ámbar.
@@ -293,7 +295,7 @@ Los tonos se declaran como variantes y se leen de los tokens semánticos:
 ## Iconografía y accesibilidad
 
 - La UI de Coordinación en el alcance del Módulo 44 sustituye emojis por iconos SVG lineales nativos (`public/assets/js/components/VgIcon.js`, `viewBox="0 0 24 24"`, `stroke="currentColor"`, `stroke-width="1.5"`, `aria-hidden="true"`) en tamaños `sm` 15px, `md` 18px y `lg` 20px.
-- Contraste WCAG 2.1 AA: todo texto operativo sobre fondo claro o pastel alcanza >= 4,5:1; bordes activos e iconos informativos, >= 3:1. La suite `WcagContrastTest.mjs` resuelve los tokens `var(--color-*)` contra `design-tokens.css` y mide cada pareja.
+- Contraste WCAG 2.1 AA: todo texto operativo sobre fondo claro o pastel alcanza >= 4,5:1; bordes activos e iconos informativos, >= 3:1. La suite `WcagContrastTest.mjs` resuelve los tokens `var(--color-*)` contra `design-tokens.css` y mide cada pareja de texto y los bordes activos (Grupo 6, >= 3:1).
 - Foco visible (`:focus-visible`), estado nunca comunicado solo por color y respeto a `prefers-reduced-motion: reduce` con transiciones de 150–200ms.
 - Objetivos táctiles de 44px en móvil y ausencia de desplazamiento horizontal de página en `1440×900`, `1280×720`, `768×1024` y `360×800`.
 

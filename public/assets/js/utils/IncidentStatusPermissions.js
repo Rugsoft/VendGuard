@@ -222,14 +222,15 @@ export function isCriticalUrgency(value) {
 
 /**
  * Amber technical tokens (RNF-01), declared once as «Estudio Cálido» CSS variables. The
- * PENDING_INFO and PENDING_PARTS status badges and the MachineCard/LocationPortalView
- * pending info banner share the warning pastel triplet, so the paused state introduces
- * no new hardcoded color to the design-token debt ratchet.
+ * PENDING_INFO status badge, the MachineCard/LocationPortalView pending info banner and
+ * the prolonged-wait notice share the warning pastel family; the border consumes the
+ * accessible warning text tone (>= 3:1 over warning-bg) so active notices meet WCAG 2.1
+ * non-text contrast without introducing a hardcoded color to the debt ratchet.
  */
 export const AMBER_TECHNICAL_TOKENS = Object.freeze({
   bg: 'var(--color-warning-bg)',
   color: 'var(--color-warning-text)',
-  border: 'var(--color-warning-border)'
+  border: 'var(--color-warning-text)'
 });
 
 /**

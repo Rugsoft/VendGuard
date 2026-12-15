@@ -1,10 +1,10 @@
 # Plan de Implementación Técnica: Rediseño del Sistema Visual «Estudio Cálido» y Arquitectura Operativa de Coordinación (`44-ui-redesign-estudio-calido-coordinator`)
 
-**Módulo:** `44-ui-redesign-estudio-calido-coordinator` (Oleada 1 · Sistema Base «Estudio Cálido» + Coordinación)  
+**Módulo:** `44-ui-redesign-estudio-calido-coordinator` (Oleada 1 · Sistema Base «Estudio Cálido» + Coordinación)
 **Versión:** 1.2 (Alineado con `spec.md` v1.2: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-4`)<br>
 **Estado:** Plan Técnico v1.2 · Puerta SDD Fase 2 superada · Listo para Ejecución SDD (Fases 3–4)<br>
-**Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)  
-**Especificación Funcional:** [`specs/44-ui-redesign-estudio-calido-coordinator/spec.md`](./spec.md) (`v1.2`) · [`specs/functional/ui_redesign_estudio_calido_coordinator_spec.md`](../functional/ui_redesign_estudio_calido_coordinator_spec.md)  
+**Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)
+**Especificación Funcional:** [`specs/44-ui-redesign-estudio-calido-coordinator/spec.md`](./spec.md) (`v1.2`) · [`specs/functional/ui_redesign_estudio_calido_coordinator_spec.md`](../functional/ui_redesign_estudio_calido_coordinator_spec.md)
 **Contrato Técnico:** [`specs/technical/ui_redesign_estudio_calido_tokens_contract.md`](../technical/ui_redesign_estudio_calido_tokens_contract.md) (`v1.2`)
 
 ---

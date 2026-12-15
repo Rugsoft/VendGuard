@@ -19,12 +19,15 @@
  *     5. La pareja de aviso del sistema de diseño (`--color-warning-bg` /
  *        `--color-warning-text`) que pinta la cabecera del modal de pausa, leída del
  *        propio `design-tokens.css`.
+ *     6. Los bordes activos de controles y alertas (>= 3:1, RNF-01): ámbar técnico,
+ *        `.vg-input/.vg-select/.vg-textarea`, `.vg-btn-secondary`, botones de aviso y
+ *        borde activo/hover de la barra lateral, resueltos contra el CSS real.
  *
  * Qué NO mide, y por qué
  *   Los filos decorativos de las insignias (1,1-1,6:1). WCAG 1.4.11 se aplica a los
- *   límites que identifican un control, no a un borde cuyo único cometido es agrupar: el
- *   estado lo comunica el texto y esa es la pareja que se exige. Sus ratios se publican
- *   como información.
+ *   límites que identifican un control o una alerta, no a un borde cuyo único cometido
+ *   es agrupar: el estado lo comunica el texto y esa es la pareja que se exige. Sus
+ *   ratios se publican como información; los bordes activos se exigen en el Grupo 6.
  *
  * Dogma Vanilla: ejecutable con `node` sin dependencias npm.
  */
@@ -83,6 +86,7 @@ const contrastRatio = (foreground, background) => {
 };
 
 const AA_NORMAL_TEXT = 4.5;
+const AA_NON_TEXT = 3.0;
 
 // ─── Tokens reales de `design-tokens.css` ─────────────────────────────────────
 const tokensCssPath = path.resolve(
@@ -90,6 +94,11 @@ const tokensCssPath = path.resolve(
   '../../public/assets/css/design-tokens.css'
 );
 const tokensCss = fs.readFileSync(tokensCssPath, 'utf8');
+const stylesCssPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../public/assets/css/styles.css'
+);
+const stylesCss = fs.readFileSync(stylesCssPath, 'utf8');
 
 const cssToken = (name) => {
   const match = tokensCss.match(new RegExp(`${name}\\s*:\\s*(#[0-9a-fA-F]{6})`));
@@ -162,7 +171,7 @@ assert('1.2 La fórmula es simétrica respecto al orden de los colores',
 assert('1.3 El ámbar técnico se ancla a los tokens de aviso de «Estudio Cálido»',
   AMBER_TECHNICAL_TOKENS.bg === 'var(--color-warning-bg)'
     && AMBER_TECHNICAL_TOKENS.color === 'var(--color-warning-text)'
-    && AMBER_TECHNICAL_TOKENS.border === 'var(--color-warning-border)');
+    && AMBER_TECHNICAL_TOKENS.border === 'var(--color-warning-text)');
 
 const amber = textPairs.find((pair) => pair.label === 'AMBER_TECHNICAL');
 assert('1.4 El ámbar de la pausa de SLA supera AA de texto normal con holgura',
@@ -261,6 +270,90 @@ assert('5.2 El filo más flojo se declara explícitamente como decorativo, no co
   worstBorder.ratio < 3
     && !Object.keys(DOCUMENTED_EXCEPTIONS).some((label) => label.includes('border')),
   `filo más flojo: ${worstBorder.source}.${worstBorder.label} = ${worstBorder.ratio.toFixed(2)}:1`);
+
+// ─── Grupo 6: Bordes activos de controles y alertas (>= 3:1, RNF-01) ─────────
+console.log('\n--- Grupo 6: Bordes activos de controles y alertas (>= 3:1, RNF-01) ---');
+
+const compactCss = (css) => css.replace(/\s+/g, ' ');
+
+const ruleBodyByFragment = (css, fragment) => {
+  const compact = compactCss(css);
+  const start = compact.indexOf(fragment);
+  if (start === -1) return null;
+  const open = compact.indexOf('{', start);
+  const close = open === -1 ? -1 : compact.indexOf('}', open);
+  return open === -1 || close === -1 ? null : compact.slice(open + 1, close);
+};
+
+const borderTokenOf = (css, fragment) => {
+  const body = ruleBodyByFragment(css, fragment);
+  if (!body) return null;
+  const match = body.match(/(?:^|;)\s*(?:border-color|border)\s*:\s*(?:1px\s+solid\s+)?var\((--[a-z0-9-]+)\)/i);
+  return match ? match[1] : null;
+};
+
+const ratioBetween = (foreground, background) => {
+  const fg = resolveTokenValue(foreground);
+  const bg = resolveTokenValue(background);
+  if (!/^#[0-9a-fA-F]{6}$/.test(fg) || !/^#[0-9a-fA-F]{6}$/.test(bg)) return null;
+  return contrastRatio(fg, bg);
+};
+
+const formatRatio = (ratio) => (ratio === null ? 'N/A' : `${ratio.toFixed(2)}:1`);
+
+const amberBorderRatio = ratioBetween(AMBER_TECHNICAL_TOKENS.border, AMBER_TECHNICAL_TOKENS.bg);
+assert('6.1 El borde de la alerta/banner de espera prolongada supera 3:1 sobre su fondo',
+  amberBorderRatio !== null && amberBorderRatio >= AA_NON_TEXT,
+  `borde=${resolveTokenValue(AMBER_TECHNICAL_TOKENS.border)} sobre ${resolveTokenValue(AMBER_TECHNICAL_TOKENS.bg)} · ratio=${formatRatio(amberBorderRatio)}`);
+
+const inputBorderToken = borderTokenOf(tokensCss, '.vg-input, .vg-select, .vg-textarea {');
+const inputBorderRatio = inputBorderToken ? ratioBetween(`var(${inputBorderToken})`, '#ffffff') : null;
+assert('6.2 El borde de .vg-input/.vg-select/.vg-textarea supera 3:1 sobre su fondo blanco',
+  inputBorderToken !== null && inputBorderRatio !== null && inputBorderRatio >= AA_NON_TEXT,
+  `token=${inputBorderToken || 'no encontrado'} · ratio=${formatRatio(inputBorderRatio)}`);
+
+const secondaryBorderToken = borderTokenOf(tokensCss, '.vg-btn-secondary {');
+const secondaryHoverBorderToken = borderTokenOf(tokensCss, '.vg-btn-secondary:hover:not(:disabled) {');
+const secondaryBorderRatio = secondaryBorderToken ? ratioBetween(`var(${secondaryBorderToken})`, '#ffffff') : null;
+const secondaryHoverBorderRatio = secondaryHoverBorderToken ? ratioBetween(`var(${secondaryHoverBorderToken})`, 'var(--color-surface-1)') : null;
+assert('6.3 El borde de .vg-btn-secondary supera 3:1 en reposo y en hover',
+  secondaryBorderToken !== null && secondaryHoverBorderToken !== null
+    && secondaryBorderRatio !== null && secondaryBorderRatio >= AA_NON_TEXT
+    && secondaryHoverBorderRatio !== null && secondaryHoverBorderRatio >= AA_NON_TEXT,
+  `reposo=${secondaryBorderToken || 'no encontrado'} (${formatRatio(secondaryBorderRatio)}) · hover=${secondaryHoverBorderToken || 'no encontrado'} (${formatRatio(secondaryHoverBorderRatio)})`);
+
+const warningButtonChecks = [
+  ['vg-btn-warning reposo', borderTokenOf(tokensCss, '.vg-btn-warning {')],
+  ['vg-btn-warning hover', borderTokenOf(tokensCss, '.vg-btn-warning:hover:not(:disabled) {')],
+  ['vg-btn-warning-soft reposo', borderTokenOf(tokensCss, '.vg-btn-warning-soft {')],
+  ['vg-btn-warning-soft hover', borderTokenOf(tokensCss, '.vg-btn-warning-soft:hover:not(:disabled) {')]
+].map(([label, token]) => ({
+  label,
+  token,
+  ratio: token ? ratioBetween(`var(${token})`, 'var(--color-warning-bg)') : null
+}));
+assert('6.4 Los botones de aviso (.vg-btn-warning y .vg-btn-warning-soft) superan 3:1 en reposo y en hover',
+  warningButtonChecks.every((check) => check.token !== null && check.ratio !== null && check.ratio >= AA_NON_TEXT),
+  warningButtonChecks.map((check) => `${check.label}=${check.token || 'no encontrado'} (${formatRatio(check.ratio)})`).join(' · '));
+
+const sidebarHoverToken = borderTokenOf(stylesCss, '.vg-btn.vg-sidebar-item:hover:not(:disabled) {');
+const sidebarActiveToken = borderTokenOf(stylesCss, '.vg-sidebar-item--active,');
+const sidebarHoverRatio = sidebarHoverToken ? ratioBetween(`var(${sidebarHoverToken})`, 'var(--color-sidebar-active)') : null;
+const sidebarActiveRatio = sidebarActiveToken ? ratioBetween(`var(${sidebarActiveToken})`, 'var(--color-sidebar-active)') : null;
+assert('6.5 El borde activo y hover de la barra lateral supera 3:1 sobre el fondo activo',
+  sidebarHoverToken !== null && sidebarActiveToken !== null
+    && sidebarHoverRatio !== null && sidebarHoverRatio >= AA_NON_TEXT
+    && sidebarActiveRatio !== null && sidebarActiveRatio >= AA_NON_TEXT,
+  `hover=${sidebarHoverToken || 'no encontrado'} (${formatRatio(sidebarHoverRatio)}) · activo=${sidebarActiveToken || 'no encontrado'} (${formatRatio(sidebarActiveRatio)})`);
+
+const focusBody = ruleBodyByFragment(stylesCss, '.vg-coord-shell :focus-visible,');
+const focusOutlineToken = focusBody ? (focusBody.match(/outline\s*:\s*2px\s+solid\s+var\((--[a-z0-9-]+)\)/i) || [])[1] || null : null;
+const focusOutlineRatio = focusOutlineToken
+  ? ratioBetween(`var(${focusOutlineToken})`, 'var(--color-canvas)')
+  : null;
+assert('6.6 El anillo de foco visible de la consola supera 3:1 sobre el lienzo',
+  focusOutlineToken !== null && focusOutlineRatio !== null && focusOutlineRatio >= AA_NON_TEXT,
+  `token=${focusOutlineToken || 'no encontrado'} · ratio=${formatRatio(focusOutlineRatio)}`);
 
 // Informe de la medición completa, para que el resultado sea auditable desde el log.
 console.log('\n[INFORME] Ratios medidos (texto sobre fondo):');

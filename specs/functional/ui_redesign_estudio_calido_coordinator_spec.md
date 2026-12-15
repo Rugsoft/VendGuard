@@ -1,13 +1,13 @@
 # ESPECIFICACIÓN FUNCIONAL: REDISEÑO DEL SISTEMA VISUAL «ESTUDIO CÁLIDO» Y ARQUITECTURA OPERATIVA DE COORDINACIÓN (OLEADA 1)
 
-**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)  
-**Módulo:** 44 · Rediseño del Sistema Visual «Estudio Cálido» y Arquitectura Operativa de Coordinación (Oleada 1)  
-**Documento Canónico:** `specs/44-ui-redesign-estudio-calido-coordinator/spec.md` (y su espejo `specs/functional/ui_redesign_estudio_calido_coordinator_spec.md`)  
-**Contrato Técnico Asociado:** [`specs/technical/ui_redesign_estudio_calido_tokens_contract.md`](../technical/ui_redesign_estudio_calido_tokens_contract.md)  
-**Versión:** 1.2 · Incorporación de Resoluciones de Auditoría QA (`QA-1`–`QA-4`) sobre la v1.1 (`Q1`–`Q6`)  
-**Estado:** Especificación Funcional v1.2 aprobada por el Product Owner el 2026-12-15 · Puerta de Aprobación SDD Fase 2 superada  
-**Fecha:** Diciembre 2026  
-**Origen:** Solicitud expresa del Product Owner tras fase de preparación visual (Enfoque A · «Estudio Cálido» + composición híbrida Propuesta 1 aireada con iconos de acción en fila de Propuesta 3)  
+**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)
+**Módulo:** 44 · Rediseño del Sistema Visual «Estudio Cálido» y Arquitectura Operativa de Coordinación (Oleada 1)
+**Documento Canónico:** `specs/44-ui-redesign-estudio-calido-coordinator/spec.md` (y su espejo `specs/functional/ui_redesign_estudio_calido_coordinator_spec.md`)
+**Contrato Técnico Asociado:** [`specs/technical/ui_redesign_estudio_calido_tokens_contract.md`](../technical/ui_redesign_estudio_calido_tokens_contract.md)
+**Versión:** 1.2 · Incorporación de Resoluciones de Auditoría QA (`QA-1`–`QA-4`) sobre la v1.1 (`Q1`–`Q6`)
+**Estado:** Especificación Funcional v1.2 aprobada por el Product Owner el 2026-12-15 · Puerta de Aprobación SDD Fase 2 superada
+**Fecha:** Diciembre 2026
+**Origen:** Solicitud expresa del Product Owner tras fase de preparación visual (Enfoque A · «Estudio Cálido» + composición híbrida Propuesta 1 aireada con iconos de acción en fila de Propuesta 3)
 **Alineación Constitucional:**
 - **Art. I (Supremacía SDD e inadmisibilidad de código simulado):** Ninguna línea de código de producción (`src/`, `public/`), hoja de diseño (`docs/design.md`), manifiesto o prueba (`tests/`) podrá crearse ni modificarse antes de la aprobación expresa de esta especificación por parte del Product Owner (Puerta de Aprobación SDD Fase 2). Todas las vistas, KPIs, alertas, filtros y acciones siguen consumiendo exclusivamente los endpoints reales de PostgreSQL/Supabase sin *mocks*, datos ficticios ni atajos simulados.
 - **Art. II (Precaución y prioridad sanitaria absoluta):** El rediseño sobrio y pastel jamás atenúa ni oculta las alertas de seguridad alimentaria. Los incumplimientos críticos de SLA en cadena de frío (`> 60 min` sin asignar o riesgo térmico `PERISHABLE_FOOD` / `TEMPERATURE_COLD`) conservan máxima prominencia visual con contraste WCAG AA/AAA en carmesí contenido (`#8C2D27` sobre `#FCECEB` con borde `#C95B54`) tanto en el banner superior de *Triaje y Avisos* como en un indicador persistente de la cabecera superior visible desde cualquier sección de Coordinación (retorno en un clic a Triaje filtrado por riesgo SLA).
@@ -102,28 +102,28 @@ Implantar el **Módulo 44 · Rediseño del Sistema Visual «Estudio Cálido» y 
 ## 3. Historias de Usuario
 
 ### HU-01: Navegación Clara y Prioritaria en Coordinación sin Secciones Duplicadas
-> **Como** Coordinador del Servicio (`COORDINATOR`),  
-> **quiero** tener *Triaje y Avisos (SLA)* fijado siempre arriba en una barra lateral limpia con 6 grupos operativos ordenados y sin entradas duplicadas,  
+> **Como** Coordinador del Servicio (`COORDINATOR`),
+> **quiero** tener *Triaje y Avisos (SLA)* fijado siempre arriba en una barra lateral limpia con 6 grupos operativos ordenados y sin entradas duplicadas,
 > **para** localizar cualquier módulo de operación, preventivo, repuestos, analítica o parque en un clic sin abrumarme con 14 pestañas horizontales ni perder el pulso del triaje.
 
 ### HU-02: Supervisión Serenamente Legible con Prioridad Sanitaria Innegociable
-> **Como** Coordinador del Servicio (`COORDINATOR`),  
-> **quiero** trabajar en una interfaz moderna con colores pastel sobrios, sin emojis visuales y con iconografía lineal uniforme, manteniendo un contraste inequívoco en alertas de cadena de frío y botones principales,  
+> **Como** Coordinador del Servicio (`COORDINATOR`),
+> **quiero** trabajar en una interfaz moderna con colores pastel sobrios, sin emojis visuales y con iconografía lineal uniforme, manteniendo un contraste inequívoco en alertas de cadena de frío y botones principales,
 > **para** operar jornadas largas con menor fatiga visual y detectar al instante cualquier riesgo alimentario (Art. II).
 
 ### HU-03: Triaje Rápido con KPIs Interactivos y Acciones Compactas de Fila
-> **Como** Coordinador del Servicio (`COORDINATOR`),  
-> **quiero** filtrar la cola de incidencias directamente desde las 4 tarjetas KPI pastel y ejecutar acciones desde controles limpios en cada fila (`Asignar`/`Reanudar`, `Detalle` e iconos de Hilo y QR),  
+> **Como** Coordinador del Servicio (`COORDINATOR`),
+> **quiero** filtrar la cola de incidencias directamente desde las 4 tarjetas KPI pastel y ejecutar acciones desde controles limpios en cada fila (`Asignar`/`Reanudar`, `Detalle` e iconos de Hilo y QR),
 > **para** despachar técnicos o resolver pausas de sede en menos clics y con una tabla ordenada y legible.
 
 ### HU-04: Acceso Fluido en Escritorio, Tablet y Móvil
-> **Como** Coordinador del Servicio (`COORDINATOR`),  
-> **quiero** colapsar la barra lateral en escritorio para ganar ancho de tabla y abrirla como cajón deslizable en pantallas medianas o móviles (`360 px`),  
+> **Como** Coordinador del Servicio (`COORDINATOR`),
+> **quiero** colapsar la barra lateral en escritorio para ganar ancho de tabla y abrirla como cajón deslizable en pantallas medianas o móviles (`360 px`),
 > **para** supervisar el parque desde cualquier dispositivo sin cortes ni desplazamiento horizontal de página.
 
 ### HU-05: Continuidad de Pruebas de Guardia y Cero Deuda Técnica
-> **Como** equipo de ingeniería y QA de VendGuard,  
-> **quiero** que el nuevo sistema visual conserve todos los contratos `data-testid`, cumpla WCAG AA, reduzca los literales hexadecimales incrustados en JS y actualice la documentación `docs/design.md` junto con las pruebas de guardia,  
+> **Como** equipo de ingeniería y QA de VendGuard,
+> **quiero** que el nuevo sistema visual conserve todos los contratos `data-testid`, cumpla WCAG AA, reduzca los literales hexadecimales incrustados en JS y actualice la documentación `docs/design.md` junto con las pruebas de guardia,
 > **para** desplegar el rediseño con cobertura automatizada completa y cero dependencias nuevas.
 
 ---

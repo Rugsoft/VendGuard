@@ -1,10 +1,10 @@
 # CONTRATO TÉCNICO: TOKENS «ESTUDIO CÁLIDO», CATÁLOGO SVG Y ARQUITECTURA DE COORDINACIÓN (MÓDULO 44)
 
-**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)  
-**Módulo:** 44 · Rediseño del Sistema Visual «Estudio Cálido» y Arquitectura Operativa de Coordinación (Oleada 1)  
-**Especificación Funcional:** [`specs/44-ui-redesign-estudio-calido-coordinator/spec.md`](../44-ui-redesign-estudio-calido-coordinator/spec.md)  
-**Versión:** 1.2 · Actualizado con Resoluciones de Ambigüedad (`Q1`–`Q6`) y Auditoría QA (`QA-1`–`QA-4`)  
-**Estado:** Contrato Técnico v1.2 aprobado por el Product Owner el 2026-12-15 · Puerta de Aprobación SDD Fase 2 superada  
+**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)
+**Módulo:** 44 · Rediseño del Sistema Visual «Estudio Cálido» y Arquitectura Operativa de Coordinación (Oleada 1)
+**Especificación Funcional:** [`specs/44-ui-redesign-estudio-calido-coordinator/spec.md`](../44-ui-redesign-estudio-calido-coordinator/spec.md)
+**Versión:** 1.2 · Actualizado con Resoluciones de Ambigüedad (`Q1`–`Q6`) y Auditoría QA (`QA-1`–`QA-4`)
+**Estado:** Contrato Técnico v1.2 aprobado por el Product Owner el 2026-12-15 · Puerta de Aprobación SDD Fase 2 superada
 **Fecha:** Diciembre 2026
 
 ---

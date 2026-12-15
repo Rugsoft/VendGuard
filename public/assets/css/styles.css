@@ -2919,7 +2919,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 
 .vg-btn.vg-sidebar-item:hover:not(:disabled) {
   background-color: var(--color-sidebar-active);
-  border-color: var(--color-hairline);
+  border-color: var(--color-ink-muted);
   color: var(--color-ink);
 }
 
@@ -2929,7 +2929,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 .vg-btn.vg-sidebar-item[aria-current="true"],
 .vg-btn.vg-sidebar-item[aria-pressed="true"] {
   background-color: var(--color-sidebar-active);
-  border-color: var(--color-hairline-soft);
+  border-color: var(--color-primary);
   color: var(--color-ink);
   font-weight: 600;
 }

@@ -299,7 +299,7 @@ assert('7.4 BADGE_STATUS_PALETTE: all per-status colors consume Estudio Cálido 
   BADGE_STATUS_PALETTE.REGISTERED.bg === 'var(--color-pastel-lavender-bg)' && BADGE_STATUS_PALETTE.ASSIGNED.color === 'var(--color-info-text)' &&
   BADGE_STATUS_PALETTE.IN_PROGRESS.color === 'var(--color-info-text)' && BADGE_STATUS_PALETTE.PENDING_PARTS.bg === 'var(--color-warning-bg)' &&
   BADGE_STATUS_PALETTE.PENDING_INFO.bg === 'var(--color-warning-bg)' && BADGE_STATUS_PALETTE.PENDING_INFO.color === 'var(--color-warning-text)' &&
-  BADGE_STATUS_PALETTE.PENDING_INFO.border === 'var(--color-warning-border)' &&
+  BADGE_STATUS_PALETTE.PENDING_INFO.border === 'var(--color-warning-text)' &&
   BADGE_STATUS_PALETTE.RESOLVED.color === 'var(--color-success-text)' && BADGE_STATUS_PALETTE.REOPENED.color === 'var(--color-error-text)' &&
   BADGE_STATUS_PALETTE.CLOSED.color === 'var(--color-ink-secondary)' && BADGE_STATUS_PALETTE.CANCELLED.color === 'var(--color-ink-muted)' &&
   Object.values(BADGE_STATUS_PALETTE).every(t => [t.bg, t.color, t.border].every(v => /^var\(--color-[a-z0-9-]+\)$/.test(v))));

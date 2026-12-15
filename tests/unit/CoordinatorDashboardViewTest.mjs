@@ -1233,7 +1233,7 @@ assert('16.5 Clearing the filters also releases the pause filter',
 
 const pausedPalette = CoordinatorDashboardView.computed.pausedTokens.call(pauseView);
 assert('16.6 The frozen clock badge paints with the shared amber technical tokens wired to Estudio Cálido CSS tokens (zero new colors)',
-  pausedPalette.bg === 'var(--color-warning-bg)' && pausedPalette.color === 'var(--color-warning-text)' && pausedPalette.border === 'var(--color-warning-border)' &&
+  pausedPalette.bg === 'var(--color-warning-bg)' && pausedPalette.color === 'var(--color-warning-text)' && pausedPalette.border === 'var(--color-warning-text)' &&
   !dashboardTemplate.includes('vg-pause-alert-banner" style="background-color: #'),
   JSON.stringify(pausedPalette));
 
