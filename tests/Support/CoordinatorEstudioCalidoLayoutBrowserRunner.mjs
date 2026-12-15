@@ -1,0 +1,1697 @@
+/**
+ * VendGuard - Certificación visual y responsiva M44 «Estudio Cálido» (T-EC-07)
+ *
+ * Monta CoordinatorDashboardView con los estilos de producción en Chromium
+ * headless real y mide la cáscara de Coordinación y la superficie de Triaje en
+ * los cuatro viewports objetivo:
+ *
+ *   - 1440 x 900
+ *   - 1280 x 720
+ *   - 768 x 1024
+ *   - 360 x 800
+ *
+ * Comprueba ausencia de desbordamiento horizontal, colapso de barra lateral
+ * (240px <-> 68px), cajón móvil (< 1024px) con cierre por Escape, cierre manual
+ * y selección de sección con retorno de foco, filtros KPI 1:1 y caída a 0 con
+ * btn-clear-kpi-empty, banner sanitario Art. II en carmesí de alto contraste,
+ * aviso inline polling-error-notice con reintento y coordinación offline,
+ * margen derecho de chat de 88px en >= 900px, transiciones 150-200ms y
+ * prefers-reduced-motion, hojas A4 @media print intactas sin fondo crema y
+ * cero errores de consola.
+ *
+ * La suite no usa dobles de layout: el documento se sirve con los estilos de
+ * producción, sin red externa (las fuentes remotas se neutralizan por
+ * DevTools), y se inspeccionan los rectángulos reales. Si no hay navegador o
+ * Node 22+, sale con código 2 para que el canal lo declare no ejecutable en
+ * lugar de fingir un verde.
+ *
+ * Dogma Vanilla: ESM nativo, cero dependencias npm, cero red externa.
+ */
+
+import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { extname, join, normalize, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PROJECT_ROOT = resolve(fileURLToPath(new URL('../../', import.meta.url)));
+const PUBLIC_ROOT = join(PROJECT_ROOT, 'public');
+const HARNESS_PATH = join(PROJECT_ROOT, 'tests', 'frontend', 'coordinator_estudio_calido_layout_harness.html');
+
+const VIEWPORTS = [
+  { id: '1440x900', width: 1440, height: 900, columns: 4, drawer: false, gutter: true },
+  { id: '1280x720', width: 1280, height: 720, columns: 4, drawer: false, gutter: true },
+  { id: '768x1024', width: 768, height: 1024, columns: 2, drawer: true, gutter: false },
+  { id: '360x800', width: 360, height: 800, columns: 1, drawer: true, gutter: false }
+];
+
+let assertions = 0;
+let failures = 0;
+
+function assert(description, condition, details = '') {
+  assertions++;
+  if (condition) {
+    console.log(`  [PASS] ${description}`);
+    return;
+  }
+
+  failures++;
+  console.log(`  [FAIL] ${description}${details === '' ? '' : ` · ${details}`}`);
+}
+
+function notExecutable(reason) {
+  console.log(`  [NO EJECUTABLE] ${reason}`);
+  process.exit(2);
+}
+
+function sleep(ms) {
+  return new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
+}
+
+function formatDetails(value) {
+  return JSON.stringify(value);
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// 1. Navegador instalado y Node con WebSocket global
+// ─────────────────────────────────────────────────────────────────────────
+
+function playwrightChromiumCandidates() {
+  const roots = [];
+  if (process.platform === 'win32') {
+    if (typeof process.env.LOCALAPPDATA === 'string' && process.env.LOCALAPPDATA !== '') {
+      roots.push(join(process.env.LOCALAPPDATA, 'ms-playwright'));
+    }
+  } else if (process.platform === 'darwin') {
+    roots.push(join(homedir(), 'Library', 'Caches', 'ms-playwright'));
+  } else {
+    const cacheRoot = process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache');
+    roots.push(join(cacheRoot, 'ms-playwright'));
+  }
+
+  const candidates = [];
+  for (const root of roots) {
+    let entries;
+    try {
+      entries = readdirSync(root, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+
+    const revisions = entries
+      .filter((entry) => entry.isDirectory() && /^chromium-\d+$/.test(entry.name))
+      .map((entry) => entry.name)
+      .sort((left, right) => right.localeCompare(left, 'en', { numeric: true }));
+
+    for (const revision of revisions) {
+      candidates.push(
+        join(root, revision, 'chrome-win64', 'chrome.exe'),
+        join(root, revision, 'chrome-win', 'chrome.exe'),
+        join(root, revision, 'chrome-linux', 'chrome'),
+        join(root, revision, 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium')
+      );
+    }
+  }
+
+  return candidates.filter((candidate) => existsSync(candidate));
+}
+
+function candidateBrowsers() {
+  const candidates = [];
+  const explicit = process.env.VENDGUARD_CHROME_PATH;
+  if (typeof explicit === 'string' && explicit.trim() !== '') {
+    candidates.push(explicit.trim());
+  }
+
+  const edgeCandidates = [];
+
+  if (process.platform === 'win32') {
+    for (const base of [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]) {
+      if (typeof base !== 'string' || base === '') {
+        continue;
+      }
+      candidates.push(join(base, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+      candidates.push(join(base, 'Chromium', 'Application', 'chrome.exe'));
+      edgeCandidates.push(join(base, 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
+    }
+  } else if (process.platform === 'darwin') {
+    candidates.push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+    candidates.push('/Applications/Chromium.app/Contents/MacOS/Chromium');
+    edgeCandidates.push('/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge');
+  } else {
+    candidates.push('/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser');
+    edgeCandidates.push('/usr/bin/microsoft-edge');
+  }
+
+  candidates.push(...playwrightChromiumCandidates());
+  candidates.push(...edgeCandidates);
+
+  return candidates;
+}
+
+const browserPath = candidateBrowsers().find((candidate) => existsSync(candidate)) ?? null;
+
+if (browserPath === null) {
+  notExecutable('No se encontró Chrome, Edge ni Chromium. Define VENDGUARD_CHROME_PATH para certificar el layout M44.');
+}
+
+if (typeof WebSocket !== 'function') {
+  notExecutable('Este Node no expone `WebSocket` global (requiere Node 22+), necesario para hablar con DevTools.');
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// 2. Servidor de pruebas: componentes reales y estilos de producción
+// ─────────────────────────────────────────────────────────────────────────
+
+function serveFile(response, filePath) {
+  if (!existsSync(filePath)) {
+    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end('not_found');
+    return;
+  }
+
+  const types = {
+    '.html': 'text/html; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.woff2': 'font/woff2'
+  };
+
+  response.writeHead(200, {
+    'Content-Type': types[extname(filePath)] ?? 'application/octet-stream',
+    'Cache-Control': 'no-store'
+  });
+  response.end(readFileSync(filePath));
+}
+
+function serveAsset(response, urlPath) {
+  const relative = decodeURIComponent(urlPath.replace(/^\/assets\//, ''));
+  const assetsRoot = join(PUBLIC_ROOT, 'assets');
+  const target = normalize(join(assetsRoot, relative));
+
+  if (!target.startsWith(assetsRoot + sep) || !existsSync(target)) {
+    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end('not_found');
+    return;
+  }
+
+  serveFile(response, target);
+}
+
+const server = createServer((request, response) => {
+  const url = new URL(request.url ?? '/', 'http://127.0.0.1');
+
+  if (url.pathname === '/harness.html' || url.pathname === '/coordinator_estudio_calido_layout_harness.html') {
+    serveFile(response, HARNESS_PATH);
+    return;
+  }
+
+  if (url.pathname.startsWith('/assets/')) {
+    serveAsset(response, url.pathname);
+    return;
+  }
+
+  response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+  response.end('not_found');
+});
+
+await new Promise((resolveReady, rejectReady) => {
+  server.once('error', rejectReady);
+  server.listen(0, '127.0.0.1', resolveReady);
+});
+
+const origin = `http://127.0.0.1:${server.address().port}`;
+
+console.log('======================================================================');
+console.log(' VENDGUARD · Certificación visual y responsiva M44 · Estudio Cálido (T-EC-07)');
+console.log(` Navegador: ${browserPath}`);
+console.log(' Viewports: 1440x900 · 1280x720 · 768x1024 · 360x800');
+console.log(' Categoría: new_engine (canal propio, fuera de la batería hermética)');
+console.log('======================================================================\n');
+
+// ─────────────────────────────────────────────────────────────────────────
+// 3. Lanzar Chromium y conectar por DevTools
+// ─────────────────────────────────────────────────────────────────────────
+
+const profileDirectory = mkdtempSync(join(tmpdir(), 'vendguard-m44-layout-'));
+
+const browser = spawn(browserPath, [
+  '--headless=new',
+  '--disable-gpu',
+  '--no-first-run',
+  '--no-default-browser-check',
+  '--disable-extensions',
+  '--disable-background-networking',
+  '--disable-component-update',
+  '--disable-sync',
+  '--mute-audio',
+  `--user-data-dir=${profileDirectory}`,
+  '--remote-debugging-port=0',
+  'about:blank'
+], { stdio: ['ignore', 'ignore', 'pipe'] });
+
+const devToolsUrl = await new Promise((resolveUrl, rejectUrl) => {
+  let buffer = '';
+  const deadline = setTimeout(() => rejectUrl(new Error('Chromium no publicó su URL de DevTools en 20 s.')), 20000);
+
+  browser.stderr.setEncoding('utf8');
+  browser.stderr.on('data', (chunk) => {
+    buffer += chunk;
+    const match = buffer.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+    if (match !== null) {
+      clearTimeout(deadline);
+      resolveUrl(match[1]);
+    }
+  });
+  browser.once('exit', (code) => {
+    clearTimeout(deadline);
+    rejectUrl(new Error(`Chromium terminó con código ${code} antes de publicar DevTools.`));
+  });
+});
+
+/** Cliente mínimo del protocolo DevTools: sesiones planas y eventos por sesión. */
+async function connectDevTools(url) {
+  const socket = new WebSocket(url);
+  const pending = new Map();
+  const listeners = new Map();
+  let nextId = 1;
+
+  await new Promise((resolveOpen, rejectOpen) => {
+    socket.addEventListener('open', resolveOpen, { once: true });
+    socket.addEventListener('error', () => rejectOpen(new Error('No se pudo abrir el socket de DevTools.')), { once: true });
+  });
+
+  socket.addEventListener('message', (message) => {
+    let payload;
+    try {
+      payload = JSON.parse(String(message.data));
+    } catch {
+      return;
+    }
+
+    if (payload.id !== undefined) {
+      const waiter = pending.get(payload.id);
+      pending.delete(payload.id);
+      if (waiter === undefined) {
+        return;
+      }
+
+      if (payload.error) {
+        waiter.reject(new Error(payload.error.message ?? 'Error de DevTools.'));
+      } else {
+        waiter.resolve(payload.result ?? {});
+      }
+      return;
+    }
+
+    if (typeof payload.method !== 'string') {
+      return;
+    }
+
+    const handlers = listeners.get(payload.method);
+    if (!handlers) {
+      return;
+    }
+
+    for (const handler of [...handlers]) {
+      try {
+        handler(payload.params ?? {}, payload.sessionId ?? null);
+      } catch {
+        // Un fallo de un suscriptor no debe tumbar el cliente CDP.
+      }
+    }
+  });
+
+  return {
+    send(method, params = {}, sessionId = null) {
+      const id = nextId++;
+      return new Promise((resolveResult, rejectResult) => {
+        pending.set(id, { resolve: resolveResult, reject: rejectResult });
+        socket.send(JSON.stringify({
+          id,
+          method,
+          params,
+          ...(sessionId === null ? {} : { sessionId })
+        }));
+      });
+    },
+    on(method, handler) {
+      if (!listeners.has(method)) {
+        listeners.set(method, new Set());
+      }
+      listeners.get(method).add(handler);
+      return () => {
+        const set = listeners.get(method);
+        if (set) {
+          set.delete(handler);
+        }
+      };
+    },
+    close() {
+      socket.close();
+    }
+  };
+}
+
+const SIGNALS = Object.freeze({
+  open: 'Abrir menú de navegación',
+  close: 'Cerrar menú de navegación',
+  collapse: 'Colapsar barra lateral',
+  expand: 'Expandir barra lateral'
+});
+
+async function openSurface(cdp, viewport) {
+  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+
+  const send = (method, params = {}) => cdp.send(method, params, sessionId);
+  const evaluate = async (expression) => {
+    const result = await send('Runtime.evaluate', {
+      expression,
+      awaitPromise: true,
+      returnByValue: true
+    });
+
+    if (result.exceptionDetails) {
+      throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text ?? 'Excepción en la pestaña.');
+    }
+
+    return result.result?.value;
+  };
+
+  const consoleErrors = [];
+  const exceptions = [];
+  const logErrors = [];
+
+  const offConsole = cdp.on('Runtime.consoleAPICalled', (params, eventSessionId) => {
+    if (eventSessionId !== sessionId || params.type !== 'error') {
+      return;
+    }
+    const text = (params.args ?? [])
+      .map((arg) => arg.value ?? arg.description ?? arg.unserializableValue ?? '')
+      .join(' ');
+    consoleErrors.push(text);
+  });
+
+  const offException = cdp.on('Runtime.exceptionThrown', (params, eventSessionId) => {
+    if (eventSessionId !== sessionId) {
+      return;
+    }
+    exceptions.push(
+      params.exceptionDetails?.exception?.description
+      ?? params.exceptionDetails?.text
+      ?? 'Excepción no descrita'
+    );
+  });
+
+  const offLog = cdp.on('Log.entryAdded', (params, eventSessionId) => {
+    if (eventSessionId !== sessionId || params.entry?.level !== 'error') {
+      return;
+    }
+    logErrors.push(`${params.entry.text}${params.entry.url ? ` @ ${params.entry.url}` : ''}`);
+  });
+
+  const offFetch = cdp.on('Fetch.requestPaused', (params, eventSessionId) => {
+    if (eventSessionId !== sessionId) {
+      return;
+    }
+
+    const requestUrl = params.request?.url ?? '';
+    const isExternalFont = requestUrl.startsWith('https://fonts.googleapis.com/')
+      || requestUrl.startsWith('https://fonts.gstatic.com/');
+
+    (async () => {
+      try {
+        if (isExternalFont) {
+          const isFontBinary = requestUrl.startsWith('https://fonts.gstatic.com/');
+          await cdp.send('Fetch.fulfillRequest', {
+            requestId: params.requestId,
+            responseCode: 200,
+            responseHeaders: [{
+              name: 'Content-Type',
+              value: isFontBinary ? 'font/woff2' : 'text/css; charset=utf-8'
+            }],
+            body: Buffer.from(
+              isFontBinary ? '' : '/* Fuentes externas neutralizadas en la certificación offline. */',
+              'utf8'
+            ).toString('base64')
+          }, sessionId);
+        } else {
+          await cdp.send('Fetch.continueRequest', { requestId: params.requestId }, sessionId);
+        }
+      } catch {
+        try {
+          await cdp.send('Fetch.continueRequest', { requestId: params.requestId }, sessionId);
+        } catch {
+          // La petición ya se resolvió o la pestaña se cerró.
+        }
+      }
+    })();
+  });
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Log.enable');
+
+  try {
+    await send('Fetch.enable', {
+      patterns: [
+        { urlPattern: 'https://fonts.googleapis.com/*' },
+        { urlPattern: 'https://fonts.gstatic.com/*' }
+      ]
+    });
+  } catch {
+    // Sin intercepción de fuentes la medición sigue siendo válida.
+  }
+
+  const isMobileViewport = viewport.width < 1024;
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: viewport.width,
+    height: viewport.height,
+    deviceScaleFactor: 1,
+    mobile: isMobileViewport,
+    screenWidth: viewport.width,
+    screenHeight: viewport.height
+  });
+
+  try {
+    await send('Emulation.setScrollbarsHidden', { hidden: true });
+  } catch {
+    // La barra también se oculta por CSS en el arnés; este ajuste es opcional.
+  }
+
+  await send('Page.navigate', { url: `${origin}/harness.html` });
+
+  const deadline = Date.now() + 20000;
+  let ready = false;
+  while (Date.now() < deadline) {
+    try {
+      ready = await evaluate('window.__harnessReady === true');
+    } catch {
+      ready = false;
+    }
+    if (ready === true) {
+      break;
+    }
+    await sleep(50);
+  }
+
+  if (ready !== true) {
+    const state = await evaluate('window.__harnessState ?? null').catch(() => null);
+    throw new Error(`El arnés M44 no terminó de cargar. Estado: ${JSON.stringify(state)}`);
+  }
+
+  await sleep(120);
+
+  return {
+    targetId,
+    sessionId,
+    viewport,
+    send,
+    evaluate,
+    consoleErrors,
+    exceptions,
+    logErrors,
+    async close() {
+      offConsole();
+      offException();
+      offLog();
+      offFetch();
+      try {
+        await cdp.send('Target.closeTarget', { targetId });
+      } catch {
+        // La pestaña ya no existe.
+      }
+    }
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// 4. Utilidades de interacción y medición
+// ─────────────────────────────────────────────────────────────────────────
+
+async function waitForCondition(surface, expression, timeoutMs = 6000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      if (await surface.evaluate(expression) === true) {
+        return true;
+      }
+    } catch {
+      // La evaluación puede coincidir con una actualización de Vue.
+    }
+    await sleep(50);
+  }
+  return false;
+}
+
+async function clickSelector(surface, selector) {
+  return surface.evaluate(`(() => {
+    const element = document.querySelector(${JSON.stringify(selector)});
+    if (element === null) return false;
+    element.click();
+    return true;
+  })()`);
+}
+
+async function focusSelector(surface, selector) {
+  return surface.evaluate(`(() => {
+    const element = document.querySelector(${JSON.stringify(selector)});
+    if (element === null || typeof element.focus !== 'function') return false;
+    element.focus();
+    return document.activeElement === element;
+  })()`);
+}
+
+async function pressEscape(surface) {
+  await surface.send('Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    key: 'Escape',
+    code: 'Escape',
+    windowsVirtualKeyCode: 27,
+    nativeVirtualKeyCode: 27
+  });
+  await surface.send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key: 'Escape',
+    code: 'Escape',
+    windowsVirtualKeyCode: 27,
+    nativeVirtualKeyCode: 27
+  });
+}
+
+async function measureDocument(surface) {
+  return surface.evaluate(`(() => {
+    const viewportWidth = window.innerWidth;
+    const sidebar = document.querySelector('.vg-sidebar');
+    const drawerClosed = viewportWidth < 1024
+      && sidebar !== null
+      && !sidebar.classList.contains('vg-sidebar--mobile-open');
+
+    const insideClosedDrawer = (element) => drawerClosed && sidebar !== null && sidebar.contains(element);
+    const insideHorizontalScroller = (element) => {
+      let parent = element.parentElement;
+      while (parent !== null && parent !== document.body) {
+        const style = getComputedStyle(parent);
+        if ((style.overflowX === 'auto' || style.overflowX === 'scroll')
+          && parent.scrollWidth > parent.clientWidth + 1) {
+          return true;
+        }
+        parent = parent.parentElement;
+      }
+      return false;
+    };
+
+    const offenders = [...document.body.querySelectorAll('*')]
+      .filter((element) => {
+        if (insideClosedDrawer(element)) return false;
+        const rect = element.getBoundingClientRect();
+        if (rect.width <= 0.5 || rect.height <= 0.5) return false;
+        const style = getComputedStyle(element);
+        if (style.display === 'none' || style.visibility === 'hidden') return false;
+        const outside = rect.right > viewportWidth + 0.5 || rect.left < -0.5;
+        return outside && !insideHorizontalScroller(element);
+      })
+      .slice(0, 12)
+      .map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          tag: element.tagName,
+          testid: element.getAttribute('data-testid'),
+          className: typeof element.className === 'string' ? element.className.slice(0, 120) : '',
+          left: Number(rect.left.toFixed(1)),
+          right: Number(rect.right.toFixed(1)),
+          width: Number(rect.width.toFixed(1))
+        };
+      });
+
+    return {
+      viewportWidth,
+      viewportHeight: window.innerHeight,
+      clientWidth: document.documentElement.clientWidth,
+      documentScrollWidth: document.documentElement.scrollWidth,
+      bodyScrollWidth: document.body.scrollWidth,
+      offenders
+    };
+  })()`);
+}
+
+async function measureElement(surface, selector) {
+  return surface.evaluate(`(() => {
+    const element = document.querySelector(${JSON.stringify(selector)});
+    if (element === null) {
+      return { found: false };
+    }
+
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return {
+      found: true,
+      left: Number(rect.left.toFixed(1)),
+      top: Number(rect.top.toFixed(1)),
+      right: Number(rect.right.toFixed(1)),
+      bottom: Number(rect.bottom.toFixed(1)),
+      width: Number(rect.width.toFixed(1)),
+      height: Number(rect.height.toFixed(1)),
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+      paddingRight: style.paddingRight,
+      display: style.display,
+      position: style.position,
+      overflowX: style.overflowX,
+      transitionDuration: style.transitionDuration,
+      animationName: style.animationName
+    };
+  })()`);
+}
+
+function parseRgb(color) {
+  const match = String(color).match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
+  if (match === null) {
+    return null;
+  }
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+function hexOf(color) {
+  const rgb = parseRgb(color);
+  if (rgb === null) {
+    return '';
+  }
+  return rgb.map((value) => Math.round(value).toString(16).padStart(2, '0')).join('');
+}
+
+function relativeLuminance(color) {
+  const rgb = parseRgb(color);
+  if (rgb === null) {
+    return null;
+  }
+  const channels = rgb.map((value) => {
+    const normalized = value / 255;
+    return normalized <= 0.03928
+      ? normalized / 12.92
+      : Math.pow((normalized + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrastRatio(foreground, background) {
+  const left = relativeLuminance(foreground);
+  const right = relativeLuminance(background);
+  if (left === null || right === null) {
+    return 0;
+  }
+  const brighter = Math.max(left, right);
+  const darker = Math.min(left, right);
+  return (brighter + 0.05) / (darker + 0.05);
+}
+
+function durationsMs(value) {
+  return String(value)
+    .split(',')
+    .map((part) => {
+      const token = part.trim();
+      if (token.endsWith('ms')) {
+        return Number.parseFloat(token);
+      }
+      if (token.endsWith('s')) {
+        return Number.parseFloat(token) * 1000;
+      }
+      return Number.NaN;
+    });
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// 5. Hojas A4 @media print intactas sin fondo crema
+// ─────────────────────────────────────────────────────────────────────────
+
+function extractMediaPrintBlocks(css) {
+  const blocks = [];
+  const matcher = /@media\s+print\s*\{/g;
+  let match;
+  while ((match = matcher.exec(css)) !== null) {
+    const open = css.indexOf('{', match.index);
+    let depth = 0;
+    let end = -1;
+    for (let index = open; index < css.length; index++) {
+      const character = css[index];
+      if (character === '{') {
+        depth++;
+      } else if (character === '}') {
+        depth--;
+        if (depth === 0) {
+          end = index + 1;
+          break;
+        }
+      }
+    }
+    if (end !== -1) {
+      blocks.push(css.slice(match.index, end));
+      matcher.lastIndex = end;
+    }
+  }
+  return blocks;
+}
+
+function checkPrintSheets() {
+  const sheets = [
+    ['qr-print.css', 'Hoja A4 de etiquetas QR'],
+    ['metrics-print.css', 'Hoja A4 de métricas ejecutivas'],
+    ['service-sheet.css', 'Hoja A4 de hoja de servicio']
+  ];
+
+  for (const [filename, label] of sheets) {
+    const path = join(PUBLIC_ROOT, 'assets', 'css', filename);
+    assert(`A4 · ${label} (${filename}) existe`, existsSync(path));
+    if (!existsSync(path)) {
+      continue;
+    }
+
+    const css = readFileSync(path, 'utf8');
+    const blocks = extractMediaPrintBlocks(css);
+    const printCss = blocks.join('\n');
+
+    assert(
+      `A4 · ${label} conserva @media print con @page size: A4`,
+      blocks.length >= 1 && /@page\s*\{[^}]*size\s*:\s*A4\b[^}]*\}/i.test(printCss),
+      formatDetails({ blocks: blocks.length })
+    );
+
+    const hasNoCream = !/#f8f7f5/i.test(printCss) && !/var\(\s*--color-canvas/i.test(printCss);
+    const hasPaperBackground = /(background\s*:\s*transparent|background\s*:\s*none|background-color\s*:\s*(?:#fff(?:fff)?|white))/i.test(printCss);
+    assert(
+      `A4 · ${label} imprime sin fondo crema (transparente o blanco técnico)`,
+      hasNoCream && hasPaperBackground,
+      formatDetails({ hasNoCream, hasPaperBackground })
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// 6. Comprobaciones por viewport
+// ─────────────────────────────────────────────────────────────────────────
+
+async function measureSidebar(surface) {
+  return surface.evaluate(`(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    if (sidebar === null) {
+      return { found: false };
+    }
+
+    const trigger = document.querySelector('.vg-topbar [aria-controls="coord-sidebar"]');
+    const closeButton = sidebar.querySelector('[aria-label="Cerrar menú de navegación"]');
+    const backdrop = document.querySelector('.vg-sidebar-backdrop');
+    const heading = document.querySelector('.vg-coord-content > h1');
+    const active = document.activeElement;
+    const labels = [...sidebar.querySelectorAll('.vg-sidebar-item__label')];
+    const rect = sidebar.getBoundingClientRect();
+    const triggerStyle = trigger ? getComputedStyle(trigger) : null;
+    const backdropStyle = backdrop ? getComputedStyle(backdrop) : null;
+    const backdropRect = backdrop ? backdrop.getBoundingClientRect() : null;
+
+    return {
+      found: true,
+      left: Number(rect.left.toFixed(1)),
+      right: Number(rect.right.toFixed(1)),
+      width: Number(rect.width.toFixed(1)),
+      top: Number(rect.top.toFixed(1)),
+      bottom: Number(rect.bottom.toFixed(1)),
+      collapsed: sidebar.classList.contains('vg-sidebar--collapsed'),
+      mobileOpen: sidebar.classList.contains('vg-sidebar--mobile-open'),
+      position: getComputedStyle(sidebar).position,
+      labelsTotal: labels.length,
+      labelsVisible: labels.filter((label) => getComputedStyle(label).display !== 'none').length,
+      triggerFound: trigger !== null,
+      triggerDisplay: triggerStyle ? triggerStyle.display : null,
+      triggerExpanded: trigger ? trigger.getAttribute('aria-expanded') : null,
+      triggerControls: trigger ? trigger.getAttribute('aria-controls') : null,
+      sidebarId: sidebar.id,
+      closeButtonFound: closeButton !== null,
+      backdropFound: backdrop !== null,
+      backdropDisplay: backdropStyle ? backdropStyle.display : null,
+      backdropCoverage: backdropRect ? {
+        left: Number(backdropRect.left.toFixed(1)),
+        top: Number(backdropRect.top.toFixed(1)),
+        right: Number(backdropRect.right.toFixed(1)),
+        bottom: Number(backdropRect.bottom.toFixed(1))
+      } : null,
+      activeIsTrigger: active !== null && active === trigger,
+      activeIsHeading: active !== null && active === heading,
+      activeIsSidebarItem: active !== null && sidebar.contains(active),
+      activeTag: active ? active.tagName : null,
+      activeTestId: active ? active.getAttribute('data-testid') : null,
+      activeLabel: active ? active.getAttribute('aria-label') : null,
+      activeText: active ? (active.textContent ?? '').trim().slice(0, 80) : null,
+      headingText: heading ? (heading.textContent ?? '').trim() : null,
+      storage: (() => {
+        try {
+          return localStorage.getItem('vendguard.coord.sidebarCollapsed');
+        } catch {
+          return 'unavailable';
+        }
+      })()
+    };
+  })()`);
+}
+
+async function runBannerChecks(surface, viewport) {
+  const banner = await surface.evaluate(`(() => {
+    const element = document.querySelector('.vg-sla-alert-banner');
+    if (element === null) {
+      return { found: false };
+    }
+
+    const strong = element.querySelector('strong');
+    const span = [...element.querySelectorAll('span')]
+      .find((candidate) => (candidate.textContent ?? '').includes('Averías críticas de frío'));
+    const button = element.querySelector('button');
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const styleOf = (node) => {
+      if (!node) return null;
+      const computed = getComputedStyle(node);
+      return { color: computed.color, backgroundColor: computed.backgroundColor, fontSize: computed.fontSize };
+    };
+
+    return {
+      found: true,
+      left: Number(rect.left.toFixed(1)),
+      right: Number(rect.right.toFixed(1)),
+      width: Number(rect.width.toFixed(1)),
+      backgroundColor: style.backgroundColor,
+      borderTopColor: style.borderTopColor,
+      borderTopWidth: style.borderTopWidth,
+      animationName: style.animationName,
+      iconCount: element.querySelectorAll('svg').length,
+      strongText: strong ? (strong.textContent ?? '').trim() : '',
+      strongStyle: styleOf(strong),
+      spanText: span ? (span.textContent ?? '').trim() : '',
+      spanStyle: styleOf(span),
+      buttonText: button ? (button.textContent ?? '').trim() : '',
+      buttonStyle: styleOf(button)
+    };
+  })()`);
+
+  assert(
+    `Banner · ${viewport.id} muestra el banner sanitario Art. II con icono SVG y botón`,
+    banner.found === true
+      && banner.iconCount >= 1
+      && banner.strongText.includes('ALERTA CRÍTICA DE SLA')
+      && banner.buttonText.includes('Ver incidencias en riesgo SLA')
+      && banner.left >= -0.5
+      && banner.right <= viewport.width + 0.5,
+    formatDetails(banner)
+  );
+
+  assert(
+    `Banner · ${viewport.id} usa rosa arcilla y carmesí de alto contraste (#fceceb / #c95b54 / #8c2d27)`,
+    banner.found === true
+      && hexOf(banner.backgroundColor) === 'fceceb'
+      && hexOf(banner.borderTopColor) === 'c95b54'
+      && banner.strongStyle !== null
+      && hexOf(banner.strongStyle.color) === '8c2d27'
+      && banner.spanStyle !== null
+      && hexOf(banner.spanStyle.color) === '8c2d27',
+    formatDetails({
+      backgroundColor: hexOf(banner.backgroundColor),
+      borderTopColor: hexOf(banner.borderTopColor),
+      strongColor: banner.strongStyle ? hexOf(banner.strongStyle.color) : null,
+      spanColor: banner.spanStyle ? hexOf(banner.spanStyle.color) : null
+    })
+  );
+
+  const strongContrast = banner.found === true ? contrastRatio(banner.strongStyle.color, banner.backgroundColor) : 0;
+  const spanContrast = banner.found === true ? contrastRatio(banner.spanStyle.color, banner.backgroundColor) : 0;
+  const buttonContrast = banner.found === true && banner.buttonStyle !== null
+    ? contrastRatio(banner.buttonStyle.color, banner.buttonStyle.backgroundColor)
+    : 0;
+  assert(
+    `Banner · ${viewport.id} supera contraste WCAG AA (>= 4,5:1) en texto y botón`,
+    strongContrast >= 4.5 && spanContrast >= 4.5 && buttonContrast >= 4.5,
+    formatDetails({
+      strongContrast: Number(strongContrast.toFixed(2)),
+      spanContrast: Number(spanContrast.toFixed(2)),
+      buttonContrast: Number(buttonContrast.toFixed(2))
+    })
+  );
+}
+
+async function runTableChecks(surface, viewport) {
+  const tableState = await surface.evaluate(`(() => {
+    const table = document.querySelector('.vg-triage-table');
+    const scroll = document.querySelector('.vg-triage-table-scroll');
+    const card = document.querySelector('.vg-triage-table-card');
+    if (table === null || scroll === null || card === null) {
+      return { found: false };
+    }
+
+    const scrollRect = scroll.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const scrollStyle = getComputedStyle(scroll);
+    const cardStyle = getComputedStyle(card);
+    const maxScrollable = Math.max(0, scroll.scrollWidth - scroll.clientWidth);
+    scroll.scrollLeft = scroll.scrollWidth;
+    const appliedScrollLeft = scroll.scrollLeft;
+
+    return {
+      found: true,
+      card: {
+        left: Number(cardRect.left.toFixed(1)),
+        right: Number(cardRect.right.toFixed(1)),
+        width: Number(cardRect.width.toFixed(1)),
+        paddingRight: cardStyle.paddingRight
+      },
+      scroll: {
+        left: Number(scrollRect.left.toFixed(1)),
+        right: Number(scrollRect.right.toFixed(1)),
+        width: Number(scrollRect.width.toFixed(1)),
+        clientWidth: scroll.clientWidth,
+        scrollWidth: scroll.scrollWidth,
+        overflowX: scrollStyle.overflowX,
+        maxScrollable,
+        appliedScrollLeft
+      },
+      rows: document.querySelectorAll('tr.vg-incident-row').length
+    };
+  })()`);
+
+  assert(
+    `Tabla · ${viewport.id} contiene la tabla en su scroller con overflow horizontal interno`,
+    tableState.found === true
+      && tableState.scroll.overflowX === 'auto'
+      && tableState.card.left >= -0.5
+      && tableState.card.right <= viewport.width + 0.5
+      && tableState.scroll.left >= -0.5
+      && tableState.scroll.right <= viewport.width + 0.5
+      && tableState.scroll.width > 0
+      && tableState.rows === 4,
+    formatDetails(tableState)
+  );
+
+  const expectedPadding = viewport.gutter ? '88px' : '0px';
+  assert(
+    `Tabla · ${viewport.id} margen derecho de chat ${viewport.gutter ? '88px (>= 900px)' : 'sin reserva (< 900px)'}`,
+    tableState.found === true && tableState.card.paddingRight === expectedPadding,
+    formatDetails({ paddingRight: tableState.found ? tableState.card.paddingRight : null, expectedPadding })
+  );
+
+  const scrolledDocument = await measureDocument(surface);
+  assert(
+    `Tabla · ${viewport.id} al desplazar la tabla al máximo no desborda el documento`,
+    scrolledDocument.documentScrollWidth <= scrolledDocument.clientWidth
+      && scrolledDocument.bodyScrollWidth <= scrolledDocument.clientWidth
+      && scrolledDocument.offenders.length === 0,
+    formatDetails(scrolledDocument)
+  );
+}
+
+async function runKpiChecks(surface, viewport) {
+  const baseline = await surface.evaluate(`(() => {
+    const grid = document.querySelector('[data-testid="triage-kpi-grid"]');
+    const cards = [...document.querySelectorAll('[data-testid="triage-kpi-grid"] .vg-btn.vg-kpi-card')];
+    return {
+      gridFound: grid !== null,
+      columns: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter((part) => part.trim() !== '').length : 0,
+      cards: cards.map((card) => ({
+        testid: card.getAttribute('data-testid'),
+        value: Number((card.querySelector('.vg-kpi-card__value')?.textContent ?? '').trim()),
+        pressed: card.getAttribute('aria-pressed'),
+        disabled: card.disabled
+      })),
+      rows: document.querySelectorAll('tr.vg-incident-row').length
+    };
+  })()`);
+
+  const expectedByTestId = {
+    'kpi-filter-active': 4,
+    'kpi-filter-critical-food': 2,
+    'kpi-filter-unassigned': 2,
+    'kpi-filter-pending-parts': 1
+  };
+
+  assert(
+    `KPI · ${viewport.id} muestra 4 tarjetas .vg-btn.vg-kpi-card con cifras 1:1 (4/2/2/1)`,
+    baseline.gridFound === true
+      && baseline.cards.length === 4
+      && baseline.cards.every((card) => expectedByTestId[card.testid] === card.value)
+      && baseline.rows === 4,
+    formatDetails(baseline)
+  );
+
+  assert(
+    `KPI · ${viewport.id} rejilla responsiva de ${viewport.columns} columna(s)`,
+    baseline.columns === viewport.columns,
+    formatDetails({ columns: baseline.columns, expected: viewport.columns })
+  );
+
+  const cases = [
+    { testid: 'kpi-filter-active', rows: 4, ids: [1, 2, 3, 4] },
+    { testid: 'kpi-filter-critical-food', rows: 2, ids: [1, 4] },
+    { testid: 'kpi-filter-unassigned', rows: 2, ids: [1, 2] },
+    { testid: 'kpi-filter-pending-parts', rows: 1, ids: [2] }
+  ];
+
+  for (const kpiCase of cases) {
+    const selector = `[data-testid="${kpiCase.testid}"]`;
+    const clicked = await clickSelector(surface, selector);
+    const activated = await waitForCondition(surface, `(() => {
+      const card = document.querySelector(${JSON.stringify(selector)});
+      return card !== null
+        && card.getAttribute('aria-pressed') === 'true'
+        && document.querySelectorAll('tr.vg-incident-row').length === ${kpiCase.rows};
+    })()`);
+
+    const activatedState = await surface.evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="triage-kpi-grid"] .vg-btn.vg-kpi-card')];
+      return {
+        pressed: cards.map((card) => ({ testid: card.getAttribute('data-testid'), pressed: card.getAttribute('aria-pressed') })),
+        ids: [...document.querySelectorAll('tr.vg-incident-row')].map((row) => Number(row.getAttribute('data-incident-id')))
+      };
+    })()`);
+
+    assert(
+      `KPI · ${viewport.id} ${kpiCase.testid} filtra 1:1 (${kpiCase.rows} fila(s) y excluye las demás tarjetas)`,
+      clicked === true
+        && activated === true
+        && JSON.stringify(activatedState.ids) === JSON.stringify(kpiCase.ids)
+        && activatedState.pressed.filter((card) => card.pressed === 'true').length === 1
+        && activatedState.pressed.find((card) => card.testid === kpiCase.testid)?.pressed === 'true',
+      formatDetails({ clicked, activated, activatedState })
+    );
+
+    await clickSelector(surface, selector);
+    const deactivated = await waitForCondition(surface, `(() => {
+      const card = document.querySelector(${JSON.stringify(selector)});
+      return card !== null
+        && card.getAttribute('aria-pressed') === 'false'
+        && document.querySelectorAll('tr.vg-incident-row').length === 4;
+    })()`);
+    assert(
+      `KPI · ${viewport.id} ${kpiCase.testid} se desactiva al pulsar de nuevo`,
+      deactivated === true
+    );
+  }
+
+  const unassignedSelector = '[data-testid="kpi-filter-unassigned"]';
+  await clickSelector(surface, unassignedSelector);
+  await waitForCondition(surface, `(() => {
+    const card = document.querySelector(${JSON.stringify(unassignedSelector)});
+    return card !== null
+      && card.getAttribute('aria-pressed') === 'true'
+      && document.querySelectorAll('tr.vg-incident-row').length === 2;
+  })()`);
+
+  await surface.evaluate(`(async () => {
+    const kept = window.__vm.incidents.filter((incident) => [3, 4].includes(Number(incident.id)));
+    await window.__harness.setIncidents(kept);
+  })()`);
+
+  const emptyReady = await waitForCondition(surface, `(() => {
+    const card = document.querySelector(${JSON.stringify(unassignedSelector)});
+    const button = document.querySelector('[data-testid="btn-clear-kpi-empty"]');
+    return card !== null
+      && card.getAttribute('aria-pressed') === 'true'
+      && card.disabled === false
+      && Number((card.querySelector('.vg-kpi-card__value')?.textContent ?? '').trim()) === 0
+      && button !== null
+      && document.querySelectorAll('tr.vg-incident-row').length === 0;
+  })()`);
+
+  const emptyState = await surface.evaluate(`(() => {
+    const card = document.querySelector(${JSON.stringify(unassignedSelector)});
+    const button = document.querySelector('[data-testid="btn-clear-kpi-empty"]');
+    const row = document.querySelector('.vg-triage-table tbody tr');
+    return {
+      pressed: card ? card.getAttribute('aria-pressed') : null,
+      disabled: card ? card.disabled : null,
+      value: card ? Number((card.querySelector('.vg-kpi-card__value')?.textContent ?? '').trim()) : null,
+      buttonText: button ? (button.textContent ?? '').trim() : null,
+      emptyText: row ? (row.textContent ?? '').replace(/\\s+/g, ' ').trim() : null,
+      rows: document.querySelectorAll('tr.vg-incident-row').length
+    };
+  })()`);
+
+  assert(
+    `KPI · ${viewport.id} tarjeta activa que cae a 0 sigue activa y ofrece btn-clear-kpi-empty`,
+    emptyReady === true
+      && emptyState.pressed === 'true'
+      && emptyState.disabled === false
+      && emptyState.value === 0
+      && emptyState.rows === 0
+      && emptyState.buttonText === 'Ver todos los avisos'
+      && new RegExp('No hay incidencias activas en Sin Asignar').test(emptyState.emptyText ?? ''),
+    formatDetails(emptyState)
+  );
+
+  const emptyDocument = await measureDocument(surface);
+  assert(
+    `KPI · ${viewport.id} estado vacío del KPI sin desbordamiento horizontal`,
+    emptyDocument.documentScrollWidth <= emptyDocument.clientWidth
+      && emptyDocument.bodyScrollWidth <= emptyDocument.clientWidth
+      && emptyDocument.offenders.length === 0,
+    formatDetails(emptyDocument)
+  );
+
+  await clickSelector(surface, '[data-testid="btn-clear-kpi-empty"]');
+  const cleared = await waitForCondition(surface, `(() => {
+    const card = document.querySelector(${JSON.stringify(unassignedSelector)});
+    return card !== null
+      && card.getAttribute('aria-pressed') === 'false'
+      && document.querySelector('[data-testid="btn-clear-kpi-empty"]') === null
+      && document.querySelectorAll('tr.vg-incident-row').length === 2;
+  })()`);
+
+  assert(
+    `KPI · ${viewport.id} btn-clear-kpi-empty devuelve todos los avisos disponibles`,
+    cleared === true
+  );
+
+  await surface.evaluate('window.__harness.restoreInitial()');
+  const restored = await waitForCondition(surface, `(() => {
+    const card = document.querySelector(${JSON.stringify(unassignedSelector)});
+    return card !== null
+      && card.getAttribute('aria-pressed') === 'false'
+      && Number((card.querySelector('.vg-kpi-card__value')?.textContent ?? '').trim()) === 2
+      && document.querySelectorAll('tr.vg-incident-row').length === 4;
+  })()`);
+  assert(
+    `KPI · ${viewport.id} datos restaurados antes de las pruebas de sondeo`,
+    restored === true
+  );
+}
+
+async function runPollingChecks(surface, viewport) {
+  await surface.evaluate('window.__harness.failNextRequest()');
+  await clickSelector(surface, '[data-testid="btn-refresh-incidents"]');
+
+  const shown = await waitForCondition(surface, `(() => {
+    const notice = document.querySelector('[data-testid="polling-error-notice"]');
+    const vm = window.__vm;
+    return notice !== null
+      && vm !== undefined
+      && vm.incidentsError !== ''
+      && vm.isLoading === false;
+  })()`);
+
+  const noticeState = await surface.evaluate(`(() => {
+    const notice = document.querySelector('[data-testid="polling-error-notice"]');
+    if (notice === null) {
+      return { found: false };
+    }
+
+    const retry = notice.querySelector('[data-testid="btn-retry-polling"]');
+    const rect = notice.getBoundingClientRect();
+    return {
+      found: true,
+      role: notice.getAttribute('role'),
+      text: (notice.textContent ?? '').replace(/\\s+/g, ' ').trim(),
+      retryFound: retry !== null,
+      retryText: retry ? (retry.textContent ?? '').trim() : '',
+      rect: {
+        left: Number(rect.left.toFixed(1)),
+        right: Number(rect.right.toFixed(1)),
+        width: Number(rect.width.toFixed(1))
+      },
+      rows: document.querySelectorAll('tr.vg-incident-row').length,
+      kpiValues: [...document.querySelectorAll('[data-testid="triage-kpi-grid"] .vg-kpi-card__value')]
+        .map((element) => Number((element.textContent ?? '').trim()))
+    };
+  })()`);
+
+  assert(
+    `Sondeo · ${viewport.id} fallo inline muestra polling-error-notice con última actualización y Reintentar`,
+    shown === true
+      && noticeState.found === true
+      && noticeState.role === 'alert'
+      && noticeState.retryFound === true
+      && noticeState.retryText.includes('Reintentar')
+      && noticeState.text.includes('Error simulado de red al cargar la bandeja de averías.')
+      && /Última actualización correcta:\s*\d{2}:\d{2}/.test(noticeState.text)
+      && noticeState.rows === 4
+      && JSON.stringify(noticeState.kpiValues) === JSON.stringify([4, 2, 2, 1])
+      && noticeState.rect.left >= -0.5
+      && noticeState.rect.right <= viewport.width + 0.5,
+    formatDetails(noticeState)
+  );
+
+  const failureDocument = await measureDocument(surface);
+  assert(
+    `Sondeo · ${viewport.id} aviso inline sin desbordamiento horizontal y conserva tabla y KPIs`,
+    failureDocument.documentScrollWidth <= failureDocument.clientWidth
+      && failureDocument.bodyScrollWidth <= failureDocument.clientWidth
+      && failureDocument.offenders.length === 0,
+    formatDetails(failureDocument)
+  );
+
+  const retryClicked = await clickSelector(surface, '[data-testid="btn-retry-polling"]');
+  const recovered = await waitForCondition(surface, `(() => {
+    const vm = window.__vm;
+    return vm !== undefined
+      && vm.incidentsError === ''
+      && vm.isLoading === false
+      && document.querySelector('[data-testid="polling-error-notice"]') === null
+      && document.querySelectorAll('tr.vg-incident-row').length === 4;
+  })()`);
+
+  assert(
+    `Sondeo · ${viewport.id} Reintentar recarga y retira polling-error-notice`,
+    retryClicked === true && recovered === true
+  );
+
+  if (viewport.id === '360x800') {
+    await surface.evaluate('window.__harness.setOnline(false); window.__harness.failNextRequest();');
+    await clickSelector(surface, '[data-testid="btn-refresh-incidents"]');
+
+    const offlineFailed = await waitForCondition(surface, `(() => {
+      const vm = window.__vm;
+      return vm !== undefined && vm.incidentsError !== '' && vm.isLoading === false;
+    })()`);
+
+    const offlineState = await surface.evaluate(`(() => ({
+      noticePresent: document.querySelector('[data-testid="polling-error-notice"]') !== null,
+      rows: document.querySelectorAll('tr.vg-incident-row').length,
+      online: navigator.onLine !== false
+    }))()`);
+
+    assert(
+      `Sondeo · ${viewport.id} sin conexión no duplica el aviso inline y conserva filas`,
+      offlineFailed === true
+        && offlineState.noticePresent === false
+        && offlineState.rows === 4
+        && offlineState.online === false,
+      formatDetails(offlineState)
+    );
+
+    const offlineRecovered = await surface.evaluate(`(async () => {
+      window.__harness.setOnline(true);
+      await window.__harness.recoverAfterOffline();
+      const vm = window.__vm;
+      return vm.incidentsError === ''
+        && document.querySelector('[data-testid="polling-error-notice"]') === null
+        && document.querySelectorAll('tr.vg-incident-row').length === 4;
+    })()`);
+
+    assert(
+      `Sondeo · ${viewport.id} al recuperar conexión y recargar vuelve la bandeja limpia`,
+      offlineRecovered === true
+    );
+  }
+}
+
+async function runDesktopSidebarChecks(surface, viewport) {
+  const initial = await measureSidebar(surface);
+  assert(
+    `Sidebar · ${viewport.id} expandida a 240px y disparador móvil oculto`,
+    initial.found === true
+      && Math.abs(initial.width - 240) <= 0.6
+      && initial.collapsed === false
+      && initial.labelsVisible > 0
+      && initial.triggerFound === true
+      && initial.triggerDisplay === 'none'
+      && initial.position === 'sticky',
+    formatDetails(initial)
+  );
+
+  const transitionState = await surface.evaluate(`(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const kpi = document.querySelector('.vg-btn.vg-kpi-card');
+    const item = document.querySelector('.vg-btn.vg-sidebar-item');
+    return {
+      sidebar: sidebar ? getComputedStyle(sidebar).transitionDuration : null,
+      kpi: kpi ? getComputedStyle(kpi).transitionDuration : null,
+      item: item ? getComputedStyle(item).transitionDuration : null
+    };
+  })()`);
+
+  const allDurations = [
+    ...durationsMs(transitionState.sidebar ?? ''),
+    ...durationsMs(transitionState.kpi ?? ''),
+    ...durationsMs(transitionState.item ?? '')
+  ];
+  assert(
+    `Movimiento · ${viewport.id} transiciones interactivas acotadas a 150-200ms`,
+    allDurations.length > 0
+      && allDurations.every((duration) => Number.isFinite(duration) && duration >= 150 && duration <= 200),
+    formatDetails({ transitionState, allDurations })
+  );
+
+  await surface.send('Emulation.setEmulatedMedia', {
+    media: '',
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+  });
+  const reducedMotion = await surface.evaluate(`(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const kpi = document.querySelector('.vg-btn.vg-kpi-card');
+    const item = document.querySelector('.vg-btn.vg-sidebar-item');
+    const banner = document.querySelector('.vg-sla-alert-banner');
+    return {
+      sidebar: sidebar ? getComputedStyle(sidebar).transitionDuration : null,
+      kpi: kpi ? getComputedStyle(kpi).transitionDuration : null,
+      item: item ? getComputedStyle(item).transitionDuration : null,
+      animationName: banner ? getComputedStyle(banner).animationName : null
+    };
+  })()`);
+  const reducedDurations = [
+    ...durationsMs(reducedMotion.sidebar ?? ''),
+    ...durationsMs(reducedMotion.kpi ?? ''),
+    ...durationsMs(reducedMotion.item ?? '')
+  ];
+  assert(
+    `Movimiento · ${viewport.id} prefers-reduced-motion desactiva transiciones y animaciones`,
+    reducedDurations.length > 0
+      && reducedDurations.every((duration) => duration === 0)
+      && reducedMotion.animationName === 'none',
+    formatDetails(reducedMotion)
+  );
+  await surface.send('Emulation.setEmulatedMedia', { media: '', features: [] });
+
+  const collapseClicked = await clickSelector(surface, `.vg-sidebar__footer button[aria-label="${SIGNALS.collapse}"]`);
+  const collapsedReady = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    return sidebar !== null
+      && sidebar.classList.contains('vg-sidebar--collapsed')
+      && sidebar.getBoundingClientRect().width <= 68.5;
+  })()`, 2500);
+
+  const collapsed = await measureSidebar(surface);
+  const collapsedDocument = await measureDocument(surface);
+  assert(
+    `Sidebar · ${viewport.id} colapsa a rail de 68px, oculta etiquetas y persiste preferencia`,
+    collapseClicked === true
+      && collapsedReady === true
+      && collapsed.collapsed === true
+      && Math.abs(collapsed.width - 68) <= 0.6
+      && collapsed.labelsVisible === 0
+      && collapsed.storage === 'true'
+      && collapsedDocument.documentScrollWidth <= collapsedDocument.clientWidth
+      && collapsedDocument.bodyScrollWidth <= collapsedDocument.clientWidth
+      && collapsedDocument.offenders.length === 0,
+    formatDetails({ collapsed, collapsedDocument })
+  );
+
+  const expandClicked = await clickSelector(surface, `.vg-sidebar__footer button[aria-label="${SIGNALS.expand}"]`);
+  const expandedReady = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    return sidebar !== null
+      && !sidebar.classList.contains('vg-sidebar--collapsed')
+      && sidebar.getBoundingClientRect().width >= 239.5;
+  })()`, 2500);
+
+  const expanded = await measureSidebar(surface);
+  const expandedDocument = await measureDocument(surface);
+  assert(
+    `Sidebar · ${viewport.id} se expande de nuevo a 240px sin desbordamiento`,
+    expandClicked === true
+      && expandedReady === true
+      && expanded.collapsed === false
+      && Math.abs(expanded.width - 240) <= 0.6
+      && expanded.labelsVisible > 0
+      && expanded.storage === 'false'
+      && expandedDocument.documentScrollWidth <= expandedDocument.clientWidth
+      && expandedDocument.bodyScrollWidth <= expandedDocument.clientWidth
+      && expandedDocument.offenders.length === 0,
+    formatDetails({ expanded, expandedDocument })
+  );
+}
+
+async function runDrawerChecks(surface, viewport) {
+  const triggerSelector = `.vg-topbar [aria-controls="coord-sidebar"]`;
+  const closeSelector = `.vg-sidebar [aria-label="${SIGNALS.close}"]`;
+
+  const initial = await measureSidebar(surface);
+  assert(
+    `Cajón · ${viewport.id} barra lateral oculta como cajón y disparador accesible en topbar`,
+    initial.found === true
+      && initial.mobileOpen === false
+      && initial.right <= 0.5
+      && initial.labelsVisible > 0
+      && initial.triggerFound === true
+      && initial.triggerDisplay !== 'none'
+      && initial.triggerExpanded === 'false'
+      && initial.triggerControls === initial.sidebarId
+      && initial.closeButtonFound === true
+      && initial.backdropFound === false,
+    formatDetails(initial)
+  );
+
+  await clickSelector(surface, triggerSelector);
+  const opened = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const trigger = document.querySelector(${JSON.stringify(triggerSelector)});
+    return sidebar !== null
+      && sidebar.classList.contains('vg-sidebar--mobile-open')
+      && trigger !== null
+      && trigger.getAttribute('aria-expanded') === 'true';
+  })()`);
+  await sleep(260);
+
+  const openState = await measureSidebar(surface);
+  const openDocument = await measureDocument(surface);
+  assert(
+    `Cajón · ${viewport.id} abre superpuesto con fondo atenuado y sin desbordamiento`,
+    opened === true
+      && openState.mobileOpen === true
+      && openState.left >= -0.5
+      && openState.right <= viewport.width + 0.5
+      && openState.width > 0
+      && openState.triggerExpanded === 'true'
+      && openState.backdropFound === true
+      && openState.backdropDisplay === 'block'
+      && openState.backdropCoverage !== null
+      && openState.backdropCoverage.left <= 0.5
+      && openState.backdropCoverage.top <= 0.5
+      && openState.backdropCoverage.right >= viewport.width - 0.5
+      && openState.backdropCoverage.bottom >= viewport.height - 0.5
+      && openDocument.documentScrollWidth <= openDocument.clientWidth
+      && openDocument.bodyScrollWidth <= openDocument.clientWidth
+      && openDocument.offenders.length === 0,
+    formatDetails({ openState, openDocument })
+  );
+
+  const focusedItem = await focusSelector(surface, '[data-testid="tab-incidents"]');
+  const beforeEscape = await measureSidebar(surface);
+  await pressEscape(surface);
+  const closedByEscape = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const trigger = document.querySelector(${JSON.stringify(triggerSelector)});
+    return sidebar !== null
+      && !sidebar.classList.contains('vg-sidebar--mobile-open')
+      && trigger !== null
+      && trigger.getAttribute('aria-expanded') === 'false';
+  })()`);
+  await sleep(260);
+
+  const afterEscape = await measureSidebar(surface);
+  const escapeDocument = await measureDocument(surface);
+  assert(
+    `Cajón · ${viewport.id} Escape cierra y devuelve el foco al disparador`,
+    focusedItem === true
+      && beforeEscape.activeIsSidebarItem === true
+      && closedByEscape === true
+      && afterEscape.mobileOpen === false
+      && afterEscape.activeIsTrigger === true
+      && afterEscape.backdropFound === false
+      && afterEscape.right <= 0.5
+      && escapeDocument.documentScrollWidth <= escapeDocument.clientWidth
+      && escapeDocument.bodyScrollWidth <= escapeDocument.clientWidth
+      && escapeDocument.offenders.length === 0,
+    formatDetails({ beforeEscape, afterEscape, escapeDocument })
+  );
+
+  await clickSelector(surface, triggerSelector);
+  const reopenedForManual = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const trigger = document.querySelector(${JSON.stringify(triggerSelector)});
+    return sidebar !== null
+      && sidebar.classList.contains('vg-sidebar--mobile-open')
+      && trigger !== null
+      && trigger.getAttribute('aria-expanded') === 'true';
+  })()`);
+  await sleep(260);
+  const focusedClose = await focusSelector(surface, closeSelector);
+  await clickSelector(surface, closeSelector);
+  const closedManually = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const trigger = document.querySelector(${JSON.stringify(triggerSelector)});
+    return sidebar !== null
+      && !sidebar.classList.contains('vg-sidebar--mobile-open')
+      && trigger !== null
+      && trigger.getAttribute('aria-expanded') === 'false';
+  })()`);
+  await sleep(260);
+  const afterManual = await measureSidebar(surface);
+  assert(
+    `Cajón · ${viewport.id} cierre manual devuelve el foco al disparador`,
+    reopenedForManual === true
+      && focusedClose === true
+      && closedManually === true
+      && afterManual.activeIsTrigger === true
+      && afterManual.backdropFound === false
+      && afterManual.right <= 0.5,
+    formatDetails({ focusedClose, afterManual })
+  );
+
+  await clickSelector(surface, triggerSelector);
+  const reopenedForSelection = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    return sidebar !== null && sidebar.classList.contains('vg-sidebar--mobile-open');
+  })()`);
+  await sleep(260);
+  await clickSelector(surface, '[data-testid="tab-incidents"]');
+  const selected = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const heading = document.querySelector('.vg-coord-content > h1');
+    return sidebar !== null
+      && !sidebar.classList.contains('vg-sidebar--mobile-open')
+      && heading !== null
+      && document.activeElement === heading;
+  })()`);
+  await sleep(260);
+  const afterSelection = await measureSidebar(surface);
+  const selectionDocument = await measureDocument(surface);
+  const selectionSnapshot = await surface.evaluate('window.__harness.snapshot()');
+  assert(
+    `Cajón · ${viewport.id} seleccionar sección cierra el cajón y enfoca el encabezado principal`,
+    reopenedForSelection === true
+      && selected === true
+      && afterSelection.mobileOpen === false
+      && afterSelection.activeIsHeading === true
+      && afterSelection.backdropFound === false
+      && afterSelection.right <= 0.5
+      && (afterSelection.headingText ?? '').includes('Triaje y Avisos')
+      && selectionSnapshot.activeTab === 'incidents'
+      && selectionDocument.documentScrollWidth <= selectionDocument.clientWidth
+      && selectionDocument.bodyScrollWidth <= selectionDocument.clientWidth
+      && selectionDocument.offenders.length === 0,
+    formatDetails({ afterSelection, selectionSnapshot, selectionDocument })
+  );
+}
+
+async function runViewport(cdp, viewport) {
+  console.log(`\n--- Viewport ${viewport.id} (${viewport.width} x ${viewport.height}) ---`);
+  const surface = await openSurface(cdp, viewport);
+
+  try {
+    const baseline = await measureDocument(surface);
+    assert(
+      `${viewport.id} · viewport real ${viewport.width}x${viewport.height} sin scroll horizontal`,
+      baseline.viewportWidth === viewport.width
+        && baseline.viewportHeight === viewport.height
+        && baseline.clientWidth === viewport.width
+        && baseline.documentScrollWidth <= baseline.clientWidth
+        && baseline.bodyScrollWidth <= baseline.clientWidth,
+      formatDetails(baseline)
+    );
+
+    assert(
+      `${viewport.id} · ningún elemento visible se sale del viewport`,
+      baseline.offenders.length === 0,
+      formatDetails(baseline.offenders)
+    );
+
+    const shell = await measureElement(surface, '.vg-coord-shell');
+    const topbar = await measureElement(surface, '.vg-topbar');
+    assert(
+      `${viewport.id} · cáscara .vg-coord-shell y topbar presentes y contenidas`,
+      shell.found === true
+        && shell.left >= -0.5
+        && shell.right <= viewport.width + 0.5
+        && topbar.found === true
+        && topbar.left >= -0.5
+        && topbar.right <= viewport.width + 0.5
+        && topbar.height >= 56,
+      formatDetails({ shell, topbar })
+    );
+
+    await runBannerChecks(surface, viewport);
+    await runTableChecks(surface, viewport);
+    await runKpiChecks(surface, viewport);
+    await runPollingChecks(surface, viewport);
+
+    if (viewport.drawer) {
+      await runDrawerChecks(surface, viewport);
+    } else {
+      await runDesktopSidebarChecks(surface, viewport);
+    }
+
+    await sleep(120);
+    assert(
+      `${viewport.id} · cero errores de consola, excepciones y errores de log`,
+      surface.consoleErrors.length === 0
+        && surface.exceptions.length === 0
+        && surface.logErrors.length === 0,
+      formatDetails({
+        consoleErrors: surface.consoleErrors,
+        exceptions: surface.exceptions,
+        logErrors: surface.logErrors
+      })
+    );
+  } finally {
+    await surface.close();
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// 7. Ejecución
+// ─────────────────────────────────────────────────────────────────────────
+
+let cdp = null;
+
+try {
+  cdp = await connectDevTools(devToolsUrl);
+
+  console.log('--- Hojas A4 @media print ---');
+  checkPrintSheets();
+
+  for (const viewport of VIEWPORTS) {
+    await runViewport(cdp, viewport);
+  }
+} catch (error) {
+  failures++;
+  console.log(`\n  [FAIL] La certificación se interrumpió: ${error?.message ?? error}`);
+} finally {
+  cdp?.close();
+  browser.kill();
+
+  await new Promise((resolveExit) => {
+    const deadline = setTimeout(() => {
+      try {
+        process.kill(browser.pid, 'SIGKILL');
+      } catch {
+        // El proceso ya no existe.
+      }
+      resolveExit();
+    }, 3000);
+
+    browser.once('exit', () => {
+      clearTimeout(deadline);
+      resolveExit();
+    });
+  });
+
+  server.close();
+
+  try {
+    rmSync(profileDirectory, { recursive: true, force: true });
+  } catch {
+    // Windows puede retener el perfil temporal; no altera la medición.
+  }
+}
+
+console.log('\n======================================================================');
+console.log(` Total Aserciones: ${assertions} | Exitosas: ${assertions - failures} | Fallidas: ${failures}`);
+
+if (failures === 0) {
+  console.log(' RESULTADO: 100% EN VERDE. LAYOUT M44 CERTIFICADO EN LOS 4 VIEWPORTS.');
+  console.log('======================================================================\n');
+  process.exit(0);
+}
+
+console.log(' RESULTADO: FALLO EN LA CERTIFICACIÓN VISUAL Y RESPONSIVA M44.');
+console.log('======================================================================\n');
+process.exit(1);
