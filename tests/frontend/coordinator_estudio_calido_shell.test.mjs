@@ -408,6 +408,27 @@ async function runTests() {
     template.includes('@click="showPausedIncidents"')
       && template.includes('data-testid="filter-prolonged-inactivity"'));
 
+  const ticketCellStart = triageSource.indexOf('<!-- 1. Ticket & SLA -->');
+  const ticketCellEnd = triageSource.indexOf('<!-- 2. Sede -->', ticketCellStart);
+  const ticketCellBlock = ticketCellStart >= 0 && ticketCellEnd > ticketCellStart
+    ? triageSource.slice(ticketCellStart, ticketCellEnd)
+    : '';
+  const pausedBadgeAt = template.indexOf('data-testid="row-sla-paused-badge"');
+  const pausedBadgeOpen = pausedBadgeAt >= 0 ? template.lastIndexOf('<div', pausedBadgeAt) : -1;
+  const pausedBadgeEnd = pausedBadgeAt >= 0 ? template.indexOf('>', pausedBadgeAt) : -1;
+  const pausedBadgeTag = pausedBadgeOpen >= 0 && pausedBadgeEnd > pausedBadgeOpen
+    ? template.slice(pausedBadgeOpen, pausedBadgeEnd + 1)
+    : '';
+  const hasTicketTabular = /<div style="[^"]*font-family: monospace;[^"]*font-variant-numeric: tabular-nums;[^"]*">\s*\{\{ inc\.ticket_code \}\}/.test(ticketCellBlock);
+  const hasPausedTabular = pausedBadgeTag.includes("fontVariantNumeric: 'tabular-nums'");
+  const hasSlaBrokenTabular = /v-if="inc\.sla_breached"[\s\S]{0,280}?font-variant-numeric: tabular-nums;[\s\S]{0,100}?SLA ROTO/.test(ticketCellBlock);
+  const hasWaitTabular = /v-else[\s\S]{0,180}?font-variant-numeric: tabular-nums;[\s\S]{0,100}?Espera:/.test(ticketCellBlock);
+  const hasProlongedTabular = /data-testid="row-prolonged-inactivity-badge"[\s\S]{0,300}?font-variant-numeric: tabular-nums;/.test(ticketCellBlock);
+  const hasTargetTabular = /v-if="inc\.sla_target_minutes"[\s\S]{0,180}?font-variant-numeric: tabular-nums;[\s\S]{0,80}?Objetivo/.test(triageSource);
+  assert('3.14 Ticket y tiempos SLA de fila usan font-variant-numeric: tabular-nums',
+    hasTicketTabular && hasPausedTabular && hasSlaBrokenTabular && hasWaitTabular && hasProlongedTabular && hasTargetTabular,
+    `ticket=${hasTicketTabular} paused=${hasPausedTabular} slaRoto=${hasSlaBrokenTabular} espera=${hasWaitTabular} prolongada=${hasProlongedTabular} objetivo=${hasTargetTabular}`);
+
   // ─── 4. Error inline de sondeo/refresco y coordinación offline ───────────────
   console.log('\n--- 4. Recuperación inline de sondeo y refresco ---');
 

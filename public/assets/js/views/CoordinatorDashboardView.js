@@ -3037,7 +3037,7 @@ export const CoordinatorDashboardView = {
                 >
                   <!-- 1. Ticket & SLA -->
                   <td style="padding: 14px 16px; vertical-align: top;">
-                    <div style="font-weight: 700; color: var(--color-ink); font-family: monospace; font-size: 13px;">
+                    <div style="font-weight: 700; color: var(--color-ink); font-family: monospace; font-variant-numeric: tabular-nums; font-size: 13px;">
                       {{ inc.ticket_code }}
                     </div>
                     <!-- 1.a Frozen contractual clock (RF-03.2): the badge and the discounted
@@ -3045,27 +3045,27 @@ export const CoordinatorDashboardView = {
                     <div
                       v-if="inc.is_sla_paused"
                       data-testid="row-sla-paused-badge"
-                      :style="{ marginTop: '4px', display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: pausedTokens.bg, color: pausedTokens.color, border: '1px solid ' + pausedTokens.border, fontSize: '11px', fontWeight: '700', padding: '1px 6px', borderRadius: 'var(--radius-interactive, 4px)' }"
+                      :style="{ marginTop: '4px', display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: pausedTokens.bg, color: pausedTokens.color, border: '1px solid ' + pausedTokens.border, fontSize: '11px', fontWeight: '700', fontVariantNumeric: 'tabular-nums', padding: '1px 6px', borderRadius: 'var(--radius-interactive, 4px)' }"
                     >
                       <VgIcon name="pause-circle" size="sm" /> SLA Pausado (+{{ inc.total_pending_info_minutes ?? 0 }} min desc.)
                     </div>
                     <div
                       v-if="inc.is_prolonged_inactivity"
                       data-testid="row-prolonged-inactivity-badge"
-                      style="display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--color-error-text);"
+                      style="display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--color-error-text); font-variant-numeric: tabular-nums;"
                     >
                       <VgIcon name="alert-triangle" size="sm" /> En espera prolongada de cliente (> 72 h hábiles)
                     </div>
                     <div style="margin-top: 4px; display: flex; align-items: center; gap: 4px;">
                       <span
                         v-if="inc.sla_breached"
-                        style="background-color: var(--color-error); color: var(--color-surface-card); font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: var(--radius-badge, 6px);"
+                        style="background-color: var(--color-error); color: var(--color-surface-card); font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: var(--radius-badge, 6px); font-variant-numeric: tabular-nums;"
                       >
                         SLA ROTO ({{ inc.waiting_minutes ?? inc.sla_minutes_elapsed }}m)
                       </span>
                       <span
                         v-else
-                        style="font-size: 11px; color: var(--color-ink-muted);"
+                        style="font-size: 11px; color: var(--color-ink-muted); font-variant-numeric: tabular-nums;"
                       >
                         Espera: {{ inc.waiting_minutes ?? inc.sla_minutes_elapsed ?? 0 }}m
                       </span>
@@ -3082,7 +3082,7 @@ export const CoordinatorDashboardView = {
                     </div>
                     <div v-if="inc.sla_tier_label" class="mt-1" data-testid="row-sla-tier" style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
                       <span class="vg-chip">{{ inc.sla_tier_label }}</span>
-                      <span v-if="inc.sla_target_minutes" style="font-size: 11px; color: var(--color-ink-muted);">
+                      <span v-if="inc.sla_target_minutes" style="font-size: 11px; color: var(--color-ink-muted); font-variant-numeric: tabular-nums;">
                         Objetivo {{ inc.sla_target_minutes / 60 }} h
                       </span>
                     </div>
