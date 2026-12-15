@@ -384,10 +384,11 @@ async function runTests() {
 
   // 6.4 Verificación de plantilla de App: Ocultación de barras administrativas
   assert('6.6 App registra QrReportView en components', App.components.QrReportView === QrReportView);
-  assert('6.7 AppNavbar se oculta en las vistas públicas QR y seguimiento',
-    App.template.includes('<AppNavbar v-if="currentView !== \'qr\' && currentView !== \'tracking\'"'));
-  assert('6.8 Profile Selector Bar se oculta en las vistas públicas QR y seguimiento',
-    App.template.includes('v-if="currentView !== \'qr\' && currentView !== \'tracking\'"') && App.template.includes('Profile Selector Bar'));
+  const hideChromeCondition = "currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated)";
+  assert('6.7 AppNavbar se oculta en las vistas públicas QR y seguimiento y en la cáscara de Coordinación autenticada',
+    App.template.includes(`<AppNavbar v-if="${hideChromeCondition}"`));
+  assert('6.8 Profile Selector Bar se oculta en las vistas públicas QR y seguimiento y en la cáscara de Coordinación autenticada',
+    App.template.includes(`v-if="${hideChromeCondition}"`) && App.template.includes('Profile Selector Bar'));
   assert('6.9 Footer se oculta en las vistas públicas QR y seguimiento',
     App.template.includes('<footer v-if="currentView !== \'qr\' && currentView !== \'tracking\'"'));
   assert('6.10 QrReportView se renderiza condicionalmente con :code y :site', 
