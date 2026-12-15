@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/theme.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      .s1a-stage {
+        padding: 72px 84px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .s1-top {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        max-width: 1460px;
+      }
+      .s1-sub {
+        font-family: var(--font-display);
+        font-size: 42px;
+        font-weight: 500;
+        line-height: 1.18;
+        letter-spacing: -0.02em;
+        color: var(--brand-dark);
+      }
+      .s1-cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 32px;
+      }
+      .pain-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--hairline);
+        border-top: 4px solid var(--critical-ink);
+        border-radius: 8px;
+        padding: 32px 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .pain-tag {
+        display: inline-flex;
+        align-self: flex-start;
+        padding: 6px 12px;
+        border-radius: 4px;
+        background: var(--critical-bg);
+        border: 1px solid var(--critical-border);
+        color: var(--critical-ink);
+        font-family: var(--font-mono);
+        font-size: 14px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .pain-title {
+        font-family: var(--font-display);
+        font-size: 32px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--ink-strong);
+      }
+      .pain-desc {
+        font-size: 28px;
+        line-height: 1.35;
+        color: var(--ink-secondary);
+      }
+      .s1-footer-note {
+        font-family: var(--font-mono);
+        font-size: 15px;
+        color: var(--ink-secondary);
+        letter-spacing: 0.04em;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene-1a" data-start="0" data-duration="4.3" data-width="1920" data-height="1080">
+      <div class="scene-canvas grid-bg s1a-stage">
+        <div class="s1-top">
+          <div id="s1-badge" class="section-badge" data-layout-ignore>OPERACIÓN DE VENDING</div>
+          <h1 id="s1-h1" class="display-h1">Cada máquina parada pierde ventas.</h1>
+          <div id="s1-sub" class="s1-sub">Cada fallo de frío arriesga tu negocio.</div>
+        </div>
+
+        <div class="s1-cards">
+          <div id="pain-1" class="pain-card">
+            <span class="pain-tag" data-layout-ignore>Canales dispersos</span>
+            <div class="pain-title">WhatsApps sueltos</div>
+            <p class="pain-desc">Sin historial por máquina ni responsables claros.</p>
+          </div>
+          <div id="pain-2" class="pain-card">
+            <span class="pain-tag" data-layout-ignore>Doble desplazamiento</span>
+            <div class="pain-title">Avisos duplicados</div>
+            <p class="pain-desc">Técnicos desplazados dos veces al mismo fallo.</p>
+          </div>
+          <div id="pain-3" class="pain-card">
+            <span class="pain-tag" data-layout-ignore>Riesgo alimentario</span>
+            <div class="pain-title">Frío sin control</div>
+            <p class="pain-desc">Sin alertas de SLA, la comida fresca se pierde.</p>
+          </div>
+        </div>
+
+        <div id="s1-footer" class="s1-footer-note" data-layout-ignore>DESCONTROL OPERATIVO · COSTES OCULTOS · RECLAMACIONES DE SEDE</div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#s1-h1", { y: 12 }, { y: 0, duration: 0.4, ease: "power3.out" }, 0)
+        .fromTo("#s1-sub", { y: 14, opacity: 0.85 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0.15)
+        .fromTo("#pain-1", { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: "power3.out" }, 0.55)
+        .fromTo("#pain-2", { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: "power3.out" }, 0.95)
+        .fromTo("#pain-3", { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: "power3.out" }, 1.35)
+        .fromTo("#s1-footer", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 1.85)
+        .set("#s1-footer", { opacity: 1 }, 4.3);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-1a"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

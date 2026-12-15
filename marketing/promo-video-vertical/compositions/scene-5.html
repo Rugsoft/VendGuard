@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/theme.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      .s5-stage {
+        width: 1080px;
+        height: 1920px;
+        background: #00153c;
+        padding: 310px 150px 680px 150px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 26px;
+      }
+      .s5-accent {
+        width: 110px;
+        height: 4px;
+        border-radius: 4px;
+        background: #2560ff;
+      }
+      .s5-brand {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .s5-mark {
+        width: 66px;
+        height: 66px;
+        border-radius: 8px;
+        background: #2560ff;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-display);
+        font-size: 40px;
+        font-weight: 700;
+      }
+      .s5-name {
+        font-family: var(--font-display);
+        font-size: 54px;
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: -0.03em;
+      }
+      .s5-headline {
+        font-family: var(--font-display);
+        font-size: 48px;
+        font-weight: 700;
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+        text-align: center;
+      }
+      .s5-chips {
+        width: 680px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .s5-chip {
+        padding: 14px 16px;
+        border-radius: 4px;
+        background: #0b2454;
+        border: 1px solid #294b8c;
+        color: #f8fafc;
+        font-size: 28px;
+        font-weight: 500;
+        text-align: center;
+      }
+      .s5-cta {
+        margin-top: 12px;
+        padding: 22px 46px;
+        border-radius: 4px;
+        background: #2560ff;
+        color: #ffffff;
+        font-family: var(--font-display);
+        font-size: 32px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        border: 1px solid #60a5fa;
+      }
+      .s5-sub {
+        font-family: var(--font-mono);
+        font-size: 15px;
+        color: #cbd5e1;
+        letter-spacing: 0.04em;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene-5" data-start="0" data-duration="5.5" data-width="1080" data-height="1920">
+      <div class="s5-stage">
+        <div id="s5-line" class="s5-accent"></div>
+        <div id="s5-brand" class="s5-brand">
+          <div class="s5-mark">V</div>
+          <div class="s5-name">VendGuard</div>
+        </div>
+        <h2 id="s5-headline" class="s5-headline">Control industrial para tu parque de vending.</h2>
+        <div id="s5-chips" class="s5-chips">
+          <div class="s5-chip">Triaje 24/7</div>
+          <div class="s5-chip">Rutas óptimas</div>
+          <div class="s5-chip">Frío &lt;4h</div>
+          <div class="s5-chip">Pareto 80/20</div>
+        </div>
+        <div id="s5-cta" class="s5-cta" data-hold>Solicita una demo &rarr;</div>
+        <div id="s5-sub" class="s5-sub" data-layout-ignore>INCIDENCIAS · PREVENTIVO · ANALÍTICA</div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#s5-line", { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: "power3.out" }, 0.1)
+        .fromTo("#s5-brand", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0.25)
+        .fromTo("#s5-headline", { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.5)
+        .fromTo("#s5-chips", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0.9)
+        .fromTo("#s5-cta", { y: 18, scale: 0.96, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.45, ease: "power3.out" }, 1.3)
+        .fromTo("#s5-sub", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 1.7)
+        .set("#s5-cta", { scale: 1 }, 5.5);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-5"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

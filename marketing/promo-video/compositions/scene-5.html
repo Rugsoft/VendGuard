@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/theme.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      .s5-stage {
+        padding: 56px 72px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .s5-header {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        max-width: 1460px;
+      }
+      .s5-grid {
+        display: grid;
+        grid-template-columns: 1.32fr 1fr;
+        gap: 36px;
+        align-items: stretch;
+        height: 706px;
+      }
+      .pareto-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        padding: 30px 34px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .pareto-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+      }
+      .pareto-title {
+        font-family: var(--font-display);
+        font-size: 30px;
+        font-weight: 700;
+        color: var(--ink-strong);
+      }
+      .pareto-sub {
+        font-size: 22px;
+        color: var(--ink-secondary);
+        margin-top: 6px;
+      }
+      .pareto-80-pill {
+        padding: 8px 14px;
+        border-radius: 4px;
+        background: var(--brand);
+        color: #ffffff;
+        font-family: var(--font-mono);
+        font-size: 16px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .pareto-bars {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 24px;
+        align-items: end;
+        height: 356px;
+        padding-top: 24px;
+        border-bottom: 2px solid var(--hairline);
+      }
+      .bar-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        height: 100%;
+        gap: 10px;
+      }
+      .bar-pct {
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--ink-strong);
+      }
+      .bar-box {
+        width: 100%;
+        background: var(--brand);
+        border-radius: 4px 4px 0 0;
+        transform-origin: bottom center;
+      }
+      .bar-box.secondary {
+        background: #475569;
+      }
+      .bar-labels {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 24px;
+        padding-top: 14px;
+      }
+      .bar-name {
+        text-align: center;
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--ink-body);
+        line-height: 1.25;
+      }
+      .pareto-cum-wrap {
+        background: var(--bg-subtle);
+        border: 1px solid var(--hairline);
+        border-radius: 4px;
+        padding: 14px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .pareto-cum-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--ink-strong);
+      }
+      .pareto-cum-track {
+        width: 100%;
+        height: 12px;
+        background: #e2e8f0;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .pareto-cum-fill {
+        width: 80%;
+        height: 100%;
+        background: var(--brand);
+        transform-origin: left center;
+      }
+      .s5-proof-col {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+      }
+      .proof-card {
+        flex: 1;
+        background: var(--bg-surface);
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        padding: 22px 26px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+      }
+      .proof-kicker {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--brand-dark);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      .proof-title {
+        font-family: var(--font-display);
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--ink-strong);
+      }
+      .proof-desc {
+        font-size: 24px;
+        line-height: 1.32;
+        color: var(--ink-secondary);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene-5" data-start="0" data-duration="8" data-width="1920" data-height="1080">
+      <div class="scene-canvas grid-bg s5-stage">
+        <div class="s5-header">
+          <div id="s5-badge" class="section-badge" data-layout-ignore>04 · ANALÍTICA Y AUDITORÍA</div>
+          <h2 id="s5-h2" class="display-h2">Deja de apagar fuegos. Descubre qué averías te cuestan más.</h2>
+        </div>
+
+        <div class="s5-grid">
+          <div id="s5-pareto" class="pareto-card" data-hold>
+            <div class="pareto-head">
+              <div>
+                <div class="pareto-title">Análisis Pareto 80/20 de Causas Raíz</div>
+                <div class="pareto-sub" data-layout-ignore>Frecuencia, tiempo de reparación y coste de repuestos</div>
+              </div>
+              <div class="pareto-80-pill" data-layout-ignore>TOP 3 = 80% DEL COSTE</div>
+            </div>
+
+            <div>
+              <div class="pareto-bars">
+                <div class="bar-col">
+                  <span class="bar-pct">38%</span>
+                  <div id="bar-1" class="bar-box" style="height: 270px;"></div>
+                </div>
+                <div class="bar-col">
+                  <span class="bar-pct">26%</span>
+                  <div id="bar-2" class="bar-box" style="height: 190px;"></div>
+                </div>
+                <div class="bar-col">
+                  <span class="bar-pct">16%</span>
+                  <div id="bar-3" class="bar-box" style="height: 122px;"></div>
+                </div>
+                <div class="bar-col">
+                  <span class="bar-pct">12%</span>
+                  <div id="bar-4" class="bar-box secondary" style="height: 92px;"></div>
+                </div>
+                <div class="bar-col">
+                  <span class="bar-pct">8%</span>
+                  <div id="bar-5" class="bar-box secondary" style="height: 64px;"></div>
+                </div>
+              </div>
+              <div class="bar-labels">
+                <div class="bar-name" data-layout-ignore>Frío y<br />compresor</div>
+                <div class="bar-name" data-layout-ignore>Pago y<br />monedero</div>
+                <div class="bar-name" data-layout-ignore>Espiral y<br />motor</div>
+                <div class="bar-name" data-layout-ignore>Sensor<br />óptico</div>
+                <div class="bar-name" data-layout-ignore>Otros<br />ajustes</div>
+              </div>
+            </div>
+
+            <div class="pareto-cum-wrap">
+              <div class="pareto-cum-head" data-layout-ignore>
+                <span>Impacto acumulado en las 3 causas principales</span>
+                <span>80% del total</span>
+              </div>
+              <div class="pareto-cum-track">
+                <div id="s5-cum-fill" class="pareto-cum-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s5-proof-col">
+            <div id="s5-p1" class="proof-card" data-hold>
+              <div class="proof-kicker" data-layout-ignore>REPUESTOS</div>
+              <div class="proof-title">Coste congelado por pieza</div>
+              <div class="proof-desc" data-layout-ignore>Alertas de fallo crónico y destino a taller o desguace.</div>
+            </div>
+            <div id="s5-p2" class="proof-card" data-hold>
+              <div class="proof-kicker" data-layout-ignore>RENDIMIENTO</div>
+              <div class="proof-title">MTTR y SLA en tiempo real</div>
+              <div class="proof-desc" data-layout-ignore>Desglose por sede, técnico y fabricante con CSV y A4.</div>
+            </div>
+            <div id="s5-p3" class="proof-card" data-hold>
+              <div class="proof-kicker" data-layout-ignore>CUMPLIMIENTO</div>
+              <div class="proof-title">Auditoría inmutable</div>
+              <div class="proof-desc" data-layout-ignore>Historial permanente y garantía automática de 48 h.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#s5-badge", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 0.1)
+        .fromTo("#s5-h2", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: "power3.out" }, 0.25)
+        .fromTo("#s5-pareto", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.5)
+        .fromTo("#bar-1", { scaleY: 0 }, { scaleY: 1, duration: 0.7, ease: "power3.out" }, 0.9)
+        .fromTo("#bar-2", { scaleY: 0 }, { scaleY: 1, duration: 0.65, ease: "power3.out" }, 1.15)
+        .fromTo("#bar-3", { scaleY: 0 }, { scaleY: 1, duration: 0.6, ease: "power3.out" }, 1.4)
+        .fromTo("#bar-4", { scaleY: 0 }, { scaleY: 1, duration: 0.55, ease: "power3.out" }, 1.65)
+        .fromTo("#bar-5", { scaleY: 0 }, { scaleY: 1, duration: 0.5, ease: "power3.out" }, 1.9)
+        .fromTo("#s5-cum-fill", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "power2.out" }, 2.2)
+        .fromTo("#s5-p1", { x: 28, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 1.4)
+        .fromTo("#s5-p2", { x: 28, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 2.4)
+        .fromTo("#s5-p3", { x: 28, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 3.4)
+        .set("#s5-p3", { opacity: 1 }, 8.0);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-5"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,182 @@
+:root {
+  --bg-canvas: #f9fafb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --brand: #2560ff;
+  --brand-dark: #003db5;
+  --brand-navy: #00153c;
+  --ink-strong: #0f172a;
+  --ink-body: #2c333f;
+  --ink-secondary: #434c5f;
+  --hairline: #c8cfda;
+  --critical-ink: #b91c1c;
+  --critical-bg: #fee2e2;
+  --critical-border: #fca5a5;
+  --font-display: "DM Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: var(--bg-canvas);
+  color: var(--ink-body);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.scene-canvas {
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: var(--bg-canvas);
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(200, 207, 218, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(200, 207, 218, 0.28) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* TikTok + Instagram Reels + YouTube Shorts universal text safe zone:
+   x: 120..888 (768px wide), y: 292..1244 (952px tall) */
+.safe-col {
+  width: 1080px;
+  height: 1920px;
+  padding: 292px 192px 676px 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.section-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 4px;
+  background: #e5f2fc;
+  border: 1px solid #bfdbfe;
+  color: var(--brand-dark);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.display-h1 {
+  font-family: var(--font-display);
+  font-size: 58px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--ink-strong);
+}
+
+.display-h2 {
+  font-family: var(--font-display);
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--ink-strong);
+}
+
+.card-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.card-title {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.18;
+  color: var(--ink-strong);
+}
+
+.card-desc {
+  font-size: 28px;
+  line-height: 1.28;
+  color: var(--ink-secondary);
+}
+
+/* Browser Frame (768x432 = exact 16:9 inside safe zone) */
+.browser-frame {
+  width: 768px;
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 24px 54px -16px rgba(15, 23, 42, 0.14);
+}
+
+.browser-bar {
+  height: 36px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--hairline);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.browser-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--hairline);
+}
+
+.dot-blue {
+  background: var(--brand);
+}
+
+.browser-url {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  padding: 2px 12px;
+}
+
+.browser-viewport {
+  position: relative;
+  width: 768px;
+  height: 432px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.browser-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}

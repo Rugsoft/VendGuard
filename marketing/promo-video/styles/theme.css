@@ -1,0 +1,236 @@
+:root {
+  --bg-canvas: #f9fafb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --brand: #2560ff;
+  --brand-dark: #003db5;
+  --brand-navy: #00153c;
+  --ink-strong: #0f172a;
+  --ink-body: #2c333f;
+  --ink-secondary: #434c5f;
+  --hairline: #c8cfda;
+  --critical-ink: #b91c1c;
+  --critical-bg: #fee2e2;
+  --critical-border: #fca5a5;
+  --font-display: "DM Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--bg-canvas);
+  color: var(--ink-body);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.scene-canvas {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--bg-canvas);
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(200, 207, 218, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(200, 207, 218, 0.28) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.section-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 4px;
+  background: #e5f2fc;
+  border: 1px solid #bfdbfe;
+  color: var(--brand-dark);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.display-h1 {
+  font-family: var(--font-display);
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--ink-strong);
+}
+
+.display-h2 {
+  font-family: var(--font-display);
+  font-size: 50px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--ink-strong);
+}
+
+.lead-copy {
+  font-size: 28px;
+  line-height: 1.35;
+  color: var(--ink-secondary);
+  font-weight: 400;
+}
+
+/* Split layout for desktop & mobile product scenes */
+.split-scene {
+  width: 1920px;
+  height: 1080px;
+  padding: 56px 72px;
+  display: flex;
+  align-items: center;
+  gap: 48px;
+}
+
+.split-left {
+  width: 590px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.split-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: center;
+}
+
+.feature-item {
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.feature-item-title {
+  font-family: var(--font-display);
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink-strong);
+}
+
+.feature-item-desc {
+  font-size: 28px;
+  line-height: 1.3;
+  color: var(--ink-secondary);
+}
+
+/* Browser Frame */
+.browser-frame {
+  width: 1120px;
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 24px 54px -16px rgba(15, 23, 42, 0.14);
+}
+
+.browser-bar {
+  height: 44px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--hairline);
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.browser-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--hairline);
+}
+
+.dot-blue {
+  background: var(--brand);
+}
+
+.browser-url {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--ink-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  padding: 4px 16px;
+}
+
+.browser-viewport {
+  position: relative;
+  width: 1120px;
+  height: 630px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.browser-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.caption-strip {
+  width: 1120px;
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.caption-main {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--ink-strong);
+}
+
+.caption-pill {
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  background: #e5f2fc;
+  color: var(--brand-dark);
+  border: 1px solid #bfdbfe;
+  white-space: nowrap;
+}

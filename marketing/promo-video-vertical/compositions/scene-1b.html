@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/theme.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      .s1b-stage {
+        width: 1080px;
+        height: 1920px;
+        background: #2560ff;
+        padding: 292px 192px 676px 120px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+      }
+      .brand-lockup {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+      .brand-mark-white {
+        width: 82px;
+        height: 82px;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #2560ff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-display);
+        font-size: 50px;
+        font-weight: 700;
+      }
+      .brand-name-white {
+        font-family: var(--font-display);
+        font-size: 68px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+      }
+      .reveal-tagline {
+        font-family: var(--font-display);
+        font-size: 42px;
+        font-weight: 500;
+        color: #ffffff;
+        letter-spacing: -0.02em;
+        text-align: center;
+        line-height: 1.2;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene-1b" data-start="0" data-duration="2.3" data-width="1080" data-height="1920">
+      <div class="s1b-stage">
+        <div id="s1b-brand" class="brand-lockup">
+          <div class="brand-mark-white">V</div>
+          <div class="brand-name-white">VendGuard</div>
+        </div>
+        <div id="s1b-tagline" class="reveal-tagline">Control total para tu vending.</div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#s1b-brand", { y: 18, scale: 0.96, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.3, ease: "power3.out" }, 0)
+        .fromTo("#s1b-tagline", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.28, ease: "power3.out" }, 0.08)
+        .set("#s1b-tagline", { opacity: 1 }, 2.3);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-1b"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

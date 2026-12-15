@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/theme.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene-4" data-start="0" data-duration="10" data-width="1920" data-height="1080">
+      <div class="scene-canvas split-scene">
+        <div class="split-left">
+          <div id="s4-badge" class="section-badge" data-layout-ignore>03 · SANIDAD Y CLIENTES</div>
+          <h2 id="s4-h2" class="display-h2">Transparencia para tus clientes. Cero fricción.</h2>
+
+          <div id="s4-f1" class="feature-item">
+            <div class="feature-item-title">Reporte QR en &lt; 30 s</div>
+            <div class="feature-item-desc">Aviso directo en máquina, sin login.</div>
+          </div>
+          <div id="s4-f2" class="feature-item">
+            <div class="feature-item-title">Control sanitario oficial</div>
+            <div class="feature-item-desc">Semáforo, cuarentena y certificado A4.</div>
+          </div>
+          <div id="s4-f3" class="feature-item">
+            <div class="feature-item-title">Reintegros con PIN seguro</div>
+            <div class="feature-item-desc">Importe retenido gestionado sin llamadas.</div>
+          </div>
+        </div>
+
+        <div class="split-right">
+          <div id="s4-browser" class="browser-frame">
+            <div class="browser-bar">
+              <div class="browser-dots">
+                <span class="dot dot-blue"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+              </div>
+              <div class="browser-url" data-layout-ignore>vendguard.app / control-preventivo-sanitario</div>
+              <div style="width: 52px;"></div>
+            </div>
+            <div class="browser-viewport" data-layout-allow-overflow>
+              <img id="s4-img" class="browser-img" src="../assets/06-preventive-control.png" alt="Control higiénico sanitario VendGuard" />
+            </div>
+          </div>
+          <div id="s4-caption" class="caption-strip">
+            <span class="caption-main">13 máquinas supervisadas · 0 vencidas · 0 cuarentenas</span>
+            <span class="caption-pill" data-layout-ignore>CERTIFICACIÓN SANITARIA</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#s4-badge", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 0.1)
+        .fromTo("#s4-h2", { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: "power3.out" }, 0.25)
+        .fromTo("#s4-f1", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0.65)
+        .fromTo("#s4-f2", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 1.0)
+        .fromTo("#s4-f3", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 1.35)
+        .fromTo("#s4-browser", { x: 36, opacity: 0 }, { x: 0, opacity: 1, duration: 0.55, ease: "power3.out" }, 0.35)
+        .fromTo("#s4-caption", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0.85)
+        .fromTo("#s4-img", { scale: 1 }, { scale: 1.03, duration: 8.5, ease: "none" }, 1.0)
+        .set("#s4-caption", { opacity: 1 }, 10.0);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-4"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/theme.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      .s6-stage {
+        width: 1920px;
+        height: 1080px;
+        background: #00153c;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 80px;
+        gap: 34px;
+      }
+      .s6-accent-line {
+        width: 120px;
+        height: 4px;
+        border-radius: 4px;
+        background: #2560ff;
+      }
+      .s6-brand {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+      .s6-mark {
+        width: 72px;
+        height: 72px;
+        border-radius: 8px;
+        background: #2560ff;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-display);
+        font-size: 44px;
+        font-weight: 700;
+      }
+      .s6-name {
+        font-family: var(--font-display);
+        font-size: 62px;
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: -0.03em;
+      }
+      .s6-headline {
+        font-family: var(--font-display);
+        font-size: 64px;
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+        text-align: center;
+        max-width: 1280px;
+      }
+      .s6-chips {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .s6-chip {
+        padding: 12px 22px;
+        border-radius: 4px;
+        background: #0b2454;
+        border: 1px solid #294b8c;
+        color: #f8fafc;
+        font-size: 28px;
+        font-weight: 500;
+      }
+      .s6-cta {
+        margin-top: 8px;
+        padding: 22px 46px;
+        border-radius: 4px;
+        background: #2560ff;
+        color: #ffffff;
+        font-family: var(--font-display);
+        font-size: 32px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        border: 1px solid #60a5fa;
+      }
+      .s6-sub {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        color: #cbd5e1;
+        letter-spacing: 0.04em;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene-6" data-start="0" data-duration="7" data-width="1920" data-height="1080">
+      <div class="s6-stage">
+        <div id="s6-line" class="s6-accent-line"></div>
+        <div id="s6-brand" class="s6-brand">
+          <div class="s6-mark">V</div>
+          <div class="s6-name">VendGuard</div>
+        </div>
+        <h2 id="s6-headline" class="s6-headline">Control industrial para tu parque de vending.</h2>
+        <div id="s6-chips" class="s6-chips">
+          <div class="s6-chip">Triaje 24/7</div>
+          <div class="s6-chip">Rutas optimizadas</div>
+          <div class="s6-chip">Cadena de frío &lt;4h</div>
+          <div class="s6-chip">Pareto de averías</div>
+        </div>
+        <div id="s6-cta" class="s6-cta" data-hold>Solicita una demo &rarr;</div>
+        <div id="s6-sub" class="s6-sub" data-layout-ignore>GESTIÓN DE INCIDENCIAS · PREVENTIVO SANITARIO · ANALÍTICA DE REPUESTOS</div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#s6-line", { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: "power3.out" }, 0.1)
+        .fromTo("#s6-brand", { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.3)
+        .fromTo("#s6-headline", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: "power3.out" }, 0.6)
+        .fromTo("#s6-chips", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: "power3.out" }, 1.0)
+        .fromTo("#s6-cta", { y: 18, scale: 0.96, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.5, ease: "power3.out" }, 1.4)
+        .fromTo("#s6-sub", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out" }, 1.85)
+        .set("#s6-cta", { scale: 1 }, 7.0);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-6"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

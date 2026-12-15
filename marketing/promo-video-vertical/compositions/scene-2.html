@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/theme.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      .s2-head {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .sla-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--critical-border);
+        border-left: 6px solid var(--critical-ink);
+        border-radius: 8px;
+        padding: 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .sla-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .sla-label {
+        font-family: var(--font-mono);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--critical-ink);
+        letter-spacing: 0.04em;
+      }
+      .sla-value {
+        font-family: var(--font-display);
+        font-size: 30px;
+        font-weight: 700;
+        color: var(--critical-ink);
+      }
+      .sla-track {
+        width: 100%;
+        height: 10px;
+        border-radius: 4px;
+        background: var(--critical-bg);
+        overflow: hidden;
+      }
+      .sla-fill {
+        width: 100%;
+        height: 100%;
+        background: var(--critical-ink);
+        transform-origin: left center;
+      }
+      .s2-pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .s2-pair .card-box {
+        padding: 16px 18px;
+      }
+      #s2-img-2 {
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene-2" data-start="0" data-duration="6" data-width="1080" data-height="1920">
+      <div class="scene-canvas safe-col">
+        <div class="s2-head">
+          <div id="s2-badge" class="section-badge" data-layout-ignore>01 · TRIAJE 24/7</div>
+          <h2 id="s2-h2" class="display-h2">Prioridad automática en cadena de frío.</h2>
+          <div id="s2-sla" class="sla-card">
+            <div class="sla-row">
+              <span class="sla-label" data-layout-ignore>SLA CRÍTICO PERECEDEROS</span>
+              <span class="sla-value">&lt; 4h</span>
+            </div>
+            <div class="sla-track">
+              <div id="s2-sla-fill" class="sla-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="s2-browser" class="browser-frame">
+          <div class="browser-bar">
+            <div class="browser-dots">
+              <span class="dot dot-blue"></span>
+              <span class="dot"></span>
+              <span class="dot"></span>
+            </div>
+            <div class="browser-url" data-layout-ignore>vendguard.app / coordinacion-triaje</div>
+            <div style="width: 38px;"></div>
+          </div>
+          <div class="browser-viewport" data-layout-allow-overflow>
+            <img id="s2-img-1" class="browser-img" src="../assets/01-coordinator-triage.png" alt="Panel de Triaje VendGuard" />
+            <img id="s2-img-2" class="browser-img" src="../assets/02-incident-detail.png" alt="Detalle de avería crítica de frío" />
+          </div>
+        </div>
+
+        <div class="s2-pair">
+          <div id="s2-f1" class="card-box">
+            <div class="card-title">Cero duplicados</div>
+            <div class="card-desc">Bloqueo por máquina.</div>
+          </div>
+          <div id="s2-f2" class="card-box">
+            <div class="card-title">Alerta sanitaria</div>
+            <div class="card-desc">Guías en un clic.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#s2-badge", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 0.05)
+        .fromTo("#s2-h2", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.42, ease: "power3.out" }, 0.15)
+        .fromTo("#s2-sla", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 0.35)
+        .fromTo("#s2-sla-fill", { scaleX: 0.1 }, { scaleX: 0.88, duration: 1.8, ease: "power2.out" }, 0.55)
+        .fromTo("#s2-browser", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: "power3.out" }, 0.45)
+        .fromTo("#s2-f1", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 0.85)
+        .fromTo("#s2-f2", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 1.05)
+        .to("#s2-img-1", { scale: 1.03, duration: 2.5, ease: "none" }, 0.6)
+        .to("#s2-img-1", { opacity: 0, duration: 0.45, ease: "power2.inOut" }, 3.0)
+        .to("#s2-img-2", { opacity: 1, duration: 0.45, ease: "power2.inOut" }, 3.0)
+        .to("#s2-img-2", { scale: 1.03, duration: 2.5, ease: "none" }, 3.2)
+        .set("#s2-f2", { opacity: 1 }, 6.0);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-2"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

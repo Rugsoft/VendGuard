@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>VendGuard — Anuncio Comercial</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #f9fafb;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+      .comp-slot {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="52"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div id="clip-scene-1a" class="comp-slot" data-composition-id="scene-1a" data-composition-src="./compositions/scene-1a.html" data-start="0" data-duration="4.3" data-track-index="0"></div>
+      <div id="clip-scene-1b" class="comp-slot" data-composition-id="scene-1b" data-composition-src="./compositions/scene-1b.html" data-start="4.3" data-duration="2.7" data-track-index="0"></div>
+      <div id="clip-scene-2" class="comp-slot" data-composition-id="scene-2" data-composition-src="./compositions/scene-2.html" data-start="7" data-duration="10" data-track-index="0"></div>
+      <div id="clip-scene-3" class="comp-slot" data-composition-id="scene-3" data-composition-src="./compositions/scene-3.html" data-start="17" data-duration="10" data-track-index="0"></div>
+      <div id="clip-scene-4" class="comp-slot" data-composition-id="scene-4" data-composition-src="./compositions/scene-4.html" data-start="27" data-duration="10" data-track-index="0"></div>
+      <div id="clip-scene-5" class="comp-slot" data-composition-id="scene-5" data-composition-src="./compositions/scene-5.html" data-start="37" data-duration="8" data-track-index="0"></div>
+      <div id="clip-scene-6" class="comp-slot" data-composition-id="scene-6" data-composition-src="./compositions/scene-6.html" data-start="45" data-duration="7" data-track-index="0"></div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
