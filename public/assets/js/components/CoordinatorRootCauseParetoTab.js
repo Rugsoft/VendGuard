@@ -23,7 +23,6 @@
  * Dualismo Lingüístico: código en inglés, interfaz y mensajes en castellano.
  */
 
-import { markRaw } from '../vendor/vue.esm-browser.prod.js';
 import { api } from '../api.js';
 import { INCIDENT_CATEGORIES } from '../utils/IncidentStatusPermissions.js';
 import { CoordinatorRootCauseCatalogModal } from './CoordinatorRootCauseCatalogModal.js';
@@ -103,7 +102,6 @@ export const CoordinatorRootCauseParetoTab = {
       successMessage: '',
       filterOptionsError: '',
       chartUnavailable: false,
-      chartInstance: null,
       successTimer: null,
       showCatalog: false,
       isUnmounted: false
@@ -164,6 +162,9 @@ export const CoordinatorRootCauseParetoTab = {
 
       return `${this.summary.vital_few_causes_count} de ${total} causas concentran el 80,00 % del volumen.`;
     }
+  },
+  created() {
+    this.chartInstance = null;
   },
   mounted() {
     this.loadFilterOptions();
@@ -587,7 +588,6 @@ export const CoordinatorRootCauseParetoTab = {
           }
         }
       });
-      markRaw(chart);
       this.chartInstance = chart;
     },
 
