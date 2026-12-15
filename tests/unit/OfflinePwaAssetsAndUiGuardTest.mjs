@@ -93,8 +93,8 @@ assert(
     && manifest?.display === 'standalone'
 );
 assert(
-  '1.5 Los colores coinciden con los tokens del sistema de diseño',
-  manifest?.theme_color === '#2560ff' && manifest?.background_color === '#f9fafb',
+  '1.5 Los colores coinciden con los tokens «Estudio Cálido» del sistema de diseño',
+  manifest?.theme_color === '#3e5673' && manifest?.background_color === '#f8f7f5',
   `theme=${manifest?.theme_color}, background=${manifest?.background_color}`
 );
 assert(
@@ -151,6 +151,11 @@ assert(
     && shellSet.has('/assets/js/utils/OfflineSyncManager.js')
     && shellSet.has('/assets/js/components/OfflineSyncTrayModal.js')
 );
+assert(
+  '2.3b El shell v41 precachea el catálogo VgIcon.js y sube la caché a v41',
+  /const CACHE_NAME = 'vendguard-app-shell-v41'/.test(swSource)
+    && shellSet.has('/assets/js/components/VgIcon.js')
+);
 
 assert(
   '2.2c El manifiesto se sirve con su MIME estándar, no como binario',
@@ -180,6 +185,15 @@ assert(
   '2.4b El documento enlaza la hoja global styles.css',
   indexHtmlSource.includes('href="/assets/css/styles.css"')
     && shellSet.has('/assets/css/styles.css')
+);
+assert(
+  '2.4c El documento adopta el tema «Estudio Cálido» en theme-color, favicon y pantalla de carga',
+  /<meta name="theme-color" content="#3e5673">/.test(indexHtmlSource)
+    && indexHtmlSource.includes("fill='%233e5673'")
+    && indexHtmlSource.includes('var(--color-canvas, #f8f7f5)')
+    && indexHtmlSource.includes('var(--color-slate, #1f242d)')
+    && !indexHtmlSource.includes('#2560ff'),
+  'theme-color, favicon y pantalla de carga deben usar azul pizarra; el azul Docker no puede quedar en index.html.'
 );
 
 const unresolvedImports = [];
