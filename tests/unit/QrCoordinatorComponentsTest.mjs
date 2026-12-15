@@ -144,8 +144,9 @@ async function runTests() {
     template.includes('🏷️ Imprimir QR') && template.includes('openQrLabelModal')
   );
 
-  assert('1.2 CoordinatorDashboardView incluye botón "📄 Etiquetas de Sede (A4)"',
-    template.includes('📄 Etiquetas de Sede (A4)') && template.includes('openQrBatchPrint')
+  assert('1.2 CoordinatorDashboardView incluye botón "Etiquetas de Sede (A4)" sin emoji y con data-testid btn-batch-print',
+    template.includes('Etiquetas de Sede (A4)') && template.includes('data-testid="btn-batch-print"')
+      && template.includes('openQrBatchPrint') && !template.includes('📄 Etiquetas de Sede (A4)')
   );
 
   assert('1.3 CoordinatorDashboardView registra QrLabelModal y QrBatchPrintView',

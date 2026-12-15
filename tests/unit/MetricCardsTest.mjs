@@ -62,7 +62,7 @@ console.log('===================================================================
 console.log('--- 1. Panel de Coordinación: Pestaña "📊 Métricas y Auditoría" ---');
 
 assert('1.1 CoordinatorMetricsView registrado en CoordinatorDashboardView.components', Boolean(CoordinatorDashboardView.components?.CoordinatorMetricsView));
-assert('1.2 CoordinatorDashboardView template contiene botón de pestaña "📊 Métricas y Auditoría"', CoordinatorDashboardView.template.includes('📊 Métricas y Auditoría'));
+assert('1.2 CoordinatorDashboardView template contiene botón de pestaña "Métricas y BI" sin emoji', CoordinatorDashboardView.template.includes('Métricas y BI') && !CoordinatorDashboardView.template.includes('📊 Métricas y Auditoría'));
 assert('1.3 CoordinatorDashboardView template incluye data-testid="tab-metrics"', CoordinatorDashboardView.template.includes('data-testid="tab-metrics"'));
 assert('1.4 CoordinatorDashboardView template renderiza <CoordinatorMetricsView', CoordinatorDashboardView.template.includes('<CoordinatorMetricsView'));
 
@@ -279,7 +279,8 @@ assert('5.16 El fallo del bloque no borra las métricas de SLA',
 
 // 5.17-5.19: contrato de la pestaña
 assert('5.17 La vista añade la subpestaña CSAT y su bloque',
-  CoordinatorMetricsView.template.includes('⭐ Satisfacción del Cliente (CSAT)')
+  CoordinatorMetricsView.template.includes('Satisfacción del Cliente (CSAT)')
+    && !CoordinatorMetricsView.template.includes('⭐ Satisfacción del Cliente (CSAT)')
     && CoordinatorMetricsView.template.includes("activeSubTab === 'csat'")
     && CoordinatorMetricsView.template.includes('data-testid="csat-block"'));
 assert('5.18 El estado vacío dice «Sin valoraciones en el periodo»',

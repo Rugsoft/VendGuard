@@ -150,7 +150,7 @@ assert('2.2 CoordinatorDashboardView registers CoordinatorPreventiveOrdersTab', 
 assert('2.3 CoordinatorDashboardView registers CoordinatorPreventiveSettingsModal', CoordinatorDashboardView.components.CoordinatorPreventiveSettingsModal !== undefined);
 
 const coordTemplate = CoordinatorDashboardView.template;
-assert('2.4 Coordinator template includes "Mantenimiento Preventivo" navigation tab', coordTemplate.includes('Mantenimiento Preventivo'));
+assert('2.4 Coordinator template includes "Preventivo y Sanitario" navigation tab without the old label', coordTemplate.includes('Preventivo y Sanitario') && !coordTemplate.includes('Mantenimiento Preventivo'));
 assert('2.5 Coordinator template includes preventive subtabs (dashboard / orders)', coordTemplate.includes("activePreventiveSubTab === 'dashboard'") && coordTemplate.includes("activePreventiveSubTab === 'orders'"));
 assert('2.6 Coordinator template renders CoordinatorPreventiveDashboard component', coordTemplate.includes('<CoordinatorPreventiveDashboard'));
 assert('2.7 Coordinator template renders CoordinatorPreventiveOrdersTab component', coordTemplate.includes('<CoordinatorPreventiveOrdersTab'));

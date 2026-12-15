@@ -36,6 +36,7 @@ import {
   normalizeUrgency
 } from '../utils/IncidentStatusPermissions.js';
 import { IncidentBadge } from '../components/IncidentBadge.js';
+import { VgIcon } from '../components/VgIcon.js';
 import { ModalDialog } from '../components/ModalDialog.js';
 import { QrLabelModal } from '../components/QrLabelModal.js';
 import { QrBatchPrintView } from './QrBatchPrintView.js';
@@ -72,13 +73,45 @@ import {
   suggestionBreakdown,
   suggestionDistance
 } from '../utils/SuggestionFormat.js';
-import { opportunisticModeLabel as resolveOpportunisticModeLabel } from '../utils/OpportunisticContext.js';// Status classification is delegated to the shared module utils/IncidentStatusPermissions.js
+import { opportunisticModeLabel as resolveOpportunisticModeLabel } from '../utils/OpportunisticContext.js';
+
+const COORD_SIDEBAR_STORAGE_KEY = 'vendguard.coord.sidebarCollapsed';
+const COORD_ACTIVE_TAB_LABELS = {
+  incidents: 'Triaje y Avisos',
+  'mapa-territorial': 'Mapa Territorial',
+  refunds: 'Reintegros',
+  preventive: 'Preventivo y Sanitario',
+  planogram: 'Planogramas',
+  'product-loading': 'Cargas y Rutas',
+  repuestos: 'Catálogo y Taller',
+  'stock-furgonetas': 'Stock Furgonetas',
+  metrics: 'Métricas y BI',
+  'analitica-repuestos': 'Analítica Repuestos',
+  'pareto-causas': 'Pareto Causas Raíz',
+  fleet: 'Parque de Máquinas',
+  admin: 'Administración',
+  absences: 'Ausencias'
+};
+
+function readCoordSidebarCollapsed() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      return localStorage.getItem(COORD_SIDEBAR_STORAGE_KEY) === 'true';
+    }
+  } catch (error) {
+    // Almacenamiento no disponible en entornos privados o pruebas aisladas.
+  }
+  return false;
+}
+
+// Status classification is delegated to the shared module utils/IncidentStatusPermissions.js
 // (frontend mirror of the PHP lifecycle rules): no literal status lists live in this view.
 
 export const CoordinatorDashboardView = {
   name: 'CoordinatorDashboardView',
   components: {
     IncidentBadge,
+    VgIcon,
     ModalDialog,
     QrLabelModal,
     QrBatchPrintView,
@@ -111,11 +144,23 @@ export const CoordinatorDashboardView = {
     IncidentCommentThreadModal,
     AssignSuggestionPanel
   },
-  emits: ['assigned', 'cancelled', 'refresh'],
+  props: {
+    currentView: {
+      type: String,
+      default: 'coordinator'
+    },
+    showCredentialsGuide: {
+      type: Boolean,
+      default: false
+    }
+  },
+  emits: ['assigned', 'cancelled', 'refresh', 'switch-view', 'toggle-credentials', 'logout'],
   data() {
     return {
       // Navigation Tabs (RF-FLEET-01, RF-03, RF-05, RF-PREV-02, RF-REP-01, RF-REP-09)
-      activeTab: 'incidents', // 'incidents' | 'fleet' | 'planogram' | 'product-loading' | 'mapa-territorial' | 'preventive' | 'repuestos' | 'analitica-repuestos' | 'pareto-causas' | 'stock-furgonetas' | 'refunds' | 'admin' | 'metrics'
+      activeTab: 'incidents', // 'incidents' | 'fleet' | 'planogram' | 'product-loading' | 'mapa-territorial' | 'preventive' | 'repuestos' | 'analitica-repuestos' | 'pareto-causas' | 'stock-furgonetas' | 'refunds' | 'admin' | 'metrics' | 'absences'
+      sidebarCollapsed: readCoordSidebarCollapsed(),
+      mobileDrawerOpen: false,
       activeAdminSubTab: 'locations', // 'locations' | 'zones' | 'machines' | 'users'
       sparePartsSubTab: 'catalog', // 'catalog' | 'workshop' | 'guides'
       workshopActiveUnits: null, // badge de la sub-pestaña de taller (QA 2)
@@ -272,6 +317,9 @@ export const CoordinatorDashboardView = {
     },
     currentUser() {
       return store.state.user;
+    },
+    activeTabLabel() {
+      return COORD_ACTIVE_TAB_LABELS[this.activeTab] || COORD_ACTIVE_TAB_LABELS.incidents;
     },
 
     /** Identificador (ID primario o código de ticket) de la incidencia abierta en el detalle (T-IDM-15). */
@@ -647,8 +695,72 @@ export const CoordinatorDashboardView = {
   },
   beforeUnmount() {
     this.stopPolling();
+    if (typeof this.teardownSidebarEscapeListener === 'function') {
+      this.teardownSidebarEscapeListener();
+    }
   },
   methods: {
+    teardownSidebarEscapeListener() {
+      if (this._sidebarEscapeHandler && typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener('keydown', this._sidebarEscapeHandler);
+      }
+      this._sidebarEscapeHandler = null;
+    },
+    toggleSidebar() {
+      this.sidebarCollapsed = !this.sidebarCollapsed;
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(COORD_SIDEBAR_STORAGE_KEY, this.sidebarCollapsed ? 'true' : 'false');
+        }
+      } catch (error) {
+        // La preferencia visual no debe romper la navegación si el almacenamiento falla.
+      }
+    },
+    openMobileDrawer() {
+      this.mobileDrawerOpen = true;
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        if (!this._sidebarEscapeHandler) {
+          this._sidebarEscapeHandler = (event) => {
+            if (event && event.key === 'Escape' && this.mobileDrawerOpen) {
+              if (typeof event.preventDefault === 'function') event.preventDefault();
+              this.closeMobileDrawer({ restoreFocus: true });
+            }
+          };
+        }
+        window.removeEventListener('keydown', this._sidebarEscapeHandler);
+        window.addEventListener('keydown', this._sidebarEscapeHandler);
+      }
+    },
+    handleSidebarKeydown(event) {
+      if (event && event.key === 'Escape' && this.mobileDrawerOpen) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        this.closeMobileDrawer({ restoreFocus: true });
+      }
+    },
+    closeMobileDrawer(options = {}) {
+      const restoreFocus = typeof options === 'boolean'
+        ? options
+        : !(options && options.restoreFocus === false);
+      this.mobileDrawerOpen = false;
+      this.teardownSidebarEscapeListener();
+      if (restoreFocus) {
+        const trigger = this.$refs && this.$refs.mobileMenuTrigger;
+        if (trigger && typeof trigger.focus === 'function') trigger.focus();
+      }
+    },
+    selectSidebarTab(tab) {
+      this.activeTab = tab;
+      if (this.mobileDrawerOpen) {
+        this.closeMobileDrawer({ restoreFocus: false });
+      }
+      const heading = this.$refs && this.$refs.mainHeading;
+      if (heading && typeof heading.focus === 'function') heading.focus();
+    },
+    handleLogout() {
+      this.mobileDrawerOpen = false;
+      this.teardownSidebarEscapeListener();
+      if (typeof this.$emit === 'function') this.$emit('logout');
+    },
     /**
      * Etiqueta de la modalidad oportunista de una fila (Módulo 16, RF-06.4), o vacío
      * cuando el expediente nació por el canal ordinario.
@@ -1993,7 +2105,14 @@ export const CoordinatorDashboardView = {
     }
   },
   template: `
-    <div class="vg-coordinator-dashboard" style="max-width: 1300px; margin: 0 auto; padding: 24px 16px;">
+    <div
+      class="vg-coordinator-dashboard"
+      :style="{
+        maxWidth: isAuthenticated && !showQrBatchView ? 'none' : '1300px',
+        margin: '0 auto',
+        padding: isAuthenticated && !showQrBatchView ? '0' : '24px 16px'
+      }"
+    >
       <!-- =================================================================== -->
       <!-- STATE A: UNAUTHENTICATED COORDINATOR LOGIN                          -->
       <!-- =================================================================== -->
@@ -2091,199 +2210,414 @@ export const CoordinatorDashboardView = {
         @close="closeQrBatchPrint"
       />
 
-      <div v-else-if="isAuthenticated">
-        <!-- 0. Barra de Pestañas de Navegación del Coordinador (RF-FLEET-01). Las
-             pestañas envuelven en pantallas medianas en lugar de comprimirse. -->
-        <div class="vg-action-group" style="margin-bottom: 20px; border-bottom: 1px solid var(--color-hairline, #c8cfda); padding-bottom: 8px;">
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'incidents' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'incidents'"
-            data-testid="tab-incidents"
-          >
-            🚨 Triaje y Avisos (SLA)
-            <span
-              v-if="slaBreachedIncidents.length > 0"
-              style="background-color: #dc2626; color: #ffffff; font-size: 11px; padding: 1px 6px; border-radius: 10px;"
+      <div v-else-if="isAuthenticated" class="vg-coord-shell">
+        <div
+          v-if="mobileDrawerOpen"
+          class="vg-sidebar-backdrop"
+          aria-hidden="true"
+          @click="closeMobileDrawer"
+        ></div>
+
+        <aside
+          id="coord-sidebar"
+          class="vg-sidebar"
+          :class="{ 'vg-sidebar--collapsed': sidebarCollapsed, 'vg-sidebar--mobile-open': mobileDrawerOpen }"
+          aria-label="Navegación de Coordinación"
+        >
+          <div class="vg-sidebar__brand">
+            <span class="vg-sidebar__brand-mark" aria-hidden="true">V</span>
+            <span class="vg-sidebar__brand-text">VendGuard · Coordinación</span>
+            <button
+              type="button"
+              class="vg-btn vg-btn-ghost vg-topbar__menu-trigger"
+              aria-label="Cerrar menú de navegación"
+              @click="closeMobileDrawer"
             >
-              {{ slaBreachedIncidents.length }}
-            </span>
-          </button>
+              <VgIcon name="x-circle" size="sm" />
+            </button>
+          </div>
 
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'fleet' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'fleet'"
-            data-testid="tab-fleet"
-          >
-            🏢 Parque de Sedes y Máquinas
-          </button>
+          <nav class="vg-sidebar__nav" aria-label="Vistas de Coordinación">
+            <div class="vg-sidebar__group">
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'incidents' }"
+                :aria-current="activeTab === 'incidents' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Triaje y Avisos' : null"
+                :title="sidebarCollapsed ? 'Triaje y Avisos' : null"
+                @click="selectSidebarTab('incidents')"
+                data-testid="tab-incidents"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="alert-triangle" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Triaje y Avisos</span>
+                <span v-if="slaBreachedIncidents.length > 0" class="vg-sidebar-item__badge">{{ slaBreachedIncidents.length }}</span>
+              </button>
+            </div>
 
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'planogram' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'planogram'"
-            data-testid="tab-planogram"
-          >
-            🍫 Catálogo y Planogramas
-          </button>
+            <div class="vg-sidebar__group" role="group" aria-label="Operaciones">
+              <span class="vg-sidebar__group-label">Operaciones</span>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'mapa-territorial' }"
+                :aria-current="activeTab === 'mapa-territorial' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Mapa Territorial' : null"
+                :title="sidebarCollapsed ? 'Mapa Territorial' : null"
+                @click="selectSidebarTab('mapa-territorial')"
+                data-testid="tab-mapa-territorial"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="map" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Mapa Territorial</span>
+              </button>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'refunds' }"
+                :aria-current="activeTab === 'refunds' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Reintegros' : null"
+                :title="sidebarCollapsed ? 'Reintegros' : null"
+                @click="selectSidebarTab('refunds')"
+                data-testid="tab-refunds"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="rotate-ccw" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Reintegros</span>
+              </button>
+            </div>
 
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'product-loading' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'product-loading'"
-            data-testid="tab-product-loading"
-          >
-            🚚 Órdenes de Carga y Picking de Frío
-          </button>
+            <div class="vg-sidebar__group" role="group" aria-label="Preventivo y Calidad">
+              <span class="vg-sidebar__group-label">Preventivo y Calidad</span>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'preventive' }"
+                :aria-current="activeTab === 'preventive' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Preventivo y Sanitario' : null"
+                :title="sidebarCollapsed ? 'Preventivo y Sanitario' : null"
+                @click="selectSidebarTab('preventive')"
+                data-testid="tab-preventive"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="shield-check" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Preventivo y Sanitario</span>
+              </button>
+            </div>
 
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'mapa-territorial' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'mapa-territorial'"
-            data-testid="tab-mapa-territorial"
-          >
-            🗺️ Mapa Territorial
-          </button>
+            <div class="vg-sidebar__group" role="group" aria-label="Producto y Reposición">
+              <span class="vg-sidebar__group-label">Producto y Reposición</span>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'planogram' }"
+                :aria-current="activeTab === 'planogram' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Planogramas' : null"
+                :title="sidebarCollapsed ? 'Planogramas' : null"
+                @click="selectSidebarTab('planogram')"
+                data-testid="tab-planogram"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="layout-grid" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Planogramas</span>
+              </button>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'product-loading' }"
+                :aria-current="activeTab === 'product-loading' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Cargas y Rutas' : null"
+                :title="sidebarCollapsed ? 'Cargas y Rutas' : null"
+                @click="selectSidebarTab('product-loading')"
+                data-testid="tab-product-loading"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="truck" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Cargas y Rutas</span>
+              </button>
+            </div>
 
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'preventive' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'preventive'"
-            data-testid="tab-preventive"
-          >
-            🛡️ Mantenimiento Preventivo
-          </button>
+            <div class="vg-sidebar__group" role="group" aria-label="Repuestos y Taller">
+              <span class="vg-sidebar__group-label">Repuestos y Taller</span>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'repuestos' }"
+                :aria-current="activeTab === 'repuestos' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Catálogo y Taller' : null"
+                :title="sidebarCollapsed ? 'Catálogo y Taller' : null"
+                @click="selectSidebarTab('repuestos')"
+                data-testid="tab-repuestos"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="wrench" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Catálogo y Taller</span>
+              </button>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'stock-furgonetas' }"
+                :aria-current="activeTab === 'stock-furgonetas' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Stock Furgonetas' : null"
+                :title="sidebarCollapsed ? 'Stock Furgonetas' : null"
+                @click="selectSidebarTab('stock-furgonetas')"
+                data-testid="tab-stock-furgonetas"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="truck" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Stock Furgonetas</span>
+              </button>
+            </div>
 
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'repuestos' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'repuestos'"
-            data-testid="tab-repuestos"
-          >
-            📦 Repuestos
-          </button>
+            <div class="vg-sidebar__group" role="group" aria-label="Analítica y Control">
+              <span class="vg-sidebar__group-label">Analítica y Control</span>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'metrics' }"
+                :aria-current="activeTab === 'metrics' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Métricas y BI' : null"
+                :title="sidebarCollapsed ? 'Métricas y BI' : null"
+                @click="selectSidebarTab('metrics')"
+                data-testid="tab-metrics"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="bar-chart" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Métricas y BI</span>
+              </button>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'analitica-repuestos' }"
+                :aria-current="activeTab === 'analitica-repuestos' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Analítica Repuestos' : null"
+                :title="sidebarCollapsed ? 'Analítica Repuestos' : null"
+                @click="selectSidebarTab('analitica-repuestos')"
+                data-testid="tab-analitica-repuestos"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="bar-chart" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Analítica Repuestos</span>
+              </button>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'pareto-causas' }"
+                :aria-current="activeTab === 'pareto-causas' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Pareto Causas Raíz' : null"
+                :title="sidebarCollapsed ? 'Pareto Causas Raíz' : null"
+                @click="selectSidebarTab('pareto-causas')"
+                data-testid="tab-pareto-causas"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="trending-up" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Pareto Causas Raíz</span>
+              </button>
+            </div>
 
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'analitica-repuestos' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'analitica-repuestos'"
-            data-testid="tab-analitica-repuestos"
-          >
-            📈 Analítica Repuestos
-          </button>
+            <div class="vg-sidebar__group" role="group" aria-label="Parque y Organización">
+              <span class="vg-sidebar__group-label">Parque y Organización</span>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'fleet' }"
+                :aria-current="activeTab === 'fleet' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Parque de Máquinas' : null"
+                :title="sidebarCollapsed ? 'Parque de Máquinas' : null"
+                @click="selectSidebarTab('fleet')"
+                data-testid="tab-fleet"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="building" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Parque de Máquinas</span>
+              </button>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'admin' }"
+                :aria-current="activeTab === 'admin' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Administración' : null"
+                :title="sidebarCollapsed ? 'Administración' : null"
+                @click="selectSidebarTab('admin')"
+                data-testid="tab-admin"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="building" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Administración</span>
+              </button>
+              <button
+                type="button"
+                class="vg-btn vg-sidebar-item"
+                :class="{ 'is-active': activeTab === 'absences' }"
+                :aria-current="activeTab === 'absences' ? 'page' : null"
+                :aria-label="sidebarCollapsed ? 'Ausencias' : null"
+                :title="sidebarCollapsed ? 'Ausencias' : null"
+                @click="selectSidebarTab('absences')"
+                data-testid="tab-absences"
+              >
+                <span class="vg-sidebar-item__icon"><VgIcon name="calendar-off" size="sm" /></span>
+                <span class="vg-sidebar-item__label">Ausencias</span>
+              </button>
+            </div>
+          </nav>
 
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'pareto-causas' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'pareto-causas'"
-            data-testid="tab-pareto-causas"
-          >
-            🔍 Pareto Causas Raíz
-          </button>
-
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'stock-furgonetas' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'stock-furgonetas'"
-            data-testid="tab-stock-furgonetas"
-          >
-            🧰 Stock Furgonetas
-          </button>
-
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'refunds' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'refunds'"
-            data-testid="tab-refunds"
-          >
-            💶 Reintegros
-          </button>
-
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'absences' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'absences'"
-            data-testid="tab-absences"
-          >
-            🏖️ Ausencias
-          </button>
-
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'admin' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'admin'"
-            data-testid="tab-admin"
-          >
-            🏢 Administración
-          </button>
-
-          <button
-            type="button"
-            class="vg-btn"
-            :class="activeTab === 'metrics' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            @click="activeTab = 'metrics'"
-            data-testid="tab-metrics"
-          >
-            📊 Métricas y Auditoría
-          </button>
-
-          <!-- Guía Rápida de Coordinación A4 -->
-          <a
-            href="/docs/guia_rapida_por_rol_a4.html#guia-coordinacion"
-            target="_blank"
-            rel="noopener"
-            class="vg-btn vg-btn-secondary ms-auto"
-            style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;"
-            title="Guía rápida de Coordinación (A4 imprimible): triaje, asignaciones, SLA y auditoría"
-            aria-label="Abrir guía rápida de coordinación en formato A4"
-            data-testid="btn-role-guide-coordinator"
-          >
-            <span>📖 Guía rápida</span>
-          </a>
-
-          <!--
-            Centro de Notificaciones (Módulo 14, RF-06.2 / RF-06.3). Vive en la barra y
-            no dentro de una pestaña a propósito: un envío en «Fallo definitivo» es una
-            alerta de supervisión que tiene que verse desde cualquier pestaña, igual que
-            el aviso de SLA. La utilidad ms-auto lo empuja al extremo derecho del grupo.
-          -->
-          <button
-            type="button"
-            class="vg-btn vg-btn-secondary"
-            data-testid="open-notification-center"
-            :title="hasPermanentNotificationFailures
-              ? permanentNotificationFailures + ' notificación(es) en fallo definitivo: revise la bandeja de salida'
-              : 'Bandeja de salida y canal corporativo de emergencias'"
-            @click="openNotificationCenter"
-          >
-            🔔 Notificaciones
-            <span
-              v-if="hasPermanentNotificationFailures"
-              class="vg-badge"
-              data-testid="notification-failure-badge"
-              :style="{
-                backgroundColor: 'var(--color-error-text)',
-                color: 'var(--color-surface-card)'
-              }"
+          <div class="vg-sidebar__footer">
+            <div class="vg-sidebar__footer-text" style="padding: 4px 6px; font-size: 12px; color: var(--color-ink-secondary);">
+              <div style="font-weight: 600; color: var(--color-ink);">{{ currentUser?.name || currentUser?.email || 'Coordinador' }}</div>
+              <div>Coordinación</div>
+            </div>
+            <a
+              href="/docs/guia_rapida_por_rol_a4.html#guia-coordinacion"
+              target="_blank"
+              rel="noopener"
+              class="vg-btn vg-btn-secondary"
+              style="text-decoration: none;"
+              title="Abrir guía rápida de Coordinación (A4 imprimible)"
+              aria-label="Abrir guía rápida de coordinación en formato A4"
+              data-testid="btn-role-guide-coordinator"
             >
-              {{ permanentNotificationFailures }}
-            </span>
-          </button>
-        </div>
+              <VgIcon name="book-open" size="sm" />
+              <span class="vg-sidebar__footer-label">Guía rápida</span>
+            </a>
+            <button
+              type="button"
+              class="vg-btn vg-btn-ghost"
+              @click="toggleSidebar"
+              :aria-label="sidebarCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'"
+              :aria-pressed="sidebarCollapsed ? 'true' : 'false'"
+              title="Colapsar o expandir la barra lateral"
+            >
+              <VgIcon name="panel-left-close" size="sm" />
+              <span class="vg-sidebar__footer-label">{{ sidebarCollapsed ? 'Expandir menú' : 'Colapsar menú' }}</span>
+            </button>
+            <button
+              type="button"
+              class="vg-btn vg-btn-ghost-danger"
+              @click="handleLogout"
+              aria-label="Cerrar sesión"
+              title="Cerrar la sesión de Coordinación"
+            >
+              <VgIcon name="log-out" size="sm" />
+              <span class="vg-sidebar__footer-label">Cerrar sesión</span>
+            </button>
+          </div>
+        </aside>
+
+        <div class="vg-coord-main">
+          <header class="vg-topbar">
+            <button
+              type="button"
+              class="vg-btn vg-btn-ghost vg-topbar__menu-trigger"
+              ref="mobileMenuTrigger"
+              aria-controls="coord-sidebar"
+              :aria-expanded="mobileDrawerOpen ? 'true' : 'false'"
+              aria-label="Abrir menú de navegación"
+              @click="openMobileDrawer"
+            >
+              <VgIcon name="menu" size="md" />
+            </button>
+            <nav class="vg-topbar__breadcrumbs" aria-label="Migas de pan">
+              <span>Panel principal</span>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{{ activeTabLabel }}</span>
+            </nav>
+            <div v-if="activeTab === 'incidents'" class="vg-topbar__search">
+              <input
+                v-model="filterSearch"
+                type="search"
+                class="vg-input"
+                placeholder="Buscar por ticket, máquina o sede..."
+                aria-label="Buscar incidencias por ticket, máquina o sede"
+              />
+            </div>
+            <div class="vg-topbar__actions">
+              <template v-if="activeTab === 'incidents'">
+                <button
+                  type="button"
+                  class="vg-btn vg-btn-secondary vg-btn-sm"
+                  @click="openQrBatchPrint(1, 'Hospital del Mar - Edificio Central')"
+                  title="Emitir cuadrícula de etiquetas A4 para la sede"
+                  data-testid="btn-batch-print"
+                >
+                  <VgIcon name="qr-code" size="sm" />
+                  <span>Etiquetas de Sede (A4)</span>
+                </button>
+                <button
+                  type="button"
+                  class="vg-btn vg-btn-secondary vg-btn-sm"
+                  :disabled="isLoading"
+                  @click="() => loadIncidents(false)"
+                  title="Actualizar las incidencias ahora"
+                  data-testid="btn-refresh-incidents"
+                >
+                  <VgIcon name="rotate-ccw" size="sm" />
+                  <span>Actualizar</span>
+                </button>
+              </template>
+              <button
+                v-if="slaBreachedIncidents.length > 0"
+                type="button"
+                class="vg-btn vg-btn-danger-soft vg-btn-sm vg-topbar__sla-pill"
+                @click="selectSidebarTab('incidents'); filterBySlaBreach()"
+                :title="'Ver en Triaje las ' + slaBreachedIncidents.length + ' incidencia(s) en riesgo SLA'"
+              >
+                <VgIcon name="alert-triangle" size="sm" />
+                <span>SLA {{ slaBreachedIncidents.length }}</span>
+              </button>
+              <button
+                type="button"
+                class="vg-btn vg-btn-secondary vg-btn-sm"
+                @click="openNotificationCenter"
+                data-testid="open-notification-center"
+                :title="hasPermanentNotificationFailures
+                  ? permanentNotificationFailures + ' notificación(es) en fallo definitivo: revise la bandeja de salida'
+                  : 'Bandeja de salida y canal corporativo de emergencias'"
+              >
+                <VgIcon name="bell" size="sm" />
+                <span>Notificaciones</span>
+                <span
+                  v-if="hasPermanentNotificationFailures"
+                  class="vg-badge"
+                  data-testid="notification-failure-badge"
+                  :style="{
+                    backgroundColor: 'var(--color-error-text)',
+                    color: 'var(--color-surface-card)'
+                  }"
+                >
+                  {{ permanentNotificationFailures }}
+                </span>
+              </button>
+              <button
+                type="button"
+                class="vg-btn vg-btn-ghost vg-btn-sm"
+                data-testid="profile-credentials-toggle"
+                :aria-expanded="showCredentialsGuide ? 'true' : 'false'"
+                aria-controls="coord-credentials-guide"
+                @click="$emit('toggle-credentials')"
+                title="Mostrar u ocultar las credenciales de demostración"
+              >
+                {{ showCredentialsGuide ? 'Ocultar credenciales demo' : 'Ver credenciales demo' }}
+              </button>
+              <select
+                class="vg-select"
+                :value="currentView"
+                aria-label="Cambiar de perfil de demostración"
+                data-testid="profile-view-select"
+                @change="$emit('switch-view', $event.target.value)"
+                style="max-width: 140px; height: 30px;"
+              >
+                <option value="portal">Responsable Sede</option>
+                <option value="coordinator">Coordinador</option>
+                <option value="technician">Técnico Móvil</option>
+                <option value="restocker">Reponedor</option>
+              </select>
+            </div>
+          </header>
+
+          <div
+            v-if="showCredentialsGuide"
+            id="coord-credentials-guide"
+            class="vg-profile-guide"
+            style="margin: var(--spacing-md) var(--spacing-base) 0; padding: var(--spacing-md); background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); display: flex; flex-wrap: wrap; gap: var(--spacing-md); font-size: var(--font-size-body-sm); color: var(--color-ink-secondary);"
+          >
+            <span><strong>Responsable Sede:</strong> Código <code>SEDE-BCN-01</code> o <code>SEDE-BCN-02</code></span>
+            <span><strong>Coordinador:</strong> <code>coordinacion@vendguard.internal</code> / <code>Password123!</code></span>
+            <span><strong>Técnico de Ruta:</strong> <code>jordi.ruta@vendguard.internal</code> / <code>Password123!</code></span>
+            <span><strong>Reponedor:</strong> <code>lucia.repostaje@vendguard.internal</code> / <code>Password123!</code></span>
+          </div>
+
+          <div class="vg-coord-content">
+            <h1 ref="mainHeading" tabindex="-1" style="margin: 0 0 var(--spacing-md); font-family: var(--font-display); font-size: var(--font-size-heading-md, 24px); font-weight: 700; color: var(--color-ink); outline: none;">
+              {{ activeTabLabel }}
+            </h1>
 
         <!-- CONTENIDO PESTAÑA 1: TRIAJE Y AVISOS -->
         <div v-if="activeTab === 'incidents'">
@@ -2402,15 +2736,6 @@ export const CoordinatorDashboardView = {
         >
           <!-- Controls -->
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex: 1 1 auto;">
-            <!-- Search input -->
-            <input
-              v-model="filterSearch"
-              type="text"
-              class="vg-input"
-              placeholder="Buscar por ticket, máquina o sede..."
-              style="max-width: 260px; height: 36px;"
-            />
-
             <!-- Status filter -->
             <select v-model="filterStatus" class="vg-select" style="max-width: 170px; height: 36px;" data-testid="select-status-filter">
               <option value="">Todos los estados</option>
@@ -2471,29 +2796,9 @@ export const CoordinatorDashboardView = {
             </button>
           </div>
 
-          <!-- Refresh and Polling status -->
-          <div class="vg-action-group" style="gap: 10px;">
-            <button
-              type="button"
-              class="vg-btn vg-btn-secondary"
-              @click="openQrBatchPrint(1, 'Hospital del Mar - Edificio Central')"
-              title="Emitir cuadrícula de etiquetas A4 para la sede"
-              data-testid="btn-batch-print"
-            >
-              📄 Etiquetas de Sede (A4)
-            </button>
-
-            <span style="font-size: 12px; color: var(--color-ink-muted);">
-              Sondeo activo (60s)
-            </span>
-            <button
-              type="button"
-              class="vg-btn vg-btn-secondary"
-              :disabled="isLoading"
-              @click="() => loadIncidents(false)"
-            >
-              Actualizar
-            </button>
+          <!-- Polling status -->
+          <div class="vg-polling-status">
+            <span>Sondeo activo (60s)</span>
           </div>
         </div>
 
@@ -2775,7 +3080,7 @@ export const CoordinatorDashboardView = {
                   @click="activePreventiveSubTab = 'dashboard'"
                   data-testid="subtab-preventive-dashboard"
                 >
-                  📊 Semáforos e Indicadores
+                  <VgIcon name="bar-chart" size="sm" /> Semáforos e Indicadores
                 </button>
                 <button
                   type="button"
@@ -2784,7 +3089,7 @@ export const CoordinatorDashboardView = {
                   @click="activePreventiveSubTab = 'orders'"
                   data-testid="subtab-preventive-orders"
                 >
-                  📋 Listado de Órdenes
+                  <VgIcon name="layout-grid" size="sm" /> Listado de Órdenes
                 </button>
                 <button
                   type="button"
@@ -2793,7 +3098,7 @@ export const CoordinatorDashboardView = {
                   @click="activePreventiveSubTab = 'spoilage'"
                   data-testid="subtab-preventive-spoilage"
                 >
-                  ☣️ Actas de Merma APPCC
+                  <VgIcon name="shield-check" size="sm" /> Actas de Merma APPCC
                 </button>
                 <button
                   type="button"
@@ -2802,7 +3107,7 @@ export const CoordinatorDashboardView = {
                   @click="activePreventiveSubTab = 'batch-recall'"
                   data-testid="subtab-preventive-batch-recall"
                 >
-                  🚨 Retiradas Sanitarias de Lotes
+                  <VgIcon name="alert-triangle" size="sm" /> Retiradas Sanitarias de Lotes
                 </button>
                 <button
                   type="button"
@@ -2811,7 +3116,7 @@ export const CoordinatorDashboardView = {
                   @click="activePreventiveSubTab = 'usage-wear'"
                   data-testid="subtab-preventive-usage-wear"
                 >
-                  🔧 Desgaste y Ciclos
+                  <VgIcon name="wrench" size="sm" /> Desgaste y Ciclos
                 </button>
                 <!-- Superficie operativa del barrido sanitario (T-PAUSE-41, RF-07): el distintivo
                      de escalado se ve sin entrar a la sub-pestaña, igual que la insignia de SLA
@@ -2823,7 +3128,7 @@ export const CoordinatorDashboardView = {
                   @click="activePreventiveSubTab = 'sweep'"
                   data-testid="subtab-preventive-sweep"
                 >
-                  🩺 Barrido Sanitario
+                  <VgIcon name="shield-check" size="sm" /> Barrido Sanitario
                   <span
                     v-if="sweepEscalationCount > 0"
                     data-testid="subtab-preventive-sweep-badge"
@@ -2835,7 +3140,7 @@ export const CoordinatorDashboardView = {
               </div>
             </div>
             <div style="font-size: 12px; color: #64748b;">
-              <span>🛡️ M1: Periodicidad higiénico-sanitaria y salvaguarda alimentaria (Art. II)</span>
+              <span><VgIcon name="shield-check" size="sm" /> M1: Periodicidad higiénico-sanitaria y salvaguarda alimentaria (Art. II)</span>
             </div>
           </div>
         </div>
@@ -2905,7 +3210,7 @@ export const CoordinatorDashboardView = {
                   @click="activeAdminSubTab = 'locations'"
                   data-testid="subtab-locations"
                 >
-                  🏢 Sedes
+                  <VgIcon name="building" size="sm" /> Sedes
                 </button>
                 <button
                   type="button"
@@ -2914,7 +3219,7 @@ export const CoordinatorDashboardView = {
                   @click="activeAdminSubTab = 'zones'"
                   data-testid="subtab-zones"
                 >
-                  🗺️ Zonas Operativas
+                  <VgIcon name="map" size="sm" /> Zonas Operativas
                 </button>
                 <button
                   type="button"
@@ -2923,7 +3228,7 @@ export const CoordinatorDashboardView = {
                   @click="activeAdminSubTab = 'machines'"
                   data-testid="subtab-machines"
                 >
-                  🎰 Parque de Máquinas
+                  <VgIcon name="building" size="sm" /> Parque de Máquinas
                 </button>
                 <button
                   type="button"
@@ -2932,12 +3237,12 @@ export const CoordinatorDashboardView = {
                   @click="activeAdminSubTab = 'users'"
                   data-testid="subtab-users"
                 >
-                  🧑‍🔧 Personal Interno
+                  <VgIcon name="user" size="sm" /> Personal Interno
                 </button>
               </div>
             </div>
             <div class="text-muted small" style="font-size: 12px;">
-              <span>🛡️ Gestión centralizada con trazabilidad inmutable (Art. III)</span>
+              <span><VgIcon name="shield-check" size="sm" /> Gestión centralizada con trazabilidad inmutable (Art. III)</span>
             </div>
           </div>
         </div>
@@ -2967,7 +3272,7 @@ export const CoordinatorDashboardView = {
             data-testid="subtab-spare-parts-catalog"
             @click="sparePartsSubTab = 'catalog'"
           >
-            📦 Catálogo Maestro
+            <VgIcon name="wrench" size="sm" /> Catálogo Maestro
           </button>
           <button
             type="button"
@@ -2976,7 +3281,7 @@ export const CoordinatorDashboardView = {
             data-testid="subtab-spare-parts-workshop"
             @click="sparePartsSubTab = 'workshop'"
           >
-            🛠️ Bandeja de Taller
+            <VgIcon name="wrench" size="sm" /> Bandeja de Taller
             <span
               v-if="workshopActiveUnits !== null"
               class="vg-chip"
@@ -2990,7 +3295,7 @@ export const CoordinatorDashboardView = {
             data-testid="subtab-spare-parts-guides"
             @click="sparePartsSubTab = 'guides'"
           >
-            📖 Guías de Diagnóstico
+            <VgIcon name="book-open" size="sm" /> Guías de Diagnóstico
           </button>
           <button
             type="button"
@@ -2998,7 +3303,7 @@ export const CoordinatorDashboardView = {
             data-testid="subtab-spare-parts-van-stock"
             @click="activeTab = 'stock-furgonetas'"
           >
-            🚚 Stock en Furgonetas
+            <VgIcon name="truck" size="sm" /> Stock en Furgonetas
           </button>
         </div>
 
@@ -3055,7 +3360,9 @@ export const CoordinatorDashboardView = {
       <CoordinatorMetricsView
         v-else-if="activeTab === 'metrics'"
       />
-    </div>
+          </div>
+        </div>
+      </div>
 
       <!-- =================================================================== -->
       <!-- MODAL 1: ASSIGN TECHNICIAN & RECLASSIFY (RF-05)                     -->

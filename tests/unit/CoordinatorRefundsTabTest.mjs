@@ -484,7 +484,8 @@ assert('6.7 The Coordination dashboard registers and mounts the refunds tab',
   CoordinatorDashboardView.components?.CoordinatorRefundsTab === CoordinatorRefundsTab
     && CoordinatorDashboardView.template.includes('data-testid="tab-refunds"')
     && CoordinatorDashboardView.template.includes("activeTab === 'refunds'")
-    && CoordinatorDashboardView.template.includes('💶 Reintegros'));
+    && CoordinatorDashboardView.template.includes('Reintegros')
+    && !CoordinatorDashboardView.template.includes('💶 Reintegros'));
 assert('6.8 The application root registers the dashboard that hosts the tab',
   App.components?.CoordinatorDashboardView === CoordinatorDashboardView);
 

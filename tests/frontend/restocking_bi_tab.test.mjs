@@ -760,7 +760,8 @@ async function runTests() {
   assert(
     '7.2 La sub-pestaña declara su testid y su etiqueta canónica',
     CoordinatorMetricsView.template.includes('data-testid="tab-restocking-bi"')
-      && CoordinatorMetricsView.template.includes('📦 Métricas de Carga y Reposición')
+      && CoordinatorMetricsView.template.includes('Métricas de Carga y Reposición')
+      && !CoordinatorMetricsView.template.includes('📦 Métricas de Carga y Reposición')
   );
   assert(
     '7.3 La barra global de SAT se oculta en reposición y rentabilidad (QA-3)',

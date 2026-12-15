@@ -174,9 +174,10 @@ assert(
   Boolean(CoordinatorMetricsView.components && CoordinatorMetricsView.components.CoordinatorWorkHoursTab)
 );
 assert(
-  'La sub-pestaña work-hours existe en el cuadro de mandos',
+  'La sub-pestaña work-hours existe en el cuadro de mandos sin emoji',
   CoordinatorMetricsView.template.includes('tab-work-hours') &&
-    CoordinatorMetricsView.template.includes('⏱️ Registro de Jornada y Horas')
+    CoordinatorMetricsView.template.includes('Registro de Jornada y Horas') &&
+    !CoordinatorMetricsView.template.includes('⏱️ Registro de Jornada y Horas')
 );
 assert(
   'La pestaña recibe el periodo global y el rango personalizado (D5)',

@@ -407,18 +407,19 @@ console.log('\n--- Group 6: Territorial Map Tab Integration ---');
 assert('6.1 View registers CoordinatorTerritorialMapTab component',
   CoordinatorDashboardView.components?.CoordinatorTerritorialMapTab !== undefined);
 
-assert('6.2 Tab bar contains the "Mapa Territorial" button',
+assert('6.2 Sidebar contains the "Mapa Territorial" button without emoji',
   CoordinatorDashboardView.template.includes('data-testid="tab-mapa-territorial"') &&
-  CoordinatorDashboardView.template.includes('🗺️ Mapa Territorial') &&
-  CoordinatorDashboardView.template.includes("activeTab = 'mapa-territorial'"));
+  CoordinatorDashboardView.template.includes('Mapa Territorial') &&
+  !CoordinatorDashboardView.template.includes('🗺️ Mapa Territorial') &&
+  CoordinatorDashboardView.template.includes("selectSidebarTab('mapa-territorial')"));
 
 assert('6.3 Territorial map content mounts conditionally on the active tab',
   CoordinatorDashboardView.template.includes("v-else-if=\"activeTab === 'mapa-territorial'\"") &&
   CoordinatorDashboardView.template.includes('<CoordinatorTerritorialMapTab'));
 
 assert('6.4 Tab is accessible from the triage dashboard with seamless switching',
-  CoordinatorDashboardView.template.includes("@click=\"activeTab = 'incidents'\"") &&
-  CoordinatorDashboardView.template.includes("@click=\"activeTab = 'mapa-territorial'\""));
+  CoordinatorDashboardView.template.includes("@click=\"selectSidebarTab('incidents')\"") &&
+  CoordinatorDashboardView.template.includes("@click=\"selectSidebarTab('mapa-territorial')\""));
 
 // Alternative tab switching keeps the map mounted only while active
 const mapTabView = createDashboardInstance();
@@ -642,10 +643,11 @@ console.log('\n--- Group 8: Refunds Inbox Tab Integration ---');
 assert('8.1 View registers CoordinatorRefundsTab component',
   CoordinatorDashboardView.components?.CoordinatorRefundsTab !== undefined);
 
-assert('8.2 Tab bar contains the "Reintegros" button',
+assert('8.2 Sidebar contains the "Reintegros" button without emoji',
   CoordinatorDashboardView.template.includes('data-testid="tab-refunds"') &&
-  CoordinatorDashboardView.template.includes('💶 Reintegros') &&
-  CoordinatorDashboardView.template.includes("activeTab = 'refunds'"));
+  CoordinatorDashboardView.template.includes('Reintegros') &&
+  !CoordinatorDashboardView.template.includes('💶 Reintegros') &&
+  CoordinatorDashboardView.template.includes("selectSidebarTab('refunds')"));
 
 assert('8.3 Refunds inbox mounts conditionally on the active tab',
   CoordinatorDashboardView.template.includes("v-else-if=\"activeTab === 'refunds'\"") &&
@@ -1409,7 +1411,7 @@ assert('17.4 Retrying from the modal clears the badge immediately',
 const closedCenterView = createDashboardInstance();
 assert('17.5 The notification center starts closed', closedCenterView.showNotificationModal !== true);
 CoordinatorDashboardView.methods.openNotificationCenter.call(closedCenterView);
-assert('17.6 The «🔔 Notificaciones» button opens the center', closedCenterView.showNotificationModal === true);
+assert('17.6 The «Notificaciones» button opens the center', closedCenterView.showNotificationModal === true);
 
 // El latido de 60 s refresca también el recuento de fallos definitivos.
 let pollCallback = null;
@@ -1430,9 +1432,10 @@ globalThis.clearInterval = originalClearInterval;
 assert('17.7 The 60-second heartbeat refreshes both triage and the outbox badge',
   incidentTicks === 1 && summaryTicks === 1);
 
-assert('17.8 The tab bar exposes the button with its red badge, tooltip and test id',
+assert('17.8 The topbar exposes the button with its red badge, tooltip and test id',
   dashboardTemplate.includes('data-testid="open-notification-center"') &&
-  dashboardTemplate.includes('🔔 Notificaciones') &&
+  dashboardTemplate.includes('Notificaciones') &&
+  !dashboardTemplate.includes('🔔 Notificaciones') &&
   dashboardTemplate.includes('data-testid="notification-failure-badge"') &&
   dashboardTemplate.includes('v-if="hasPermanentNotificationFailures"'));
 assert('17.9 The dashboard mounts the center and forwards its outbox updates',
