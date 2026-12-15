@@ -2332,6 +2332,21 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   }
 }
 
+@media (max-width: 1023px) {
+  .vg-triage-table thead th {
+    padding: 10px 8px !important;
+  }
+
+  .vg-triage-table tbody td {
+    padding: 12px 8px !important;
+  }
+
+  .vg-triage-actions {
+    width: 220px;
+    min-width: 220px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    H-1 · El lanzador del asistente n8n es fijo en la esquina inferior derecha.
    El contrato del widget es un círculo de 64 px, pero su contenedor es un
@@ -2990,11 +3005,11 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: var(--spacing-md);
+  gap: var(--spacing-sm);
   width: 100%;
   height: 56px;
   min-height: 56px;
-  padding: 0 var(--spacing-base);
+  padding: 0 var(--spacing-md);
   background-color: var(--color-surface-card);
   border-bottom: 1px solid var(--color-hairline);
 }
@@ -3003,14 +3018,12 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
-  overflow: hidden;
   color: var(--color-ink-secondary);
   font-family: var(--font-body);
   font-size: var(--font-size-body-sm);
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .vg-topbar__breadcrumbs strong,
@@ -3023,19 +3036,41 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--spacing-sm);
+  gap: 6px;
   margin-left: auto;
   min-width: 0;
 }
 
-.vg-topbar__search {
-  flex: 1 1 220px;
+.vg-topbar__actions .vg-btn,
+.vg-topbar__actions .vg-select {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.vg-topbar__profile-select {
+  flex: 0 0 auto;
+  width: auto;
   min-width: 0;
-  max-width: 360px;
+  max-width: 136px;
+  height: var(--control-height-sm);
+  padding: 0 var(--spacing-sm);
+  font-size: var(--control-font-sm);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.vg-topbar__search {
+  flex: 1 1 190px;
+  min-width: 170px;
+  max-width: 300px;
 }
 
 .vg-topbar__search .vg-input {
   width: 100%;
+  height: var(--control-height-sm);
+  padding: 0 var(--spacing-sm);
+  font-size: var(--control-font-sm);
+  line-height: 1.25;
 }
 
 .vg-topbar__sla-pill {
@@ -3239,6 +3274,26 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   }
 }
 
+@media (max-width: 1359px) {
+  .vg-topbar {
+    height: auto;
+    min-height: 56px;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .vg-topbar__search {
+    order: 4;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .vg-topbar__actions {
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 1023px) {
   .vg-sidebar {
     position: fixed;
@@ -3269,10 +3324,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   }
 
   .vg-topbar {
-    height: auto;
-    min-height: 56px;
-    flex-wrap: wrap;
-    gap: var(--spacing-sm);
+    position: static;
     padding: var(--spacing-sm);
   }
 
@@ -3280,14 +3332,17 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
     display: inline-flex;
   }
 
-  .vg-topbar__search {
-    order: 4;
-    flex: 1 1 100%;
-    max-width: none;
+  .vg-topbar__breadcrumbs {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .vg-topbar__actions {
-    flex-wrap: wrap;
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
   }
 
   .vg-coord-content {
@@ -3300,6 +3355,21 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 
   .vg-btn.vg-sidebar-item {
     min-height: 44px;
+  }
+}
+
+@media (max-width: 479px) {
+  .vg-topbar__actions {
+    gap: 4px;
+  }
+
+  .vg-topbar__actions .vg-btn-sm {
+    padding: 0 var(--spacing-sm);
+  }
+
+  .vg-topbar__profile-select {
+    max-width: 112px;
+    padding: 0 6px;
   }
 }
 
@@ -3316,6 +3386,83 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 .vg-sidebar-item:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+/* Fit Admin > Sedes table and row actions without horizontal scroll on desktop (>= 1024px) */
+.vg-admin-locations-table thead th,
+.vg-admin-locations-table tbody td {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.vg-admin-locations-table tbody td:first-child .badge {
+  white-space: normal;
+  text-align: left;
+}
+
+.vg-admin-locations-table__truncate {
+  max-width: 220px;
+}
+
+@media (max-width: 1023px) {
+  .vg-admin-locations-table th:nth-child(1) { min-width: 120px; }
+  .vg-admin-locations-table th:nth-child(2) { min-width: 210px; }
+  .vg-admin-locations-table th:nth-child(3) { min-width: 145px; }
+  .vg-admin-locations-table th:nth-child(4) { min-width: 150px; }
+  .vg-admin-locations-table th:nth-child(5) { min-width: 90px; }
+  .vg-admin-locations-table th:nth-child(6) { min-width: 84px; }
+  .vg-admin-locations-table th:nth-child(7) { min-width: 192px; }
+}
+
+@media (min-width: 1024px) {
+  .vg-admin-locations-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .vg-admin-locations-table__truncate {
+    max-width: 100%;
+  }
+
+  .vg-admin-locations-table th:nth-child(1) { width: 124px; }
+  .vg-admin-locations-table th:nth-child(2) { width: auto; }
+  .vg-admin-locations-table th:nth-child(3) { width: 144px; }
+  .vg-admin-locations-table th:nth-child(4) { width: 152px; }
+  .vg-admin-locations-table th:nth-child(5) { width: 90px; }
+  .vg-admin-locations-table th:nth-child(6) { width: 82px; }
+  .vg-admin-locations-table th:nth-child(7) { width: 192px; }
+}
+
+@media (min-width: 1360px) {
+  .vg-admin-locations-table th:nth-child(7) { width: 302px; }
+}
+
+/* Keep Territorial Map markers around ~32px on desktop/tablet without altering SVG translate() or JS zoom scaling */
+.territorial-marker > * {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+.territorial-marker-zone-ring {
+  stroke-width: 1.4;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .territorial-marker > * {
+    transform: scale(0.6);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1359px) {
+  .territorial-marker > * {
+    transform: scale(0.46);
+  }
+}
+
+@media (min-width: 1360px) {
+  .territorial-marker > * {
+    transform: scale(0.4);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

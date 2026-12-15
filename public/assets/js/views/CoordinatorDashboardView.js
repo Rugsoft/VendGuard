@@ -2646,7 +2646,7 @@ export const CoordinatorDashboardView = {
                 v-model="filterSearch"
                 type="search"
                 class="vg-input"
-                placeholder="Buscar por ticket, máquina o sede..."
+                placeholder="Buscar ticket, máquina o sede..."
                 aria-label="Buscar incidencias por ticket, máquina o sede"
                 @input="onManualFilterChange"
               />
@@ -2715,17 +2715,17 @@ export const CoordinatorDashboardView = {
                 :aria-expanded="showCredentialsGuide ? 'true' : 'false'"
                 aria-controls="coord-credentials-guide"
                 @click="$emit('toggle-credentials')"
+                :aria-label="showCredentialsGuide ? 'Ocultar credenciales demo' : 'Ver credenciales demo'"
                 title="Mostrar u ocultar las credenciales de demostración"
               >
-                {{ showCredentialsGuide ? 'Ocultar credenciales demo' : 'Ver credenciales demo' }}
+                {{ showCredentialsGuide ? 'Ocultar claves' : 'Credenciales' }}
               </button>
               <select
-                class="vg-select"
+                class="vg-select vg-topbar__profile-select"
                 :value="currentView"
                 aria-label="Cambiar de perfil de demostración"
                 data-testid="profile-view-select"
                 @change="$emit('switch-view', $event.target.value)"
-                style="max-width: 140px; height: 30px;"
               >
                 <option value="portal">Responsable Sede</option>
                 <option value="coordinator">Coordinador</option>
@@ -3037,7 +3037,7 @@ export const CoordinatorDashboardView = {
                 >
                   <!-- 1. Ticket & SLA -->
                   <td style="padding: 14px 16px; vertical-align: top;">
-                    <div style="font-weight: 700; color: var(--color-ink); font-family: monospace; font-variant-numeric: tabular-nums; font-size: 13px;">
+                    <div style="font-weight: 700; color: var(--color-ink); font-family: monospace; font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap;">
                       {{ inc.ticket_code }}
                     </div>
                     <!-- 1.a Frozen contractual clock (RF-03.2): the badge and the discounted

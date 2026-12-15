@@ -884,16 +884,16 @@ export const AdminLocationsTab = {
       <!-- Tabla de Sedes -->
       <div class="card shadow-sm mb-4">
         <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
+          <table class="table table-hover align-middle mb-0 vg-admin-locations-table">
             <thead class="table-light text-secondary small text-uppercase">
               <tr>
-                <th scope="col" style="min-width: 130px;">Código</th>
-                <th scope="col" style="min-width: 220px;">Nombre y Dirección</th>
-                <th scope="col" style="min-width: 180px;">Contacto</th>
-                <th scope="col" style="min-width: 170px;">Zona operativa</th>
-                <th scope="col" class="text-center" style="min-width: 110px;">Máquinas</th>
-                <th scope="col" class="text-center" style="min-width: 100px;">Estado</th>
-                <th scope="col" class="text-end" style="min-width: 180px;">Acciones</th>
+                <th scope="col">Código</th>
+                <th scope="col">Nombre y Dirección</th>
+                <th scope="col">Contacto</th>
+                <th scope="col">Zona operativa</th>
+                <th scope="col" class="text-center">Máquinas</th>
+                <th scope="col" class="text-center">Estado</th>
+                <th scope="col" class="text-end">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -928,8 +928,8 @@ export const AdminLocationsTab = {
 
                 <!-- Nombre y Dirección -->
                 <td>
-                  <div class="fw-bold text-truncate" style="max-width: 280px;" :title="loc.name">{{ loc.name }}</div>
-                  <div class="small text-muted text-truncate" style="max-width: 280px;" :title="loc.address">
+                  <div class="fw-bold text-truncate vg-admin-locations-table__truncate" :title="loc.name">{{ loc.name }}</div>
+                  <div class="small text-muted text-truncate vg-admin-locations-table__truncate" :title="loc.address">
                     📍 {{ loc.address }}
                   </div>
                   <div v-if="loc.postal_code" class="small text-muted font-monospace" data-testid="location-postal-code">
@@ -942,7 +942,7 @@ export const AdminLocationsTab = {
 
                 <!-- Contacto -->
                 <td>
-                  <div v-if="loc.contact_name" class="small fw-semibold text-truncate" style="max-width: 180px;">
+                  <div v-if="loc.contact_name" class="small fw-semibold text-truncate vg-admin-locations-table__truncate" :title="loc.contact_name">
                     👤 {{ loc.contact_name }}
                   </div>
                   <div v-if="loc.contact_phone" class="small text-muted font-monospace">
