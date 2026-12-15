@@ -51,7 +51,7 @@ console.log('===================================================================
 // ---------------------------------------------------------------------
 // TEST GROUP 1: IncidentBadge Semantic Colors & Rounding
 // ---------------------------------------------------------------------
-console.log('--- Group 1: IncidentBadge Semantic Colors and 4px Radius ---');
+console.log('--- Group 1: IncidentBadge Semantic Colors and 6px Radius ---');
 
 // Helper to evaluate badge computed properties
 function evalBadge(props) {
@@ -73,28 +73,28 @@ function evalBadge(props) {
 // 1.1: CRITICAL Urgency
 const criticalBadge = evalBadge({ value: 'CRITICAL', type: 'urgency' });
 assert('1.1 CRITICAL urgency resolves to label "Crítica"', criticalBadge.displayLabel === 'Crítica');
-assert('1.2 CRITICAL urgency uses red semantic background (#fee2e2)', criticalBadge.resolvedConfig.bg === '#fee2e2');
-assert('1.3 CRITICAL urgency uses red semantic text color (#dc2626)', criticalBadge.resolvedConfig.color === '#dc2626');
-assert('1.4 Badge enforces 4px interactive border-radius', criticalBadge.badgeStyle.borderRadius.includes('4px'));
+assert('1.2 CRITICAL urgency uses the Estudio Cálido error background token (--color-error-bg)', criticalBadge.resolvedConfig.bg === 'var(--color-error-bg)');
+assert('1.3 CRITICAL urgency uses the Estudio Cálido error text token (--color-error-text)', criticalBadge.resolvedConfig.color === 'var(--color-error-text)');
+assert('1.4 Badge enforces the 6px badge border-radius (--radius-badge)', criticalBadge.badgeStyle.borderRadius.includes('var(--radius-badge') && criticalBadge.badgeStyle.borderRadius.includes('6px'));
 
 // 1.5: Bilingual Spanish input: 'CRÍTICA'
 const criticaBadge = evalBadge({ value: 'CRÍTICA' });
-assert('1.5 Spanish value "CRÍTICA" auto-resolves with same red color', criticaBadge.resolvedConfig.color === '#dc2626');
+assert('1.5 Spanish value "CRÍTICA" auto-resolves with same error text token', criticaBadge.resolvedConfig.color === 'var(--color-error-text)');
 
 // 1.6: HIGH Urgency
 const highBadge = evalBadge({ value: 'HIGH', type: 'urgency' });
 assert('1.6 HIGH urgency resolves to label "Alta"', highBadge.displayLabel === 'Alta');
-assert('1.7 HIGH urgency uses orange semantic background (#ffedd5)', highBadge.resolvedConfig.bg === '#ffedd5');
+assert('1.7 HIGH urgency uses the warm arena background token (--color-urgency-high-bg)', highBadge.resolvedConfig.bg === 'var(--color-urgency-high-bg)');
 
 // 1.8: MEDIUM Urgency
 const mediumBadge = evalBadge({ value: 'MEDIUM', type: 'urgency' });
 assert('1.8 MEDIUM urgency resolves to label "Media"', mediumBadge.displayLabel === 'Media');
-assert('1.9 MEDIUM urgency uses amber semantic background (#fef9c3)', mediumBadge.resolvedConfig.bg === '#fef9c3');
+assert('1.9 MEDIUM urgency uses the mist blue background token (--color-urgency-medium-bg)', mediumBadge.resolvedConfig.bg === 'var(--color-urgency-medium-bg)');
 
 // 1.10: LOW Urgency
 const lowBadge = evalBadge({ value: 'LOW', type: 'urgency' });
 assert('1.10 LOW urgency resolves to label "Baja"', lowBadge.displayLabel === 'Baja');
-assert('1.11 LOW urgency uses blue semantic background (#dbeafe)', lowBadge.resolvedConfig.bg === '#dbeafe');
+assert('1.11 LOW urgency uses the sage background token (--color-urgency-low-bg)', lowBadge.resolvedConfig.bg === 'var(--color-urgency-low-bg)');
 
 // 1.12: Lifecycle Statuses
 const inProgressBadge = evalBadge({ value: 'EN_CURSO', type: 'status' });
@@ -102,7 +102,7 @@ assert('1.12 EN_CURSO status resolves to "En curso"', inProgressBadge.displayLab
 
 const resolvedBadge = evalBadge({ value: 'RESOLVED', type: 'status' });
 assert('1.13 RESOLVED status resolves to "Resuelta (Garantía)"', resolvedBadge.displayLabel === 'Resuelta (Garantía)');
-assert('1.14 RESOLVED status uses green semantic background (#eaf8f1)', resolvedBadge.resolvedConfig.bg === '#eaf8f1');
+assert('1.14 RESOLVED status uses the sage background token (--color-success-bg)', resolvedBadge.resolvedConfig.bg === 'var(--color-success-bg)');
 
 const pendingPartsBadge = evalBadge({ value: 'PENDING_PARTS' });
 assert('1.15 PENDING_PARTS status auto-detected and resolves to "Pendiente repuesto"', pendingPartsBadge.displayLabel === 'Pendiente repuesto');

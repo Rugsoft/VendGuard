@@ -88,8 +88,8 @@ $assert("2.2 Define configuración para estados de ciclo de vida (REGISTERED, AS
     strpos($sharedStatusContent, "RESOLVED: 'Resuelta (Garantía)'") !== false
 );
 
-$assert("2.3 Aplica radio de borde interactivo de 4px (--radius-interactive)",
-    strpos($badgeContent, 'var(--radius-interactive, 4px)') !== false
+$assert("2.3 Aplica radio de borde de insignia de 6px (--radius-badge)",
+    strpos($badgeContent, 'var(--radius-badge, 6px)') !== false
 );
 
 $assert("2.4 Dispone de normalización diacrítica de acentos (ej. CRÍTICA -> CRITICA)",

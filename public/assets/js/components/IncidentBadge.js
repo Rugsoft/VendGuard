@@ -1,13 +1,13 @@
 /**
  * VendGuard - IncidentBadge Component (IncidentBadge.js)
  * 
- * Renders status and urgency badges using Docker Design System tokens (RNF-06).
+ * Renders status and urgency badges using «Estudio Cálido» design tokens (RNF-01, M44).
  * Follows Dogma Vanilla: pure Vue 3 component with in-browser template.
  * 
  * Features:
  * - Semantic color mapping for all incident urgencies and lifecycle statuses.
  * - Bilingual compatibility: accepts both English and Spanish status/urgency values.
- * - 4px border radius adhering to RNF-06 interactive/label tokens.
+ * - 6px badge border radius adhering to the --radius-badge token.
  * 
  * Single source note: the localized labels, the semantic palettes and the tolerant
  * key normalization live in utils/IncidentStatusPermissions.js (shared with the
@@ -99,15 +99,12 @@ export const IncidentBadge = {
         return shared;
       }
 
-      // Typed fallbacks preserve the exact pre-extraction rendering of unknown values.
-      if (this.type === 'urgency' || this.type === 'status') {
-        return { label: this.value, bg: '#f3f4f6', color: '#374151', border: '#e5e7eb' };
-      }
+      // Neutral fallbacks for unknown values consume «Estudio Cálido» CSS tokens (QA-1).
       return {
         label: this.value,
-        bg: '#f3f4f6',
-        color: '#374151',
-        border: '#d1d5db'
+        bg: 'var(--color-surface-1)',
+        color: 'var(--color-ink-secondary)',
+        border: 'var(--color-hairline)'
       };
     },
     displayLabel() {
@@ -128,7 +125,7 @@ export const IncidentBadge = {
         fontWeight: '600',
         lineHeight: '1.2',
         padding: isSm ? '2px 6px' : '3px 8px',
-        borderRadius: 'var(--radius-interactive, 4px)',
+        borderRadius: 'var(--radius-badge, 6px)',
         backgroundColor: cfg.bg,
         color: cfg.color,
         border: `1px solid ${cfg.border || 'transparent'}`,

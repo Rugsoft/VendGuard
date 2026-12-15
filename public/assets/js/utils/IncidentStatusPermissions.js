@@ -221,12 +221,16 @@ export function isCriticalUrgency(value) {
 }
 
 /**
- * Amber technical tokens (RNF-04), declared once. The MEDIUM urgency badge, the
- * PENDING_INFO status badge, and the MachineCard/LocationPortalView pending info banner
- * share them, so the paused state introduces no new hardcoded color to the design-token
- * debt ratchet.
+ * Amber technical tokens (RNF-01), declared once as «Estudio Cálido» CSS variables. The
+ * PENDING_INFO and PENDING_PARTS status badges and the MachineCard/LocationPortalView
+ * pending info banner share the warning pastel triplet, so the paused state introduces
+ * no new hardcoded color to the design-token debt ratchet.
  */
-export const AMBER_TECHNICAL_TOKENS = Object.freeze({ bg: '#fef9c3', color: '#854d0e', border: '#fde047' });
+export const AMBER_TECHNICAL_TOKENS = Object.freeze({
+  bg: 'var(--color-warning-bg)',
+  color: 'var(--color-warning-text)',
+  border: 'var(--color-warning-border)'
+});
 
 /**
  * Rango térmico plausible del recinto de una máquina (RF-03.5.2, Constitución Art. II).
@@ -268,27 +272,27 @@ export function isSanitaryQuarantine(value) {
   return typeof value === 'string' && value.trim().toUpperCase() === SANITARY_STATUS_QUARANTINE;
 }
 
-/** Docker-design palette per urgency (semantic colors + CSS class hook). */
+/** «Estudio Cálido» pastel palette per urgency (semantic CSS tokens + class hook). */
 export const BADGE_URGENCY_PALETTE = Object.freeze({
-  CRITICAL: Object.freeze({ cssClass: 'vg-badge-critical', bg: '#fee2e2', color: '#dc2626', border: '#fca5a5' }),
-  HIGH: Object.freeze({ cssClass: 'vg-badge-high', bg: '#ffedd5', color: '#c2410c', border: '#fdba74' }),
-  MEDIUM: Object.freeze({ cssClass: 'vg-badge-medium', ...AMBER_TECHNICAL_TOKENS }),
-  LOW: Object.freeze({ cssClass: 'vg-badge-low', bg: '#dbeafe', color: '#1d4ed8', border: '#93c5fd' })
+  CRITICAL: Object.freeze({ cssClass: 'vg-badge-critical', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', border: 'var(--color-error-border)' }),
+  HIGH: Object.freeze({ cssClass: 'vg-badge-high', bg: 'var(--color-urgency-high-bg)', color: 'var(--color-urgency-high)', border: 'var(--color-urgency-high-border)' }),
+  MEDIUM: Object.freeze({ cssClass: 'vg-badge-medium', bg: 'var(--color-urgency-medium-bg)', color: 'var(--color-urgency-medium)', border: 'var(--color-urgency-medium-border)' }),
+  LOW: Object.freeze({ cssClass: 'vg-badge-low', bg: 'var(--color-urgency-low-bg)', color: 'var(--color-urgency-low)', border: 'var(--color-urgency-low-border)' })
 });
 
-/** Docker-design palette per lifecycle status. */
+/** «Estudio Cálido» pastel palette per lifecycle status (QA-1). */
 export const BADGE_STATUS_PALETTE = Object.freeze({
-  REGISTERED: Object.freeze({ bg: '#e5f2fc', color: '#003db5', border: '#9ec5fe' }),
-  ASSIGNED: Object.freeze({ bg: '#ede9fe', color: '#6d28d9', border: '#c4b5fd' }),
-  IN_PROGRESS: Object.freeze({ bg: '#fef3c7', color: '#92400e', border: '#fcd34d' }),
-  PENDING_PARTS: Object.freeze({ bg: '#ffedd5', color: '#c2410c', border: '#fdba74' }),
-  // Amber technical tokens (RNF-04), shared with the MEDIUM urgency badge: the frozen
-  // SLA reads as "waiting on the site", never as a resolved or failed ticket.
+  REGISTERED: Object.freeze({ bg: 'var(--color-pastel-lavender-bg)', color: 'var(--color-pastel-lavender-text)', border: 'var(--color-pastel-lavender-border)' }),
+  ASSIGNED: Object.freeze({ bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', border: 'var(--color-info-border)' }),
+  IN_PROGRESS: Object.freeze({ bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', border: 'var(--color-info-border)' }),
+  PENDING_PARTS: Object.freeze({ bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', border: 'var(--color-warning-border)' }),
+  // Amber technical tokens (RNF-01), shared with PENDING_PARTS: the frozen SLA reads as
+  // "waiting on the site", never as a resolved or failed ticket.
   PENDING_INFO: AMBER_TECHNICAL_TOKENS,
-  RESOLVED: Object.freeze({ bg: '#eaf8f1', color: '#065f46', border: '#86efac' }),
-  REOPENED: Object.freeze({ bg: '#fee2e2', color: '#b91c1c', border: '#fca5a5' }),
-  CLOSED: Object.freeze({ bg: '#f3f4f6', color: '#4b5563', border: '#d1d5db' }),
-  CANCELLED: Object.freeze({ bg: '#f3f4f6', color: '#9ca3af', border: '#e5e7eb' })
+  RESOLVED: Object.freeze({ bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', border: 'var(--color-success-border)' }),
+  REOPENED: Object.freeze({ bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', border: 'var(--color-error-border)' }),
+  CLOSED: Object.freeze({ bg: 'var(--color-surface-1)', color: 'var(--color-ink-secondary)', border: 'var(--color-hairline)' }),
+  CANCELLED: Object.freeze({ bg: 'var(--color-surface-1)', color: 'var(--color-ink-muted)', border: 'var(--color-hairline-soft)' })
 });
 
 /**

@@ -2,7 +2,7 @@
 
 **Módulo:** `44-ui-redesign-estudio-calido-coordinator` (Oleada 1 · Sistema Base «Estudio Cálido» + Coordinación)  
 **Versión:** 1.2 (Alineado con `spec.md` v1.2, `plan.md` v1.2 y contrato técnico v1.2: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-4`)<br>
-**Estado:** v1.2 · Puerta SDD Fase 2 superada · Pendiente de ejecución (`0/8` tareas)<br>
+**Estado:** v1.2 · Puerta SDD Fase 2 superada · En ejecución (`1/8` tareas)<br>
 **Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, Accesibilidad WCAG AA y Deuda Cromática  
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -36,7 +36,7 @@ flowchart LR
 
 ## Detalle de Tareas
 
-- [ ] **T-EC-01 · Tokens CSS «Estudio Cálido», migración de paletas de badges en JS y actualización normativa (`design-tokens.css`, `IncidentStatusPermissions.js`, `IncidentBadge.js`, `docs/design.md`, `AGENTS.md`)**
+- [x] **T-EC-01 · Tokens CSS «Estudio Cálido», migración de paletas de badges en JS y actualización normativa (`design-tokens.css`, `IncidentStatusPermissions.js`, `IncidentBadge.js`, `docs/design.md`, `AGENTS.md`)**
   - **Requisitos:** `RF-01.1`, `RF-01.2`, `RNF-01`, `D2`, `C4`, `QA-1`, `Art. II`, `Art. IV`.
   - **Ficheros:**
     - Modificar: `public/assets/css/design-tokens.css`, `public/assets/js/utils/IncidentStatusPermissions.js`, `public/assets/js/components/IncidentBadge.js`, `docs/design.md`, `AGENTS.md` (§4).
@@ -48,6 +48,7 @@ flowchart LR
     - Implementar la paleta en `design-tokens.css`, migrar `IncidentStatusPermissions.js` e `IncidentBadge.js` a tokens CSS y actualizar `docs/design.md` + `AGENTS.md` §4 conservando la escalera `.vg-btn`.
     - Verificar que `IncidentStatusPermissionsTest.mjs` (y su homólogo PHP si aplica), `DesignTokensTest.php` y `ConstitutionalAuditTest.php` pasen al 100 % y que el conteo de hex en `DesignTokenDebtRatchetTest.mjs` baje respecto a `2179`.
   - **Verificación prevista:** `php tests/unit/DesignTokensTest.php`, `php tests/unit/ConstitutionalAuditTest.php`, `node --test tests/unit/IncidentStatusPermissionsTest.mjs`, `node tests/unit/DesignTokenDebtRatchetTest.mjs`.
+  - **Cierre (2026-12-15):** `design-tokens.css` define los tokens «Estudio Cálido» (`#3e5673`/`#31455e`/`#28384d`, lienzo `#f8f7f5`, sidebar `#f5f1ec`/`#ede4dd`, tintas `#1f242d`/`#525b6b`/`#5e6776`, hairlines `#e8e4de`/`#d5cfc7`, parejas pastel salvia/azul niebla/lavanda/arena/carmesí Art. II, botón peligro `#9e2f29`/`#7d221d`, radios `12px`/`8px`/`6px` y sombras); `AMBER_TECHNICAL_TOKENS`, `BADGE_URGENCY_PALETTE` y `BADGE_STATUS_PALETTE` en `IncidentStatusPermissions.js` y los fallbacks + radio `--radius-badge` de `IncidentBadge.js` consumen exclusivamente `var(--color-*)` (0 literales hex en ambos JS); `docs/design.md` y `AGENTS.md` §4 actualizados a «Estudio Cálido». `DesignTokensTest.php` **27/27**, `ConstitutionalAuditTest.php` **46/46**, `IncidentStatusPermissionsUtilTest.mjs` **49/49**, `UIComponentsTest.mjs` **45/45**, `UIComponentsTest.php` **18/18**, `WcagContrastTest.mjs` **15/15 sin excepciones**, `LocationPortalPendingInfoBannerTest.mjs` **20/20**, `CoordinatorDashboardViewTest.mjs` **143/143**, `CoordinatorIncidentDetailModalTest.mjs` **192/192**; `DesignTokenDebtRatchetTest.mjs` **3/3 con 2.135 literales hex (techo 2.179, −42)**; guardas `CoordinatorButtonVariantsGuardTest` **23/23**, `CoordinatorActionsWrapGuardTest` **7/7**, `CoordinatorTriageLayoutGuardTest` **exit 0**, `LegacyButtonPaletteRetirementTest` **18/18**, `CoordinatorTriageCommentsBadgeTest` **41/41**, `OfflinePwaAssetsAndUiGuardTest` **45/45**, `CoordinatorLoginShellGuardTest` **exit 0** y `RefundsModuleClosureTest.php` **60/60**; `php -l` y `node --check` limpios; `git diff --check` sin hallazgos; **0 DDL**.
 
 - [ ] **T-EC-02 · Catálogo nativo de iconos SVG lineales `VgIcon.js` + suite `VgIconTest.mjs`**
   - **Requisitos:** `RF-01.3`, `RNF-02`, `D2`, `Art. IV`.

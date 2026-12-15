@@ -147,44 +147,54 @@ $assert(
 // ─────────────────────────────────────────────────────────────────────────
 // AUDITORÍA 4: RNF-06 & DESIGN TOKENS — SISTEMA DE DISEÑO DOCKER
 // ─────────────────────────────────────────────────────────────────────────
-echo "\n{$colorBold}--- 4. RNF-06 y Sistema de Diseño Visual Docker ---{$colorReset}\n";
+echo "\n{$colorBold}--- 4. RNF-01 y Sistema de Diseño Visual «Estudio Cálido» ---{$colorReset}\n";
 
 $cssPath = $baseDir . '/public/assets/css/design-tokens.css';
 $assert("4.1 Archivo design-tokens.css existe e integrado", file_exists($cssPath));
 $cssContent = (string)file_get_contents($cssPath);
 
-// Paleta Docker
+// Paleta «Estudio Cálido» (Módulo 44, RF-01)
 $assert(
-    "4.2 Paleta Docker: Voltaje primario azul eléctrico (#2560ff)",
-    str_contains($cssContent, '--color-primary: #2560ff')
+    "4.2 Paleta Estudio Cálido: Voltaje primario azul pizarra (#3e5673)",
+    str_contains($cssContent, '--color-primary: #3e5673')
 );
 $assert(
-    "4.3 Paleta Docker: Superficie canvas off-white (#f9fafb)",
-    str_contains($cssContent, '--color-canvas: #f9fafb')
+    "4.3 Paleta Estudio Cálido: Superficie canvas cálida (#f8f7f5)",
+    str_contains($cssContent, '--color-canvas: #f8f7f5')
 );
 $assert(
-    "4.4 Paleta Docker: Tinta de texto slate (#2c333f)",
-    str_contains($cssContent, '--color-slate: #2c333f')
+    "4.4 Paleta Estudio Cálido: Tinta de texto carbón (#1f242d)",
+    str_contains($cssContent, '--color-slate: #1f242d')
 );
 
 // Tipografía
 $assert(
-    "4.5 Tipografía Docker: DM Sans para titulares y visualización",
+    "4.5 Tipografía Estudio Cálido: DM Sans para titulares y visualización",
     str_contains($cssContent, "'DM Sans'")
 );
 $assert(
-    "4.6 Tipografía Docker: Inter para cuerpo, navegación y botones",
+    "4.6 Tipografía Estudio Cálido: Inter para cuerpo, navegación y botones",
     str_contains($cssContent, "'Inter'")
 );
 
-// Bordes conservadores
+// Radios
 $assert(
-    "4.7 Radios conservadores: 4px para elementos interactivos (--radius-interactive)",
-    str_contains($cssContent, '--radius-interactive: 4px')
+    "4.7 Radios: 8px para elementos interactivos (--radius-interactive)",
+    str_contains($cssContent, '--radius-interactive: 8px')
 );
 $assert(
-    "4.8 Radios conservadores: 8px para tarjetas y paneles (--radius-card)",
-    str_contains($cssContent, '--radius-card: 8px')
+    "4.8 Radios: 12px para tarjetas y paneles (--radius-card)",
+    str_contains($cssContent, '--radius-card: 12px')
+);
+$assert(
+    "4.9 Radios: 6px para insignias (--radius-badge)",
+    str_contains($cssContent, '--radius-badge: 6px')
+);
+$assert(
+    "4.10 Artículo II: alerta sanitaria de alto contraste (#8c2d27 sobre #fceceb, borde #c95b54)",
+    str_contains($cssContent, '--color-error-bg: #fceceb')
+        && str_contains($cssContent, '--color-error-border: #c95b54')
+        && str_contains($cssContent, '--color-error-text: #8c2d27')
 );
 
 // ─────────────────────────────────────────────────────────────────────────

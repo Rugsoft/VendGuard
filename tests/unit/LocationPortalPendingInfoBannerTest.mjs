@@ -112,8 +112,8 @@ assert('1.1 isPendingInfo reconoce el estado PENDING_INFO en active_incident',
   cardInstance.isPendingInfo === true,
   `isPendingInfo=${cardInstance.isPendingInfo}`);
 
-assert('1.2 cardBorderColor adopta el borde técnico ámbar (#fde047)',
-  cardInstance.cardBorderColor === AMBER_TECHNICAL_TOKENS.border && cardInstance.cardBorderColor === '#fde047',
+assert('1.2 cardBorderColor adopta el borde técnico ámbar como token CSS (--color-warning-border)',
+  cardInstance.cardBorderColor === AMBER_TECHNICAL_TOKENS.border && cardInstance.cardBorderColor === 'var(--color-warning-border)',
   `cardBorderColor=${cardInstance.cardBorderColor}`);
 
 assert('1.3 pendingInfoReasonLabel resuelve la etiqueta tipificada en castellano',
