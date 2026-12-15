@@ -405,7 +405,7 @@ export const CoordinatorDashboardView = {
 
     /**
      * Aviso inline de fallo de carga/sondeo/refresco. Si el navegador está sin
-     * conexión, el banner global ConnectionStateBanner gobierna el estado y este
+     * conexión, el banner global de conexión gobierna el estado y este
      * aviso no se duplica (Q4, QA-4c).
      */
     showPollingError() {
