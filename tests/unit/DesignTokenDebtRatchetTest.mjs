@@ -59,8 +59,12 @@ const HEX_PATTERN = /#[0-9a-fA-F]{3,8}\b/g;
  * fuentes de lectura entran por token (`var(--color-…)`) y el componente móvil del
  * contador deja de declarar geometría en línea; el contador baja a **2.179** y el
  * techo lo acompaña.
+ *
+ * Séptimo tramo (15/12, Módulo 44 · T-EC-06): la superficie «Triaje y Avisos» migra
+ * sus banners, KPIs, filas y acciones a tokens CSS (`var(--color-…)`) y deja 0 hex
+ * en la superficie; el contador baja a **2.059** y el techo lo acompaña.
  */
-const CEILING = 2179;
+const CEILING = 2059;
 
 let assertions = 0;
 let failures = 0;

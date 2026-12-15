@@ -140,8 +140,12 @@ async function runTests() {
 
   const template = CoordinatorDashboardView.template;
 
-  assert('1.1 CoordinatorDashboardView incluye botón "🏷️ Imprimir QR"',
-    template.includes('🏷️ Imprimir QR') && template.includes('openQrLabelModal')
+  assert('1.1 CoordinatorDashboardView incluye botón "Imprimir etiqueta QR" con icono SVG y sin emoji',
+    template.includes('data-testid="btn-print-qr"')
+      && template.includes('<VgIcon name="qr-code"')
+      && template.includes('aria-label="Imprimir etiqueta QR"')
+      && template.includes('openQrLabelModal')
+      && !template.includes('🏷️ Imprimir QR')
   );
 
   assert('1.2 CoordinatorDashboardView incluye botón "Etiquetas de Sede (A4)" sin emoji y con data-testid btn-batch-print',

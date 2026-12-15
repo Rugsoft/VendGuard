@@ -668,10 +668,12 @@ const triageRowStart = triageTemplate.indexOf('v-for="inc in filteredIncidents"'
 const triageRowEnd = triageTemplate.indexOf('</tr>', triageRowStart);
 const triageRowBlock = triageTemplate.slice(triageRowStart, triageRowEnd);
 
-assert('9.1 Every triage row renders the "Ver detalle" trigger with the inspection icon (RF-01.1)',
+assert('9.1 Every triage row renders the "Ver detalle" trigger with the eye SVG icon (RF-01.1)',
   triageRowStart !== -1 && triageRowEnd > triageRowStart &&
   triageRowBlock.includes('data-testid="btn-view-detail"') &&
-  triageRowBlock.includes('🔍 Ver detalle'));
+  triageRowBlock.includes('<VgIcon name="eye"') &&
+  triageRowBlock.includes('Ver detalle') &&
+  !triageRowBlock.includes('🔍'));
 
 assert('9.2 The trigger sits in the actions column beside the intact quick actions (RF-01.1, RF-01.2)',
   triageRowBlock.includes('<!-- 7. Acciones -->') &&
@@ -1235,9 +1237,11 @@ assert('16.6 The frozen clock badge paints with the shared amber technical token
   !dashboardTemplate.includes('vg-pause-alert-banner" style="background-color: #'),
   JSON.stringify(pausedPalette));
 
-assert('16.7 Template: the row carries the ⏸️ SLA Pausado badge with the discounted minutes (RF-03.2)',
+assert('16.7 Template: the row carries the paused-circle SVG SLA Pausado badge with the discounted minutes (RF-03.2)',
   dashboardTemplate.includes('data-testid="row-sla-paused-badge"') &&
-  dashboardTemplate.includes('⏸️ SLA Pausado (+{{ inc.total_pending_info_minutes ?? 0 }} min desc.)') &&
+  dashboardTemplate.includes('<VgIcon name="pause-circle"') &&
+  dashboardTemplate.includes('SLA Pausado (+{{ inc.total_pending_info_minutes ?? 0 }} min desc.)') &&
+  !dashboardTemplate.includes('⏸️ SLA Pausado') &&
   dashboardTemplate.includes('v-if="inc.is_sla_paused"'));
 
 assert('16.8 Template: the prolonged wait adds its own badge and the row data attribute',
@@ -1248,12 +1252,14 @@ assert('16.8 Template: the prolonged wait adds its own badge and the row data at
 assert('16.9 Template: the urgent notice counts the prolonged waits and offers the quick filter',
   dashboardTemplate.includes('data-testid="prolonged-inactivity-banner"') &&
   dashboardTemplate.includes('ESPERA PROLONGADA DE CLIENTE: {{ prolongedInactivityIncidents.length }}') &&
-  dashboardTemplate.includes('@click="filterPausedOnly = true"'));
+  dashboardTemplate.includes('@click="showPausedIncidents"'));
 
-assert('16.10 Template: the row offers the two supervised actions (RF-06.2, RF-04.3)',
+assert('16.10 Template: the row offers the two supervised actions with SVG icons and clean copy (RF-06.2, RF-04.3)',
   dashboardTemplate.includes('data-testid="btn-row-resume-pause"') &&
   dashboardTemplate.includes('data-testid="btn-row-cancel-inactivity"') &&
-  dashboardTemplate.includes('🚫 Cancelar por inactividad de sede'));
+  dashboardTemplate.includes('<VgIcon name="slash"') &&
+  dashboardTemplate.includes('Cancelar inactividad') &&
+  !dashboardTemplate.includes('🚫 Cancelar por inactividad de sede'));
 
 assert('16.11 Template: the inactivity cancellation is a supervised form with its own counter (Art. V.1)',
   dashboardTemplate.includes('data-testid="inactivity-form"') &&

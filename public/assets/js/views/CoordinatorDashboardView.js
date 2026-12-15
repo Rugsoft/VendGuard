@@ -104,6 +104,32 @@ function readCoordSidebarCollapsed() {
   return false;
 }
 
+const KPI_FILTER_KEYS = ['totalActive', 'criticalFood', 'unassigned', 'pendingParts'];
+
+/**
+ * Predicado único de los 4 KPIs de Triaje (QA-3). `metrics()` y
+ * `filteredIncidents` comparten exactamente esta regla para que el filtro rápido
+ * y el contador nunca diverjan (1:1): activo + cada criterio específico.
+ */
+function matchesKpiFilter(incident, filterKey) {
+  if (!incident || !isActiveStatus(incident.status)) {
+    return false;
+  }
+  if (filterKey === 'totalActive') {
+    return true;
+  }
+  if (filterKey === 'criticalFood') {
+    return isCriticalUrgency(incident.urgency) && incident.machine_type === 'PERISHABLE_FOOD';
+  }
+  if (filterKey === 'unassigned') {
+    return !incident.assigned_technician_id;
+  }
+  if (filterKey === 'pendingParts') {
+    return normalizeIncidentStatus(incident.status) === 'PENDING_PARTS';
+  }
+  return false;
+}
+
 // Status classification is delegated to the shared module utils/IncidentStatusPermissions.js
 // (frontend mirror of the PHP lifecycle rules): no literal status lists live in this view.
 
@@ -186,6 +212,9 @@ export const CoordinatorDashboardView = {
       filterDispatchLevel: '',
       filterSearch: '',
       filterSlaOnly: false,
+      // Tarjeta KPI activa como filtro rápido excluyente (QA-3): '' | 'totalActive' |
+      // 'criticalFood' | 'unassigned' | 'pendingParts'.
+      activeKpiFilter: '',
 
       // Available technicians (loaded from GET /api/coordinator/users?role=TECHNICIAN
       // before the first assignment; no hardcoded seed list so personnel changes are
@@ -363,6 +392,40 @@ export const CoordinatorDashboardView = {
       return AMBER_TECHNICAL_TOKENS;
     },
 
+    /** Etiqueta visible del KPI activo para el estado vacío y lectores de pantalla. */
+    activeKpiFilterLabel() {
+      const labels = {
+        totalActive: 'Avisos Activos',
+        criticalFood: 'Críticas de Frío',
+        unassigned: 'Sin Asignar',
+        pendingParts: 'Pend. Repuesto'
+      };
+      return labels[this.activeKpiFilter] || '';
+    },
+
+    /**
+     * Aviso inline de fallo de carga/sondeo/refresco. Si el navegador está sin
+     * conexión, el banner global ConnectionStateBanner gobierna el estado y este
+     * aviso no se duplica (Q4, QA-4c).
+     */
+    showPollingError() {
+      return Boolean(this.incidentsError) && this.isBrowserOnline();
+    },
+
+    /** Hora de la última recarga exitosa que acompaña al aviso inline. */
+    lastUpdatedLabel() {
+      if (!this.lastUpdated) {
+        return 'Sin actualización previa';
+      }
+      const date = this.lastUpdated instanceof Date ? this.lastUpdated : new Date(this.lastUpdated);
+      if (Number.isNaN(date.getTime())) {
+        return 'Sin actualización previa';
+      }
+      const hh = String(date.getHours()).padStart(2, '0');
+      const mm = String(date.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    },
+
     /** Caracteres reales (puntos de código Unicode) del motivo de cancelación por inactividad. */
     inactivityReasonLength() {
       return Array.from(String(this.inactivityReason || '').trim()).length;
@@ -381,6 +444,11 @@ export const CoordinatorDashboardView = {
 
     filteredIncidents() {
       return this.incidents.filter(inc => {
+        // Filtro rápido KPI excluyente e idéntico a metrics() (QA-3).
+        if (this.activeKpiFilter) {
+          return matchesKpiFilter(inc, this.activeKpiFilter);
+        }
+
         // Quick filter of the contractual pause (Módulo 11, plan §4.4).
         if (this.filterPausedOnly && !this.isPausedRow(inc)) {
           return false;
@@ -791,6 +859,16 @@ export const CoordinatorDashboardView = {
       }
     },
 
+    /** Conectividad del navegador; en entornos sin `navigator` se asume online. */
+    isBrowserOnline() {
+      return typeof navigator === 'undefined' || navigator.onLine !== false;
+    },
+
+    /** Reintento manual del sondeo/carga desde el aviso inline (Q4, QA-4c). */
+    retryPolling() {
+      return this.loadIncidents(false);
+    },
+
     /**
      * Refresca el resumen que alimenta la insignia del Centro de Notificaciones
      * (RF-06.2, RF-06.3).
@@ -882,16 +960,15 @@ export const CoordinatorDashboardView = {
         this.isLoading = true;
         store.setLoading(true);
       }
-      this.incidentsError = '';
-
       try {
         const filters = this.filterDispatchLevel ? { dispatch_level: this.filterDispatchLevel } : {};
         const data = await api.coordinator.getIncidents(filters);
         this.incidents = Array.isArray(data) ? data : [];
+        this.incidentsError = '';
         this.lastUpdated = new Date();
         this.$emit('refresh', this.incidents);
       } catch (err) {
-        this.incidentsError = err.message || 'Error al cargar la bandeja de averías.';
+        this.incidentsError = err?.message || 'Error al cargar la bandeja de averías.';
       } finally {
         if (!isSilent) {
           this.isLoading = false;
@@ -1808,15 +1885,16 @@ export const CoordinatorDashboardView = {
           // Sustitución en sitio: Vue 3 repinta únicamente la fila afectada.
           this.incidents.splice(rowIndex, 1, freshRow);
           this.lastUpdated = new Date();
+          this.incidentsError = '';
         } else {
           // El ticket salió del alcance del listado del coordinador: sincroniza el
           // conjunto en silencio, siempre sin recargar la página completa.
           await this.loadIncidents(true);
         }
       } catch (refreshError) {
-        // Fallo de red en el refresco de fondo: la tabla conserva sus datos actuales y el
-        // panel ya informó del resultado real de la acción; el sondeo de 60 s seguirá
-        // sincronizando la bandeja. Nunca se recarga la página.
+        // Fallo de refresco: la tabla conserva sus filas/KPIs y el aviso inline
+        // ofrece reintento; el sondeo de 60 s seguirá sincronizando la bandeja.
+        this.incidentsError = refreshError?.message || 'No se pudo actualizar la incidencia.';
       }
     },
 
@@ -2051,12 +2129,65 @@ export const CoordinatorDashboardView = {
     },
 
     filterBySlaBreach() {
+      this.activeKpiFilter = '';
       this.filterSlaOnly = true;
+    },
+
+    /** Acceso rápido de espera de sede: excluyente con el KPI activo. */
+    showPausedIncidents() {
+      this.activeKpiFilter = '';
+      this.filterPausedOnly = true;
     },
 
     /** El filtro de nivel se resuelve en servidor; el cambio recarga la bandeja. */
     onDispatchLevelFilterChange() {
+      this.activeKpiFilter = '';
       this.loadIncidents(true);
+    },
+
+    /** Cambiar cualquier filtro manual desactiva la tarjeta KPI activa (QA-3). */
+    onManualFilterChange() {
+      this.activeKpiFilter = '';
+    },
+
+    /** Estado del filtro rápido KPI. */
+    isKpiFilterActive(filterKey) {
+      return this.activeKpiFilter === filterKey;
+    },
+
+    /** Un KPI en reposo con contador 0 queda deshabilitado; uno activo sigue habilitado. */
+    isKpiCardDisabled(filterKey) {
+      if (this.isKpiFilterActive(filterKey)) {
+        return false;
+      }
+      const count = Number(this.metrics?.[filterKey] ?? 0);
+      return count === 0;
+    },
+
+    /** Activa/desactiva el KPI excluyente y limpia los filtros manuales al activarlo. */
+    toggleKpiFilter(filterKey) {
+      if (!KPI_FILTER_KEYS.includes(filterKey)) {
+        return;
+      }
+      if (this.activeKpiFilter === filterKey) {
+        this.activeKpiFilter = '';
+        return;
+      }
+      if (this.isKpiCardDisabled(filterKey)) {
+        return;
+      }
+      this.filterStatus = '';
+      this.filterUrgency = '';
+      this.filterDispatchLevel = '';
+      this.filterSearch = '';
+      this.filterSlaOnly = false;
+      this.filterPausedOnly = false;
+      this.activeKpiFilter = filterKey;
+    },
+
+    /** Desactiva el KPI activo desde el estado vacío «Ver todos los avisos». */
+    clearKpiFilter() {
+      this.activeKpiFilter = '';
     },
 
     clearFilters() {
@@ -2066,13 +2197,14 @@ export const CoordinatorDashboardView = {
       this.filterSearch = '';
       this.filterSlaOnly = false;
       this.filterPausedOnly = false;
+      this.activeKpiFilter = '';
     },
 
     /** Etiqueta visible del nivel operativo en la fila de triaje. */
     dispatchLevelLabel(incident) {
       return incident?.dispatch_level === 'L1_RESTOCKER'
-        ? '🛒 Reponedor N1'
-        : '🔧 SAT N2';
+        ? 'Reponedor N1'
+        : 'SAT N2';
     },
 
     /**
@@ -2516,6 +2648,7 @@ export const CoordinatorDashboardView = {
                 class="vg-input"
                 placeholder="Buscar por ticket, máquina o sede..."
                 aria-label="Buscar incidencias por ticket, máquina o sede"
+                @input="onManualFilterChange"
               />
             </div>
             <div class="vg-topbar__actions">
@@ -2625,15 +2758,17 @@ export const CoordinatorDashboardView = {
           <div
             v-if="slaBreachedIncidents.length > 0"
           class="vg-sla-alert-banner"
-          style="background-color: #fee2e2; border: 2px solid #ef4444; border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);"
+          style="background-color: var(--color-error-bg); border: 2px solid var(--color-error-border); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; box-shadow: var(--shadow-card);"
         >
           <div style="display: flex; align-items: center; gap: 12px;">
-            <span style="font-size: 28px; animation: vg-pulse 1.5s infinite;" aria-hidden="true">🚨</span>
+            <span style="display: inline-flex; align-items: center; color: var(--color-error);" aria-hidden="true">
+              <VgIcon name="alert-triangle" size="lg" />
+            </span>
             <div>
-              <strong style="color: #991b1b; font-size: 16px; font-family: var(--font-display, 'DM Sans', sans-serif); display: block;">
+              <strong style="color: var(--color-error-text); font-size: 16px; font-family: var(--font-display, 'DM Sans', sans-serif); display: block;">
                 ¡ALERTA CRÍTICA DE SLA!: {{ slaBreachedIncidents.length }} incidencia(s) superan 60 min de espera
               </strong>
-              <span style="color: #7f1d1d; font-size: 13px; font-family: var(--font-body, Inter, sans-serif);">
+              <span style="color: var(--color-error-text); font-size: 13px; font-family: var(--font-body, Inter, sans-serif);">
                 Averías críticas de frío sin técnico asignado que ponen en riesgo la seguridad alimentaria (Art. II Constitución).
               </span>
             </div>
@@ -2656,7 +2791,9 @@ export const CoordinatorDashboardView = {
           :style="{ backgroundColor: pausedTokens.bg, border: '2px solid ' + pausedTokens.border, borderRadius: 'var(--radius-card, 8px)', padding: '16px 20px', marginBottom: '20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }"
         >
           <div style="display: flex; align-items: center; gap: 12px;">
-            <span style="font-size: 26px;" aria-hidden="true">⚠️</span>
+            <span style="display: inline-flex; align-items: center; color: var(--color-warning-text);" aria-hidden="true">
+              <VgIcon name="alert-triangle" size="lg" />
+            </span>
             <div>
               <strong :style="{ color: pausedTokens.color, fontSize: '16px', fontFamily: 'var(--font-display, \\'DM Sans\\', sans-serif)', display: 'block' }">
                 ESPERA PROLONGADA DE CLIENTE: {{ prolongedInactivityIncidents.length }} expediente(s) superan 72 h hábiles sin respuesta de sede
@@ -2674,7 +2811,7 @@ export const CoordinatorDashboardView = {
             type="button"
             class="vg-btn vg-btn-warning-soft"
             data-testid="filter-prolonged-inactivity"
-            @click="filterPausedOnly = true"
+            @click="showPausedIncidents"
           >
             Ver avisos en espera de sede
           </button>
@@ -2690,54 +2827,72 @@ export const CoordinatorDashboardView = {
           {{ pauseActionError }}
         </div>
 
-        <!-- 2. Metrics Summary Bar (8px cards) -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
-          <div class="vg-card" style="padding: 16px; border-radius: var(--radius-card, 8px);">
-            <div style="font-size: 12px; color: var(--color-ink-muted); font-weight: 600; text-transform: uppercase;">
-              Avisos Activos
-            </div>
-            <div style="font-size: 26px; font-weight: 700; color: var(--color-ink, #000000); font-family: var(--font-display, 'DM Sans', sans-serif); margin-top: 4px;">
-              {{ metrics.totalActive }}
-            </div>
-          </div>
+        <!-- 2. Franja de 4 KPIs interactivos (D4, Q2, QA-3, QA-4a) -->
+        <div class="vg-kpi-grid" data-testid="triage-kpi-grid">
+          <button
+            type="button"
+            class="vg-btn vg-kpi-card vg-kpi-card--info"
+            data-testid="kpi-filter-active"
+            :aria-pressed="isKpiFilterActive('totalActive') ? 'true' : 'false'"
+            :disabled="isKpiCardDisabled('totalActive')"
+            @click="toggleKpiFilter('totalActive')"
+          >
+            <span class="vg-kpi-card__label">Avisos Activos</span>
+            <span class="vg-kpi-card__value">{{ metrics.totalActive }}</span>
+            <span class="vg-kpi-card__meta">Cola en curso</span>
+          </button>
 
-          <div class="vg-card" style="padding: 16px; border-radius: var(--radius-card, 8px); border-left: 4px solid #dc2626;">
-            <div style="font-size: 12px; color: #dc2626; font-weight: 600; text-transform: uppercase;">
-              Críticas de Frío (Comida)
-            </div>
-            <div style="font-size: 26px; font-weight: 700; color: #dc2626; font-family: var(--font-display, 'DM Sans', sans-serif); margin-top: 4px;">
-              {{ metrics.criticalFood }}
-            </div>
-          </div>
+          <button
+            type="button"
+            class="vg-btn vg-kpi-card vg-kpi-card--critical"
+            data-testid="kpi-filter-critical-food"
+            :aria-pressed="isKpiFilterActive('criticalFood') ? 'true' : 'false'"
+            :disabled="isKpiCardDisabled('criticalFood')"
+            @click="toggleKpiFilter('criticalFood')"
+          >
+            <span class="vg-kpi-card__label">Críticas de Frío</span>
+            <span class="vg-kpi-card__value">{{ metrics.criticalFood }}</span>
+            <span class="vg-kpi-card__meta">Cadena de frío</span>
+          </button>
 
-          <div class="vg-card" style="padding: 16px; border-radius: var(--radius-card, 8px); border-left: 4px solid #f97316;">
-            <div style="font-size: 12px; color: #c2410c; font-weight: 600; text-transform: uppercase;">
-              Sin Asignar
-            </div>
-            <div style="font-size: 26px; font-weight: 700; color: #c2410c; font-family: var(--font-display, 'DM Sans', sans-serif); margin-top: 4px;">
-              {{ metrics.unassigned }}
-            </div>
-          </div>
+          <button
+            type="button"
+            class="vg-btn vg-kpi-card vg-kpi-card--lavender"
+            data-testid="kpi-filter-unassigned"
+            :aria-pressed="isKpiFilterActive('unassigned') ? 'true' : 'false'"
+            :disabled="isKpiCardDisabled('unassigned')"
+            @click="toggleKpiFilter('unassigned')"
+          >
+            <span class="vg-kpi-card__label">Sin Asignar</span>
+            <span class="vg-kpi-card__value">{{ metrics.unassigned }}</span>
+            <span class="vg-kpi-card__meta">Sin técnico</span>
+          </button>
 
-          <div class="vg-card" style="padding: 16px; border-radius: var(--radius-card, 8px); border-left: 4px solid #eab308;">
-            <div style="font-size: 12px; color: #854d0e; font-weight: 600; text-transform: uppercase;">
-              Pendientes Repuesto
-            </div>
-            <div style="font-size: 26px; font-weight: 700; color: #854d0e; font-family: var(--font-display, 'DM Sans', sans-serif); margin-top: 4px;">
-              {{ metrics.pendingParts }}
-            </div>
-          </div>
+          <button
+            type="button"
+            class="vg-btn vg-kpi-card vg-kpi-card--warning"
+            data-testid="kpi-filter-pending-parts"
+            :aria-pressed="isKpiFilterActive('pendingParts') ? 'true' : 'false'"
+            :disabled="isKpiCardDisabled('pendingParts')"
+            @click="toggleKpiFilter('pendingParts')"
+          >
+            <span class="vg-kpi-card__label">Pend. Repuesto</span>
+            <span class="vg-kpi-card__value">{{ metrics.pendingParts }}</span>
+            <span class="vg-kpi-card__meta">Pieza pendiente</span>
+          </button>
         </div>
 
-        <!-- 3. Combined Filter Bar -->
-        <div
-          class="vg-card"
-          style="padding: 16px 20px; border-radius: var(--radius-card, 8px); margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;"
-        >
+        <!-- 3. Bandeja de triaje con barra de filtros interna y sondeo recuperable (Q4, QA-4c) -->
+        <div class="vg-card vg-triage-table-card">
+          <div
+            class="vg-action-group"
+            data-testid="triage-filter-bar"
+            style="padding: 14px 16px; border-bottom: 1px solid var(--color-hairline); align-items: center; justify-content: space-between;"
+          >
           <!-- Controls -->
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex: 1 1 auto;">
             <!-- Status filter -->
-            <select v-model="filterStatus" class="vg-select" style="max-width: 170px; height: 36px;" data-testid="select-status-filter">
+            <select v-model="filterStatus" class="vg-select" style="max-width: 170px; height: 36px;" data-testid="select-status-filter" @change="onManualFilterChange">
               <option value="">Todos los estados</option>
               <option value="REGISTERED">Registrada</option>
               <option value="ASSIGNED">Asignada</option>
@@ -2751,7 +2906,7 @@ export const CoordinatorDashboardView = {
             </select>
 
             <!-- Urgency filter -->
-            <select v-model="filterUrgency" class="vg-select" style="max-width: 160px; height: 36px;">
+            <select v-model="filterUrgency" class="vg-select" style="max-width: 160px; height: 36px;" @change="onManualFilterChange">
               <option value="">Todas las urgencias</option>
               <option value="CRITICAL">Crítica</option>
               <option value="HIGH">Alta</option>
@@ -2768,13 +2923,13 @@ export const CoordinatorDashboardView = {
               @change="onDispatchLevelFilterChange"
             >
               <option value="">Todos los niveles</option>
-              <option value="L1_RESTOCKER">🛒 Nivel 1 · Reponedor</option>
-              <option value="L2_SAT">🔧 Nivel 2 · SAT</option>
+              <option value="L1_RESTOCKER">Nivel 1 · Reponedor</option>
+              <option value="L2_SAT">Nivel 2 · SAT</option>
             </select>
 
             <!-- Only SLA Breach Toggle -->
-            <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #991b1b; cursor: pointer;">
-              <input type="checkbox" v-model="filterSlaOnly" />
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--color-error-text); cursor: pointer;">
+              <input type="checkbox" v-model="filterSlaOnly" @change="onManualFilterChange" />
               Solo alerta SLA (>60m)
             </label>
 
@@ -2782,12 +2937,12 @@ export const CoordinatorDashboardView = {
             <label
               :style="{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: '600', color: pausedTokens.color, cursor: 'pointer' }"
             >
-              <input type="checkbox" v-model="filterPausedOnly" data-testid="toggle-paused-filter" />
-              ⏸️ En espera de sede ({{ pausedIncidents.length }})
+              <input type="checkbox" v-model="filterPausedOnly" data-testid="toggle-paused-filter" @change="onManualFilterChange" />
+              <VgIcon name="pause-circle" size="sm" /> En espera de sede ({{ pausedIncidents.length }})
             </label>
 
             <button
-              v-if="filterStatus || filterUrgency || filterDispatchLevel || filterSearch || filterSlaOnly || filterPausedOnly"
+              v-if="filterStatus || filterUrgency || filterDispatchLevel || filterSearch || filterSlaOnly || filterPausedOnly || activeKpiFilter"
               type="button"
               class="vg-btn vg-btn-sm vg-btn-secondary"
               @click="clearFilters"
@@ -2796,14 +2951,30 @@ export const CoordinatorDashboardView = {
             </button>
           </div>
 
-          <!-- Polling status -->
-          <div class="vg-polling-status">
-            <span>Sondeo activo (60s)</span>
-          </div>
-        </div>
+            <!-- Polling status + aviso inline de recuperación (Q4, QA-4c) -->
+            <div class="vg-polling-status" :class="{ 'vg-polling-status--error': showPollingError }">
+              <span>Sondeo activo (60s)</span>
+            </div>
 
-        <!-- 4. Incident Table (8px card) -->
-        <div class="vg-card vg-triage-table-card">
+            <div
+              v-if="showPollingError"
+              class="vg-polling-error"
+              data-testid="polling-error-notice"
+              role="alert"
+              style="flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 8px 12px; border-radius: var(--radius-interactive, 4px); font-size: 12px;"
+            >
+              <VgIcon name="alert-triangle" size="sm" />
+              <span>{{ incidentsError }} · Última actualización correcta: {{ lastUpdatedLabel }}</span>
+              <button
+                type="button"
+                class="vg-btn vg-btn-sm vg-btn-secondary"
+                data-testid="btn-retry-polling"
+                @click="retryPolling"
+              >
+                Reintentar
+              </button>
+            </div>
+          </div>
           <div class="vg-triage-table-scroll">
             <table class="vg-triage-table" style="width: 100%; border-collapse: collapse; text-align: left; font-family: var(--font-body, Inter, sans-serif); font-size: 13px;">
               <thead>
@@ -2823,6 +2994,24 @@ export const CoordinatorDashboardView = {
                     Cargando averías del parque...
                   </td>
                 </tr>
+                <tr v-else-if="filteredIncidents.length === 0 && activeKpiFilter">
+                  <td colspan="7" style="text-align: center; padding: 32px; color: var(--color-ink-muted);">
+                    <div style="font-weight: 600; margin-bottom: 10px;">No hay incidencias activas en {{ activeKpiFilterLabel }}.</div>
+                    <button
+                      type="button"
+                      class="vg-btn vg-btn-sm vg-btn-primary"
+                      data-testid="btn-clear-kpi-empty"
+                      @click="clearKpiFilter"
+                    >
+                      Ver todos los avisos
+                    </button>
+                  </td>
+                </tr>
+                <tr v-else-if="filteredIncidents.length === 0 && !incidents.length && showPollingError">
+                  <td colspan="7" style="text-align: center; padding: 32px; color: var(--color-ink-muted);">
+                    No se pudo cargar la bandeja de averías. Usa «Reintentar» para volver a intentarlo.
+                  </td>
+                </tr>
                 <tr v-else-if="filteredIncidents.length === 0">
                   <td colspan="7" style="text-align: center; padding: 32px; color: var(--color-ink-muted);">
                     No se han encontrado averías con los filtros actuales.
@@ -2832,11 +3021,10 @@ export const CoordinatorDashboardView = {
                   v-for="inc in filteredIncidents"
                   :key="inc.id"
                   :style="{
-                    borderBottom: '1px solid var(--color-hairline, #c8cfda)',
-                    backgroundColor: inc.sla_breached ? '#fff5f5' : '#ffffff',
-                    // The prolonged client wait highlights the row with a red edge (plan §4.4);
-                    // a live pause paints the amber technical edge of the frozen clock.
-                    borderLeft: inc.is_prolonged_inactivity
+                    borderBottom: '1px solid var(--color-hairline)',
+                    backgroundColor: inc.sla_breached ? 'var(--color-error-bg)' : 'var(--color-surface-card)',
+                    // La inactividad prolongada o la brecha SLA marcan el borde carmesí; una pausa viva, el ámbar técnico.
+                    borderLeft: (inc.is_prolonged_inactivity || inc.sla_breached)
                       ? '4px solid var(--color-error)'
                       : (inc.is_sla_paused ? '4px solid var(--color-warning)' : 'none'),
                     transition: 'background-color 0.15s ease'
@@ -2849,7 +3037,7 @@ export const CoordinatorDashboardView = {
                 >
                   <!-- 1. Ticket & SLA -->
                   <td style="padding: 14px 16px; vertical-align: top;">
-                    <div style="font-weight: 700; color: var(--color-ink, #000000); font-family: monospace; font-size: 13px;">
+                    <div style="font-weight: 700; color: var(--color-ink); font-family: monospace; font-size: 13px;">
                       {{ inc.ticket_code }}
                     </div>
                     <!-- 1.a Frozen contractual clock (RF-03.2): the badge and the discounted
@@ -2859,19 +3047,19 @@ export const CoordinatorDashboardView = {
                       data-testid="row-sla-paused-badge"
                       :style="{ marginTop: '4px', display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: pausedTokens.bg, color: pausedTokens.color, border: '1px solid ' + pausedTokens.border, fontSize: '11px', fontWeight: '700', padding: '1px 6px', borderRadius: 'var(--radius-interactive, 4px)' }"
                     >
-                      ⏸️ SLA Pausado (+{{ inc.total_pending_info_minutes ?? 0 }} min desc.)
+                      <VgIcon name="pause-circle" size="sm" /> SLA Pausado (+{{ inc.total_pending_info_minutes ?? 0 }} min desc.)
                     </div>
                     <div
                       v-if="inc.is_prolonged_inactivity"
                       data-testid="row-prolonged-inactivity-badge"
-                      style="margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--color-error-text);"
+                      style="display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--color-error-text);"
                     >
-                      ⚠️ En espera prolongada de cliente (> 72 h hábiles)
+                      <VgIcon name="alert-triangle" size="sm" /> En espera prolongada de cliente (> 72 h hábiles)
                     </div>
                     <div style="margin-top: 4px; display: flex; align-items: center; gap: 4px;">
                       <span
                         v-if="inc.sla_breached"
-                        style="background-color: #dc2626; color: #ffffff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 3px;"
+                        style="background-color: var(--color-error); color: var(--color-surface-card); font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: var(--radius-badge, 6px);"
                       >
                         SLA ROTO ({{ inc.waiting_minutes ?? inc.sla_minutes_elapsed }}m)
                       </span>
@@ -2902,7 +3090,7 @@ export const CoordinatorDashboardView = {
 
                   <!-- 3. Máquina -->
                   <td style="padding: 14px 16px; vertical-align: top;">
-                    <div style="font-weight: 600; color: var(--color-ink, #000000);">
+                    <div style="font-weight: 600; color: var(--color-ink);">
                       {{ inc.machine_code }}
                     </div>
                     <div style="font-size: 12px; color: var(--color-ink-muted);">
@@ -2921,8 +3109,9 @@ export const CoordinatorDashboardView = {
                       <IncidentBadge :value="inc.status" type="status" size="sm" />
                       <span
                         data-testid="row-dispatch-level"
-                        style="font-size: 11px; font-weight: 700; color: var(--color-slate);"
+                        style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--color-slate);"
                       >
+                        <VgIcon :name="inc.dispatch_level === 'L1_RESTOCKER' ? 'shopping-bag' : 'wrench'" size="sm" />
                         {{ dispatchLevelLabel(inc) }}
                         <template v-if="inc.level1_issue_type">· {{ inc.level1_issue_type }}</template>
                       </span>
@@ -2945,10 +3134,10 @@ export const CoordinatorDashboardView = {
 
                   <!-- 6. Técnico -->
                   <td style="padding: 14px 16px; vertical-align: top;">
-                    <div v-if="inc.assigned_technician?.name || inc.technician_name" style="font-weight: 500; color: var(--color-slate);">
-                      👤 {{ inc.assigned_technician?.name || inc.technician_name }}
+                    <div v-if="inc.assigned_technician?.name || inc.technician_name" style="display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: var(--color-slate);">
+                      <VgIcon name="user" size="sm" /> {{ inc.assigned_technician?.name || inc.technician_name }}
                     </div>
-                    <span v-else style="font-size: 12px; color: #dc2626; font-weight: 600;">
+                    <span v-else style="font-size: 12px; color: var(--color-error); font-weight: 600;">
                       Sin asignar
                     </span>
                   </td>
@@ -2964,12 +3153,13 @@ export const CoordinatorDashboardView = {
                       <!-- Conversation Thread Badge with the total message count (RF-01.1) -->
                       <button
                         type="button"
-                        class="vg-btn vg-btn-sm vg-btn-secondary vg-row-comments-badge"
+                        class="vg-btn vg-btn-sm vg-btn-ghost vg-row-comments-badge"
                         @click.stop="openCommentsModal(inc)"
                         :title="'Abrir el hilo de conversación del expediente (' + commentCountOf(inc) + ' mensajes)'"
                         data-testid="btn-row-comments"
                       >
-                        💬<span data-testid="row-comments-count">{{ commentCountOf(inc) }}</span>
+                        <VgIcon name="message-square" size="sm" />
+                        <span data-testid="row-comments-count">{{ commentCountOf(inc) }}</span>
                       </button>
 
                       <!-- View Detail Button (RF-01.1 / T-IDM-14) -->
@@ -2980,18 +3170,19 @@ export const CoordinatorDashboardView = {
                         title="Ver el detalle integral de la incidencia"
                         data-testid="btn-view-detail"
                       >
-                        🔍 Ver detalle
+                        <VgIcon name="eye" size="sm" /> Ver detalle
                       </button>
 
                       <!-- Imprimir Etiqueta QR Button (RF-01 / T-QR-14) -->
                       <button
                         type="button"
-                        class="vg-btn vg-btn-sm vg-btn-secondary"
+                        class="vg-btn vg-btn-sm vg-btn-icon vg-btn-ghost"
                         @click="openQrLabelModal(inc)"
                         title="Previsualizar, personalizar e imprimir etiqueta con código QR"
+                        aria-label="Imprimir etiqueta QR"
                         data-testid="btn-print-qr"
                       >
-                        🏷️ Imprimir QR
+                        <VgIcon name="qr-code" size="sm" />
                       </button>
 
                       <!-- Assign Button: visible only in assignable states (EARS 5.5) -->
@@ -3015,7 +3206,7 @@ export const CoordinatorDashboardView = {
                         title="Reanudar la intervención y descongelar el reloj contractual"
                         data-testid="btn-row-resume-pause"
                       >
-                        ▶️ Reanudar
+                        <VgIcon name="play" size="sm" /> Reanudar
                       </button>
 
                       <!-- Supervised cancellation of the prolonged client wait (RF-04.3, Art. V.1) -->
@@ -3027,18 +3218,20 @@ export const CoordinatorDashboardView = {
                         title="Cancelar la avería por inactividad de sede (máquina fuera de servicio hasta confirmar acceso)"
                         data-testid="btn-row-cancel-inactivity"
                       >
-                        🚫 Cancelar por inactividad de sede
+                        <VgIcon name="slash" size="sm" /> Cancelar inactividad
                       </button>
 
                       <!-- Cancel / Discard Button: visible only in active states (EARS 6.4) -->
                       <button
                         v-if="canQuickCancel(inc)"
                         type="button"
-                        class="vg-btn vg-btn-sm vg-btn-danger-soft"
+                        class="vg-btn vg-btn-sm vg-btn-icon vg-btn-ghost vg-btn-ghost-danger"
                         @click="openCancelModal(inc)"
-                        title="Descartar incidencia (Soft Delete)"
+                        aria-label="Descartar incidencia"
+                        title="Descartar incidencia (baja lógica)"
+                        data-testid="btn-row-discard"
                       >
-                        Descartar
+                        <VgIcon name="x-circle" size="sm" />
                       </button>
                     </div>
                   </td>
