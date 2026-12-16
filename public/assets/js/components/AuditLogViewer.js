@@ -188,7 +188,7 @@ export const AuditLogViewer = {
             <span>Registro Inmutable de Auditoría</span>
             <span class="vg-chip" style="font-size: 11px; padding: 2px 6px; background: var(--color-neutral-bg); color: var(--color-ink-secondary); border-radius: var(--radius-interactive); border: 1px solid var(--color-neutral-border); font-weight: 600;">Append-Only (Art. III.3)</span>
           </h3>
-          <p style="margin: 4px 0 0 0; font-size: 12px; color: var(--color-ink-muted);">
+          <p class="vg-audit-subtitle" style="margin: 4px 0 0 0; font-size: 12px; color: var(--color-ink-muted);">
             Trazabilidad permanente de todas las intervenciones técnicas, cambios de estado y modificaciones del parque.
           </p>
         </div>

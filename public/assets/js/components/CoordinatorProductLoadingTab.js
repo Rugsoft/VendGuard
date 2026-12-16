@@ -1202,19 +1202,21 @@ export const CoordinatorProductLoadingTab = {
   },
   template: `
     <div class="vg-product-loading" data-testid="coordinator-product-loading-tab">
-      <div class="vg-action-group" style="margin-bottom: 16px; flex-wrap: wrap; justify-content: space-between;">
+      <div class="vg-action-group vg-loading-header" style="margin-bottom: 16px; flex-wrap: wrap; justify-content: space-between;">
         <div>
           <h2 style="margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading-lg); color: var(--color-ink-slate);">
             <VgIcon name="truck" /> Carga, Visitas y Arqueo de Caja
           </h2>
-          <p style="margin: 4px 0 0; font-size: var(--font-size-caption); color: var(--color-ink-muted);">
+          <p class="vg-loading-subtitle" style="margin: 4px 0 0; font-size: var(--font-size-caption); color: var(--color-ink-muted);">
             Trazabilidad por lote, control FEFO y custodia del efectivo con arqueo ciego.
           </p>
         </div>
-        <div class="vg-action-group" style="gap: 6px;">
+        <div class="vg-action-group vg-subtabs-scroll" role="tablist" aria-label="Submódulos de cargas y rutas" style="gap: 6px;">
           <button
             type="button"
             class="vg-btn"
+            role="tab"
+            :aria-selected="activeSection === 'orders'"
             :class="activeSection === 'orders' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             data-testid="product-loading-orders-section-button"
             @click="activeSection = 'orders'"
@@ -1224,6 +1226,8 @@ export const CoordinatorProductLoadingTab = {
           <button
             type="button"
             class="vg-btn"
+            role="tab"
+            :aria-selected="activeSection === 'stock'"
             :class="activeSection === 'stock' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             data-testid="product-loading-stock-section-button"
             @click="activeSection = 'stock'"
@@ -1233,6 +1237,8 @@ export const CoordinatorProductLoadingTab = {
           <button
             type="button"
             class="vg-btn"
+            role="tab"
+            :aria-selected="activeSection === 'visits'"
             :class="activeSection === 'visits' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             data-testid="product-loading-visits-section-button"
             @click="activeSection = 'visits'"
@@ -1242,6 +1248,8 @@ export const CoordinatorProductLoadingTab = {
           <button
             type="button"
             class="vg-btn"
+            role="tab"
+            :aria-selected="activeSection === 'cash'"
             :class="activeSection === 'cash' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             data-testid="product-loading-cash-section-button"
             @click="activeSection = 'cash'"
@@ -1251,6 +1259,8 @@ export const CoordinatorProductLoadingTab = {
           <button
             type="button"
             class="vg-btn"
+            role="tab"
+            :aria-selected="activeSection === 'route-planner'"
             :class="activeSection === 'route-planner' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             data-testid="product-loading-route-planner-section-button"
             @click="activeSection = 'route-planner'"
@@ -1260,6 +1270,8 @@ export const CoordinatorProductLoadingTab = {
           <button
             type="button"
             class="vg-btn"
+            role="tab"
+            :aria-selected="activeSection === 'dex'"
             :class="activeSection === 'dex' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             data-testid="product-loading-dex-section-button"
             @click="activeSection = 'dex'"
@@ -1278,7 +1290,7 @@ export const CoordinatorProductLoadingTab = {
 
       <!-- Sub-vista 1: órdenes de carga -->
       <section v-if="activeSection === 'orders'" data-testid="product-loading-orders-section">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px;">
+        <div class="vg-loading-kpis" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px;">
           <div class="vg-card" style="padding: 14px;">
             <div class="vg-label">En picking</div>
             <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-warning-text);">{{ orderKpis.pending_picking_count }}</div>
@@ -1297,7 +1309,7 @@ export const CoordinatorProductLoadingTab = {
           </div>
         </div>
 
-        <div class="vg-card" style="padding: 14px; margin-bottom: 16px;">
+        <div class="vg-card vg-loading-filters" style="padding: 14px; margin-bottom: 16px;">
           <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
             <div>
               <label class="vg-label" for="loading-filter-status">Estado</label>
@@ -1400,7 +1412,7 @@ export const CoordinatorProductLoadingTab = {
           </div>
         </div>
 
-        <div class="vg-card" style="padding: 14px; margin-bottom: 16px;">
+        <div class="vg-card vg-loading-filters" style="padding: 14px; margin-bottom: 16px;">
           <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
             <div>
               <label class="vg-label" for="stock-filter-restocker">Reponedor</label>
@@ -1506,7 +1518,7 @@ export const CoordinatorProductLoadingTab = {
           </div>
         </div>
 
-        <div class="vg-card" style="padding: 14px; margin-bottom: 16px;">
+        <div class="vg-card vg-loading-filters" style="padding: 14px; margin-bottom: 16px;">
           <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
             <div>
               <label class="vg-label" for="visit-filter-restocker">Reponedor</label>
@@ -1621,7 +1633,7 @@ export const CoordinatorProductLoadingTab = {
           </div>
         </div>
 
-        <div class="vg-card" style="padding: 14px; margin-bottom: 16px;">
+        <div class="vg-card vg-loading-filters" style="padding: 14px; margin-bottom: 16px;">
           <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
             <div>
               <label class="vg-label" for="cash-filter-restocker">Reponedor</label>

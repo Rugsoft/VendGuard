@@ -131,7 +131,7 @@ export const MetricBreakdownTable = {
       <div class="vg-subtab-header" style="padding: 16px 20px; border-bottom: 1px solid var(--color-hairline); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: var(--color-canvas);">
         
         <!-- Pestañas de Dimensión -->
-        <div class="vg-action-group" role="group" aria-label="Dimensiones de análisis" style="display: flex; gap: 4px; background: var(--color-info-bg); padding: 3px; border-radius: var(--radius-interactive);">
+        <div class="vg-action-group vg-subtabs-scroll" role="group" aria-label="Dimensiones de análisis" style="display: flex; gap: 4px; background: var(--color-info-bg); padding: 3px; border-radius: var(--radius-interactive);">
           <button
             type="button"
             class="vg-btn vg-btn-sm"

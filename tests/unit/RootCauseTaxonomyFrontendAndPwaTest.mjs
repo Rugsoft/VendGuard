@@ -582,6 +582,12 @@ privacySurfaces.forEach((surface, index) => {
   );
 });
 
+const stylesCss = readPublic('/assets/css/styles.css');
+assert(
+  '5.5 El campo de nombre de solución en el catálogo ocupa toda la fila para evitar truncados',
+  /\.vg-taxonomy-catalog__solution\s*>\s*\.vg-taxonomy-input\s*\{[^}]*grid-column:\s*1\s*\/\s*-1;/.test(stylesCss)
+);
+
 console.log('\n======================================================================');
 console.log(` Total Aserciones: ${assertions} | Exitosas: ${assertions - failures} | Fallidas: ${failures}`);
 console.log('======================================================================');

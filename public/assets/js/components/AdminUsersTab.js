@@ -686,7 +686,7 @@ export const AdminUsersTab = {
       </div>
 
       <!-- Barra de Filtros Cruzados y Búsqueda -->
-      <div class="card mb-4 shadow-sm">
+      <div class="card mb-4 shadow-sm vg-admin-users-filters">
         <div class="card-body">
           <div class="row g-3 align-items-center">
             <!-- Búsqueda en tiempo real -->
@@ -696,7 +696,7 @@ export const AdminUsersTab = {
                 <input 
                   type="text" 
                   class="form-control" 
-                  placeholder="Buscar por nombre, correo o teléfono..."
+                  placeholder="Buscar nombre, correo o tel..."
                   v-model="searchQuery"
                   @input="loadUsers"
                 />

@@ -662,7 +662,7 @@ export const CoordinatorSanitarySpoilageTab = {
         </article>
       </div>
 
-      <section class="vg-spoilage-panel" data-testid="spoilage-quarantine-list">
+      <section class="vg-spoilage-panel vg-spoilage-panel--quarantine" data-testid="spoilage-quarantine-list">
         <header class="vg-spoilage-panel__header">
           <div>
             <h4 class="vg-spoilage-panel__title">Máquinas activas en cuarentena</h4>
@@ -736,7 +736,7 @@ export const CoordinatorSanitarySpoilageTab = {
         </div>
       </section>
 
-      <section class="vg-spoilage-panel">
+      <section class="vg-spoilage-panel vg-spoilage-panel--records">
         <header class="vg-spoilage-panel__header">
           <div>
             <h4 class="vg-spoilage-panel__title">Registro histórico de actas</h4>

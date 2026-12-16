@@ -675,6 +675,13 @@ assert('6.9 The spoilage table compacts columns and pins the actions with a scro
   && stylesSource.includes('.vg-table-scroll-hint')
   && /@media \(max-width: 1350px\)[\s\S]*?\.vg-spoilage-table td\.vg-spoilage-table__actions[\s\S]*?position:\s*sticky/.test(stylesSource));
 
+assert('6.10 Mobile spoilage layout orders historical records above quarantine and uses 2-column compact KPIs/filters',
+  tabSource.includes('vg-spoilage-panel--quarantine')
+  && tabSource.includes('vg-spoilage-panel--records')
+  && /@media \(max-width: 1023px\)[\s\S]*?\.vg-spoilage-panel--records\s*\{\s*order:\s*2;/.test(stylesSource)
+  && /@media \(max-width: 1023px\)[\s\S]*?\.vg-spoilage-kpi-grid\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(stylesSource)
+  && /@media \(max-width: 1023px\)[\s\S]*?\.vg-spoilage-filters\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(stylesSource));
+
 assert('7.1 The three seeded evidence photos exist in the versioned assets tree',
   seedEvidencePaths.every((path) => existsSync(path)),
   seedEvidencePaths.filter((path) => !existsSync(path)).join(', '));

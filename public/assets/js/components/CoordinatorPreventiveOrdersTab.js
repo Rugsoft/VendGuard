@@ -563,7 +563,7 @@ export const CoordinatorPreventiveOrdersTab = {
             <input
               type="text"
               v-model="filterSearch"
-              placeholder="Buscar por código (PREV-, VEND-), modelo, sede..."
+              placeholder="Buscar código, modelo o sede..."
               class="vg-input"
               @keyup.enter="loadOrders"
               data-testid="filter-search"

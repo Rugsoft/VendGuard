@@ -420,38 +420,38 @@ export const CoordinatorSparePartsTab = {
       </div>
 
       <!-- Tarjetas métricas KPI de catálogo (Docs/design.md) -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px;">
+      <div class="vg-spare-parts-kpis" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px;">
         <div style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px;">
           <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--color-ink-muted); margin-bottom: 4px;">Total Catalogados</div>
           <div style="font-size: 26px; font-weight: 700; color: var(--color-ink);" data-testid="kpi-total-parts">{{ metrics.total }}</div>
-          <div style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">Referencias técnicas maestras</div>
+          <div class="vg-spare-parts-kpi-hint" style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">Referencias técnicas maestras</div>
         </div>
 
         <div style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px;">
           <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--color-success-text); margin-bottom: 4px;">Activos para Campo</div>
           <div style="font-size: 26px; font-weight: 700; color: var(--color-success-text);" data-testid="kpi-active-parts">{{ metrics.active }}</div>
-          <div style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">Disponibles para técnicos</div>
+          <div class="vg-spare-parts-kpi-hint" style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">Disponibles para técnicos</div>
         </div>
 
         <div style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px;">
           <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--color-error); margin-bottom: 4px;">Bajas Lógicas</div>
           <div style="font-size: 26px; font-weight: 700; color: var(--color-error);" data-testid="kpi-inactive-parts">{{ metrics.inactive }}</div>
-          <div style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">Desactivados temporalmente</div>
+          <div class="vg-spare-parts-kpi-hint" style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">Desactivados temporalmente</div>
         </div>
 
         <div style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px;">
           <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--color-primary); margin-bottom: 4px;">Coste Medio Ref.</div>
           <div style="font-size: 26px; font-weight: 700; color: var(--color-primary);" data-testid="kpi-average-cost">{{ formatPrice(metrics.averageCost) }}</div>
-          <div style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">Valor medio por repuesto</div>
+          <div class="vg-spare-parts-kpi-hint" style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">Valor medio por repuesto</div>
         </div>
       </div>
 
       <!-- Barra de herramientas: Acciones y Filtros -->
-      <div style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px; margin-bottom: 20px;">
+      <div class="vg-spare-parts-toolbar" style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px; margin-bottom: 20px;">
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px;">
           <div>
             <h2 style="margin: 0; font-size: 18px; font-weight: 600; color: var(--color-ink);">Catálogo Maestro de Repuestos</h2>
-            <p style="margin: 2px 0 0 0; font-size: 13px; color: var(--color-ink-muted);">Control de referencias técnicas oficiales, compatibilidad por modelo y costes congelables.</p>
+            <p class="vg-spare-parts-subtitle" style="margin: 2px 0 0 0; font-size: 13px; color: var(--color-ink-muted);">Control de referencias técnicas oficiales, compatibilidad por modelo y costes congelables.</p>
           </div>
 
           <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -477,7 +477,7 @@ export const CoordinatorSparePartsTab = {
         </div>
 
         <!-- Controles de filtrado reactivo -->
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--color-hairline);">
+        <div class="vg-spare-parts-filters" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--color-hairline);">
           <!-- Buscador en tiempo real -->
           <div style="flex: 1 1 240px; min-width: 220px;">
             <input

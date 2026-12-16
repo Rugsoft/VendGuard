@@ -233,7 +233,7 @@ export const CoordinatorMetricsView = {
       
       <!-- Barra Superior de Control y Período: se oculta en las pestañas con
            barra de filtros y CSV propios (reposición y rentabilidad). -->
-      <div v-if="activeSubTab !== 'restocking-bi' && activeSubTab !== 'unit-economics-bi'" style="background: var(--color-surface-card); border-radius: 8px; border: 1px solid var(--color-hairline); padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
+      <div v-if="activeSubTab !== 'restocking-bi' && activeSubTab !== 'unit-economics-bi'" class="vg-metrics-toolbar" style="background: var(--color-surface-card); border-radius: 8px; border: 1px solid var(--color-hairline); padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
         
         <!-- Selector de Período -->
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">

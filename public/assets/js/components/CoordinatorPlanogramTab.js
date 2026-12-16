@@ -642,10 +642,12 @@ export const CoordinatorPlanogramTab = {
   },
   template: `
     <div class="coordinator-planogram-tab" style="padding-top: 8px;" data-testid="planogram-panel">
-      <div class="vg-action-group" style="margin-bottom: 16px; gap: 8px;">
+      <div class="vg-action-group vg-subtabs-scroll" role="tablist" aria-label="Vistas de planogramas" style="margin-bottom: 16px; gap: 8px;">
         <button
           type="button"
           class="vg-btn"
+          role="tab"
+          :aria-selected="activeSection === 'catalog'"
           :class="activeSection === 'catalog' ? 'vg-btn-primary' : 'vg-btn-secondary'"
           @click="activeSection = 'catalog'"
           data-testid="planogram-subtab-catalog"
@@ -655,6 +657,8 @@ export const CoordinatorPlanogramTab = {
         <button
           type="button"
           class="vg-btn"
+          role="tab"
+          :aria-selected="activeSection === 'planogram'"
           :class="activeSection === 'planogram' ? 'vg-btn-primary' : 'vg-btn-secondary'"
           @click="activeSection = 'planogram'"
           data-testid="planogram-subtab-matrix"

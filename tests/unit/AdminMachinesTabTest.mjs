@@ -479,6 +479,10 @@ console.log('\n--- BLOQUE 8: Template HTML y Elementos Constitucionales ---');
     template.includes('admin-actions-col') &&
     styles.includes('.admin-machines-table .admin-actions-col') &&
     styles.includes('flex-wrap: nowrap'));
+  assert('8.11 La tabla de máquinas permite salto de línea en cabeceras e insignias de tipología para no pisar Estado Operativo',
+    styles.includes('.admin-machines-table thead th') &&
+    styles.includes('.admin-machines-table tbody td .badge') &&
+    styles.includes('white-space: normal;'));
 }
 
 // --------------------------------------------------------------------

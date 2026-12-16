@@ -1472,6 +1472,14 @@ async function runTests() {
     '8.17 El módulo no ofrece ninguna operación de borrado',
     !calls.some((call) => String(call.method).toLowerCase().includes('delete'))
   );
+  assert(
+    '8.18 La barra de subpestañas usa vg-subtabs-scroll y compactación móvil de cabecera, KPIs y filtros',
+    CoordinatorProductLoadingTab.template.includes('vg-loading-header')
+      && CoordinatorProductLoadingTab.template.includes('vg-subtabs-scroll')
+      && CoordinatorProductLoadingTab.template.includes('role="tablist"')
+      && CoordinatorProductLoadingTab.template.includes('vg-loading-kpis')
+      && CoordinatorProductLoadingTab.template.includes('vg-loading-filters')
+  );
 
   console.log('\n======================================================================');
   if (failures === 0) {

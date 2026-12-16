@@ -436,6 +436,12 @@ assert('7.5 Los estilos de categoría devuelven tokens semánticos',
   tab.getCategoryBadgeStyle('HYDRAULIC').includes('var(--color-info-bg)') &&
   tab.getCategoryBadgeStyle('THERMAL').includes('var(--color-warning-bg)') &&
   tab.getCategoryBadgeStyle('PAYMENT_SYSTEM').includes('var(--color-success-bg)'));
+const stylesStr = fs.readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
+assert('7.6 En móvil los KPIs de catálogo forman rejilla 2x2 y compactan barra y filtros',
+  templateStr.includes('vg-spare-parts-kpis') &&
+  templateStr.includes('vg-spare-parts-toolbar') &&
+  templateStr.includes('vg-spare-parts-filters') &&
+  /@media \(max-width: 1023px\)[\s\S]*?\.vg-spare-parts-kpis\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(stylesStr));
 
 console.log('\n======================================================================');
 console.log(` RESULTADOS TEST: ${assertions} aserciones ejecutadas.`);

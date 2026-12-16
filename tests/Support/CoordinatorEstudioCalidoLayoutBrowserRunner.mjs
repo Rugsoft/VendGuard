@@ -1529,6 +1529,8 @@ async function runDrawerChecks(surface, viewport) {
       && openState.backdropCoverage.top <= 0.5
       && openState.backdropCoverage.right >= viewport.width - 0.5
       && openState.backdropCoverage.bottom >= viewport.height - 0.5
+      && openState.brandText !== null
+      && openState.brandText.scrollWidth <= openState.brandText.clientWidth + 1
       && openDocument.documentScrollWidth <= openDocument.clientWidth
       && openDocument.bodyScrollWidth <= openDocument.clientWidth
       && openDocument.offenders.length === 0,
@@ -1880,6 +1882,40 @@ async function runSparePartsChecks(surface, viewport) {
   await assertSurfaceClean(surface, viewport, 'Analítica Repuestos');
 }
 
+async function runSparePartsCatalogChecks(surface, viewport) {
+  const selected = await selectSidebarTab(surface, viewport, 'repuestos', 'tab-repuestos');
+  const ready = await waitForCondition(surface, `(() => {
+    const root = document.querySelector('.coordinator-spare-parts-tab');
+    const table = root ? root.querySelector('table.vg-table') : null;
+    return root !== null && table !== null && table.querySelectorAll('tbody tr').length > 0;
+  })()`, 8000);
+  const state = await surface.evaluate(`(() => {
+    window.scrollTo(0, 0);
+    const bar = document.querySelector('.vg-subtabs-scroll[aria-label="Vistas de repuestos"]');
+    const buttons = bar ? Array.from(bar.querySelectorAll('button')) : [];
+    const tops = buttons.map((button) => Math.round(button.getBoundingClientRect().top));
+    const table = document.querySelector('.coordinator-spare-parts-tab table.vg-table');
+    const tableRect = table ? table.getBoundingClientRect() : null;
+    return {
+      buttons: buttons.length,
+      rowsOfButtons: new Set(tops).size,
+      tableTop: tableRect ? Math.round(tableRect.top) : 0,
+      docClientWidth: document.documentElement.clientWidth,
+      docScrollWidth: document.documentElement.scrollWidth
+    };
+  })()`);
+  assert(
+    `Catálogo y Taller · ${viewport.id} carga la tabla y en móvil la muestra antes del segundo viewport`,
+    selected === true
+      && ready === true
+      && state.buttons >= 4
+      && state.docScrollWidth <= state.docClientWidth
+      && (viewport.width > 1023 || (state.rowsOfButtons === 1 && state.tableTop > 0 && state.tableTop < viewport.height)),
+    formatDetails(state)
+  );
+  await assertSurfaceClean(surface, viewport, 'Catálogo y Taller');
+}
+
 async function runAuditChecks(surface, viewport) {
   const metricsSelected = await selectSidebarTab(surface, viewport, 'metrics', 'tab-metrics');
   const metricsReady = await waitForCondition(surface, `document.querySelector('.vg-coordinator-metrics-view') !== null`);
@@ -1890,6 +1926,7 @@ async function runAuditChecks(surface, viewport) {
     return card !== null && table !== null && table.querySelectorAll('tbody tr').length === 3;
   })()`, 8000);
   const state = await surface.evaluate(`(() => {
+    window.scrollTo(0, 0);
     const card = document.querySelector('.vg-audit-viewer-card');
     const table = card ? card.querySelector('table.vg-table') : null;
     const filterBar = card ? card.querySelector('.audit-log-filters') : null;
@@ -1906,6 +1943,7 @@ async function runAuditChecks(surface, viewport) {
     return {
       cardFound: card !== null,
       rows: table ? table.querySelectorAll('tbody tr').length : 0,
+      tableTop: table ? Math.round(table.getBoundingClientRect().top) : 0,
       text: card ? (card.textContent ?? '').replace(/\\s+/g, ' ').trim().slice(0, 160) : '',
       barContentWidth,
       controls: controls.map((control) => ({
@@ -1945,7 +1983,8 @@ async function runAuditChecks(surface, viewport) {
   );
   assert(
     `Auditoría · ${viewport.id} filtros compactos y botón Ver JSON en una línea`,
-    selectsShareRow && filtersNotFullWidth && jsonButtonOnOneLine,
+    selectsShareRow && filtersNotFullWidth && jsonButtonOnOneLine
+      && (viewport.width > 1023 || (state.tableTop > 0 && state.tableTop < viewport.height)),
     formatDetails(state)
   );
   const jsonClicked = await clickSelector(surface, '.vg-audit-viewer-card tbody button.audit-json-button');
@@ -1975,6 +2014,24 @@ async function runAdminChecks(surface, viewport) {
     const actions = row ? row.querySelector('.vg-row-actions') : null;
     const buttons = actions ? Array.from(actions.querySelectorAll('button')) : [];
     const tops = buttons.map((button) => Math.round(button.getBoundingClientRect().top));
+    const headerOverflows = table ? Array.from(table.querySelectorAll('thead th'))
+      .filter((th) => th.scrollWidth > th.clientWidth + 1)
+      .map((th) => ({ text: th.textContent.trim(), sw: th.scrollWidth, cw: th.clientWidth })) : [];
+    const cellOverflows = table ? Array.from(table.querySelectorAll('tbody td'))
+      .flatMap((td, idx) => {
+        const tdRect = td.getBoundingClientRect();
+        const issues = [];
+        if (td.scrollWidth > td.clientWidth + 1) {
+          issues.push({ idx, kind: 'td', sw: td.scrollWidth, cw: td.clientWidth });
+        }
+        for (const badge of td.querySelectorAll('.badge')) {
+          const br = badge.getBoundingClientRect();
+          if (br.right > tdRect.right + 1 || badge.scrollWidth > badge.clientWidth + 1) {
+            issues.push({ idx, kind: 'badge', text: badge.textContent.trim(), overRight: Math.round(br.right - tdRect.right), sw: badge.scrollWidth, cw: badge.clientWidth });
+          }
+        }
+        return issues;
+      }) : [];
     return {
       found: table !== null,
       rows: table ? table.querySelectorAll('tbody tr').length : 0,
@@ -1983,7 +2040,10 @@ async function runAdminChecks(surface, viewport) {
       tableWidth: table ? Math.round(table.getBoundingClientRect().width) : 0,
       wrapClientWidth: wrap ? wrap.clientWidth : 0,
       wrapScrollWidth: wrap ? wrap.scrollWidth : 0,
-      rowHeight: row ? Math.round(row.getBoundingClientRect().height) : 0
+      rowHeight: row ? Math.round(row.getBoundingClientRect().height) : 0,
+      tableTop: table ? Math.round(table.getBoundingClientRect().top) : 0,
+      headerOverflows,
+      cellOverflows
     };
   })()`);
   const machinesMaxRows = viewport.width >= 1440 ? 1 : 2;
@@ -2007,6 +2067,12 @@ async function runAdminChecks(surface, viewport) {
       && machinesNoHorizontalScroll,
     formatDetails(machinesState)
   );
+  assert(
+    `Admin · ${viewport.id} Parque de Máquinas sin solapes en cabeceras ni insignias de tipología`,
+    machinesState.headerOverflows.length === 0
+      && machinesState.cellOverflows.length === 0,
+    formatDetails(machinesState)
+  );
 
   const usersClicked = await clickSelector(surface, '[data-testid="subtab-users"]');
   const usersReady = await waitForCondition(surface, `(() => {
@@ -2014,12 +2080,31 @@ async function runAdminChecks(surface, viewport) {
     return table !== null && table.querySelectorAll('tbody tr').length > 0;
   })()`, 8000);
   const usersState = await surface.evaluate(`(() => {
+    window.scrollTo(0, 0);
     const table = document.querySelector('.admin-users-table');
     const wrap = table ? table.closest('.table-responsive') : null;
     const row = table ? table.querySelector('tbody tr') : null;
     const actions = row ? row.querySelector('.vg-row-actions') : null;
     const buttons = actions ? Array.from(actions.querySelectorAll('button')) : [];
     const tops = buttons.map((button) => Math.round(button.getBoundingClientRect().top));
+    const headerOverflows = table ? Array.from(table.querySelectorAll('thead th'))
+      .filter((th) => th.scrollWidth > th.clientWidth + 1)
+      .map((th) => ({ text: th.textContent.trim(), sw: th.scrollWidth, cw: th.clientWidth })) : [];
+    const cellOverflows = table ? Array.from(table.querySelectorAll('tbody td'))
+      .flatMap((td, idx) => {
+        const tdRect = td.getBoundingClientRect();
+        const issues = [];
+        if (td.scrollWidth > td.clientWidth + 1) {
+          issues.push({ idx, kind: 'td', sw: td.scrollWidth, cw: td.clientWidth });
+        }
+        for (const badge of td.querySelectorAll('.badge')) {
+          const br = badge.getBoundingClientRect();
+          if (br.right > tdRect.right + 1 || badge.scrollWidth > badge.clientWidth + 1) {
+            issues.push({ idx, kind: 'badge', text: badge.textContent.trim(), overRight: Math.round(br.right - tdRect.right), sw: badge.scrollWidth, cw: badge.clientWidth });
+          }
+        }
+        return issues;
+      }) : [];
     return {
       found: table !== null,
       rows: table ? table.querySelectorAll('tbody tr').length : 0,
@@ -2028,7 +2113,10 @@ async function runAdminChecks(surface, viewport) {
       tableWidth: table ? Math.round(table.getBoundingClientRect().width) : 0,
       wrapClientWidth: wrap ? wrap.clientWidth : 0,
       wrapScrollWidth: wrap ? wrap.scrollWidth : 0,
-      rowHeight: row ? Math.round(row.getBoundingClientRect().height) : 0
+      rowHeight: row ? Math.round(row.getBoundingClientRect().height) : 0,
+      tableTop: table ? Math.round(table.getBoundingClientRect().top) : 0,
+      headerOverflows,
+      cellOverflows
     };
   })()`);
   const usersMaxRows = viewport.width >= 1440 ? 1 : 2;
@@ -2050,7 +2138,119 @@ async function runAdminChecks(surface, viewport) {
       && usersNoHorizontalScroll,
     formatDetails(usersState)
   );
+  assert(
+    `Admin · ${viewport.id} Personal Interno sin solapes en cabeceras ni insignias de rol`,
+    usersState.headerOverflows.length === 0
+      && usersState.cellOverflows.length === 0
+      && (viewport.width > 1023 || (usersState.tableTop > 0 && usersState.tableTop < viewport.height)),
+    formatDetails(usersState)
+  );
   await assertSurfaceClean(surface, viewport, 'Administración');
+}
+
+async function runPlanogramChecks(surface, viewport) {
+  const selected = await selectSidebarTab(surface, viewport, 'planogram', 'tab-planogram');
+  const ready = await waitForCondition(surface, `(() => {
+    const panel = document.querySelector('[data-testid="planogram-panel"]');
+    const bar = panel ? panel.querySelector('.vg-subtabs-scroll') : null;
+    const table = document.querySelector('[data-testid="planogram-product-table"]');
+    return panel !== null && bar !== null && bar.querySelectorAll('button').length >= 2 && table !== null;
+  })()`, 8000);
+  const state = await surface.evaluate(`(() => {
+    const panel = document.querySelector('[data-testid="planogram-panel"]');
+    const bar = panel ? panel.querySelector('.vg-subtabs-scroll') : null;
+    const buttons = bar ? Array.from(bar.querySelectorAll('button')) : [];
+    const tops = buttons.map((button) => Math.round(button.getBoundingClientRect().top));
+    const panelRect = panel ? panel.getBoundingClientRect() : null;
+    const barRect = bar ? bar.getBoundingClientRect() : null;
+    const table = document.querySelector('[data-testid="planogram-product-table"]');
+    const tableRect = table ? table.getBoundingClientRect() : null;
+    return {
+      found: panel !== null && bar !== null,
+      buttons: buttons.length,
+      rowsOfButtons: new Set(tops).size,
+      panelWidth: panelRect ? Math.round(panelRect.width) : 0,
+      barClientWidth: bar ? bar.clientWidth : 0,
+      barScrollWidth: bar ? bar.scrollWidth : 0,
+      barRightOverflow: panelRect && barRect ? Math.round(barRect.right - panelRect.right) : 0,
+      tableTop: tableRect ? Math.round(tableRect.top) : 0,
+      docClientWidth: document.documentElement.clientWidth,
+      docScrollWidth: document.documentElement.scrollWidth
+    };
+  })()`);
+  assert(
+    `Planogramas · ${viewport.id} barra de subpestañas en una fila contenida sin ensanchar el documento`,
+    selected === true
+      && ready === true
+      && state.found === true
+      && state.buttons >= 2
+      && state.rowsOfButtons === 1
+      && state.barRightOverflow <= 1
+      && state.docScrollWidth <= state.docClientWidth,
+    formatDetails(state)
+  );
+  if (viewport.width <= 1023) {
+    assert(
+      `Planogramas · ${viewport.id} primera tabla visible antes del segundo viewport`,
+      state.tableTop > 0 && state.tableTop < viewport.height,
+      formatDetails(state)
+    );
+  }
+  await assertSurfaceClean(surface, viewport, 'Planogramas');
+}
+
+async function runProductLoadingChecks(surface, viewport) {
+  const selected = await selectSidebarTab(surface, viewport, 'product-loading', 'tab-product-loading');
+  const ready = await waitForCondition(surface, `(() => {
+    const panel = document.querySelector('[data-testid="coordinator-product-loading-tab"]');
+    const bar = panel ? panel.querySelector('.vg-subtabs-scroll') : null;
+    const table = document.querySelector('[data-testid="product-loading-orders-table"]');
+    return panel !== null && bar !== null && bar.querySelectorAll('button').length >= 6
+      && table !== null && table.querySelectorAll('tbody tr').length > 0;
+  })()`, 8000);
+  const state = await surface.evaluate(`(() => {
+    const panel = document.querySelector('[data-testid="coordinator-product-loading-tab"]');
+    const bar = panel ? panel.querySelector('.vg-subtabs-scroll') : null;
+    const buttons = bar ? Array.from(bar.querySelectorAll('button')) : [];
+    const tops = buttons.map((button) => Math.round(button.getBoundingClientRect().top));
+    const panelRect = panel ? panel.getBoundingClientRect() : null;
+    const barRect = bar ? bar.getBoundingClientRect() : null;
+    const table = document.querySelector('[data-testid="product-loading-orders-table"]');
+    const tableRect = table ? table.getBoundingClientRect() : null;
+    return {
+      found: panel !== null && bar !== null,
+      buttons: buttons.length,
+      rowsOfButtons: new Set(tops).size,
+      panelWidth: panelRect ? Math.round(panelRect.width) : 0,
+      barClientWidth: bar ? bar.clientWidth : 0,
+      barScrollWidth: bar ? bar.scrollWidth : 0,
+      barRightOverflow: panelRect && barRect ? Math.round(barRect.right - panelRect.right) : 0,
+      tableTop: tableRect ? Math.round(tableRect.top) : 0,
+      docClientWidth: document.documentElement.clientWidth,
+      docScrollWidth: document.documentElement.scrollWidth
+    };
+  })()`);
+  assert(
+    `Cargas y Rutas · ${viewport.id} barra de subpestañas contenida sin ensanchar el documento`,
+    selected === true
+      && ready === true
+      && state.found === true
+      && state.buttons >= 6
+      && state.barRightOverflow <= 1
+      && state.docScrollWidth <= state.docClientWidth,
+    formatDetails(state)
+  );
+  if (viewport.width <= 1023) {
+    assert(
+      `Cargas y Rutas · ${viewport.id} subpestañas en una fila desplazable y primera tabla antes del segundo viewport`,
+      state.rowsOfButtons === 1
+        && state.barScrollWidth > state.barClientWidth
+        && state.tableTop > 0
+        && state.tableTop < viewport.height,
+      formatDetails(state)
+    );
+  }
+  await assertSurfaceClean(surface, viewport, 'Cargas y Rutas');
 }
 
 async function runPreventiveChecks(surface, viewport) {
@@ -2161,6 +2361,7 @@ async function runWideTableChecks(surface, viewport) {
     return table !== null && table.querySelectorAll('tbody tr').length > 0;
   })()`, 8000);
   const spoilageState = await surface.evaluate(`(() => {
+    window.scrollTo(0, 0);
     const wrap = document.querySelector('.vg-spoilage-table-wrap');
     const table = document.querySelector('[data-testid="spoilage-records-table"]');
     const button = table ? table.querySelector('tbody tr [data-testid^="spoilage-act-"]') : null;
@@ -2170,6 +2371,7 @@ async function runWideTableChecks(surface, viewport) {
     return {
       found: table !== null,
       rows: table ? table.querySelectorAll('tbody tr').length : 0,
+      tableTop: table ? Math.round(table.getBoundingClientRect().top) : 0,
       wrapClientWidth: wrap ? wrap.clientWidth : 0,
       wrapScrollWidth: wrap ? wrap.scrollWidth : 0,
       actionVisible: wrapRect !== null && buttonRect !== null
@@ -2186,6 +2388,7 @@ async function runWideTableChecks(surface, viewport) {
       && spoilageState.found === true
       && spoilageState.rows > 0
       && spoilageState.actionVisible === true
+      && (viewport.width > 1023 || (spoilageState.tableTop > 0 && spoilageState.tableTop < viewport.height))
       && (spoilageDesktop
         ? spoilageState.wrapScrollWidth <= spoilageState.wrapClientWidth + 1
           && spoilageState.hintDisplay === 'none'
@@ -2201,6 +2404,7 @@ async function runWideTableChecks(surface, viewport) {
     return table !== null && table.querySelectorAll('tbody tr').length > 0;
   })()`, 8000);
   const breakdownState = await surface.evaluate(`(() => {
+    window.scrollTo(0, 0);
     const wrap = document.querySelector('.metric-breakdown-wrap');
     const table = wrap ? wrap.querySelector('.metric-breakdown-table') : null;
     const lastHeader = table ? table.querySelector('thead th:last-child') : null;
@@ -2210,6 +2414,7 @@ async function runWideTableChecks(surface, viewport) {
     return {
       found: table !== null,
       rows: table ? table.querySelectorAll('tbody tr').length : 0,
+      tableTop: table ? Math.round(table.getBoundingClientRect().top) : 0,
       wrapClientWidth: wrap ? wrap.clientWidth : 0,
       wrapScrollWidth: wrap ? wrap.scrollWidth : 0,
       lastHeaderText: lastHeader ? (lastHeader.textContent ?? '').trim() : '',
@@ -2227,6 +2432,7 @@ async function runWideTableChecks(surface, viewport) {
       && breakdownReady === true
       && breakdownState.found === true
       && breakdownState.rows > 0
+      && (viewport.width > 1023 || (breakdownState.tableTop > 0 && breakdownState.tableTop < viewport.height))
       && (breakdownDesktop
         ? breakdownState.lastHeaderVisible === true
           && breakdownState.wrapScrollWidth <= breakdownState.wrapClientWidth + 1
@@ -2385,11 +2591,15 @@ async function runExecutiveReportChecks(surface, viewport) {
     formatDetails(printState)
   );
 
+  await pressEscape(surface);
+  const closedByEscape = await waitForCondition(surface, `document.querySelector('.executive-report-sheet') === null`);
+  const reopenedClicked = await clickButtonByText(surface, 'Generar Informe Ejecutivo');
+  const reopenedReady = await waitForCondition(surface, `document.querySelector('.executive-report-sheet') !== null`);
   const closeClicked = await clickButtonByText(surface, 'Cerrar', '.executive-report-actions');
   const closed = await waitForCondition(surface, `document.querySelector('.executive-report-sheet') === null`);
   assert(
-    `Informe · ${viewport.id} cierra ExecutiveReportModal`,
-    closeClicked === true && closed === true
+    `Informe · ${viewport.id} cierra ExecutiveReportModal con Escape y con el botón Cerrar`,
+    closedByEscape === true && reopenedClicked === true && reopenedReady === true && closeClicked === true && closed === true
   );
   await assertSurfaceClean(surface, viewport, 'Informe Ejecutivo');
 }
@@ -2444,8 +2654,11 @@ async function runViewport(cdp, viewport) {
     await runChartChecks(surface, viewport);
     await runMapChecks(surface, viewport);
     await runSparePartsChecks(surface, viewport);
+    await runSparePartsCatalogChecks(surface, viewport);
     await runAuditChecks(surface, viewport);
     await runAdminChecks(surface, viewport);
+    await runPlanogramChecks(surface, viewport);
+    await runProductLoadingChecks(surface, viewport);
     await runPreventiveChecks(surface, viewport);
     await runWideTableChecks(surface, viewport);
     await runDetailChecks(surface, viewport);

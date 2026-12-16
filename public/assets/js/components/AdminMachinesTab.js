@@ -702,7 +702,7 @@ export const AdminMachinesTab = {
                 <input 
                   type="text" 
                   class="form-control" 
-                  placeholder="Buscar código, modelo, sede, ala..."
+                  placeholder="Buscar máquina o sede..."
                   v-model="searchQuery"
                   @input="loadMachines"
                 />

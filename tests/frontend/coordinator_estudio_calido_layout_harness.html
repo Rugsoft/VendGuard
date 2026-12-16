@@ -834,6 +834,26 @@
       if (url.includes('/coordinator/spare-parts/requests/pending-review')) {
         return jsonResponse({ success: true, data: buildPendingReviews() });
       }
+      if (url.includes('/coordinator/spare-parts/models')) {
+        return jsonResponse({ success: true, data: ['Sanden Vendo G-Drink', 'Necta Krea'] });
+      }
+      if (url.includes('/coordinator/spare-parts')) {
+        return jsonResponse({
+          success: true,
+          data: [
+            {
+              id: 1,
+              code: 'VALV-SOL-01',
+              name: 'Electroválvula de agua fría',
+              manufacturer: 'CEME',
+              category: 'HYDRAULIC',
+              reference_cost: 24.5,
+              compatible_models: ['Sanden Vendo G-Drink'],
+              is_active: true
+            }
+          ]
+        });
+      }
       if (url.includes('/coordinator/audit-log')) {
         return jsonResponse({ success: true, data: buildAuditEvents() });
       }
@@ -918,7 +938,7 @@
             },
             {
               id: 2, code: 'VEND-0102', model: 'Necta Krea',
-              machine_type: 'COFFEE', location_id: 12,
+              machine_type: 'HOT_DRINKS', location_id: 12,
               location_name: 'Campus Nord UPC', location_site_code: 'SEDE-BCN-02',
               floor_wing: 'Planta 1 - Hall', notes: '',
               is_active: true, has_active_ticket: false, is_in_warranty: false
@@ -926,12 +946,62 @@
           ]
         });
       }
+      if (url.includes('/coordinator/product-loading-orders')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            kpis: {
+              pending_picking_count: 1,
+              dispatched_count: 1,
+              confirmed_in_route_count: 1,
+              reconciled_today_count: 0
+            },
+            orders: [
+              {
+                id: 1,
+                order_code: 'OC-2026-001',
+                restocker_name: 'Lucía Reponedora BCN',
+                status: 'PENDING_PICKING',
+                status_label: 'En preparación',
+                active_items_count: 3,
+                total_requested_qty: 24,
+                total_dispatched_qty: 0,
+                created_at: '2026-12-16 08:00:00'
+              }
+            ]
+          }
+        });
+      }
+      if (url.includes('/coordinator/restocker-van-stocks')) {
+        return jsonResponse({ success: true, data: { kpis: {}, stocks: [] } });
+      }
+      if (url.includes('/coordinator/restock-visits')) {
+        return jsonResponse({ success: true, data: { kpis: {}, visits: [] } });
+      }
+      if (url.includes('/coordinator/cash-collections')) {
+        return jsonResponse({ success: true, data: { kpis: {}, collections: [] } });
+      }
+      if (url.includes('/coordinator/products')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            products: [],
+            kpis: {
+              total_products: 0,
+              active_products: 0,
+              cold_chain_products: 0,
+              consumable_and_ingredient_products: 0
+            }
+          }
+        });
+      }
       if (url.includes('/coordinator/users')) {
         return jsonResponse({
           success: true,
           data: [
-            { id: 8, name: 'Laia Técnica de Ruta', role: 'TECHNICIAN', is_active: true },
-            { id: 9, name: 'Jordi Técnico de Ruta', role: 'TECHNICIAN', is_active: true }
+            { id: 8, name: 'Laia Técnica de Ruta', email: 'laia.ruta@vendguard.internal', role: 'TECHNICIAN', is_active: true, active_assigned_incidents_count: 1, warranty_incidents_count: 1, is_on_call: true, telegram_linked: true },
+            { id: 9, name: 'Lucía Reponedora BCN', email: 'lucia.repostaje@vendguard.internal', role: 'RESTOCKER', is_active: true },
+            { id: 10, name: 'Sara Coordinadora', email: 'coordinacion@vendguard.internal', role: 'COORDINATOR', is_active: true }
           ]
         });
       }

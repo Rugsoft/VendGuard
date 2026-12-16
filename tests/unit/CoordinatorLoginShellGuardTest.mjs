@@ -283,6 +283,31 @@ assert(
   `shell markup length: ${shellMarkup.length}`
 );
 
+const machinesSrc = readFileSync(
+  new URL('../../public/assets/js/components/AdminMachinesTab.js', import.meta.url),
+  'utf8'
+);
+const usersSrc = readFileSync(
+  new URL('../../public/assets/js/components/AdminUsersTab.js', import.meta.url),
+  'utf8'
+);
+const locationsSrc = readFileSync(
+  new URL('../../public/assets/js/components/AdminLocationsTab.js', import.meta.url),
+  'utf8'
+);
+const ordersSrc = readFileSync(
+  new URL('../../public/assets/js/components/CoordinatorPreventiveOrdersTab.js', import.meta.url),
+  'utf8'
+);
+assert(
+  '1.17 Mobile drawer fits the full brand and mobile search inputs use concise placeholders',
+  /@media \(max-width: 1023px\)[\s\S]*?\.vg-sidebar\s*\{[^}]*width:\s*290px;/.test(styles)
+    && machinesSrc.includes('placeholder="Buscar máquina o sede..."')
+    && usersSrc.includes('placeholder="Buscar nombre, correo o tel..."')
+    && locationsSrc.includes('placeholder="Buscar sede o dirección..."')
+    && ordersSrc.includes('placeholder="Buscar código, modelo o sede..."')
+);
+
 console.log(`\n${assertions - failures}/${assertions} assertions passed.`);
 if (failures > 0) {
   process.exitCode = 1;

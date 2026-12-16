@@ -40,6 +40,28 @@ export const ExecutiveReportModal = {
     }
   },
   emits: ['close'],
+  watch: {
+    show(isOpen) {
+      if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+        return;
+      }
+      if (isOpen) {
+        window.addEventListener('keydown', this.handleKeydown);
+      } else {
+        window.removeEventListener('keydown', this.handleKeydown);
+      }
+    }
+  },
+  mounted() {
+    if (this.show && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('keydown', this.handleKeydown);
+    }
+  },
+  beforeUnmount() {
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('keydown', this.handleKeydown);
+    }
+  },
   computed: {
     kpis() {
       return this.summary?.kpis || {};
@@ -85,6 +107,11 @@ export const ExecutiveReportModal = {
     },
     closeModal() {
       this.$emit('close');
+    },
+    handleKeydown(event) {
+      if (this.show && event?.key === 'Escape') {
+        this.closeModal();
+      }
     },
     formatCategoryName(category) {
       const map = {

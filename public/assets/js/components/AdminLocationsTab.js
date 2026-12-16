@@ -850,7 +850,7 @@ export const AdminLocationsTab = {
                 <input 
                   type="text" 
                   class="form-control" 
-                  placeholder="Buscar por código, nombre, dirección o contacto..."
+                  placeholder="Buscar sede o dirección..."
                   v-model="searchQuery"
                   @input="loadLocations"
                 />

@@ -74,15 +74,15 @@
 
 **Criterio de cierre.** La cabecera debe mantener título y acciones legibles en una sola fila o en dos filas ordenadas, sin apilar los botones en escritorio. En móvil, los botones deben caber dentro del ancho del modal o envolver por botón sin recortar texto. Añadir una prueba de layout a 1440 px y 360 px que mida la cabecera, ambos botones y el `scrollWidth` del botón primario.
 
-**Corrección aplicada (2026-12-16).** La cabecera de `ExecutiveReportModal` usa ahora clases propias (`.executive-report-actions__heading`, `__title`, `__subtitle` y `__buttons`) con estilos en `styles.css`, en lugar de los `span` inline y del grupo flexible anterior. En escritorio, el título y el subtítulo se apilan en columna y `.executive-report-actions__buttons` mantiene los botones en una sola fila con `flex-wrap: nowrap` y `flex: 0 0 auto`. Por debajo de 640 px, la cabecera permite que el grupo baje a una fila propia, los botones envuelven dentro del ancho disponible y cada botón limita su ancho al 100 %.
+**Corrección aplicada (2026-12-16).** La cabecera de `ExecutiveReportModal` usa ahora clases propias (`.executive-report-actions__heading`, `__title`, `__subtitle` y `__buttons`) con estilos en `styles.css`, en lugar de los `span` inline y del grupo flexible anterior. En escritorio, el título y el subtítulo se apilan en columna y `.executive-report-actions__buttons` mantiene los botones en una sola fila con `flex-wrap: nowrap` y `flex: 0 0 auto`. Por debajo de 640 px, la cabecera permite que el grupo baje a una fila propia, los botones envuelven dentro del ancho disponible y cada botón limita su ancho al 100 %. Además, `ExecutiveReportModal` registra un listener de teclado al abrir (`watch.show` / `mounted` / `beforeUnmount`) para cerrarse con `Escape`.
 
 **Verificación (2026-12-16).**
 
-- Medición en la app real a 1440 px: la cabecera mide 62 px de alto; ambos botones comparten `top = 33` (izquierda 782, derecha 992) y quedan dentro de la cabecera (`scrollWidth = clientWidth = 794`).
+- Medición en la app real a 1440 px: la cabecera mide 62 px de alto; ambos botones comparten `top = 33` (izquierda 782, derecha 992) y quedan dentro de la cabecera (`scrollWidth = clientWidth = 794`); pulsar `Escape` cierra el modal.
 - Medición en la app real a 360 px: la cabecera mide 310 px con `scrollWidth = clientWidth = 310`; «Imprimir / Guardar PDF» ocupa de `x = 24` a `x = 224` (200 px) y «Cerrar» baja a la línea siguiente, ambos íntegros dentro de la tarjeta.
-- La hoja A4 conserva su propio scroll horizontal a 360 px (`scrollWidth = 515` dentro de 310 px); esta corrección cubre la cabecera y el botón de impresión, no la vista previa A4.
-- `node tests/unit/ExecutiveReportModalTest.mjs` → **24/24** aserciones (nuevas 4.6 y 4.7).
-- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **271/271** aserciones en los 4 viewports, incluida la nueva comprobación de cabecera para Informe Ejecutivo.
+- La hoja A4 conserva su propio scroll horizontal a 360 px (`scrollWidth = 515` dentro de 310 px); esta corrección cubre la cabecera, el botón de impresión y el cierre con `Escape`, no la vista previa A4.
+- `node tests/unit/ExecutiveReportModalTest.mjs` → **25/25** aserciones (4.6, 4.7 y nueva 4.8 de cierre con `Escape`).
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **367/367** aserciones en los 4 viewports (incluidas comprobaciones de cabecera y cierre con `Escape` y «Cerrar»).
 
 **Archivos relacionados.**
 
@@ -166,15 +166,15 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 **Criterio de cierre.** La columna de acciones debe reservar ancho suficiente para mostrar los botones en una fila o, como máximo, en dos filas equilibradas; no debe apilar tres botones en tres líneas a 1440 px. Añadir una comprobación de layout en navegador real para ambas tablas.
 
-**Corrección aplicada (2026-12-16).** Ambas tablas usan ahora `table-layout: fixed` con anchos de columna definidos en `styles.css` (clases `.admin-machines-table` y `.admin-users-table`), en lugar de anchos inline dispersos en los `<th>`. La columna de acciones recibe 363 px en Parque de Máquinas y 343 px en Personal Interno a escritorio, con `.vg-row-actions { flex-wrap: nowrap }`, suficiente para los cuatro y tres botones en una sola fila. Por debajo de 1350 px, la media query reduce los anchos de las demás columnas y deja la columna de acciones en 293 px y 283 px con `flex-wrap: wrap`, de modo que los botones ocupan como máximo dos filas y la tabla cabe sin scroll horizontal a 1280 px. Las celdas permiten `overflow-wrap: anywhere` para que los textos largos no desborden las columnas fijas.
+**Corrección aplicada (2026-12-16).** Ambas tablas usan ahora `table-layout: fixed` con anchos de columna definidos en `styles.css` (clases `.admin-machines-table` y `.admin-users-table`), en lugar de anchos inline dispersos en los `<th>`. La columna de acciones recibe 333 px en Parque de Máquinas y 265 px en Personal Interno a escritorio, con `.vg-row-actions { flex-wrap: nowrap }`, suficiente para los cuatro y tres botones en una sola fila. Por debajo de 1350 px, la media query ajusta las columnas (235 px y 200 px para acciones con `flex-wrap: wrap`), de modo que los botones ocupan como máximo dos filas y la tabla cabe sin scroll horizontal a 1280 px. Las celdas permiten `overflow-wrap: anywhere` para que los textos largos no desborden las columnas fijas. Tras una segunda revisión visual a 1280 px y 1440 px se añadió un ajuste adicional en `styles.css`: las cabeceras (`thead th`) pasan a `white-space: normal` con `padding: 12px 12px` y las insignias (`.badge`) dentro de `tbody td` pasan a `white-space: normal; max-width: 100%;` para evitar que «Bebidas calientes (Café e infusiones)» pise `Estado Operativo`, que los roles largos pisen `Carga de Averías` o que se solapen `Estado Operativo`, `Carga de Averías` y `Guardia de Frío`.
 
 **Verificación (2026-12-16).**
 
-- Medición en la app real a 1440 px: Parque de Máquinas ocupa 1143 px dentro de un contenedor de 1143 px (`scrollWidth = clientWidth`); los botones «Editar», «Trasladar», «Baja» y «QR» comparten `top = 576` en una fila y la fila mide 105 px. Personal Interno ocupa 1143 px sin scroll; «Editar», «Clave» y «Baja» comparten `top = 620` en una fila y la fila mide 121 px.
-- Medición en la app real a 1280 px: ambas tablas ocupan 983 px dentro de 983 px sin scroll horizontal; Parque de Máquinas reparte las acciones en dos filas (fila de 123 px) y Personal Interno las mantiene en una fila (fila de 140 px). Ninguna celda desborda su ancho (`scrollWidth = clientWidth`).
-- `node tests/unit/AdminMachinesTabTest.mjs` → **70/70** aserciones (nueva 8.10).
-- `node tests/unit/AdminUsersTabTest.mjs` → **77/77** aserciones (nueva 7.11).
-- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **299/299** aserciones en los 4 viewports, con 16 comprobaciones nuevas de Administración (carga y filas de botones de ambas tablas, sin scroll horizontal en escritorio).
+- Medición en la app real a 1440 px: Parque de Máquinas y Personal Interno ocupan 1143 px dentro de 1143 px (`scrollWidth = clientWidth`); todos los botones de acción comparten una sola fila (`btnRows: [1]`), `VEND-0101` queda en una línea junto al botón QR y ninguna cabecera ni insignia `.badge` desborda su celda (`thOv = []`, `tdOv = []`).
+- Medición en la app real a 1280 px: ambas tablas ocupan 983 px dentro de 983 px sin scroll horizontal (`btnRows: [2]`); `Estado Operativo`, `Carga de Averías`, `Guardia de Frío` y las insignias «Bebidas calientes (Café e infusiones)» y «Cargador / Reponedor de Ruta» quedan contenidas dentro de sus celdas sin solapes (`thOv = []`, `tdOv = []`).
+- `node tests/unit/AdminMachinesTabTest.mjs` → **71/71** aserciones (8.10 y nueva 8.11).
+- `node tests/unit/AdminUsersTabTest.mjs` → **78/78** aserciones (7.11 y nueva 7.12).
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **327/327** aserciones en los 4 viewports (incluidas comprobaciones de cero desbordamiento en cabeceras e insignias sobre fixtures con `HOT_DRINKS`, `RESTOCKER` y `COORDINATOR`).
 
 **Archivos relacionados.**
 
@@ -211,14 +211,15 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 **Criterio de cierre.** La navegación debe hacer visible al menos una pista de que hay más elementos, compactar las cabeceras o grupos, o reservar un alto que evite ocultar vistas principales en 900 px. La marca debe caber completa en escritorio.
 
-**Corrección aplicada (2026-12-16).** La barra lateral compacta su navegación en escritorio: ítems de 32 px, grupos y etiquetas con menos margen, y pie de usuario más bajo (165 px frente a 185 px). La marca reduce su padding y separación para que «VendGuard · Coordinación» quepa completa en 240 px. El `<nav>` queda dentro de `.vg-sidebar__nav-wrap`, que muestra un degradado inferior y una barra de scroll fina cuando el alto es corto (`max-height: 820px`), como pista de que hay más elementos. El pie usa clases propias en lugar de estilos inline.
+**Corrección aplicada (2026-12-16).** La barra lateral compacta su navegación en escritorio: ítems de 32 px, grupos y etiquetas con menos margen, y pie de usuario más bajo (165 px frente a 185 px). La marca reduce su padding y separación para que «VendGuard · Coordinación» quepa completa en 240 px en escritorio, y en el cajón móvil (`@media (max-width: 1023px)`) el ancho pasa a 290 px (`max-width: 86vw`) con `padding: 0 10px` y `gap: 6px` para que «VendGuard · Coordinación» no se trunque a 360 px. El `<nav>` queda dentro de `.vg-sidebar__nav-wrap`, que muestra un degradado inferior y una barra de scroll fina cuando el alto es corto (`max-height: 820px`), como pista de que hay más elementos. El pie usa clases propias en lugar de estilos inline.
 
 **Verificación (2026-12-16).**
 
 - Medición en la app real a 1440 × 900 px: la marca ocupa 177 px de 177 px disponibles (`scrollWidth = clientWidth`); la navegación mide 679 px de alto con `scrollHeight = clientHeight = 679`; los 14 ítems están visibles, incluido «Ausencias» (`lastVisible = true`); el degradado inferior queda en `opacity = 0`.
 - Medición en la app real a 1280 × 720 px: la marca sigue completa (177/177); la navegación tiene 615 px de contenido en 499 px visibles y el degradado inferior queda en `opacity = 1` como pista de scroll; el pie mide 165 px.
-- `node tests/unit/CoordinatorLoginShellGuardTest.mjs` → **16/16** aserciones (nueva 1.14).
-- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **301/301** aserciones en los 4 viewports, con 2 comprobaciones nuevas de marca completa y navegación inferior visible o con pista de scroll en 1440 y 1280.
+- Medición en la app real a 360 × 800 px (cajón abierto de 290 px): la marca «VendGuard · Coordinación» mide `scrollWidth = clientWidth = 177`, sin truncado.
+- `node tests/unit/CoordinatorLoginShellGuardTest.mjs` → **18/18** aserciones (1.14 y nueva 1.17).
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **367/367** aserciones en los 4 viewports, con comprobaciones de marca completa tanto en escritorio (1440/1280) como en el cajón móvil (768/360).
 
 **Archivos relacionados.**
 
@@ -337,23 +338,47 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 **Criterio de cierre.** En móvil, las subpestañas deben caber en una fila desplazable horizontalmente o en un selector compacto, con la primera tabla visible antes del segundo viewport.
 
-**Corrección aplicada (2026-12-16).** Las barras de subpestañas de Preventivo y Administración usan `.vg-subtabs-card`, `.vg-subtabs-bar`, `.vg-subtabs-label-wrap`, `.vg-subtabs-label`, `.vg-subtabs-note` y `.vg-subtabs-scroll`; Métricas, Repuestos y Stock Furgonetas usan `.vg-subtabs-scroll`. Por debajo de 1024 px, la tarjeta se reduce a una fila de botones con scroll horizontal, se ocultan la etiqueta y la nota secundaria, y los botones no se parten. En `Listado de Órdenes` se compactan además el hueco del componente, el padding de la tarjeta de cabecera y los filtros para que la tabla entre en el primer viewport.
+**Corrección aplicada (2026-12-16).** Las barras de subpestañas de Preventivo y Administración usan `.vg-subtabs-card`, `.vg-subtabs-bar`, `.vg-subtabs-label-wrap`, `.vg-subtabs-label`, `.vg-subtabs-note` y `.vg-subtabs-scroll`; Métricas, Repuestos, Stock Furgonetas, Planogramas (`CoordinatorPlanogramTab.js`, con `role="tablist"` y `role="tab"`), Cargas y Rutas (`CoordinatorProductLoadingTab.js`, con `role="tablist"`, `role="tab"`, `.vg-loading-header`, `.vg-loading-subtitle`, `.vg-loading-kpis` y `.vg-loading-filters`) y las dimensiones de `MetricBreakdownTable.js` usan `.vg-subtabs-scroll`. Por debajo de 1024 px, las tarjetas/cabeceras se reducen a una fila de botones con scroll horizontal, se ocultan subtítulos y notas secundarias, y los botones no se parten ni ensanchan el documento aunque un botón largo («Planograma por Máquina (Matriz de Carriles)») supere los 321 px del contenedor móvil. Además, en `Listado de Órdenes`, `Cargas y Rutas` (`Órdenes de Carga`), `Actas de Merma APPCC` (`.vg-spoilage-kpi-grid` y `.vg-spoilage-filters` en 2 columnas y `.vg-spoilage-panel--records` reordenada por encima de cuarentenas solo en móvil), `Personal Interno` (`.vg-admin-users-filters`), `Métricas y BI` (`.vg-metrics-toolbar`, `Desglose Multidimensional` y `AuditLogViewer`) y `Catálogo y Taller` (`.vg-spare-parts-kpis` en rejilla 2 × 2 y `.vg-spare-parts-toolbar` / `.vg-spare-parts-filters`) se compactan KPIs, barras y filtros en móvil para que la primera tabla entre siempre antes del segundo viewport.
 
 **Verificación (2026-12-16).**
 
-- Medición en la app real a 360 × 800 px: la tarjeta de subpestañas mide 66 px de alto (antes 345 px); los seis botones comparten `top = 199` en una fila con `scrollWidth = 1046` dentro de `299` px; la tabla de `Listado de Órdenes` empieza en `y = 768`, antes del segundo viewport, y el documento no desborda (`scrollWidth = clientWidth = 345`).
-- Medición en la app real a 768 × 1024 px: la tarjeta mide 66 px, los seis botones comparten `top = 165` y la tabla empieza en `y = 577`.
+- Medición en la app real a 360 × 800 px (primera tabla antes de `y = 800`, con `scrollWidth = clientWidth = 345`):
+  - `Preventivo > Listado de Órdenes`: tarjeta de subpestañas de 66 px (`scrollWidth = 1046` en `299` px), primera tabla en `y = 768`.
+  - `Preventivo > Actas de Merma APPCC`: KPIs 2 × 2 y filtros 2 × 3 compactos; `spoilage-records-table` baja de `y = 1774` a `y = 764`.
+  - `Administración > Parque de Máquinas` (`y = 784`), `Sedes` (`y = 614`) y `Personal Interno` (baja de `y = 849` a `y = 649`).
+  - `Métricas y BI > Desglose Multidimensional` (baja de `y = 952` a `y = 738`) y `Pistas de Auditoría` (baja de `y = 982` a `y = 775`).
+  - `Repuestos > Catálogo y Taller` (baja de `y = 1211` a `y = 753`) y `Stock Furgonetas` (`y = 380`).
+  - `Planogramas`: fila desplazable de 48 px (`scrollWidth = 568` en `321` px), `planogram-product-table` en `y = 760`.
+  - `Cargas y Rutas`: seis subpestañas pasan de 5 filas (204 px) a 1 fila desplazable de 48 px (`scrollWidth = 944` en `321` px), `product-loading-orders-table` baja de `y = 1012` a `y = 690`.
+- Medición en la app real a 768 × 1024 px: todas las subpestañas mantienen fila desplazable y la primera tabla visible dentro del primer viewport.
 - `node tests/unit/CoordinatorLoginShellGuardTest.mjs` → **17/17** aserciones (nueva 1.16).
-- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **315/315** aserciones en los 4 viewports, con 2 comprobaciones nuevas de fila desplazable y primera tabla visible en 768 y 360.
+- `node tests/frontend/coordinator_planogram_tab.test.mjs` → **51/51** aserciones (nueva 5.9).
+- `node tests/frontend/coordinator_product_loading_tab.test.mjs` → **82/82** aserciones (nueva 8.18).
+- `node tests/unit/SanitarySpoilageFrontendTest.mjs` → **80/80** aserciones (nueva 6.10).
+- `node tests/unit/CoordinatorSparePartsTabTest.mjs` → **57/57** aserciones (nueva 7.6).
+- `node tests/unit/AdminUsersTabTest.mjs` → **78/78**, `AuditLogViewerTest.mjs` → **43/43**, `MetricComponentsTest.mjs` → **30/30**, `CoordinatorZeroEmojiGuardTest.mjs` → **15/15**.
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **367/367** aserciones en los 4 viewports (incluidas comprobaciones de fila desplazable, primera tabla antes del segundo viewport y cero overflow en `Actas de Merma`, `Personal Interno`, `Desglose Multidimensional`, `Pistas de Auditoría`, `Catálogo y Taller`, `Planogramas` y `Cargas y Rutas`).
 
 **Archivos relacionados.**
 
 - `public/assets/js/views/CoordinatorDashboardView.js`
 - `public/assets/js/views/CoordinatorMetricsView.js`
 - `public/assets/js/components/CoordinatorVanStockTab.js`
+- `public/assets/js/components/CoordinatorPlanogramTab.js`
+- `public/assets/js/components/CoordinatorProductLoadingTab.js`
 - `public/assets/js/components/CoordinatorPreventiveOrdersTab.js`
+- `public/assets/js/components/CoordinatorSanitarySpoilageTab.js`
+- `public/assets/js/components/AdminUsersTab.js`
+- `public/assets/js/components/MetricBreakdownTable.js`
+- `public/assets/js/components/AuditLogViewer.js`
+- `public/assets/js/components/CoordinatorSparePartsTab.js`
 - `public/assets/css/styles.css`
 - `tests/unit/CoordinatorLoginShellGuardTest.mjs`
+- `tests/frontend/coordinator_planogram_tab.test.mjs`
+- `tests/frontend/coordinator_product_loading_tab.test.mjs`
+- `tests/unit/SanitarySpoilageFrontendTest.mjs`
+- `tests/unit/CoordinatorSparePartsTabTest.mjs`
+- `tests/frontend/coordinator_estudio_calido_layout_harness.html`
 - `tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`
 
 ---
@@ -380,13 +405,14 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 **Criterio de cierre.** Ajustar anchos de buscadores y campos, resumir la columna ESTADO o usar una etiqueta corta, equilibrar la rejilla de KPIs y añadir cierre con `Escape` al modal de auditoría.
 
-**Corrección aplicada (2026-12-16).** Los buscadores de Parque de Máquinas y Zonas Operativas amplían su ancho máximo a 420 px. En Administración > Sedes, nombre, dirección y contacto dejan de usar `text-truncate` y pasan a `.vg-admin-locations-table__text` con salto de línea. En `RootCauseCatalogModal`, «Nombre vigente» y «Descripción técnica» ocupan toda la fila con `.vg-taxonomy-field--wide`. En Visitas In Situ y FEFO, la tabla usa la etiqueta corta `Completada` / `Abortada` con `.vg-visit-status-badge` y conserva el texto completo en `title`. La rejilla de KPIs de Registro de Jornada y Horas usa `.vg-work-hours-kpis` con 4 columnas en escritorio, 2 en tablet y 1 en móvil. `AuditLogViewer` registra `keydown` en `mounted`, cierra el modal con `Escape` y retira el listener en `beforeUnmount`.
+**Corrección aplicada (2026-12-16).** Los buscadores de Parque de Máquinas y Zonas Operativas amplían su ancho máximo a 420 px y los buscadores de `AdminMachinesTab` («Buscar máquina o sede...»), `CoordinatorPreventiveOrdersTab` («Buscar código, modelo o sede...»), `AdminUsersTab` («Buscar nombre, correo o tel...») y `AdminLocationsTab` («Buscar sede o dirección...») adoptan placeholders concisos que caben íntegros a 360 px. En Administración > Sedes, nombre, dirección y contacto dejan de usar `text-truncate` y pasan a `.vg-admin-locations-table__text` con salto de línea. En `RootCauseCatalogModal`, «Nombre vigente» y «Descripción técnica» ocupan toda la fila con `.vg-taxonomy-field--wide`, y la fila de cada solución (`.vg-taxonomy-catalog__solution`) pasa el `<input>` «Nombre de la solución» a su propia fila completa (`grid-column: 1 / -1`) debajo del código y las insignias. En Visitas In Situ y FEFO, la tabla usa la etiqueta corta `Completada` / `Abortada` con `.vg-visit-status-badge` y conserva el texto completo en `title`. La rejilla de KPIs de Registro de Jornada y Horas usa `.vg-work-hours-kpis` con 4 columnas en escritorio, 2 en tablet y 1 en móvil. `AuditLogViewer` registra `keydown` en `mounted`, cierra el modal con `Escape` y retira el listener en `beforeUnmount`.
 
 **Verificación (2026-12-16).**
 
-- App real a 1440 × 900 px: en Sedes, nombre y dirección caben en una línea (`scrollWidth = clientWidth = 225`); «Carles Coordinador» se muestra completo en dos líneas. En Registro de Jornada y Horas, los 8 KPIs se reparten en 2 filas de 4 tarjetas (`grid-template-columns: 277.25px × 4`). En Pistas de Auditoría, `Escape` cierra el modal «Ver JSON».
-- Pruebas unitarias: `CoordinatorFleetTabTest` 26/26, `OperationalZoneManagementTabTest` 54/54, `AdminLocationsTabTest` 101/101, `RootCauseTaxonomyFrontendAndPwaTest` 34/34, `coordinator_product_loading_tab.test.mjs` 81/81, `CoordinatorWorkHoursTabTest` 59/59 y `AuditLogViewerTest` 43/43.
-- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **319/319** aserciones en los 4 viewports, con 4 comprobaciones nuevas de cierre con `Escape` del modal de auditoría.
+- App real a 1440 × 900 px: en Sedes, nombre y dirección caben en una línea (`scrollWidth = clientWidth = 225`); «Carles Coordinador» se muestra completo en dos líneas. En `RootCauseCatalogModal`, los campos «Nombre de la solución» pasan de 318 px a 627 px útiles (`scrollWidth = clientWidth = 627`, sin truncado para «Recalibración y ajuste de sonda NTC en cámara»). En Registro de Jornada y Horas, los 8 KPIs se reparten en 2 filas de 4 tarjetas (`grid-template-columns: 277.25px × 4`). En Pistas de Auditoría, `Escape` cierra el modal «Ver JSON».
+- App real a 360 × 800 px: los cuatro buscadores caben sin recortar su placeholder (`Parque de Máquinas`: 168 ≤ 213 px; `Listado de Órdenes`: 214 ≤ 251 px; `Personal Interno`: 197 ≤ 229 px; `Sedes`: 172 ≤ 213 px).
+- Pruebas unitarias: `CoordinatorFleetTabTest` 26/26, `OperationalZoneManagementTabTest` 54/54, `AdminLocationsTabTest` 101/101, `RootCauseTaxonomyFrontendAndPwaTest` **35/35** (nueva 5.5), `CoordinatorLoginShellGuardTest` **18/18** (nueva 1.17), `CoordinatorPreventiveComponentsTest` 73/73, `AdminMachinesTabTest` 71/71, `AdminUsersTabTest` 78/78, `CoordinatorWorkHoursTabTest` 59/59 y `AuditLogViewerTest` 43/43.
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **367/367** aserciones en los 4 viewports.
 
 **Archivos relacionados.**
 
@@ -500,4 +526,4 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 Este acta se actualizará cuando cada hallazgo se corrija: el estado pasará de **Abierto** a **Cerrado (fecha)** y se añadirá la evidencia focalizada que lo demuestre, incluida la comprobación manual reproducible o la prueba de regresión.
 
-**Estado del árbol:** rama `re-design-coordinator-subtabs`, HEAD `d4d867fe`. La revisión visual no modificó código ni datos. Alteraciones posteriores: creación de este documento y correcciones de H-45-UI-01 (`ExecutiveReportModal.js`, `styles.css`, `ExecutiveReportModalTest.mjs`), H-45-UI-02 (`AuditLogViewer.js`, `styles.css`, `AuditLogViewerTest.mjs`), H-45-UI-03 (`AdminMachinesTab.js`, `AdminUsersTab.js`, `styles.css`, `AdminMachinesTabTest.mjs`, `AdminUsersTabTest.mjs`), H-45-UI-04 (`CoordinatorDashboardView.js`, `styles.css`, `CoordinatorLoginShellGuardTest.mjs`), H-45-UI-05 (`CoordinatorPreventiveOrdersTab.js`, `CoordinatorSanitarySpoilageTab.js`, `MetricBreakdownTable.js`, `styles.css`, `CoordinatorPreventiveComponentsTest.mjs`, `SanitarySpoilageFrontendTest.mjs`, `MetricComponentsTest.mjs`), H-45-UI-06 (`NativeSvgQrRenderer.php`, `NativeSvgQrRendererTest.php`), H-45-UI-07 (`CoordinatorDashboardView.js`, `CoordinatorMetricsView.js`, `CoordinatorVanStockTab.js`, `CoordinatorPreventiveOrdersTab.js`, `styles.css`, `CoordinatorLoginShellGuardTest.mjs`) y H-45-UI-08 (`CoordinatorFleetTab.js`, `OperationalZoneManagementTab.js`, `AdminLocationsTab.js`, `CoordinatorRootCauseCatalogModal.js`, `CoordinatorProductLoadingTab.js`, `CoordinatorWorkHoursTab.js`, `AuditLogViewer.js`, `styles.css`, `CoordinatorFleetTabTest.mjs`, `OperationalZoneManagementTabTest.mjs`, `AdminLocationsTabTest.mjs`, `RootCauseTaxonomyFrontendAndPwaTest.mjs`, `coordinator_product_loading_tab.test.mjs`, `CoordinatorWorkHoursTabTest.mjs`, `AuditLogViewerTest.mjs`) y H-45-UI-09 (`SanitarySpoilageOfficialActModal.js`, `QrLabelModal.js`, `SanitarySpoilageFrontendTest.mjs`, `QrCoordinatorComponentsTest.mjs`), las cinco primeras, la séptima y la octava con regresión en `CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`.
+**Estado del árbol:** rama `re-design-coordinator-subtabs`, HEAD `0a5ac7ab` (con ajustes posteriores de solapes en tablas de Administración, subpestañas compactas con primera tabla en el primer viewport en móvil y pulido de catálogo/Escape/placeholders/cajón pendientes de commit). La revisión visual no modificó código ni datos. Alteraciones posteriores: creación de este documento y correcciones de H-45-UI-01 (`ExecutiveReportModal.js`, `styles.css`, `ExecutiveReportModalTest.mjs`), H-45-UI-02 (`AuditLogViewer.js`, `styles.css`, `AuditLogViewerTest.mjs`), H-45-UI-03 (`AdminMachinesTab.js`, `AdminUsersTab.js`, `styles.css`, `AdminMachinesTabTest.mjs`, `AdminUsersTabTest.mjs`, `coordinator_estudio_calido_layout_harness.html`, `CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`), H-45-UI-04 (`CoordinatorDashboardView.js`, `styles.css`, `CoordinatorLoginShellGuardTest.mjs`), H-45-UI-05 (`CoordinatorPreventiveOrdersTab.js`, `CoordinatorSanitarySpoilageTab.js`, `MetricBreakdownTable.js`, `styles.css`, `CoordinatorPreventiveComponentsTest.mjs`, `SanitarySpoilageFrontendTest.mjs`, `MetricComponentsTest.mjs`), H-45-UI-06 (`NativeSvgQrRenderer.php`, `NativeSvgQrRendererTest.php`), H-45-UI-07 (`CoordinatorDashboardView.js`, `CoordinatorMetricsView.js`, `CoordinatorVanStockTab.js`, `CoordinatorPlanogramTab.js`, `CoordinatorProductLoadingTab.js`, `CoordinatorPreventiveOrdersTab.js`, `CoordinatorSanitarySpoilageTab.js`, `AdminUsersTab.js`, `MetricBreakdownTable.js`, `AuditLogViewer.js`, `CoordinatorSparePartsTab.js`, `styles.css`, `CoordinatorLoginShellGuardTest.mjs`, `coordinator_planogram_tab.test.mjs`, `coordinator_product_loading_tab.test.mjs`, `SanitarySpoilageFrontendTest.mjs`, `CoordinatorSparePartsTabTest.mjs`, `coordinator_estudio_calido_layout_harness.html`, `CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`) y H-45-UI-08 (`CoordinatorFleetTab.js`, `OperationalZoneManagementTab.js`, `AdminLocationsTab.js`, `CoordinatorRootCauseCatalogModal.js`, `CoordinatorProductLoadingTab.js`, `CoordinatorWorkHoursTab.js`, `AuditLogViewer.js`, `AdminMachinesTab.js`, `AdminUsersTab.js`, `CoordinatorPreventiveOrdersTab.js`, `styles.css`, `CoordinatorFleetTabTest.mjs`, `OperationalZoneManagementTabTest.mjs`, `AdminLocationsTabTest.mjs`, `RootCauseTaxonomyFrontendAndPwaTest.mjs`, `coordinator_product_loading_tab.test.mjs`, `CoordinatorWorkHoursTabTest.mjs`, `AuditLogViewerTest.mjs`, `CoordinatorLoginShellGuardTest.mjs`) y H-45-UI-09 (`SanitarySpoilageOfficialActModal.js`, `QrLabelModal.js`, `SanitarySpoilageFrontendTest.mjs`, `QrCoordinatorComponentsTest.mjs`), las cinco primeras, la séptima y la octava con regresión en `CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`.

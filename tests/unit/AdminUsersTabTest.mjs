@@ -455,6 +455,10 @@ console.log('\n--- BLOQUE 7: Reactivación y Template HTML ---');
     template.includes('admin-actions-col') &&
     styles.includes('.admin-users-table .admin-actions-col') &&
     styles.includes('flex-wrap: nowrap'));
+  assert('7.12 La tabla de personal permite salto de línea en cabeceras e insignias de rol para evitar solapes',
+    styles.includes('.admin-users-table thead th') &&
+    styles.includes('.admin-users-table tbody td .badge') &&
+    styles.includes('white-space: normal;'));
 }
 
 // --------------------------------------------------------------------

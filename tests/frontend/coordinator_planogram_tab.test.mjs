@@ -555,6 +555,12 @@ async function runTests() {
     'applyPlanogramPreset',
     'clonePlanogram'
   ].every((method) => typeof api.coordinator[method] === 'function'));
+  assert(
+    '5.9 La barra de subpestañas usa vg-subtabs-scroll para desplazarse en móvil sin desbordar',
+    CoordinatorPlanogramTab.template.includes('vg-action-group vg-subtabs-scroll')
+      && CoordinatorPlanogramTab.template.includes('role="tablist"')
+      && CoordinatorPlanogramTab.template.includes('role="tab"')
+  );
 
   console.log('\n======================================================================');
   if (failures === 0) {

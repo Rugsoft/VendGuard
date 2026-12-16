@@ -213,6 +213,22 @@ assert('4.7 El CSS mantiene los botones en fila en escritorio y permite envolver
   stylesContent.includes('@media (max-width: 640px)') &&
   stylesContent.includes('max-width: 100%'));
 
+let escapeClosed = false;
+const reportVm = {
+  show: true,
+  closeModal() {
+    escapeClosed = true;
+  }
+};
+ExecutiveReportModal.methods.handleKeydown.call(reportVm, { key: 'Enter' });
+const keptOpenOnEnter = !escapeClosed;
+ExecutiveReportModal.methods.handleKeydown.call(reportVm, { key: 'Escape' });
+assert('4.8 ExecutiveReportModal cierra con Escape solo cuando está abierto',
+  keptOpenOnEnter &&
+  escapeClosed &&
+  typeof ExecutiveReportModal.beforeUnmount === 'function' &&
+  typeof ExecutiveReportModal.watch?.show === 'function');
+
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions} aserciones superadas exitosamente (100% PASS).`);
 console.log(' CONDICIÓN T-MET-14 VERIFICADA SATISFACTORIAMENTE.');
