@@ -175,9 +175,9 @@ assert('1.3 La insignia es un botón interactivo real que no propaga el clic de 
   /<button[\s\S]{0,600}vg-row-comments-badge[\s\S]{0,900}@click\.stop="openCommentsModal\(inc\)"/.test(dashboardTemplate),
   'El botón de la insignia debe enlazar @click.stop="openCommentsModal(inc)".');
 
-assert('1.4 La insignia incorpora el icono de conversación',
-  dashboardTemplate.includes('💬'),
-  'Se esperaba el icono de diálogo en la insignia de la fila.');
+assert('1.4 La insignia incorpora el icono SVG de conversación',
+  dashboardTemplate.includes('<VgIcon name="message-square"') && !dashboardTemplate.includes('💬'),
+  'Se esperaba <VgIcon name="message-square"> en la insignia de la fila, sin emoji.');
 
 assert('1.5 El contador numérico se renderiza desde la computada commentCountOf',
   dashboardTemplate.includes('{{ commentCountOf(inc) }}') && dashboardTemplate.includes('data-testid="row-comments-count"'),

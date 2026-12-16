@@ -2,7 +2,7 @@
  * VendGuard - AppNavbar Component (AppNavbar.js)
  * 
  * Top application navigation bar providing:
- * - Brand logo and title with Docker Design Tokens (Inter & DM Sans, #2560ff).
+ * - Brand logo and title with Estudio Cálido Design Tokens (Inter & DM Sans, var(--color-primary)).
  * - Contextual session badges (Site code badge for Location Responsible, Role badge for Coordinator/Technician).
  * - Accessible logout action invoking store.clearSession() and emitting 'logout'.
  * - Global network loading indicator bar.
@@ -10,14 +10,17 @@
  *   RF-06.1 y RF-06.5, D4): con acciones pendientes o en conflicto el botón
  *   bloquea la salida y muestra el recuento; con la bandeja vacía limpia la
  *   copia local del técnico para dejar el dispositivo listo para otro operario.
+ * - Iconografía SVG lineal mediante VgIcon (cero emojis y cero literales hex).
  */
 
 import { store } from '../store.js';
 import { OfflineStorage } from '../utils/OfflineStorage.js';
 import { OFFLINE_QUEUE_EVENT } from '../utils/OfflineSyncManager.js';
+import { VgIcon } from './VgIcon.js';
 
 export const AppNavbar = {
   name: 'AppNavbar',
+  components: { VgIcon },
   props: {
     /**
      * Optional custom title
@@ -181,12 +184,12 @@ export const AppNavbar = {
     <header
       class="vg-navbar"
       :class="{ 'vg-navbar--field-session': isFieldSession }"
-      style="background-color: #ffffff; border-bottom: 1px solid var(--color-hairline, #c8cfda); position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);"
+      style="background-color: var(--color-surface-card); border-bottom: 1px solid var(--color-hairline); position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card);"
     >
       <!-- Loading progress indicator bar -->
       <div
         v-if="isLoading"
-        style="height: 3px; background: linear-gradient(90deg, #2560ff 0%, #38bd7d 50%, #2560ff 100%); background-size: 200% 100%; animation: vg-progress-animation 1.5s infinite linear; position: absolute; top: 0; left: 0; right: 0;"
+        style="height: 3px; background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-success) 50%, var(--color-primary) 100%); background-size: 200% 100%; animation: vg-progress-animation 1.5s infinite linear; position: absolute; top: 0; left: 0; right: 0;"
       ></div>
 
       <div class="vg-navbar__inner">
@@ -197,18 +200,18 @@ export const AppNavbar = {
           @click="handleBrandClick"
         >
           <div
-            style="width: 32px; height: 32px; border-radius: var(--radius-interactive, 4px); background-color: var(--color-primary, #2560ff); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 700; font-size: 16px; font-family: var(--font-display, 'DM Sans', sans-serif);"
+            style="width: 32px; height: 32px; border-radius: var(--radius-interactive); background-color: var(--color-primary); display: flex; align-items: center; justify-content: center; color: var(--color-surface-card); font-weight: 700; font-size: 16px; font-family: var(--font-display, 'DM Sans', sans-serif);"
           >
             V
           </div>
           <div style="display: flex; flex-direction: column;">
             <span
-              style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 17px; font-weight: 700; color: var(--color-ink, #000000); letter-spacing: -0.02em; line-height: 1.1;"
+              style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 17px; font-weight: 700; color: var(--color-ink); letter-spacing: -0.02em; line-height: 1.1;"
             >
               {{ appName }}
             </span>
             <span
-              style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; color: var(--color-ink-muted, #6c7e9d); line-height: 1;"
+              style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; color: var(--color-ink-muted); line-height: 1;"
             >
               Gestión de Incidencias
             </span>
@@ -224,17 +227,17 @@ export const AppNavbar = {
           <div
             v-if="isSiteSession && location"
             class="vg-navbar__session"
-            style="background-color: var(--color-surface-1, #efefef); padding: 4px 10px; border-radius: var(--radius-interactive, 4px); border: 1px solid var(--color-hairline, #c8cfda);"
+            style="background-color: var(--color-surface-1); padding: 4px 10px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline);"
           >
             <span
               class="vg-navbar__session-role"
-              style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 700; background-color: var(--color-primary, #2560ff); color: #ffffff; padding: 2px 6px; border-radius: 3px;"
+              style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 700; background-color: var(--color-primary); color: var(--color-surface-card); padding: 2px 6px; border-radius: var(--radius-badge);"
             >
               {{ location.site_code }}
             </span>
             <span
               class="vg-navbar__session-label"
-              style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 500; color: var(--color-slate, #2c333f); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+              style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 500; color: var(--color-slate); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
               :title="location.name"
             >
               {{ location.name }}
@@ -245,22 +248,22 @@ export const AppNavbar = {
           <div
             v-else-if="user"
             class="vg-navbar__session"
-            style="background-color: var(--color-surface-1, #efefef); padding: 4px 10px; border-radius: var(--radius-interactive, 4px); border: 1px solid var(--color-hairline, #c8cfda);"
+            style="background-color: var(--color-surface-1); padding: 4px 10px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline);"
           >
             <span
               class="vg-navbar__session-role"
-              style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 3px;"
+              style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: var(--radius-badge);"
               :style="{
-                backgroundColor: user.role === 'COORDINATOR' ? '#ede9fe' : '#eaf8f1',
-                color: user.role === 'COORDINATOR' ? '#6d28d9' : '#065f46',
-                border: '1px solid ' + (user.role === 'COORDINATOR' ? '#c4b5fd' : '#86efac')
+                backgroundColor: user.role === 'COORDINATOR' ? 'var(--color-pastel-lavender-bg)' : 'var(--color-success-bg)',
+                color: user.role === 'COORDINATOR' ? 'var(--color-pastel-lavender-text)' : 'var(--color-success-text)',
+                border: '1px solid ' + (user.role === 'COORDINATOR' ? 'var(--color-pastel-lavender-border)' : 'var(--color-success-border)')
               }"
             >
               {{ roleLabel }}
             </span>
             <span
               class="vg-navbar__session-label vg-navbar__session-label--user"
-              style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 500; color: var(--color-slate, #2c333f); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+              style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 500; color: var(--color-slate); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
               :title="user.email"
             >
               {{ user.name || user.email }}
@@ -273,45 +276,31 @@ export const AppNavbar = {
             target="_blank"
             rel="noopener"
             class="vg-btn vg-btn-secondary"
-            style="height: 32px; padding: 0 10px; font-size: 13px; border-radius: var(--radius-interactive, 4px); display: inline-flex; align-items: center; gap: 6px; text-decoration: none;"
+            style="height: 32px; padding: 0 10px; font-size: 13px; border-radius: var(--radius-interactive); display: inline-flex; align-items: center; gap: 6px; text-decoration: none;"
             :title="'Abrir guía rápida para ' + (isSiteSession ? 'Responsable de Sede' : roleLabel)"
             aria-label="Abrir guía rápida por rol en formato A4"
             data-testid="navbar-btn-role-guide"
           >
-            <span>📖</span>
+            <VgIcon name="book-open" size="sm" />
             <span style="font-size: 12px;">Ayuda</span>
           </a>
 
-          <!-- Logout Button (4px interactive radius) -->
+          <!-- Logout Button (8px interactive radius) -->
           <button
             type="button"
             class="vg-btn vg-btn-secondary"
             @click="handleLogout"
-            style="height: 32px; padding: 0 12px; font-size: 13px; border-radius: var(--radius-interactive, 4px); display: inline-flex; align-items: center; gap: 6px; cursor: pointer;"
+            style="height: 32px; padding: 0 12px; font-size: 13px; border-radius: var(--radius-interactive); display: inline-flex; align-items: center; gap: 6px; cursor: pointer;"
             title="Cerrar sesión activa"
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
+            <VgIcon name="log-out" size="sm" />
             <span
               v-if="isTechnicianSession && pendingOfflineCount > 0"
               data-testid="navbar-offline-queue-badge"
               style="display: inline-flex; align-items: center; gap: 4px; background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 1px 6px; font-family: var(--font-body); font-size: 11px; font-weight: 700;"
               :title="'Acciones pendientes de sincronizar: ' + pendingOfflineCount"
             >
-              ⏳ {{ pendingOfflineCount }}
+              <VgIcon name="alert-triangle" size="sm" /> {{ pendingOfflineCount }}
             </span>
             <span>Salir</span>
           </button>
@@ -327,14 +316,14 @@ export const AppNavbar = {
         style="max-width: 1200px; margin: 0 auto; padding: 8px 16px 10px 16px;"
       >
         <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 8px 12px; font-family: var(--font-body); font-size: 12px; line-height: 1.4;">
-          <span>🔒 {{ logoutBlockedMessage }}</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="alert-triangle" size="sm" /><span>{{ logoutBlockedMessage }}</span></span>
           <button
             type="button"
             style="background: none; border: none; color: var(--color-warning-text); font-size: 14px; cursor: pointer;"
             aria-label="Descartar aviso"
             @click="logoutBlockedMessage = ''"
           >
-            ×
+            &times;
           </button>
         </div>
       </div>

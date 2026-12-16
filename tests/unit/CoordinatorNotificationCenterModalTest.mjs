@@ -862,7 +862,8 @@ assert('7.3 El panel alimenta su insignia con el evento del modal',
     && typeof CoordinatorDashboardView.methods.handleNotificationOutboxUpdated === 'function');
 assert('7.4 El botón y la insignia de alerta viven en la barra de pestañas',
   dashboardTemplate.includes('data-testid="open-notification-center"')
-    && dashboardTemplate.includes('🔔 Notificaciones')
+    &&   dashboardTemplate.includes('Notificaciones')
+    && !dashboardTemplate.includes('🔔 Notificaciones')
     && dashboardTemplate.includes('data-testid="notification-failure-badge"'));
 
 const dashboardView = {

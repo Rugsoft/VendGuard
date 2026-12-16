@@ -795,7 +795,8 @@ async function runTests() {
   assert(
     '7.2 La sub-pestaña declara su testid y su etiqueta canónica',
     CoordinatorMetricsView.template.includes('data-testid="tab-unit-economics-bi"')
-      && CoordinatorMetricsView.template.includes('💹 Rentabilidad y Explotación')
+      && CoordinatorMetricsView.template.includes('Rentabilidad y Explotación')
+      && !CoordinatorMetricsView.template.includes('💹 Rentabilidad y Explotación')
   );
   assert(
     '7.3 La barra global de SAT se oculta en reposición y en rentabilidad',
@@ -820,7 +821,7 @@ async function runTests() {
   assert(
     '7.6 El Service Worker precachea el componente y sube la caché a v39',
     swSource.includes('/assets/js/components/CoordinatorUnitEconomicsBiTab.js')
-      && /const CACHE_NAME = 'vendguard-app-shell-v40'/.test(swSource)
+      && /const CACHE_NAME = 'vendguard-app-shell-v41'/.test(swSource)
   );
   assert(
     '7.7 El fichero precacheado existe en disco',

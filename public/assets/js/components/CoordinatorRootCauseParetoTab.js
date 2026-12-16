@@ -102,9 +102,9 @@ export const CoordinatorRootCauseParetoTab = {
       successMessage: '',
       filterOptionsError: '',
       chartUnavailable: false,
-      chartInstance: null,
       successTimer: null,
-      showCatalog: false
+      showCatalog: false,
+      isUnmounted: false
     };
   },
   computed: {
@@ -163,11 +163,15 @@ export const CoordinatorRootCauseParetoTab = {
       return `${this.summary.vital_few_causes_count} de ${total} causas concentran el 80,00 % del volumen.`;
     }
   },
+  created() {
+    this.chartInstance = null;
+  },
   mounted() {
     this.loadFilterOptions();
     this.loadReport();
   },
   beforeUnmount() {
+    this.isUnmounted = true;
     if (this.successTimer !== null) {
       clearTimeout(this.successTimer);
       this.successTimer = null;
@@ -259,8 +263,12 @@ export const CoordinatorRootCauseParetoTab = {
           || 'No se pudo cargar el análisis de Pareto de causas raíz.';
       } finally {
         this.isLoading = false;
-        await this.$nextTick();
-        this.renderChart();
+        if (!this.isUnmounted) {
+          await this.$nextTick();
+          if (!this.isUnmounted) {
+            this.renderChart();
+          }
+        }
       }
     },
 
@@ -387,6 +395,11 @@ export const CoordinatorRootCauseParetoTab = {
 
     destroyChart() {
       if (this.chartInstance) {
+        // `stop()` cancela la animación viva antes de destruir: sin él, un frame
+        // ya encolado intenta dibujar sobre un contexto nulo al salir de la vista.
+        if (typeof this.chartInstance.stop === 'function') {
+          this.chartInstance.stop();
+        }
         this.chartInstance.destroy();
         this.chartInstance = null;
       }
@@ -397,6 +410,10 @@ export const CoordinatorRootCauseParetoTab = {
      * del porcentaje acumulado con línea discontinua de corte en el 80 %.
      */
     renderChart() {
+      if (this.isUnmounted) {
+        return;
+      }
+
       const canvas = this.$refs.paretoChartCanvas;
       const ChartConstructor = typeof window !== 'undefined' ? window.Chart : null;
 
@@ -429,7 +446,7 @@ export const CoordinatorRootCauseParetoTab = {
 
       const vitalColors = this.items.map((item) => (item.is_vital_few === true ? primary : trivial));
 
-      this.chartInstance = new ChartConstructor(canvas, {
+      const chart = new ChartConstructor(canvas, {
         type: 'bar',
         data: {
           labels,
@@ -571,6 +588,7 @@ export const CoordinatorRootCauseParetoTab = {
           }
         }
       });
+      this.chartInstance = chart;
     },
 
     formatPercent(value) {

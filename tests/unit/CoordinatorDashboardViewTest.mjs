@@ -407,18 +407,19 @@ console.log('\n--- Group 6: Territorial Map Tab Integration ---');
 assert('6.1 View registers CoordinatorTerritorialMapTab component',
   CoordinatorDashboardView.components?.CoordinatorTerritorialMapTab !== undefined);
 
-assert('6.2 Tab bar contains the "Mapa Territorial" button',
+assert('6.2 Sidebar contains the "Mapa Territorial" button without emoji',
   CoordinatorDashboardView.template.includes('data-testid="tab-mapa-territorial"') &&
-  CoordinatorDashboardView.template.includes('🗺️ Mapa Territorial') &&
-  CoordinatorDashboardView.template.includes("activeTab = 'mapa-territorial'"));
+  CoordinatorDashboardView.template.includes('Mapa Territorial') &&
+  !CoordinatorDashboardView.template.includes('🗺️ Mapa Territorial') &&
+  CoordinatorDashboardView.template.includes("selectSidebarTab('mapa-territorial')"));
 
 assert('6.3 Territorial map content mounts conditionally on the active tab',
   CoordinatorDashboardView.template.includes("v-else-if=\"activeTab === 'mapa-territorial'\"") &&
   CoordinatorDashboardView.template.includes('<CoordinatorTerritorialMapTab'));
 
 assert('6.4 Tab is accessible from the triage dashboard with seamless switching',
-  CoordinatorDashboardView.template.includes("@click=\"activeTab = 'incidents'\"") &&
-  CoordinatorDashboardView.template.includes("@click=\"activeTab = 'mapa-territorial'\""));
+  CoordinatorDashboardView.template.includes("@click=\"selectSidebarTab('incidents')\"") &&
+  CoordinatorDashboardView.template.includes("@click=\"selectSidebarTab('mapa-territorial')\""));
 
 // Alternative tab switching keeps the map mounted only while active
 const mapTabView = createDashboardInstance();
@@ -642,10 +643,11 @@ console.log('\n--- Group 8: Refunds Inbox Tab Integration ---');
 assert('8.1 View registers CoordinatorRefundsTab component',
   CoordinatorDashboardView.components?.CoordinatorRefundsTab !== undefined);
 
-assert('8.2 Tab bar contains the "Reintegros" button',
+assert('8.2 Sidebar contains the "Reintegros" button without emoji',
   CoordinatorDashboardView.template.includes('data-testid="tab-refunds"') &&
-  CoordinatorDashboardView.template.includes('💶 Reintegros') &&
-  CoordinatorDashboardView.template.includes("activeTab = 'refunds'"));
+  CoordinatorDashboardView.template.includes('Reintegros') &&
+  !CoordinatorDashboardView.template.includes('💶 Reintegros') &&
+  CoordinatorDashboardView.template.includes("selectSidebarTab('refunds')"));
 
 assert('8.3 Refunds inbox mounts conditionally on the active tab',
   CoordinatorDashboardView.template.includes("v-else-if=\"activeTab === 'refunds'\"") &&
@@ -666,10 +668,12 @@ const triageRowStart = triageTemplate.indexOf('v-for="inc in filteredIncidents"'
 const triageRowEnd = triageTemplate.indexOf('</tr>', triageRowStart);
 const triageRowBlock = triageTemplate.slice(triageRowStart, triageRowEnd);
 
-assert('9.1 Every triage row renders the "Ver detalle" trigger with the inspection icon (RF-01.1)',
+assert('9.1 Every triage row renders the "Ver detalle" trigger with the eye SVG icon (RF-01.1)',
   triageRowStart !== -1 && triageRowEnd > triageRowStart &&
   triageRowBlock.includes('data-testid="btn-view-detail"') &&
-  triageRowBlock.includes('🔍 Ver detalle'));
+  triageRowBlock.includes('<VgIcon name="eye"') &&
+  triageRowBlock.includes('Ver detalle') &&
+  !triageRowBlock.includes('🔍'));
 
 assert('9.2 The trigger sits in the actions column beside the intact quick actions (RF-01.1, RF-01.2)',
   triageRowBlock.includes('<!-- 7. Acciones -->') &&
@@ -1228,14 +1232,16 @@ assert('16.5 Clearing the filters also releases the pause filter',
   pausedFilterView.filterPausedOnly === false);
 
 const pausedPalette = CoordinatorDashboardView.computed.pausedTokens.call(pauseView);
-assert('16.6 The frozen clock badge paints with the shared amber technical tokens (zero new colors)',
-  pausedPalette.bg === '#fef9c3' && pausedPalette.color === '#854d0e' && pausedPalette.border === '#fde047' &&
+assert('16.6 The frozen clock badge paints with the shared amber technical tokens wired to Estudio Cálido CSS tokens (zero new colors)',
+  pausedPalette.bg === 'var(--color-warning-bg)' && pausedPalette.color === 'var(--color-warning-text)' && pausedPalette.border === 'var(--color-warning-text)' &&
   !dashboardTemplate.includes('vg-pause-alert-banner" style="background-color: #'),
   JSON.stringify(pausedPalette));
 
-assert('16.7 Template: the row carries the ⏸️ SLA Pausado badge with the discounted minutes (RF-03.2)',
+assert('16.7 Template: the row carries the paused-circle SVG SLA Pausado badge with the discounted minutes (RF-03.2)',
   dashboardTemplate.includes('data-testid="row-sla-paused-badge"') &&
-  dashboardTemplate.includes('⏸️ SLA Pausado (+{{ inc.total_pending_info_minutes ?? 0 }} min desc.)') &&
+  dashboardTemplate.includes('<VgIcon name="pause-circle"') &&
+  dashboardTemplate.includes('SLA Pausado (+{{ inc.total_pending_info_minutes ?? 0 }} min desc.)') &&
+  !dashboardTemplate.includes('⏸️ SLA Pausado') &&
   dashboardTemplate.includes('v-if="inc.is_sla_paused"'));
 
 assert('16.8 Template: the prolonged wait adds its own badge and the row data attribute',
@@ -1246,12 +1252,14 @@ assert('16.8 Template: the prolonged wait adds its own badge and the row data at
 assert('16.9 Template: the urgent notice counts the prolonged waits and offers the quick filter',
   dashboardTemplate.includes('data-testid="prolonged-inactivity-banner"') &&
   dashboardTemplate.includes('ESPERA PROLONGADA DE CLIENTE: {{ prolongedInactivityIncidents.length }}') &&
-  dashboardTemplate.includes('@click="filterPausedOnly = true"'));
+  dashboardTemplate.includes('@click="showPausedIncidents"'));
 
-assert('16.10 Template: the row offers the two supervised actions (RF-06.2, RF-04.3)',
+assert('16.10 Template: the row offers the two supervised actions with SVG icons and clean copy (RF-06.2, RF-04.3)',
   dashboardTemplate.includes('data-testid="btn-row-resume-pause"') &&
   dashboardTemplate.includes('data-testid="btn-row-cancel-inactivity"') &&
-  dashboardTemplate.includes('🚫 Cancelar por inactividad de sede'));
+  dashboardTemplate.includes('<VgIcon name="slash"') &&
+  dashboardTemplate.includes('Cancelar inactividad') &&
+  !dashboardTemplate.includes('🚫 Cancelar por inactividad de sede'));
 
 assert('16.11 Template: the inactivity cancellation is a supervised form with its own counter (Art. V.1)',
   dashboardTemplate.includes('data-testid="inactivity-form"') &&
@@ -1409,7 +1417,7 @@ assert('17.4 Retrying from the modal clears the badge immediately',
 const closedCenterView = createDashboardInstance();
 assert('17.5 The notification center starts closed', closedCenterView.showNotificationModal !== true);
 CoordinatorDashboardView.methods.openNotificationCenter.call(closedCenterView);
-assert('17.6 The «🔔 Notificaciones» button opens the center', closedCenterView.showNotificationModal === true);
+assert('17.6 The «Notificaciones» button opens the center', closedCenterView.showNotificationModal === true);
 
 // El latido de 60 s refresca también el recuento de fallos definitivos.
 let pollCallback = null;
@@ -1430,9 +1438,10 @@ globalThis.clearInterval = originalClearInterval;
 assert('17.7 The 60-second heartbeat refreshes both triage and the outbox badge',
   incidentTicks === 1 && summaryTicks === 1);
 
-assert('17.8 The tab bar exposes the button with its red badge, tooltip and test id',
+assert('17.8 The topbar exposes the button with its red badge, tooltip and test id',
   dashboardTemplate.includes('data-testid="open-notification-center"') &&
-  dashboardTemplate.includes('🔔 Notificaciones') &&
+  dashboardTemplate.includes('Notificaciones') &&
+  !dashboardTemplate.includes('🔔 Notificaciones') &&
   dashboardTemplate.includes('data-testid="notification-failure-badge"') &&
   dashboardTemplate.includes('v-if="hasPermanentNotificationFailures"'));
 assert('17.9 The dashboard mounts the center and forwards its outbox updates',

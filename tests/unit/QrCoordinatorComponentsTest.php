@@ -67,14 +67,19 @@ $cssContent = (string) file_get_contents($printCssPath);
 // =====================================================================
 echo "\n--- Grupo 2: Integración en CoordinatorDashboardView ---\n";
 
-$assert("2.1 Dispone de botón '🏷️ Imprimir QR' en cada fila de máquina",
-    strpos($dashboardContent, '🏷️ Imprimir QR') !== false &&
-    strpos($dashboardContent, 'openQrLabelModal') !== false
+$assert("2.1 Dispone de botón 'Imprimir etiqueta QR' sin emoji, con icono SVG y data-testid btn-print-qr",
+    strpos($dashboardContent, 'data-testid="btn-print-qr"') !== false &&
+    strpos($dashboardContent, '<VgIcon name="qr-code"') !== false &&
+    strpos($dashboardContent, 'aria-label="Imprimir etiqueta QR"') !== false &&
+    strpos($dashboardContent, 'openQrLabelModal') !== false &&
+    strpos($dashboardContent, '🏷️ Imprimir QR') === false
 );
 
-$assert("2.2 Dispone de botón '📄 Etiquetas de Sede (A4)' en la barra de herramientas",
-    strpos($dashboardContent, '📄 Etiquetas de Sede (A4)') !== false &&
-    strpos($dashboardContent, 'openQrBatchPrint') !== false
+$assert("2.2 Dispone de botón 'Etiquetas de Sede (A4)' sin emoji y con data-testid btn-batch-print",
+    strpos($dashboardContent, 'Etiquetas de Sede (A4)') !== false &&
+    strpos($dashboardContent, 'data-testid="btn-batch-print"') !== false &&
+    strpos($dashboardContent, 'openQrBatchPrint') !== false &&
+    strpos($dashboardContent, '📄 Etiquetas de Sede (A4)') === false
 );
 
 $assert("2.3 Template renderiza componentes QrLabelModal y QrBatchPrintView",

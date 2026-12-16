@@ -243,8 +243,8 @@ assert('3.6 Error feedback uses the semantic error tokens',
   template.includes('var(--color-error, #ff5757)') && template.includes('var(--color-error-bg, #fddfdf)'));
 assert('3.7 Actions reuse the shared vg-btn button classes',
   template.includes('vg-btn vg-btn-primary') && template.includes('vg-btn vg-btn-secondary'));
-assert('3.8 The design system still wires the electric-blue voltage in CSS',
-  css.includes('--color-primary: #2560ff') || css.includes('--color-primary:#2560ff'));
+assert('3.8 The design system wires the Estudio Cálido slate-blue primary in CSS',
+  css.includes('--color-primary: #3e5673') || css.includes('--color-primary:#3e5673'));
 
 // ---------------------------------------------------------------------
 // GROUP 4: Close lifecycle (close event, Escape key, backdrop click)

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>VendGuard · sonda de layout M44 · Estudio Cálido y Coordinación</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/css/design-tokens.css">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100%; scrollbar-width: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    body { background: var(--color-canvas); font-family: var(--font-body); color: var(--color-slate); }
+    #app { min-width: 0; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import * as Vue from '/assets/js/vendor/vue.esm-browser.prod.js';
+    window.Vue = Vue;
+
+    const { api } = await import('/assets/js/api.js');
+    const { store } = await import('/assets/js/store.js');
+    const { CoordinatorDashboardView } = await import('/assets/js/views/CoordinatorDashboardView.js');
+
+    window.__harnessReady = false;
+    window.__harnessState = {};
+
+    try {
+      localStorage.removeItem('vendguard.coord.sidebarCollapsed');
+    } catch (error) {
+      // El almacenamiento puede no estar disponible en modo privado.
+    }
+
+    const createFixture = () => ([
+      {
+        id: 1,
+        ticket_code: 'INC-2026-0001',
+        machine_code: 'VEND-MAD-0001',
+        machine_model: 'VendMax Frío 500',
+        machine_type: 'PERISHABLE_FOOD',
+        location_id: 11,
+        location_name: 'Hospital Universitario Central · Ala Este',
+        location_site_code: 'SEDE-BCN-01',
+        site_code: 'SEDE-BCN-01',
+        floor_wing: 'Planta baja · Pasillo de urgencias',
+        category: 'TEMPERATURE_COLD',
+        urgency: 'CRITICAL',
+        status: 'REGISTERED',
+        dispatch_level: 'L2_SAT',
+        level1_issue_type: null,
+        waiting_minutes: 75,
+        sla_breached: true,
+        is_sla_paused: false,
+        total_pending_info_minutes: 0,
+        is_prolonged_inactivity: true,
+        sla_tier_label: 'Estándar',
+        sla_target_minutes: 240,
+        assigned_technician_id: null,
+        assigned_technician: null,
+        public_comments_count: 2,
+        van_stock_readiness: null,
+        opportunistic_mode: null,
+        created_at: '2026-12-15 08:00:00+01'
+      },
+      {
+        id: 2,
+        ticket_code: 'INC-2026-0002',
+        machine_code: 'VEND-MAD-0002',
+        machine_model: 'VendMax Frío 500',
+        machine_type: 'PERISHABLE_FOOD',
+        location_id: 12,
+        location_name: 'Residencial Norte · Portal B',
+        location_site_code: 'SEDE-BCN-02',
+        site_code: 'SEDE-BCN-02',
+        floor_wing: 'Zaguán principal',
+        category: 'PART_FAILURE',
+        urgency: 'HIGH',
+        status: 'PENDING_PARTS',
+        dispatch_level: 'L2_SAT',
+        level1_issue_type: null,
+        waiting_minutes: 20,
+        sla_breached: false,
+        is_sla_paused: false,
+        total_pending_info_minutes: 0,
+        is_prolonged_inactivity: false,
+        sla_tier_label: 'Prioritario',
+        sla_target_minutes: 480,
+        assigned_technician_id: null,
+        assigned_technician: null,
+        public_comments_count: 0,
+        van_stock_readiness: null,
+        opportunistic_mode: null,
+        created_at: '2026-12-15 09:00:00+01'
+      },
+      {
+        id: 3,
+        ticket_code: 'INC-2026-0003',
+        machine_code: 'VEND-MAD-0003',
+        machine_model: 'SnackPro Compact',
+        machine_type: 'SNACKS',
+        location_id: 13,
+        location_name: 'Centro Comercial Diagonal · Planta -1',
+        location_site_code: 'SEDE-BCN-03',
+        site_code: 'SEDE-BCN-03',
+        floor_wing: 'Galería comercial',
+        category: 'MECHANICAL',
+        urgency: 'MEDIUM',
+        status: 'ASSIGNED',
+        dispatch_level: 'L2_SAT',
+        level1_issue_type: null,
+        waiting_minutes: 10,
+        sla_breached: false,
+        is_sla_paused: false,
+        total_pending_info_minutes: 0,
+        is_prolonged_inactivity: false,
+        sla_tier_label: 'Estándar',
+        sla_target_minutes: 1440,
+        assigned_technician_id: 9,
+        assigned_technician: { id: 9, name: 'Jordi Técnico de Ruta' },
+        public_comments_count: 1,
+        van_stock_readiness: null,
+        opportunistic_mode: null,
+        created_at: '2026-12-15 09:10:00+01'
+      },
+      {
+        id: 4,
+        ticket_code: 'INC-2026-0004',
+        machine_code: 'VEND-MAD-0004',
+        machine_model: 'VendMax Frío 500',
+        machine_type: 'PERISHABLE_FOOD',
+        location_id: 14,
+        location_name: 'Sede Norte · Oficinas y laboratorio',
+        location_site_code: 'SEDE-BCN-04',
+        site_code: 'SEDE-BCN-04',
+        floor_wing: 'Planta primera · Comedor',
+        category: 'TEMPERATURE_COLD',
+        urgency: 'CRITICAL',
+        status: 'IN_PROGRESS',
+        dispatch_level: 'L2_SAT',
+        level1_issue_type: null,
+        waiting_minutes: 30,
+        sla_breached: false,
+        is_sla_paused: false,
+        total_pending_info_minutes: 0,
+        is_prolonged_inactivity: false,
+        sla_tier_label: 'Prioritario',
+        sla_target_minutes: 240,
+        assigned_technician_id: 8,
+        assigned_technician: { id: 8, name: 'Laia Técnica de Ruta' },
+        public_comments_count: 0,
+        van_stock_readiness: null,
+        opportunistic_mode: null,
+        created_at: '2026-12-15 09:20:00+01'
+      }
+    ]);
+
+    const clone = (value) => JSON.parse(JSON.stringify(value));
+    const state = {
+      incidents: createFixture(),
+      failNext: false,
+      failMessage: 'Error simulado de red al cargar la bandeja de averías.'
+    };
+
+    api.coordinator.getIncidents = async () => {
+      if (state.failNext) {
+        state.failNext = false;
+        throw new Error(state.failMessage);
+      }
+      return clone(state.incidents);
+    };
+    api.coordinator.getUsers = async () => ([
+      { id: 8, name: 'Laia Técnica de Ruta', role: 'TECHNICIAN', status: 'active' },
+      { id: 9, name: 'Jordi Técnico de Ruta', role: 'TECHNICIAN', status: 'active' }
+    ]);
+    api.coordinator.getSanitarySweepContention = async () => ({
+      data: {
+        escalation: {
+          requires_attention: false,
+          escalated_contentions: 0,
+          open_contentions: 0
+        }
+      }
+    });
+    api.notifications.getOutbox = async () => ({
+      summary: {
+        in_queue_count: 0,
+        failed_permanent_count: 0,
+        has_permanent_failures_alert: false
+      },
+      items: [],
+      pagination: { total: 0, limit: 1, offset: 0 }
+    });
+
+    store.state.user = {
+      id: 1,
+      name: 'Marta Soler',
+      email: 'coordinacion@vendguard.internal',
+      role: 'COORDINATOR',
+      phone: ''
+    };
+    store.state.token = 'auth_token_harness';
+    store.state.authType = 'internal';
+
+    const app = Vue.createApp(CoordinatorDashboardView, {
+      currentView: 'coordinator',
+      showCredentialsGuide: false
+    });
+    const vm = app.mount('#app');
+    window.__vm = vm;
+
+    const settle = async () => {
+      await vm.$nextTick();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    };
+
+    const deadline = Date.now() + 12000;
+    while (Date.now() < deadline) {
+      if (!vm.isLoading && Array.isArray(vm.incidents) && vm.incidents.length === 4) {
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    }
+
+    await settle();
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+    await settle();
+
+    window.__harness = {
+      async nextTick() {
+        await settle();
+      },
+      async setIncidents(list) {
+        state.incidents = clone(list);
+        vm.incidents = clone(list);
+        await settle();
+      },
+      async restoreInitial() {
+        state.failNext = false;
+        state.incidents = createFixture();
+        vm.incidents = createFixture();
+        vm.incidentsError = '';
+        await settle();
+      },
+      failNextRequest() {
+        state.failNext = true;
+      },
+      async recoverAfterOffline() {
+        state.failNext = false;
+        await vm.loadIncidents(false);
+        await settle();
+      },
+      setOnline(online) {
+        Object.defineProperty(window.navigator, 'onLine', {
+          configurable: true,
+          get: () => Boolean(online)
+        });
+      },
+      snapshot() {
+        return {
+          authenticated: vm.isAuthenticated === true,
+          activeTab: vm.activeTab,
+          sidebarCollapsed: vm.sidebarCollapsed === true,
+          mobileDrawerOpen: vm.mobileDrawerOpen === true,
+          incidentsCount: vm.incidents.length,
+          incidentsError: vm.incidentsError,
+          isLoading: vm.isLoading === true,
+          online: navigator.onLine !== false,
+          activeKpiFilter: vm.activeKpiFilter
+        };
+      }
+    };
+
+    window.__harnessState = {
+      authenticated: vm.isAuthenticated === true,
+      activeTab: vm.activeTab,
+      incidentsCount: vm.incidents.length,
+      shellPresent: document.querySelector('.vg-coord-shell') !== null,
+      triageTablePresent: document.querySelector('.vg-triage-table') !== null,
+      bannerPresent: document.querySelector('.vg-sla-alert-banner') !== null,
+      kpiCards: document.querySelectorAll('[data-testid="triage-kpi-grid"] .vg-btn.vg-kpi-card').length
+    };
+    window.__harnessReady = true;
+  </script>
+</body>
+</html>

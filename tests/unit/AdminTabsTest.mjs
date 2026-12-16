@@ -83,8 +83,8 @@ console.log('\n--- BLOQUE 2: Botón de Pestaña Principal y Selectores en Templa
 
   assert('2.1 Template incluye selector de pestaña principal con data-testid="tab-admin"', 
     tmpl.includes('data-testid="tab-admin"'));
-  assert('2.2 Botón de pestaña incluye título "🏢 Administración"', 
-    tmpl.includes('🏢 Administración'));
+  assert('2.2 Botón de pestaña incluye título "Administración" sin emoji',
+    tmpl.includes('Administración') && !tmpl.includes('🏢 Administración'));
   assert('2.3 Template incluye contenedor de administración con data-testid="admin-panel-container"', 
     tmpl.includes('data-testid="admin-panel-container"'));
 

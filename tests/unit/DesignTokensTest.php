@@ -4,24 +4,26 @@ declare(strict_types=1);
 
 /**
  * DesignTokensTest
- * 
- * Suite de pruebas unitarias para validar las variables CSS del Sistema de Diseño Docker
- * (RNF-06, design.md, T-31).
- * 
+ *
+ * Suite de pruebas unitarias para validar las variables CSS del Sistema de Diseño
+ * «Estudio Cálido» (Módulo 44, RF-01, RNF-01, design.md, contrato técnico v1.2).
+ *
  * Valida la condición "Hecho cuando":
  * - El archivo design-tokens.css existe físicamente en public/assets/css/.
- * - Define --color-primary: #2560ff.
- * - Define --color-canvas: #f9fafb.
- * - Define --color-slate: #2c333f.
- * - Define bordes de 4px en elementos interactivos (--radius-interactive: 4px).
- * - Define bordes de 8px en tarjetas (--radius-card: 8px).
+ * - Define los tokens canónicos «Estudio Cálido» (primary #3e5673, canvas #f8f7f5,
+ *   slate #1f242d, sidebar #f5f1ec, sidebar-active #ede4dd, hairline #e8e4de,
+ *   ink-muted #5e6776, primary-hover #31455e y primary-dark #28384d).
+ * - Define las parejas pastel WCAG AA (salvia, azul niebla, lavanda, arena y rosa
+ *   arcilla/carmesí Art. II) y el botón peligro (#9e2f29 / #7d221d).
+ * - Define bordes de 8px en elementos interactivos (--radius-interactive: 8px),
+ *   12px en tarjetas (--radius-card: 12px) y 6px en insignias (--radius-badge: 6px).
  * - Importa las fuentes web Inter y DM Sans.
- * 
+ *
  * Dogma Vanilla: Ejecutable nativamente sin librerías externas.
  */
 
 echo "======================================================================\n";
-echo " VendGuard: Suite de Pruebas Unitarias - DesignTokensTest (T-31)\n";
+echo " VendGuard: Suite de Pruebas Unitarias - DesignTokensTest (T-31 / M44)\n";
 echo "======================================================================\n\n";
 
 $assertions = 0;
@@ -58,6 +60,10 @@ if (!$fileExists) {
 $cssContent = (string) file_get_contents($cssFilePath);
 $assert("1.2 El archivo CSS no está vacío", strlen(trim($cssContent)) > 0);
 
+$cssHas = static function (string $pattern) use ($cssContent): bool {
+    return (bool) preg_match($pattern, $cssContent);
+};
+
 // =====================================================================
 // GRUPO 2: Importación de Fuentes Web (Inter & DM Sans)
 // =====================================================================
@@ -73,29 +79,90 @@ $hasDmSansFont = stripos($cssContent, 'DM Sans') !== false;
 $assert("2.3 Contiene la fuente DM Sans para titulares y display", $hasDmSansFont);
 
 // =====================================================================
-// GRUPO 3: Colores Principales del Sistema Docker (design.md)
+// GRUPO 3: Paleta «Estudio Cálido» (superficies, tintas y acciones)
 // =====================================================================
-echo "\n--- Grupo 3: Tokens de Color Principales ---\n";
+echo "\n--- Grupo 3: Tokens de Color «Estudio Cálido» ---\n";
 
-$hasColorPrimary = (bool) preg_match('/--color-primary:\s*#2560ff\b/i', $cssContent);
-$assert("3.1 Define --color-primary: #2560ff (Azul eléctrico / Voltaje)", $hasColorPrimary);
-
-$hasColorCanvas = (bool) preg_match('/--color-canvas:\s*#f9fafb\b/i', $cssContent);
-$assert("3.2 Define --color-canvas: #f9fafb (Fondo canvas)", $hasColorCanvas);
-
-$hasColorSlate = (bool) preg_match('/--color-slate:\s*#2c333f\b/i', $cssContent);
-$assert("3.3 Define --color-slate: #2c333f (Tinta pizarra principal)", $hasColorSlate);
+$assert(
+    "3.1 Define --color-primary: #3e5673 (Azul pizarra profundo / Voltaje)",
+    $cssHas('/--color-primary:\s*#3e5673\b/i')
+);
+$assert(
+    "3.2 Define --color-canvas: #f8f7f5 (Lienzo blanco cálido)",
+    $cssHas('/--color-canvas:\s*#f8f7f5\b/i')
+);
+$assert(
+    "3.3 Define --color-slate: #1f242d (Tinta carbón principal)",
+    $cssHas('/--color-slate:\s*#1f242d\b/i')
+);
+$assert(
+    "3.4 Define --color-sidebar: #f5f1ec (Barra lateral lino)",
+    $cssHas('/--color-sidebar:\s*#f5f1ec\b/i')
+);
+$assert(
+    "3.5 Define --color-sidebar-active: #ede4dd (Ítem activo)",
+    $cssHas('/--color-sidebar-active:\s*#ede4dd\b/i')
+);
+$assert(
+    "3.6 Define --color-hairline: #e8e4de (Borde hairline principal)",
+    $cssHas('/--color-hairline:\s*#e8e4de\b/i')
+);
+$assert(
+    "3.7 Define --color-ink: #1f242d (Tinta de titulares y cifras)",
+    $cssHas('/--color-ink:\s*#1f242d\b/i')
+);
+$assert(
+    "3.8 Define --color-ink-muted: #5e6776 (Metadatos y grupos)",
+    $cssHas('/--color-ink-muted:\s*#5e6776\b/i')
+);
+$assert(
+    "3.9 Define --color-primary-hover: #31455e y --color-primary-dark: #28384d",
+    $cssHas('/--color-primary-hover:\s*#31455e\b/i') && $cssHas('/--color-primary-dark:\s*#28384d\b/i')
+);
+$assert(
+    "3.10 Define la pareja pastel Salvia (--color-success-bg: #eaf1ea / text #35523d)",
+    $cssHas('/--color-success-bg:\s*#eaf1ea\b/i') && $cssHas('/--color-success-text:\s*#35523d\b/i')
+);
+$assert(
+    "3.11 Define la pareja pastel Azul Niebla (--color-info-bg: #ebf0f6 / text #364f6b)",
+    $cssHas('/--color-info-bg:\s*#ebf0f6\b/i') && $cssHas('/--color-info-text:\s*#364f6b\b/i')
+);
+$assert(
+    "3.12 Define la pareja pastel Lavanda (--color-pastel-lavender-bg: #f0edf5 / text #4e4366)",
+    $cssHas('/--color-pastel-lavender-bg:\s*#f0edf5\b/i') && $cssHas('/--color-pastel-lavender-text:\s*#4e4366\b/i')
+);
+$assert(
+    "3.13 Define la pareja pastel Arena (--color-warning-bg: #f7efe2 / text #785525)",
+    $cssHas('/--color-warning-bg:\s*#f7efe2\b/i') && $cssHas('/--color-warning-text:\s*#785525\b/i')
+);
+$assert(
+    "3.14 Define el carmesí Art. II (--color-error-bg: #fceceb / border #c95b54 / text #8c2d27)",
+    $cssHas('/--color-error-bg:\s*#fceceb\b/i')
+        && $cssHas('/--color-error-border:\s*#c95b54\b/i')
+        && $cssHas('/--color-error-text:\s*#8c2d27\b/i')
+);
+$assert(
+    "3.15 Define el botón peligro (--color-danger: #9e2f29 / --color-danger-border: #7d221d)",
+    $cssHas('/--color-danger:\s*#9e2f29\b/i') && $cssHas('/--color-danger-border:\s*#7d221d\b/i')
+);
 
 // =====================================================================
-// GRUPO 4: Radios de Borde Conservadores (4px interactivos / 8px tarjetas)
+// GRUPO 4: Radios de Borde (8px interactivos / 12px tarjetas / 6px badges)
 // =====================================================================
-echo "\n--- Grupo 4: Radios de Borde Conservadores (RNF-06 / design.md) ---\n";
+echo "\n--- Grupo 4: Radios de Borde (--radius-interactive / --radius-card / --radius-badge) ---\n";
 
-$hasRadiusInteractive = (bool) preg_match('/--radius-interactive:\s*4px\b/i', $cssContent);
-$assert("4.1 Define --radius-interactive: 4px para elementos interactivos", $hasRadiusInteractive);
-
-$hasRadiusCard = (bool) preg_match('/--radius-card:\s*8px\b/i', $cssContent);
-$assert("4.2 Define --radius-card: 8px para tarjetas y paneles", $hasRadiusCard);
+$assert(
+    "4.1 Define --radius-interactive: 8px para elementos interactivos",
+    $cssHas('/--radius-interactive:\s*8px\b/i')
+);
+$assert(
+    "4.2 Define --radius-card: 12px para tarjetas y paneles",
+    $cssHas('/--radius-card:\s*12px\b/i')
+);
+$assert(
+    "4.3 Define --radius-badge: 6px para insignias y píldoras de estado",
+    $cssHas('/--radius-badge:\s*6px\b/i')
+);
 
 // =====================================================================
 // GRUPO 5: Componentes Base y Clases de Utilidad
@@ -111,8 +178,8 @@ $assert("5.2 La clase .vg-btn aplica el radio interactivo (--radius-interactive)
 $hasInputClass = (bool) preg_match('/\.(vg-input|vg-select|vg-textarea)[^\{]*\{[^}]*--radius-interactive/s', $cssContent);
 $assert("5.3 Los controles de formulario aplican el radio interactivo (--radius-interactive)", $hasInputClass);
 
-$hasBadgeClass = (bool) preg_match('/\.vg-badge\s*\{[^}]*--radius-interactive/s', $cssContent);
-$assert("5.4 Los badges de estado aplican el radio interactivo (--radius-interactive)", $hasBadgeClass);
+$hasBadgeClass = (bool) preg_match('/\.vg-badge\s*\{[^}]*--radius-badge/s', $cssContent);
+$assert("5.4 Las insignias de estado aplican el radio de insignia (--radius-badge)", $hasBadgeClass);
 
 // =====================================================================
 // RESUMEN DE EJECUCIÓN

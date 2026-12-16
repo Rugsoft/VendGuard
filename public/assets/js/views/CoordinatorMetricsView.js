@@ -7,12 +7,12 @@
  * 1. Selector de períodos temporales (7 días, 30 días, mes actual, mes anterior y rango personalizado).
  * 2. Carga paralela de KPIs globales y desglose multidimensional.
  * 3. Pestañas internas:
- *    - "📊 Cuadro de Mandos (KPIs)": Renderiza MetricCards.js.
- *    - "🗂️ Desglose Multidimensional": Renderiza MetricBreakdownTable.js.
- *    - "🛡️ Registro de Auditoría": Renderiza AuditLogViewer.js.
- *    - "⏱️ Registro de Jornada y Horas": Renderiza CoordinatorWorkHoursTab.js (Módulo 22).
- * 4. Botón de acción: "📥 Exportar CSV" (con BOM UTF-8).
- * 5. Botón de acción: "📄 Generar Informe Ejecutivo" (despliega ExecutiveReportModal.js).
+ *    - "Cuadro de Mandos (KPIs)": Renderiza MetricCards.js.
+ *    - "Desglose Multidimensional": Renderiza MetricBreakdownTable.js.
+ *    - "Registro de Auditoría": Renderiza AuditLogViewer.js.
+ *    - "Registro de Jornada y Horas": Renderiza CoordinatorWorkHoursTab.js (Módulo 22).
+ * 4. Botón de acción: "Exportar CSV" (con BOM UTF-8).
+ * 5. Botón de acción: "Generar Informe Ejecutivo" (despliega ExecutiveReportModal.js).
  * 
  * Dogma Vanilla: Vue 3 Options API vía ES Modules (cero dependencias de npm).
  */
@@ -23,8 +23,8 @@ import { MetricCards } from '../components/MetricCards.js';
 import { MetricBreakdownTable } from '../components/MetricBreakdownTable.js';
 import { AuditLogViewer } from '../components/AuditLogViewer.js';
 import { ExecutiveReportModal } from '../components/ExecutiveReportModal.js';
+import { VgIcon } from '../components/VgIcon.js';
 import { CoordinatorWorkHoursTab } from '../components/CoordinatorWorkHoursTab.js';
-import { CoordinatorRootCauseParetoTab } from '../components/CoordinatorRootCauseParetoTab.js';
 import { CoordinatorRestockingBiTab } from '../components/CoordinatorRestockingBiTab.js';
 import { CoordinatorUnitEconomicsBiTab } from '../components/CoordinatorUnitEconomicsBiTab.js';
 
@@ -35,14 +35,14 @@ export const CoordinatorMetricsView = {
     MetricBreakdownTable,
     AuditLogViewer,
     ExecutiveReportModal,
+    VgIcon,
     CoordinatorWorkHoursTab,
-    CoordinatorRootCauseParetoTab,
     CoordinatorRestockingBiTab,
     CoordinatorUnitEconomicsBiTab
   },
   data() {
     return {
-      activeSubTab: 'kpis', // 'kpis' | 'breakdown' | 'cause-pareto' | 'audit' | 'csat' | 'work-hours' | 'restocking-bi' | 'unit-economics-bi'
+      activeSubTab: 'kpis', // 'kpis' | 'breakdown' | 'audit' | 'csat' | 'work-hours' | 'restocking-bi' | 'unit-economics-bi'
       selectedPeriod: 'last_30_days', // 'last_7_days' | 'last_30_days' | 'current_month' | 'last_month' | 'custom'
       customFrom: '',
       customTo: '',
@@ -233,17 +233,17 @@ export const CoordinatorMetricsView = {
       
       <!-- Barra Superior de Control y Período: se oculta en las pestañas con
            barra de filtros y CSV propios (reposición y rentabilidad). -->
-      <div v-if="activeSubTab !== 'restocking-bi' && activeSubTab !== 'unit-economics-bi'" style="background: #ffffff; border-radius: 8px; border: 1px solid #c8cfda; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
+      <div v-if="activeSubTab !== 'restocking-bi' && activeSubTab !== 'unit-economics-bi'" style="background: var(--color-surface-card); border-radius: 8px; border: 1px solid var(--color-hairline); padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
         
         <!-- Selector de Período -->
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
-          <label style="font-size: 13px; font-weight: 700; color: #2c333f; display: flex; align-items: center; gap: 6px;">
-            <span>📅 Período:</span>
+          <label style="font-size: 13px; font-weight: 700; color: var(--color-ink-secondary); display: flex; align-items: center; gap: 6px;">
+            <span>Período:</span>
           </label>
           <select
             v-model="selectedPeriod"
             @change="handlePeriodChange"
-            style="padding: 7px 12px; font-size: 13px; border: 1px solid #c8cfda; border-radius: 4px; background: #ffffff; font-weight: 600; color: #000000;"
+            style="padding: 7px 12px; font-size: 13px; border: 1px solid var(--color-hairline); border-radius: 4px; background: var(--color-surface-card); font-weight: 600; color: var(--color-ink);"
           >
             <option value="last_7_days">Últimos 7 días</option>
             <option value="last_30_days">Últimos 30 días</option>
@@ -257,13 +257,13 @@ export const CoordinatorMetricsView = {
             <input
               type="date"
               v-model="customFrom"
-              style="padding: 6px 10px; font-size: 12px; border: 1px solid #c8cfda; border-radius: 4px;"
+              style="padding: 6px 10px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: 4px;"
             />
-            <span style="font-size: 12px; color: #6c7e9d;">a</span>
+            <span style="font-size: 12px; color: var(--color-ink-muted);">a</span>
             <input
               type="date"
               v-model="customTo"
-              style="padding: 6px 10px; font-size: 12px; border: 1px solid #c8cfda; border-radius: 4px;"
+              style="padding: 6px 10px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: 4px;"
             />
             <button
               type="button"
@@ -283,7 +283,7 @@ export const CoordinatorMetricsView = {
             @click="exportMetricsCsv"
             title="Descargar archivo plano CSV con codificación UTF-8 BOM"
           >
-            <span>📥 Exportar CSV</span>
+            <span>Exportar CSV</span>
           </button>
 
           <button
@@ -291,21 +291,21 @@ export const CoordinatorMetricsView = {
             class="vg-btn vg-btn-primary"
             @click="showExecutiveModal = true"
           >
-            <span>📄 Generar Informe Ejecutivo</span>
+            <span>Generar Informe Ejecutivo</span>
           </button>
         </div>
 
       </div>
 
       <!-- Pestañas de Navegación de Métricas: envuelven en pantallas medianas -->
-      <div class="vg-action-group" style="border-bottom: 2px solid #e5f2fc; padding-bottom: 2px;">
+      <div class="vg-action-group" style="border-bottom: 2px solid var(--color-hairline); padding-bottom: 2px;">
         <button
           type="button"
           class="vg-btn vg-btn-tab"
           :class="{ 'vg-btn-tab-active': activeSubTab === 'kpis' }"
           @click="activeSubTab = 'kpis'"
         >
-          📊 Cuadro de Mandos (KPIs)
+          <VgIcon name="bar-chart" size="sm" /> Cuadro de Mandos (KPIs)
         </button>
 
         <button
@@ -314,18 +314,7 @@ export const CoordinatorMetricsView = {
           :class="{ 'vg-btn-tab-active': activeSubTab === 'breakdown' }"
           @click="activeSubTab = 'breakdown'"
         >
-          🗂️ Desglose Multidimensional
-        </button>
-
-        <!-- Módulo 25: Pareto 80/20 de causas raíz y garantías (RF-05, D5) -->
-        <button
-          type="button"
-          class="vg-btn vg-btn-tab"
-          :class="{ 'vg-btn-tab-active': activeSubTab === 'cause-pareto' }"
-          @click="activeSubTab = 'cause-pareto'"
-          data-testid="tab-cause-pareto"
-        >
-          🔍 Pareto Causas Raíz
+          <VgIcon name="layout-grid" size="sm" /> Desglose Multidimensional
         </button>
 
         <button
@@ -334,7 +323,7 @@ export const CoordinatorMetricsView = {
           :class="{ 'vg-btn-tab-active': activeSubTab === 'audit' }"
           @click="activeSubTab = 'audit'"
         >
-          🛡️ Pistas de Auditoría
+          <VgIcon name="shield-check" size="sm" /> Pistas de Auditoría
         </button>
 
         <button
@@ -343,7 +332,7 @@ export const CoordinatorMetricsView = {
           :class="{ 'vg-btn-tab-active': activeSubTab === 'csat' }"
           @click="activeSubTab = 'csat'"
         >
-          ⭐ Satisfacción del Cliente (CSAT)
+          <VgIcon name="bar-chart" size="sm" /> Satisfacción del Cliente (CSAT)
         </button>
 
         <button
@@ -353,7 +342,7 @@ export const CoordinatorMetricsView = {
           @click="activeSubTab = 'work-hours'"
           data-testid="tab-work-hours"
         >
-          ⏱️ Registro de Jornada y Horas
+          <VgIcon name="calendar-off" size="sm" /> Registro de Jornada y Horas
         </button>
 
         <!-- Módulo 38: Cuadro de Mando de Reposición, Roturas y Mermas (D4) -->
@@ -364,7 +353,7 @@ export const CoordinatorMetricsView = {
           @click="activeSubTab = 'restocking-bi'"
           data-testid="tab-restocking-bi"
         >
-          📦 Métricas de Carga y Reposición
+          <VgIcon name="truck" size="sm" /> Métricas de Carga y Reposición
         </button>
 
         <!-- Módulo 42: Cuenta de Explotación y Rentabilidad Real (D4) -->
@@ -375,12 +364,12 @@ export const CoordinatorMetricsView = {
           @click="activeSubTab = 'unit-economics-bi'"
           data-testid="tab-unit-economics-bi"
         >
-          💹 Rentabilidad y Explotación
+          <VgIcon name="bar-chart" size="sm" /> Rentabilidad y Explotación
         </button>
       </div>
 
       <!-- Mensaje de Error si aplica -->
-      <div v-if="errorMessage" style="padding: 16px 20px; background: #fee2e2; color: #b91c1c; border-radius: 8px; font-size: 13px;">
+      <div v-if="errorMessage" style="padding: 16px 20px; background: var(--color-error-bg); color: var(--color-error-text); border-radius: 8px; font-size: 13px;">
         {{ errorMessage }}
       </div>
 
@@ -413,11 +402,6 @@ export const CoordinatorMetricsView = {
         <MetricBreakdownTable :breakdown="breakdown" :is-loading="isLoading" />
       </div>
 
-      <!-- SUBPESTAÑA 3: Pareto 80/20 de causas raíz (Módulo 25, RF-05, D5) -->
-      <div v-else-if="activeSubTab === 'cause-pareto'" data-testid="cause-pareto-block">
-        <CoordinatorRootCauseParetoTab />
-      </div>
-
       <!-- SUBPESTAÑA 4: Registro Inmutable de Auditoría -->
       <div v-else-if="activeSubTab === 'audit'">
         <AuditLogViewer />
@@ -427,7 +411,7 @@ export const CoordinatorMetricsView = {
       <div v-else-if="activeSubTab === 'csat'" data-testid="csat-block">
         <div class="vg-card">
           <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 18px; font-weight: 700; color: var(--color-ink); margin: 0 0 4px;">
-            ⭐ Satisfacción del Cliente (CSAT)
+            <VgIcon name="bar-chart" size="md" /> Satisfacción del Cliente (CSAT)
           </h3>
           <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0 0 16px;">
             Mismo periodo que el resto del cuadro de mandos.

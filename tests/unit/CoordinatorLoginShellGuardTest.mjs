@@ -9,7 +9,7 @@
  *  - The login form is the unauthenticated branch.
  *  - The QR batch view and the dashboard only mount for an authenticated
  *    coordinator.
- *  - The dashboard tabs stay inside that authenticated branch.
+ *  - The coordinator shell and its sidebar live inside that authenticated branch.
  *  - The service-worker cache version is bumped so installed clients receive
  *    the corrected module.
  *
@@ -51,6 +51,20 @@ const tabsIndex = template.indexOf('data-testid="tab-incidents"');
 const authenticatedBranch = authenticatedIndex >= 0 && tabsIndex > authenticatedIndex
   ? template.slice(authenticatedIndex, tabsIndex)
   : '';
+const sidebarStart = template.indexOf('<aside');
+const sidebarEnd = template.indexOf('</aside>', sidebarStart);
+const sidebarTemplate = sidebarStart >= 0 && sidebarEnd > sidebarStart
+  ? template.slice(sidebarStart, sidebarEnd)
+  : '';
+const topbarStart = template.indexOf('<header class="vg-topbar">');
+const topbarEnd = template.indexOf('</header>', topbarStart);
+const topbarTemplate = topbarStart >= 0 && topbarEnd > topbarStart
+  ? template.slice(topbarStart, topbarEnd)
+  : '';
+const shellMarkup = authenticatedIndex >= 0
+  ? template.slice(authenticatedIndex, template.indexOf('<!-- CONTENIDO PESTAÑA 1: TRIAJE Y AVISOS -->'))
+  : '';
+const countOccurrences = (needle) => template.split(needle).length - 1;
 
 console.log('======================================================================');
 console.log(' VendGuard: Frontend Test Suite - Coordinator login shell guard');
@@ -76,13 +90,13 @@ assert(
 
 assert(
   '1.4 The dashboard is gated by isAuthenticated instead of a bare v-else',
-  /<div\s+v-else-if="isAuthenticated">/.test(authenticatedBranch)
+  /<div\s+v-else-if="isAuthenticated"[^>]*class="[^"]*vg-coord-shell[^"]*"/.test(authenticatedBranch)
     && !/<div\s+v-else>/.test(authenticatedBranch)
 );
 
 assert(
-  '1.5 The coordinator tabs live inside the authenticated branch',
-  tabsIndex > authenticatedIndex && authenticatedBranch.includes('vg-action-group')
+  '1.5 The coordinator shell and tabs live inside the authenticated branch',
+  tabsIndex > authenticatedIndex && authenticatedBranch.includes('vg-coord-shell')
 );
 
 const cacheVersion = Number((serviceWorker.match(/vendguard-app-shell-v(\d+)/) || [])[1] || 0);
@@ -90,6 +104,157 @@ assert(
   '1.6 The service-worker cache is versioned after the login-shell change',
   cacheVersion >= 15,
   `cache version detected: ${cacheVersion}`
+);
+
+const groupLabels = [
+  'Operaciones',
+  'Preventivo y Calidad',
+  'Producto y Reposición',
+  'Repuestos y Taller',
+  'Analítica y Control',
+  'Parque y Organización'
+];
+const viewTestIds = [
+  'tab-incidents',
+  'tab-mapa-territorial',
+  'tab-refunds',
+  'tab-preventive',
+  'tab-planogram',
+  'tab-product-loading',
+  'tab-repuestos',
+  'tab-stock-furgonetas',
+  'tab-metrics',
+  'tab-analitica-repuestos',
+  'tab-pareto-causas',
+  'tab-fleet',
+  'tab-admin',
+  'tab-absences'
+];
+
+assert(
+  '1.7 The sidebar exposes the fixed Triaje anchor, six groups and all 13 unique views',
+  sidebarStart >= 0
+    && sidebarTemplate.includes('id="coord-sidebar"')
+    && sidebarTemplate.includes('data-testid="tab-incidents"')
+    && groupLabels.every((label) => sidebarTemplate.includes(label))
+    && viewTestIds.every((id) => sidebarTemplate.includes(`data-testid="${id}"`)),
+  `sidebar length: ${sidebarTemplate.length}`
+);
+
+assert(
+  '1.8 The topbar hosts menu trigger, breadcrumbs, search, actions, SLA pill, notifications and demo controls',
+  topbarStart >= 0
+    && topbarTemplate.includes('ref="mobileMenuTrigger"')
+    && topbarTemplate.includes('aria-controls="coord-sidebar"')
+    && topbarTemplate.includes('aria-expanded')
+    && topbarTemplate.includes('Panel principal')
+    && topbarTemplate.includes('activeTabLabel')
+    && topbarTemplate.includes('v-model="filterSearch"')
+    && topbarTemplate.includes('data-testid="btn-batch-print"')
+    && topbarTemplate.includes('data-testid="btn-refresh-incidents"')
+    && topbarTemplate.includes('Actualizar')
+    && topbarTemplate.includes('vg-topbar__sla-pill')
+    && topbarTemplate.includes('filterBySlaBreach')
+    && topbarTemplate.includes('data-testid="open-notification-center"')
+    && topbarTemplate.includes('data-testid="notification-failure-badge"')
+    && topbarTemplate.includes('data-testid="profile-view-select"')
+    && topbarTemplate.includes('data-testid="profile-credentials-toggle"')
+);
+
+assert(
+  '1.9 Search, batch print and refresh are unique and live only in the topbar',
+  countOccurrences('v-model="filterSearch"') === 1
+    && topbarTemplate.includes('v-model="filterSearch"')
+    && countOccurrences('data-testid="btn-batch-print"') === 1
+    && topbarTemplate.includes('data-testid="btn-batch-print"')
+    && countOccurrences('data-testid="btn-refresh-incidents"') === 1
+    && topbarTemplate.includes('data-testid="btn-refresh-incidents"')
+    && countOccurrences('data-testid="tab-incidents"') === 1
+);
+
+assert(
+  '1.10 The collapsible demo credentials guide renders only when its prop is active',
+  template.includes('v-if="showCredentialsGuide"')
+    && template.includes('id="coord-credentials-guide"')
+    && template.includes('coordinacion@vendguard.internal')
+);
+
+assert(
+  '1.11 Shell state, Escape handling, focus return and app.js contract exist',
+  view.includes('sidebarCollapsed:')
+    && view.includes('mobileDrawerOpen:')
+    && view.includes("event.key === 'Escape'")
+    && view.includes('window.addEventListener')
+    && view.includes('removeEventListener')
+    && view.includes('$refs.mobileMenuTrigger')
+    && view.includes('$refs.mainHeading')
+    && template.includes('ref="mobileMenuTrigger"')
+    && template.includes('ref="mainHeading"')
+    && view.includes("'switch-view'")
+    && view.includes("'toggle-credentials'")
+    && view.includes("'logout'")
+    && view.includes('currentView:')
+    && view.includes('showCredentialsGuide:')
+);
+
+assert(
+  '1.12 The sidebar footer exposes user, role guide, logout and desktop collapse',
+  sidebarTemplate.includes('vg-sidebar__footer')
+    && sidebarTemplate.includes('currentUser')
+    && sidebarTemplate.includes('data-testid="btn-role-guide-coordinator"')
+    && sidebarTemplate.includes('handleLogout')
+    && sidebarTemplate.includes('Cerrar sesión')
+    && template.includes('@click="toggleSidebar"')
+);
+
+const metrics = read('public/assets/js/views/CoordinatorMetricsView.js');
+const metricsTabButtons = (metrics.match(/@click="activeSubTab = '/g) || []).length;
+assert(
+  '1.13 CoordinatorMetricsView removes duplicated cause-pareto and keeps seven clean tabs',
+  !metrics.includes('cause-pareto')
+    && !metrics.includes('CoordinatorRootCauseParetoTab')
+    && metricsTabButtons === 7
+    && metrics.includes('data-testid="tab-work-hours"')
+    && metrics.includes('data-testid="tab-restocking-bi"')
+    && metrics.includes('data-testid="tab-unit-economics-bi"')
+    && !/\p{Extended_Pictographic}/u.test(metrics)
+    && !/#[0-9a-fA-F]{3,8}\b/.test(metrics),
+  `tab buttons: ${metricsTabButtons}`
+);
+
+const preventiveStart = template.indexOf('vg-preventive-management-container');
+const preventiveEnd = template.indexOf('<!-- CONTENIDO PESTAÑA 3: ADMINISTRACIÓN INTEGRAL');
+const preventiveBlock = preventiveStart >= 0 && preventiveEnd > preventiveStart
+  ? template.slice(preventiveStart, preventiveEnd)
+  : '';
+const adminStart = template.indexOf('vg-admin-management-container');
+const adminEnd = template.indexOf('<!-- CONTENIDO PESTAÑA: REPUESTOS');
+const adminBlock = adminStart >= 0 && adminEnd > adminStart
+  ? template.slice(adminStart, adminEnd)
+  : '';
+const spareStart = template.indexOf('v-else-if="activeTab === \'repuestos\'"');
+const spareEnd = template.indexOf('<!-- CONTENIDO PESTAÑA: ANALÍTICA Y PREDICCIÓN DE REPUESTOS', spareStart);
+const spareBlock = spareStart >= 0 && spareEnd > spareStart
+  ? template.slice(spareStart, spareEnd)
+  : '';
+
+assert(
+  '1.14 Preventive, Admin and Spare Parts sub-bars are emoji-free and keep their test ids',
+  preventiveBlock.length > 0
+    && adminBlock.length > 0
+    && spareBlock.length > 0
+    && ![preventiveBlock, adminBlock, spareBlock].some((block) => /\p{Extended_Pictographic}/u.test(block))
+    && preventiveBlock.includes('data-testid="subtab-preventive-dashboard"')
+    && adminBlock.includes('data-testid="subtab-locations"')
+    && spareBlock.includes('data-testid="subtab-spare-parts-catalog"')
+);
+
+assert(
+  '1.15 The new authenticated shell markup has no emojis or hardcoded hex literals',
+  shellMarkup.length > 0
+    && !/\p{Extended_Pictographic}/u.test(shellMarkup)
+    && !/#[0-9a-fA-F]{3,8}\b/.test(shellMarkup),
+  `shell markup length: ${shellMarkup.length}`
 );
 
 console.log(`\n${assertions - failures}/${assertions} assertions passed.`);

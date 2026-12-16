@@ -22,9 +22,13 @@ const storageMock = (() => {
 })();
 globalThis.localStorage = storageMock;
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 // Import component modules and store
 import { IncidentBadge } from '../../public/assets/js/components/IncidentBadge.js';
 import { ModalDialog } from '../../public/assets/js/components/ModalDialog.js';
+import { VgIcon } from '../../public/assets/js/components/VgIcon.js';
 import { AppNavbar } from '../../public/assets/js/components/AppNavbar.js';
 import { store, state, setInternalSession, setSiteSession, clearSession } from '../../public/assets/js/store.js';
 
@@ -51,7 +55,7 @@ console.log('===================================================================
 // ---------------------------------------------------------------------
 // TEST GROUP 1: IncidentBadge Semantic Colors & Rounding
 // ---------------------------------------------------------------------
-console.log('--- Group 1: IncidentBadge Semantic Colors and 4px Radius ---');
+console.log('--- Group 1: IncidentBadge Semantic Colors and 6px Radius ---');
 
 // Helper to evaluate badge computed properties
 function evalBadge(props) {
@@ -73,28 +77,28 @@ function evalBadge(props) {
 // 1.1: CRITICAL Urgency
 const criticalBadge = evalBadge({ value: 'CRITICAL', type: 'urgency' });
 assert('1.1 CRITICAL urgency resolves to label "Crítica"', criticalBadge.displayLabel === 'Crítica');
-assert('1.2 CRITICAL urgency uses red semantic background (#fee2e2)', criticalBadge.resolvedConfig.bg === '#fee2e2');
-assert('1.3 CRITICAL urgency uses red semantic text color (#dc2626)', criticalBadge.resolvedConfig.color === '#dc2626');
-assert('1.4 Badge enforces 4px interactive border-radius', criticalBadge.badgeStyle.borderRadius.includes('4px'));
+assert('1.2 CRITICAL urgency uses the Estudio Cálido error background token (--color-error-bg)', criticalBadge.resolvedConfig.bg === 'var(--color-error-bg)');
+assert('1.3 CRITICAL urgency uses the Estudio Cálido error text token (--color-error-text)', criticalBadge.resolvedConfig.color === 'var(--color-error-text)');
+assert('1.4 Badge enforces the 6px badge border-radius (--radius-badge)', criticalBadge.badgeStyle.borderRadius.includes('var(--radius-badge') && criticalBadge.badgeStyle.borderRadius.includes('6px'));
 
 // 1.5: Bilingual Spanish input: 'CRÍTICA'
 const criticaBadge = evalBadge({ value: 'CRÍTICA' });
-assert('1.5 Spanish value "CRÍTICA" auto-resolves with same red color', criticaBadge.resolvedConfig.color === '#dc2626');
+assert('1.5 Spanish value "CRÍTICA" auto-resolves with same error text token', criticaBadge.resolvedConfig.color === 'var(--color-error-text)');
 
 // 1.6: HIGH Urgency
 const highBadge = evalBadge({ value: 'HIGH', type: 'urgency' });
 assert('1.6 HIGH urgency resolves to label "Alta"', highBadge.displayLabel === 'Alta');
-assert('1.7 HIGH urgency uses orange semantic background (#ffedd5)', highBadge.resolvedConfig.bg === '#ffedd5');
+assert('1.7 HIGH urgency uses the warm arena background token (--color-urgency-high-bg)', highBadge.resolvedConfig.bg === 'var(--color-urgency-high-bg)');
 
 // 1.8: MEDIUM Urgency
 const mediumBadge = evalBadge({ value: 'MEDIUM', type: 'urgency' });
 assert('1.8 MEDIUM urgency resolves to label "Media"', mediumBadge.displayLabel === 'Media');
-assert('1.9 MEDIUM urgency uses amber semantic background (#fef9c3)', mediumBadge.resolvedConfig.bg === '#fef9c3');
+assert('1.9 MEDIUM urgency uses the mist blue background token (--color-urgency-medium-bg)', mediumBadge.resolvedConfig.bg === 'var(--color-urgency-medium-bg)');
 
 // 1.10: LOW Urgency
 const lowBadge = evalBadge({ value: 'LOW', type: 'urgency' });
 assert('1.10 LOW urgency resolves to label "Baja"', lowBadge.displayLabel === 'Baja');
-assert('1.11 LOW urgency uses blue semantic background (#dbeafe)', lowBadge.resolvedConfig.bg === '#dbeafe');
+assert('1.11 LOW urgency uses the sage background token (--color-urgency-low-bg)', lowBadge.resolvedConfig.bg === 'var(--color-urgency-low-bg)');
 
 // 1.12: Lifecycle Statuses
 const inProgressBadge = evalBadge({ value: 'EN_CURSO', type: 'status' });
@@ -102,7 +106,7 @@ assert('1.12 EN_CURSO status resolves to "En curso"', inProgressBadge.displayLab
 
 const resolvedBadge = evalBadge({ value: 'RESOLVED', type: 'status' });
 assert('1.13 RESOLVED status resolves to "Resuelta (Garantía)"', resolvedBadge.displayLabel === 'Resuelta (Garantía)');
-assert('1.14 RESOLVED status uses green semantic background (#eaf8f1)', resolvedBadge.resolvedConfig.bg === '#eaf8f1');
+assert('1.14 RESOLVED status uses the sage background token (--color-success-bg)', resolvedBadge.resolvedConfig.bg === 'var(--color-success-bg)');
 
 const pendingPartsBadge = evalBadge({ value: 'PENDING_PARTS' });
 assert('1.15 PENDING_PARTS status auto-detected and resolves to "Pendiente repuesto"', pendingPartsBadge.displayLabel === 'Pendiente repuesto');
@@ -214,7 +218,8 @@ console.log('\n--- Group 3: AppNavbar Brand, Session Badges & Logout ---');
 
 assert('3.1 AppNavbar defines name "AppNavbar"', AppNavbar.name === 'AppNavbar');
 assert('3.2 AppNavbar template uses DM Sans display typography for brand logo', AppNavbar.template.includes("'DM Sans'"));
-assert('3.3 AppNavbar template incorporates primary electric blue #2560ff', AppNavbar.template.includes('#2560ff'));
+assert('3.3 AppNavbar template consumes primary token var(--color-primary) and drops #2560ff',
+  AppNavbar.template.includes('var(--color-primary') && !AppNavbar.template.includes('#2560ff'));
 assert('3.4 AppNavbar template contains loading progress indicator', AppNavbar.template.includes('vg-progress-animation'));
 
 // 3.5: Navbar without authentication
@@ -263,6 +268,74 @@ const mockNavbarInstance = {
 AppNavbar.methods.handleLogout.call(mockNavbarInstance);
 assert('3.11 handleLogout() purges store session', store.isAuthenticated === false && store.state.token === null);
 assert('3.12 handleLogout() emits "logout" event', navbarEmits.includes('logout'));
+
+// ---------------------------------------------------------------------
+// TEST GROUP 4: Estudio Cálido Shell Decoupling (T-EC-04)
+// ---------------------------------------------------------------------
+console.log('\n--- Group 4: Estudio Cálido Shell Decoupling (T-EC-04) ---');
+
+const navbarSource = readFileSync(
+  fileURLToPath(new URL('../../public/assets/js/components/AppNavbar.js', import.meta.url)),
+  'utf8'
+);
+const appSource = readFileSync(
+  fileURLToPath(new URL('../../public/assets/js/app.js', import.meta.url)),
+  'utf8'
+);
+const hexPattern = /#[0-9a-fA-F]{3,8}\b/g;
+const emojiPattern = /\p{Extended_Pictographic}/u;
+
+assert('4.1 AppNavbar consumes Estudio Cálido tokens and has zero hex literals',
+  navbarSource.includes('var(--color-pastel-lavender-bg)')
+    && navbarSource.includes('var(--color-success-bg)')
+    && navbarSource.includes('var(--color-hairline)')
+    && (navbarSource.match(hexPattern) || []).length === 0);
+assert('4.2 AppNavbar registers VgIcon and removes header emojis',
+  AppNavbar.components?.VgIcon === VgIcon
+    && AppNavbar.template.includes('<VgIcon')
+    && !emojiPattern.test(AppNavbar.template));
+assert('4.3 AppNavbar keeps required test ids and offline logout guard contract',
+  AppNavbar.template.includes('data-testid="navbar-btn-role-guide"')
+    && AppNavbar.template.includes('data-testid="navbar-offline-queue-badge"')
+    && AppNavbar.template.includes('data-testid="navbar-offline-logout-blocked"')
+    && navbarSource.includes('clearTechnician'));
+
+const { App } = await import('../../public/assets/js/app.js');
+setInternalSession({ id: 1, name: 'Laura Coordinación', email: 'laura@vendguard.internal', role: 'COORDINATOR' }, 'auth_token_coord');
+const coordinatorAuthenticated = typeof App.computed?.isCoordinatorAuthenticated === 'function'
+  ? App.computed.isCoordinatorAuthenticated.call({})
+  : null;
+setSiteSession({ site_code: 'SEDE-BCN-01', name: 'Hospital del Mar' }, 'site_token_test');
+const siteAuthenticated = App.computed.isCoordinatorAuthenticated.call({});
+clearSession();
+assert('4.4 computed.isCoordinatorAuthenticated reacts only to an authenticated coordinator',
+  coordinatorAuthenticated === true && siteAuthenticated === false);
+
+const HIDE_CHROME_CONDITION = "currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated)";
+const navbarTag = (App.template.match(/<AppNavbar[\s\S]*?\/>/) || [''])[0];
+const profileBarStart = App.template.lastIndexOf('<div', App.template.indexOf('class="vg-profile-bar"'));
+const profileBarTag = App.template.slice(profileBarStart, App.template.indexOf('>', profileBarStart) + 1);
+assert('4.5 AppNavbar and profile bar hide only in the authenticated coordinator shell',
+  navbarTag.includes(`v-if="${HIDE_CHROME_CONDITION}"`)
+    && profileBarTag.includes(`v-if="${HIDE_CHROME_CONDITION}"`));
+
+const coordinatorViewTag = (App.template.match(/<CoordinatorDashboardView[\s\S]*?\/>/) || [''])[0];
+assert('4.6 CoordinatorDashboardView receives shell props and events',
+  coordinatorViewTag.includes(':current-view="currentView"')
+    && coordinatorViewTag.includes(':show-credentials-guide="showCredentialsGuide"')
+    && coordinatorViewTag.includes('@switch-view="switchView"')
+    && coordinatorViewTag.includes('@toggle-credentials="showCredentialsGuide = !showCredentialsGuide"')
+    && coordinatorViewTag.includes('@logout="handleLogout"'));
+assert('4.7 Shell footer names Estudio Cálido and drops Docker Design System',
+  App.template.includes('Sistema de Diseño «Estudio Cálido»')
+    && !App.template.includes('Docker Design System'));
+assert('4.8 app.js shell drops hex literals and emojis',
+  (appSource.match(hexPattern) || []).length === 0 && !emojiPattern.test(appSource));
+assert('4.9 app.js preserves profile test ids and public view guards',
+  App.template.includes('data-testid="profile-view-select"')
+    && App.template.includes('data-testid="profile-credentials-toggle"')
+    && App.template.includes("currentView !== 'qr'")
+    && App.template.includes("currentView !== 'tracking'"));
 
 // Summary
 console.log('\n======================================================================');

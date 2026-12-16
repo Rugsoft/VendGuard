@@ -223,13 +223,13 @@ assert(
 assert(
   'CoordinatorDashboardView barra de navegación incluye botón data-testid="tab-repuestos"',
   CoordinatorDashboardView.template.includes('data-testid="tab-repuestos"') &&
-  CoordinatorDashboardView.template.includes("@click=\"activeTab = 'repuestos'\"")
+  CoordinatorDashboardView.template.includes("@click=\"selectSidebarTab('repuestos')\"")
 );
 
 assert(
   'CoordinatorDashboardView barra de navegación incluye botón data-testid="tab-analitica-repuestos"',
   CoordinatorDashboardView.template.includes('data-testid="tab-analitica-repuestos"') &&
-  CoordinatorDashboardView.template.includes("@click=\"activeTab = 'analitica-repuestos'\"")
+  CoordinatorDashboardView.template.includes("@click=\"selectSidebarTab('analitica-repuestos')\"")
 );
 
 assert(

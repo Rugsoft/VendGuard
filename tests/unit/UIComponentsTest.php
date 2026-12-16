@@ -38,6 +38,7 @@ $baseDir = dirname(__DIR__, 2);
 $badgeJsPath = $baseDir . '/public/assets/js/components/IncidentBadge.js';
 $modalJsPath = $baseDir . '/public/assets/js/components/ModalDialog.js';
 $navbarJsPath = $baseDir . '/public/assets/js/components/AppNavbar.js';
+$appJsPath = $baseDir . '/public/assets/js/app.js';
 $testMjsPath = $baseDir . '/tests/unit/UIComponentsTest.mjs';
 
 // =====================================================================
@@ -62,6 +63,7 @@ if (!$badgeExists || !$modalExists || !$navbarExists) {
 $badgeContent = (string) file_get_contents($badgeJsPath);
 $modalContent = (string) file_get_contents($modalJsPath);
 $navbarContent = (string) file_get_contents($navbarJsPath);
+$appContent = (string) file_get_contents($appJsPath);
 
 // =====================================================================
 // GRUPO 2: Contratos de IncidentBadge.js
@@ -88,8 +90,8 @@ $assert("2.2 Define configuración para estados de ciclo de vida (REGISTERED, AS
     strpos($sharedStatusContent, "RESOLVED: 'Resuelta (Garantía)'") !== false
 );
 
-$assert("2.3 Aplica radio de borde interactivo de 4px (--radius-interactive)",
-    strpos($badgeContent, 'var(--radius-interactive, 4px)') !== false
+$assert("2.3 Aplica radio de borde de insignia de 6px (--radius-badge)",
+    strpos($badgeContent, 'var(--radius-badge, 6px)') !== false
 );
 
 $assert("2.4 Dispone de normalización diacrítica de acentos (ej. CRÍTICA -> CRITICA)",
@@ -131,9 +133,10 @@ $assert("4.1 Importa y enlaza con el almacén reactivo store.js",
     strpos($navbarContent, "from '../store.js'") !== false
 );
 
-$assert("4.2 Muestra el logotipo VendGuard con tipografía DM Sans y color primario #2560ff",
+$assert("4.2 Muestra el logotipo VendGuard con tipografía DM Sans y color primario mediante token var(--color-primary)",
     strpos($navbarContent, "'DM Sans'") !== false &&
-    strpos($navbarContent, '#2560ff') !== false
+    strpos($navbarContent, 'var(--color-primary') !== false &&
+    strpos($navbarContent, '#2560ff') === false
 );
 
 $assert("4.3 Dispone de soporte visual para sesión de sede (site_code) y usuario interno (role)",
@@ -147,8 +150,31 @@ $assert("4.4 Implementa botón y acción de cierre de sesión (store.clearSessio
     strpos($navbarContent, "this.\$emit('logout')") !== false
 );
 
+$assert("4.5 AppNavbar usa <VgIcon> sin literales hex ni emojis de cabecera",
+    strpos($navbarContent, '<VgIcon') !== false &&
+    strpos($navbarContent, 'VgIcon') !== false &&
+    preg_match('/#[0-9a-fA-F]{3,8}\b/', $navbarContent) === 0 &&
+    preg_match('/\p{Extended_Pictographic}/u', $navbarContent) === 0
+);
+
+$assert("4.6 app.js desacopla la cáscara de Coordinación y actualiza el pie a «Estudio Cálido»",
+    strpos($appContent, 'isCoordinatorAuthenticated') !== false &&
+    strpos($appContent, ':current-view="currentView"') !== false &&
+    strpos($appContent, ':show-credentials-guide="showCredentialsGuide"') !== false &&
+    strpos($appContent, '@switch-view="switchView"') !== false &&
+    strpos($appContent, '@toggle-credentials="showCredentialsGuide = !showCredentialsGuide"') !== false &&
+    strpos($appContent, '@logout="handleLogout"') !== false &&
+    strpos($appContent, 'Sistema de Diseño «Estudio Cálido»') !== false &&
+    strpos($appContent, 'Docker Design System') === false
+);
+
+$assert("4.7 app.js elimina literales hex y emojis de la cáscara",
+    preg_match('/#[0-9a-fA-F]{3,8}\b/', $appContent) === 0 &&
+    preg_match('/\p{Extended_Pictographic}/u', $appContent) === 0
+);
+
 // =====================================================================
-// GRUPO 5: Ejecución del Runner Dinámico JS (41 aserciones activas)
+// GRUPO 5: Ejecución del Runner Dinámico JS (54 aserciones activas)
 // =====================================================================
 echo "\n--- Grupo 5: Ejecución del Runner Dinámico JS ---\n";
 
