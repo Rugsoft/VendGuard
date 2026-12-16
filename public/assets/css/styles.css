@@ -3489,8 +3489,9 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   text-align: left;
 }
 
-.vg-admin-locations-table__truncate {
-  max-width: 220px;
+.vg-admin-locations-table__text {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 1023px) {
@@ -3507,10 +3508,6 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   .vg-admin-locations-table {
     table-layout: fixed;
     width: 100%;
-  }
-
-  .vg-admin-locations-table__truncate {
-    max-width: 100%;
   }
 
   .vg-admin-locations-table th:nth-child(1) { width: 124px; }
@@ -3899,5 +3896,103 @@ input[type="date"].audit-filter-control {
 
   .vg-spoilage-table td.vg-spoilage-table__actions {
     background-color: var(--color-surface-card);
+  }
+}
+
+/* H-45-UI-07: subpestañas compactas en una fila desplazable en móvil */
+@media (max-width: 1023px) {
+  .vg-subtabs-card {
+    padding: 8px 10px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .vg-subtabs-card .card-body {
+    padding: 0 !important;
+  }
+
+  .vg-subtabs-card .vg-subtabs-bar {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-width: 0;
+  }
+
+  .vg-subtabs-card .vg-subtabs-label-wrap {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .vg-subtabs-card .vg-subtabs-label,
+  .vg-subtabs-card .vg-subtabs-note {
+    display: none !important;
+  }
+
+  .vg-subtabs-scroll {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    max-width: 100%;
+    min-width: 0;
+    gap: 6px !important;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .vg-subtabs-card .vg-subtabs-scroll {
+    width: 100%;
+  }
+
+  .vg-subtabs-scroll > .vg-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: var(--font-size-caption);
+  }
+
+  .vg-subtabs-scroll::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .vg-subtabs-scroll::-webkit-scrollbar-thumb {
+    background-color: var(--color-ink-muted);
+    border-radius: 2px;
+  }
+
+  .vg-preventive-orders-tab {
+    gap: 12px !important;
+  }
+
+  .vg-preventive-orders-tab > .vg-card {
+    padding: 12px !important;
+    gap: 10px !important;
+  }
+
+  .vg-preventive-orders-tab .vg-inline-note {
+    padding: 8px !important;
+  }
+}
+
+/* H-45-UI-08: pulido de textos, estado de visitas y rejilla de KPIs */
+.vg-visit-status-badge {
+  white-space: nowrap;
+}
+
+.vg-work-hours-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1023px) {
+  .vg-work-hours-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .vg-work-hours-kpis {
+    grid-template-columns: 1fr;
   }
 }

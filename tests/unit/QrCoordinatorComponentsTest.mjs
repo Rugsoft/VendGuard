@@ -254,6 +254,34 @@ async function runTests() {
     ['btn-print-single', 'btn-scan-mode', 'btn-download-svg', 'btn-scan-close'].every((id) => qrLabelTemplate.includes(`data-testid="${id}"`))
     && (qrLabelTemplate.match(/<button\b[^>]*>/g) || []).every((tag) => /class="vg-btn/.test(tag) && !/style=/.test(tag)));
 
+  let qrOpenCalls = 0;
+  api.qr.getMachineLabel = async () => {
+    qrOpenCalls++;
+    return { success: true, data: mockMachineLabelData };
+  };
+  const qrOpenVm = {
+    ...QrLabelModal.data(),
+    modelValue: true,
+    machineId: 1,
+    machine: null,
+    $emit: () => {}
+  };
+  Object.assign(qrOpenVm, QrLabelModal.methods);
+  for (const [key, getter] of Object.entries(QrLabelModal.computed)) {
+    Object.defineProperty(qrOpenVm, key, { get: getter });
+  }
+  await QrLabelModal.watch.loadKey.handler.call(qrOpenVm, qrOpenVm.loadKey);
+  assert('2.11 Abrir QrLabelModal lanza una sola petición con un único watcher de carga',
+    qrOpenCalls === 1
+      && qrOpenVm.svgContent.includes('<svg')
+      && !('effectiveMachineId' in QrLabelModal.watch)
+      && !String(QrLabelModal.watch.modelValue).includes('fetchLabelData')
+      && typeof QrLabelModal.mounted !== 'function');
+  qrOpenVm.modelValue = false;
+  QrLabelModal.watch.modelValue.call(qrOpenVm, false);
+  assert('2.12 Cerrar QrLabelModal limpia el estado sin lanzar otra petición',
+    qrOpenVm.svgContent === '' && qrOpenCalls === 1);
+
   // =====================================================================
   // GRUPO 3: Componente QrBatchPrintView.js y Estilos qr-print.css
   // =====================================================================

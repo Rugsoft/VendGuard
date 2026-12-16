@@ -1111,7 +1111,7 @@ export const OperationalZoneManagementTab = {
         <input
           type="search"
           class="vg-input"
-          style="max-width: 320px;"
+          style="flex: 1 1 280px; max-width: 420px; min-width: 0;"
           placeholder="Buscar por código, nombre o código postal"
           v-model="searchQuery"
           data-testid="zone-search"

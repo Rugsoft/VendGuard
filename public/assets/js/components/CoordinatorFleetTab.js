@@ -232,7 +232,7 @@ export const CoordinatorFleetTab = {
         style="align-items: center; margin-bottom: 16px;"
       >
         <!-- Buscador por texto -->
-        <div style="flex: 1 1 240px; max-width: 320px;">
+        <div style="flex: 1 1 320px; max-width: 420px;">
           <input
             v-model="searchQuery"
             type="text"

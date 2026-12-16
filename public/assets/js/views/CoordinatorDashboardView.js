@@ -3263,11 +3263,11 @@ export const CoordinatorDashboardView = {
       <!-- CONTENIDO PESTAÑA: MANTENIMIENTO PREVENTIVO Y SANITARIO (RF-PREV-02, RF-PREV-06) -->
       <div v-else-if="activeTab === 'preventive'" class="vg-preventive-management-container" data-testid="preventive-panel-container">
         <!-- Sub-barra de navegación con subpestañas operativas -->
-        <div class="card mb-4 shadow-sm" style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); background-color: var(--color-surface-card); padding: 10px 16px; margin-bottom: 20px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-            <div class="vg-action-group" style="gap: 12px;">
-              <span style="font-size: 12px; font-weight: 700; color: var(--color-ink-muted); text-transform: uppercase;">Módulo Preventivo:</span>
-              <div class="vg-action-group" style="gap: 6px;">
+        <div class="card mb-4 shadow-sm vg-subtabs-card" style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); background-color: var(--color-surface-card); padding: 10px 16px; margin-bottom: 20px;">
+          <div class="vg-subtabs-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div class="vg-action-group vg-subtabs-label-wrap" style="gap: 12px;">
+              <span class="vg-subtabs-label" style="font-size: 12px; font-weight: 700; color: var(--color-ink-muted); text-transform: uppercase;">Módulo Preventivo:</span>
+              <div class="vg-action-group vg-subtabs-scroll" style="gap: 6px;">
                 <button
                   type="button"
                   class="vg-btn"
@@ -3334,7 +3334,7 @@ export const CoordinatorDashboardView = {
                 </button>
               </div>
             </div>
-            <div style="font-size: 12px; color: var(--color-ink-muted);">
+            <div class="vg-subtabs-note" style="font-size: 12px; color: var(--color-ink-muted);">
               <span><VgIcon name="shield-check" size="sm" /> M1: Periodicidad higiénico-sanitaria y salvaguarda alimentaria (Art. II)</span>
             </div>
           </div>
@@ -3393,11 +3393,11 @@ export const CoordinatorDashboardView = {
       <!-- CONTENIDO PESTAÑA 3: ADMINISTRACIÓN INTEGRAL (RF-01, RF-02, RF-03, RF-05) -->
       <div v-else-if="activeTab === 'admin'" class="vg-admin-management-container" data-testid="admin-panel-container">
         <!-- Sub-barra de navegación con subpestañas operativas (EARS 5.1) -->
-        <div class="card mb-4 shadow-sm" style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); background-color: var(--color-surface-card);">
-          <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <div class="d-flex align-items-center gap-3">
-              <span class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 12px;">Submódulos:</span>
-              <div class="vg-action-group" role="group" aria-label="Submódulos de Administración">
+        <div class="card mb-4 shadow-sm vg-subtabs-card" style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); background-color: var(--color-surface-card);">
+          <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-3 vg-subtabs-bar">
+            <div class="d-flex align-items-center gap-3 vg-subtabs-label-wrap">
+              <span class="text-muted small fw-bold text-uppercase vg-subtabs-label" style="letter-spacing: 0.05em; font-size: 12px;">Submódulos:</span>
+              <div class="vg-action-group vg-subtabs-scroll" role="group" aria-label="Submódulos de Administración">
                 <button
                   type="button"
                   class="vg-btn"
@@ -3436,7 +3436,7 @@ export const CoordinatorDashboardView = {
                 </button>
               </div>
             </div>
-            <div class="text-muted small" style="font-size: 12px;">
+            <div class="text-muted small vg-subtabs-note" style="font-size: 12px;">
               <span><VgIcon name="shield-check" size="sm" /> Gestión centralizada con trazabilidad inmutable (Art. III)</span>
             </div>
           </div>
@@ -3459,7 +3459,7 @@ export const CoordinatorDashboardView = {
            (Módulo 06 y Módulo 27). La sub-pestaña de taller publica el total de
            unidades activas (pendientes + en taller/banco) para el badge. -->
       <div v-else-if="activeTab === 'repuestos'">
-        <div class="vg-action-group" role="tablist" aria-label="Vistas de repuestos" style="margin-bottom: 12px;">
+        <div class="vg-action-group vg-subtabs-scroll" role="tablist" aria-label="Vistas de repuestos" style="margin-bottom: 12px;">
           <button
             type="button"
             class="vg-btn vg-btn-tab"

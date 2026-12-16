@@ -298,7 +298,7 @@ export const CoordinatorMetricsView = {
       </div>
 
       <!-- Pestañas de Navegación de Métricas: envuelven en pantallas medianas -->
-      <div class="vg-action-group" style="border-bottom: 2px solid var(--color-hairline); padding-bottom: 2px;">
+      <div class="vg-action-group vg-subtabs-scroll" style="border-bottom: 2px solid var(--color-hairline); padding-bottom: 2px;">
         <button
           type="button"
           class="vg-btn vg-btn-tab"

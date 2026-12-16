@@ -242,6 +242,13 @@ assert(
   })()
 );
 
+const rootCauseCatalogSource = readPublic('/assets/js/components/CoordinatorRootCauseCatalogModal.js');
+assert(
+  '1.5 El campo «Nombre vigente» del catálogo ocupa toda la fila para no cortar el nombre',
+  /<label class="vg-taxonomy-field vg-taxonomy-field--wide" :for="'catalog-cause-name-' \+ cause\.id">/.test(rootCauseCatalogSource)
+    && /<label class="vg-taxonomy-field vg-taxonomy-field--wide" :for="'catalog-cause-description-' \+ cause\.id">/.test(rootCauseCatalogSource)
+);
+
 console.log('\n--- 2. Transporte offline de la taxonomía (RF-03, C5, EARS 03.3) ---');
 
 const preserved = normalizeSnapshot(bootstrap(), null);

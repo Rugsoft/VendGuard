@@ -474,6 +474,12 @@ export const CoordinatorProductLoadingTab = {
       }
     },
 
+    visitStatusShortLabel(visit) {
+      if (visit?.status === 'COMPLETED') return 'Completada';
+      if (visit?.status === 'ABORTED_THERMAL_BREACH') return 'Abortada';
+      return visit?.status_label || visit?.status || '—';
+    },
+
     visitTicketHref(visit) {
       const incidentId = visit?.triggered_incident_id;
       return incidentId === null || incidentId === undefined ? '' : `#incident-${incidentId}`;
@@ -1559,7 +1565,7 @@ export const CoordinatorProductLoadingTab = {
                   <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">{{ visit.location_name }}</div>
                 </td>
                 <td>{{ visit.restocker_name }}</td>
-                <td><span :class="visitStatusTone(visit.status)">{{ visit.status_label }}</span></td>
+                <td><span :class="[visitStatusTone(visit.status), 'vg-visit-status-badge']" :title="visit.status_label">{{ visitStatusShortLabel(visit) }}</span></td>
                 <td>{{ visit.cabin_temp_celsius === null || visit.cabin_temp_celsius === undefined ? '—' : visit.cabin_temp_celsius + ' °C' }}</td>
                 <td>{{ visit.units_added }}</td>
                 <td>{{ visit.units_withdrawn }}</td>

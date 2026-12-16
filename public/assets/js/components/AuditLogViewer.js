@@ -51,6 +51,14 @@ export const AuditLogViewer = {
   },
   mounted() {
     this.fetchAuditEvents();
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('keydown', this.handleKeydown);
+    }
+  },
+  beforeUnmount() {
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('keydown', this.handleKeydown);
+    }
   },
   computed: {
     /** Grouped catalogue of real audit actions (utils/AuditActionLabels.js). */
@@ -128,6 +136,11 @@ export const AuditLogViewer = {
     closeEventDetail() {
       this.selectedEvent = null;
       this.showDetailModal = false;
+    },
+    handleKeydown(event) {
+      if (event?.key === 'Escape' && this.showDetailModal) {
+        this.closeEventDetail();
+      }
     },
     /**
      * Badge of an action. Delegates to the shared catalogue so a row badge and the

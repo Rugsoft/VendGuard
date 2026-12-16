@@ -639,7 +639,7 @@ export const CoordinatorWorkHoursTab = {
         <!-- Tarjetas de resumen del periodo (D3) -->
         <div
           data-testid="work-hours-summary-cards"
-          style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;"
+          class="vg-work-hours-kpis"
         >
           <div class="vg-card" style="padding: 14px 16px;">
             <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">Sesiones</div>

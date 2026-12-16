@@ -873,7 +873,7 @@ export const CoordinatorVanStockTab = {
 
       <!-- Controles: modo de lectura, filtro por furgoneta y alta -->
       <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
-        <div class="vg-action-group" role="tablist" aria-label="Vistas del stock de furgonetas">
+        <div class="vg-action-group vg-subtabs-scroll" role="tablist" aria-label="Vistas del stock de furgonetas">
           <button
             type="button"
             class="vg-btn vg-btn-tab"

@@ -262,17 +262,22 @@ export const SanitarySpoilageOfficialActModal = {
     },
     photoUrl() {
       return String(this.documentData?.evidence_photo_url || '').trim();
+    },
+    loadKey() {
+      if (!this.modelValue) {
+        return '';
+      }
+      const id = this.recordId === null || this.recordId === undefined ? '' : String(this.recordId);
+      return `${id}|${this.act ? 'act' : ''}`;
     }
   },
   watch: {
-    modelValue(open) {
-      if (open) {
-        this.load();
-      }
-    },
-    recordId() {
-      if (this.modelValue) {
-        this.load();
+    loadKey: {
+      immediate: true,
+      handler(key) {
+        if (key !== '') {
+          this.load();
+        }
       }
     }
   },

@@ -137,6 +137,7 @@ const instance = {
   formatEntityName: AuditLogViewer.methods.formatEntityName,
   openEventDetail: AuditLogViewer.methods.openEventDetail,
   closeEventDetail: AuditLogViewer.methods.closeEventDetail,
+  handleKeydown: AuditLogViewer.methods.handleKeydown,
   applyFilters: AuditLogViewer.methods.applyFilters,
   resetFilters: AuditLogViewer.methods.resetFilters,
   fetchAuditEvents: AuditLogViewer.methods.fetchAuditEvents,
@@ -194,6 +195,17 @@ assert('3.4 Captura obligatoria de piezas sustituidas (Art. V.1)', instance.sele
 
 instance.closeEventDetail();
 assert('3.5 Modal de detalle cerrado correctamente', instance.showDetailModal === false && instance.selectedEvent === null);
+
+instance.openEventDetail(mockAuditEvents[0]);
+instance.handleKeydown({ key: 'Enter' });
+assert('3.6 Una tecla distinta de Escape mantiene abierto el modal', instance.showDetailModal === true);
+instance.handleKeydown({ key: 'Escape' });
+assert('3.7 Escape cierra el modal de detalle JSON', instance.showDetailModal === false && instance.selectedEvent === null);
+assert('3.8 El visor registra y retira el listener de teclado',
+  typeof AuditLogViewer.mounted === 'function'
+    && typeof AuditLogViewer.beforeUnmount === 'function'
+    && AuditLogViewer.mounted.toString().includes("addEventListener('keydown', this.handleKeydown)")
+    && AuditLogViewer.beforeUnmount.toString().includes("removeEventListener('keydown', this.handleKeydown)"));
 
 // -------------------------------------------------------------
 // 4. Filtros reactivos y Paginación

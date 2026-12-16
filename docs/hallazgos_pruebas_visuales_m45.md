@@ -9,9 +9,9 @@
 - **Entorno:** app local `http://127.0.0.1:8000` contra PostgreSQL local, base de batería.
 - **Alcance:** recorrido manual en Chromium a `1440 × 900`, `1280 × 720`, `768 × 1024` y `360 × 800 px`. Sesión real de Coordinador y comprobaciones de Sede, Técnico y Reponedor.
 - **Naturaleza:** acta de verificación visual y de UI sobre la aplicación ensamblada. **No sustituye** las suites automatizadas del M45 ni la matriz de trazabilidad.
-- **Árbol:** la corrida no modificó código, datos ni configuración. Este documento recoge los hallazgos observados; **H-45-UI-01, H-45-UI-02, H-45-UI-03, H-45-UI-04, H-45-UI-05 y H-45-UI-06 quedan Cerrados (2026-12-16)** y los otros 3 siguen **Abiertos**.
+- **Árbol:** la corrida no modificó código, datos ni configuración. Este documento recoge los hallazgos observados; **H-45-UI-01, H-45-UI-02, H-45-UI-03, H-45-UI-04, H-45-UI-05, H-45-UI-06, H-45-UI-07, H-45-UI-08 y H-45-UI-09 quedan Cerrados (2026-12-16)** y no quedan hallazgos abiertos.
 
-> Se registran **9 hallazgos**: 3 de prioridad alta, 3 media y 3 baja. Los tres altos son defectos observables de layout en pantallas principales: la cabecera del Informe Ejecutivo, la barra de filtros de Auditoría y las columnas de acciones de Administración. Ninguno bloquea la aplicación ni pierde datos, pero degradan la lectura y la operación en escritorio y móvil. **H-45-UI-01, H-45-UI-02, H-45-UI-03, H-45-UI-04, H-45-UI-05 y H-45-UI-06 ya están cerrados** con corrección y regresión en verde.
+> Se registran **9 hallazgos**: 3 de prioridad alta, 3 media y 3 baja. Los tres altos son defectos observables de layout en pantallas principales: la cabecera del Informe Ejecutivo, la barra de filtros de Auditoría y las columnas de acciones de Administración. Ninguno bloquea la aplicación ni pierde datos, pero degradan la lectura y la operación en escritorio y móvil. **H-45-UI-01, H-45-UI-02, H-45-UI-03, H-45-UI-04, H-45-UI-05, H-45-UI-06, H-45-UI-07, H-45-UI-08 y H-45-UI-09 ya están cerrados** con corrección y regresión en verde.
 
 ---
 
@@ -25,9 +25,9 @@
 | 4 | **H-45-UI-04** | **Media** | La barra lateral obliga a hacer scroll interno y oculta navegación principal | **Cerrado (2026-12-16)** |
 | 5 | **H-45-UI-05** | **Media** | Tablas anchas ocultan columnas de acción en escritorio y exigen scroll horizontal largo en móvil | **Cerrado (2026-12-16)** |
 | 6 | **H-45-UI-06** | **Media** | Las etiquetas QR conservan emojis generados por el backend | **Cerrado (2026-12-16)** |
-| 7 | **H-45-UI-07** | **Baja** | La navegación móvil ocupa casi toda la primera pantalla en vistas con subpestañas | **Abierto** |
-| 8 | **H-45-UI-08** | **Baja** | Textos truncados, filas infladas y KPIs huérfanos en varias vistas | **Abierto** |
-| 9 | **H-45-UI-09** | **Baja** | Modales de Acta de Merma y de QR lanzan peticiones GET duplicadas | **Abierto** |
+| 7 | **H-45-UI-07** | **Baja** | La navegación móvil ocupa casi toda la primera pantalla en vistas con subpestañas | **Cerrado (2026-12-16)** |
+| 8 | **H-45-UI-08** | **Baja** | Textos truncados, filas infladas y KPIs huérfanos en varias vistas | **Cerrado (2026-12-16)** |
+| 9 | **H-45-UI-09** | **Baja** | Modales de Acta de Merma y de QR lanzan peticiones GET duplicadas | **Cerrado (2026-12-16)** |
 
 **Lectura de prioridades:** Alta = layout roto en una superficie principal o acción principal cortada, con workaround; Media = pérdida de densidad, accesibilidad o coherencia visual relevante; Baja = pulido, rendimiento menor o deuda de responsive sin impacto funcional.
 
@@ -319,7 +319,7 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 ---
 
-### H-45-UI-07 · Baja · Abierto · La navegación móvil ocupa casi toda la primera pantalla en vistas con subpestañas
+### H-45-UI-07 · Baja · Cerrado (2026-12-16) · La navegación móvil ocupa casi toda la primera pantalla en vistas con subpestañas
 
 **Qué ocurre.** En `Preventivo y Sanitario` a `360 × 800 px`, la barra superior mide unos 197 px y el bloque «MÓDULO PREVENTIVO» apila las seis subpestañas en una tarjeta de casi 260 px. La primera pantalla muestra prácticamente sólo la navegación y el encabezado del panel; la tabla y sus filtros quedan muy por debajo.
 
@@ -337,15 +337,28 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 **Criterio de cierre.** En móvil, las subpestañas deben caber en una fila desplazable horizontalmente o en un selector compacto, con la primera tabla visible antes del segundo viewport.
 
+**Corrección aplicada (2026-12-16).** Las barras de subpestañas de Preventivo y Administración usan `.vg-subtabs-card`, `.vg-subtabs-bar`, `.vg-subtabs-label-wrap`, `.vg-subtabs-label`, `.vg-subtabs-note` y `.vg-subtabs-scroll`; Métricas, Repuestos y Stock Furgonetas usan `.vg-subtabs-scroll`. Por debajo de 1024 px, la tarjeta se reduce a una fila de botones con scroll horizontal, se ocultan la etiqueta y la nota secundaria, y los botones no se parten. En `Listado de Órdenes` se compactan además el hueco del componente, el padding de la tarjeta de cabecera y los filtros para que la tabla entre en el primer viewport.
+
+**Verificación (2026-12-16).**
+
+- Medición en la app real a 360 × 800 px: la tarjeta de subpestañas mide 66 px de alto (antes 345 px); los seis botones comparten `top = 199` en una fila con `scrollWidth = 1046` dentro de `299` px; la tabla de `Listado de Órdenes` empieza en `y = 768`, antes del segundo viewport, y el documento no desborda (`scrollWidth = clientWidth = 345`).
+- Medición en la app real a 768 × 1024 px: la tarjeta mide 66 px, los seis botones comparten `top = 165` y la tabla empieza en `y = 577`.
+- `node tests/unit/CoordinatorLoginShellGuardTest.mjs` → **17/17** aserciones (nueva 1.16).
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **315/315** aserciones en los 4 viewports, con 2 comprobaciones nuevas de fila desplazable y primera tabla visible en 768 y 360.
+
 **Archivos relacionados.**
 
 - `public/assets/js/views/CoordinatorDashboardView.js`
+- `public/assets/js/views/CoordinatorMetricsView.js`
+- `public/assets/js/components/CoordinatorVanStockTab.js`
 - `public/assets/js/components/CoordinatorPreventiveOrdersTab.js`
 - `public/assets/css/styles.css`
+- `tests/unit/CoordinatorLoginShellGuardTest.mjs`
+- `tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`
 
 ---
 
-### H-45-UI-08 · Baja · Abierto · Textos truncados, filas infladas y KPIs huérfanos en varias vistas
+### H-45-UI-08 · Baja · Cerrado (2026-12-16) · Textos truncados, filas infladas y KPIs huérfanos en varias vistas
 
 **Qué ocurre.** Varios detalles de pulido reducen la legibilidad.
 
@@ -367,19 +380,37 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 **Criterio de cierre.** Ajustar anchos de buscadores y campos, resumir la columna ESTADO o usar una etiqueta corta, equilibrar la rejilla de KPIs y añadir cierre con `Escape` al modal de auditoría.
 
+**Corrección aplicada (2026-12-16).** Los buscadores de Parque de Máquinas y Zonas Operativas amplían su ancho máximo a 420 px. En Administración > Sedes, nombre, dirección y contacto dejan de usar `text-truncate` y pasan a `.vg-admin-locations-table__text` con salto de línea. En `RootCauseCatalogModal`, «Nombre vigente» y «Descripción técnica» ocupan toda la fila con `.vg-taxonomy-field--wide`. En Visitas In Situ y FEFO, la tabla usa la etiqueta corta `Completada` / `Abortada` con `.vg-visit-status-badge` y conserva el texto completo en `title`. La rejilla de KPIs de Registro de Jornada y Horas usa `.vg-work-hours-kpis` con 4 columnas en escritorio, 2 en tablet y 1 en móvil. `AuditLogViewer` registra `keydown` en `mounted`, cierra el modal con `Escape` y retira el listener en `beforeUnmount`.
+
+**Verificación (2026-12-16).**
+
+- App real a 1440 × 900 px: en Sedes, nombre y dirección caben en una línea (`scrollWidth = clientWidth = 225`); «Carles Coordinador» se muestra completo en dos líneas. En Registro de Jornada y Horas, los 8 KPIs se reparten en 2 filas de 4 tarjetas (`grid-template-columns: 277.25px × 4`). En Pistas de Auditoría, `Escape` cierra el modal «Ver JSON».
+- Pruebas unitarias: `CoordinatorFleetTabTest` 26/26, `OperationalZoneManagementTabTest` 54/54, `AdminLocationsTabTest` 101/101, `RootCauseTaxonomyFrontendAndPwaTest` 34/34, `coordinator_product_loading_tab.test.mjs` 81/81, `CoordinatorWorkHoursTabTest` 59/59 y `AuditLogViewerTest` 43/43.
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **319/319** aserciones en los 4 viewports, con 4 comprobaciones nuevas de cierre con `Escape` del modal de auditoría.
+
 **Archivos relacionados.**
 
 - `public/assets/js/components/CoordinatorFleetTab.js`
 - `public/assets/js/components/OperationalZoneManagementTab.js`
 - `public/assets/js/components/AdminLocationsTab.js`
 - `public/assets/js/components/CoordinatorRootCauseCatalogModal.js`
+- `public/assets/js/components/CoordinatorProductLoadingTab.js`
 - `public/assets/js/components/CoordinatorPlanogramTab.js`
 - `public/assets/js/components/CoordinatorWorkHoursTab.js`
 - `public/assets/js/components/AuditLogViewer.js`
+- `public/assets/css/styles.css`
+- `tests/unit/CoordinatorFleetTabTest.mjs`
+- `tests/unit/OperationalZoneManagementTabTest.mjs`
+- `tests/unit/AdminLocationsTabTest.mjs`
+- `tests/unit/RootCauseTaxonomyFrontendAndPwaTest.mjs`
+- `tests/frontend/coordinator_product_loading_tab.test.mjs`
+- `tests/unit/CoordinatorWorkHoursTabTest.mjs`
+- `tests/unit/AuditLogViewerTest.mjs`
+- `tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`
 
 ---
 
-### H-45-UI-09 · Baja · Abierto · Modales de Acta de Merma y de QR lanzan peticiones GET duplicadas
+### H-45-UI-09 · Baja · Cerrado (2026-12-16) · Modales de Acta de Merma y de QR lanzan peticiones GET duplicadas
 
 **Qué ocurre.** Al abrir el modal «Acta Oficial de Merma APPCC» se realizan dos peticiones idénticas a `/api/sanitary-spoilage-records/37764/official-act`. Al abrir «Imprimir QR» en una máquina se realizan dos peticiones idénticas a `/api/coordinator/machines/1/qr-label`.
 
@@ -400,11 +431,22 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 **Criterio de cierre.** Cada modal debe lanzar una sola petición por apertura. Añadir una comprobación de llamadas en la prueba del componente o en el runner de navegador.
 
+**Corrección aplicada (2026-12-16).** `SanitarySpoilageOfficialActModal` sustituye los watchers separados de `modelValue` y `recordId` por un único watcher sobre la clave compuesta `loadKey`; `QrLabelModal` sustituye los watchers de `modelValue` y `effectiveMachineId` y la carga de `mounted` por un único watcher sobre `loadKey`, dejando el watcher de `modelValue` solo para limpiar el estado al cerrar. Así, cuando el padre cambia el identificador y abre el modal en el mismo tick, la carga se dispara una sola vez.
+
+**Verificación (2026-12-16).**
+
+- App real a 1440 × 900 px: al abrir el Acta Oficial de Merma se registra una sola entrada de recurso para `/api/sanitary-spoilage-records/37764/official-act`; al abrir «Imprimir QR» se registra una sola entrada para `/api/coordinator/machines/1/qr-label`.
+- `node tests/unit/SanitarySpoilageFrontendTest.mjs` → **79/79** aserciones (nuevas 3.12 y 3.13: una sola petición y un único watcher de carga).
+- `node tests/unit/QrCoordinatorComponentsTest.mjs` → **30/30** aserciones (nuevas 2.11 y 2.12: una sola petición al abrir y limpieza sin petición al cerrar).
+- `node tests/unit/QrLabelModalScanModeTest.mjs` → **27/27** y `node tests/unit/AdminMachinesTabTest.mjs` → **70/70**.
+
 **Archivos relacionados.**
 
 - `public/assets/js/components/SanitarySpoilageOfficialActModal.js`
 - `public/assets/js/components/QrLabelModal.js`
 - `public/assets/js/api.js`
+- `tests/unit/SanitarySpoilageFrontendTest.mjs`
+- `tests/unit/QrCoordinatorComponentsTest.mjs`
 
 ---
 
@@ -448,9 +490,9 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 4. **H-45-UI-04.** Cerrado (2026-12-16): barra lateral compacta con los 14 ítems visibles a 900 px, pista de scroll en altos cortos y marca completa en escritorio; regresión en verde.
 5. **H-45-UI-05.** Cerrado (2026-12-16): tablas de Preventivo y Métricas compactadas a 1440 px, acciones fijas en móvil y pista de scroll; regresión en verde.
 6. **H-45-UI-06.** Cerrado (2026-12-16): emojis retirados del renderizador SVG de etiquetas QR y guarda de cero emojis en la etiqueta generada; regresión en verde.
-7. **H-45-UI-07.** Compactar la navegación de subpestañas en móvil.
-8. **H-45-UI-08.** Corregir truncados, altura de fila de Visitas, rejilla de KPIs y cierre con `Escape` en auditoría.
-9. **H-45-UI-09.** Eliminar las peticiones duplicadas de los modales de acta y QR.
+7. **H-45-UI-07.** Cerrado (2026-12-16): subpestañas en una fila desplazable en móvil y primera tabla visible antes del segundo viewport; regresión en verde.
+8. **H-45-UI-08.** Cerrado (2026-12-16): truncados ajustados, estado de Visitas en etiqueta corta, rejilla de KPIs 4 × 2 y cierre con `Escape` en auditoría; regresión en verde.
+9. **H-45-UI-09.** Cerrado (2026-12-16): una sola petición por apertura en los modales de acta y QR; regresión en verde.
 
 ---
 
@@ -458,4 +500,4 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 Este acta se actualizará cuando cada hallazgo se corrija: el estado pasará de **Abierto** a **Cerrado (fecha)** y se añadirá la evidencia focalizada que lo demuestre, incluida la comprobación manual reproducible o la prueba de regresión.
 
-**Estado del árbol:** rama `re-design-coordinator-subtabs`, HEAD `cce83a20`. La revisión visual no modificó código ni datos. Alteraciones posteriores: creación de este documento y correcciones de H-45-UI-01 (`ExecutiveReportModal.js`, `styles.css`, `ExecutiveReportModalTest.mjs`), H-45-UI-02 (`AuditLogViewer.js`, `styles.css`, `AuditLogViewerTest.mjs`), H-45-UI-03 (`AdminMachinesTab.js`, `AdminUsersTab.js`, `styles.css`, `AdminMachinesTabTest.mjs`, `AdminUsersTabTest.mjs`), H-45-UI-04 (`CoordinatorDashboardView.js`, `styles.css`, `CoordinatorLoginShellGuardTest.mjs`), H-45-UI-05 (`CoordinatorPreventiveOrdersTab.js`, `CoordinatorSanitarySpoilageTab.js`, `MetricBreakdownTable.js`, `styles.css`, `CoordinatorPreventiveComponentsTest.mjs`, `SanitarySpoilageFrontendTest.mjs`, `MetricComponentsTest.mjs`) y H-45-UI-06 (`NativeSvgQrRenderer.php`, `NativeSvgQrRendererTest.php`), las cinco primeras con regresión en `CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`.
+**Estado del árbol:** rama `re-design-coordinator-subtabs`, HEAD `cce83a20`. La revisión visual no modificó código ni datos. Alteraciones posteriores: creación de este documento y correcciones de H-45-UI-01 (`ExecutiveReportModal.js`, `styles.css`, `ExecutiveReportModalTest.mjs`), H-45-UI-02 (`AuditLogViewer.js`, `styles.css`, `AuditLogViewerTest.mjs`), H-45-UI-03 (`AdminMachinesTab.js`, `AdminUsersTab.js`, `styles.css`, `AdminMachinesTabTest.mjs`, `AdminUsersTabTest.mjs`), H-45-UI-04 (`CoordinatorDashboardView.js`, `styles.css`, `CoordinatorLoginShellGuardTest.mjs`), H-45-UI-05 (`CoordinatorPreventiveOrdersTab.js`, `CoordinatorSanitarySpoilageTab.js`, `MetricBreakdownTable.js`, `styles.css`, `CoordinatorPreventiveComponentsTest.mjs`, `SanitarySpoilageFrontendTest.mjs`, `MetricComponentsTest.mjs`), H-45-UI-06 (`NativeSvgQrRenderer.php`, `NativeSvgQrRendererTest.php`), H-45-UI-07 (`CoordinatorDashboardView.js`, `CoordinatorMetricsView.js`, `CoordinatorVanStockTab.js`, `CoordinatorPreventiveOrdersTab.js`, `styles.css`, `CoordinatorLoginShellGuardTest.mjs`) y H-45-UI-08 (`CoordinatorFleetTab.js`, `OperationalZoneManagementTab.js`, `AdminLocationsTab.js`, `CoordinatorRootCauseCatalogModal.js`, `CoordinatorProductLoadingTab.js`, `CoordinatorWorkHoursTab.js`, `AuditLogViewer.js`, `styles.css`, `CoordinatorFleetTabTest.mjs`, `OperationalZoneManagementTabTest.mjs`, `AdminLocationsTabTest.mjs`, `RootCauseTaxonomyFrontendAndPwaTest.mjs`, `coordinator_product_loading_tab.test.mjs`, `CoordinatorWorkHoursTabTest.mjs`, `AuditLogViewerTest.mjs`) y H-45-UI-09 (`SanitarySpoilageOfficialActModal.js`, `QrLabelModal.js`, `SanitarySpoilageFrontendTest.mjs`, `QrCoordinatorComponentsTest.mjs`), las cinco primeras, la séptima y la octava con regresión en `CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`.

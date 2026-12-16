@@ -236,6 +236,18 @@ assert(
   `tab buttons: ${metricsTabButtons}`
 );
 
+assert(
+  '1.16 The mobile subtab bars scroll horizontally and keep the first table in the first viewport',
+  template.includes('vg-subtabs-card')
+    && template.includes('vg-subtabs-scroll')
+    && template.includes('vg-subtabs-label')
+    && template.includes('vg-subtabs-note')
+    && metrics.includes('vg-subtabs-scroll')
+    && styles.includes('.vg-subtabs-scroll')
+    && styles.includes('.vg-preventive-orders-tab > .vg-card')
+    && /@media \(max-width: 1023px\)[\s\S]*?\.vg-subtabs-scroll\s*\{[^}]*overflow-x:\s*auto/.test(styles)
+);
+
 const preventiveStart = template.indexOf('vg-preventive-management-container');
 const preventiveEnd = template.indexOf('<!-- CONTENIDO PESTAÑA 3: ADMINISTRACIÓN INTEGRAL');
 const preventiveBlock = preventiveStart >= 0 && preventiveEnd > preventiveStart

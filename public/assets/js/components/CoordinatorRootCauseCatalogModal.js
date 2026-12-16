@@ -762,7 +762,7 @@ export const CoordinatorRootCauseCatalogModal = {
             </header>
 
             <div class="vg-taxonomy-catalog__fields">
-              <label class="vg-taxonomy-field" :for="'catalog-cause-name-' + cause.id">
+              <label class="vg-taxonomy-field vg-taxonomy-field--wide" :for="'catalog-cause-name-' + cause.id">
                 <span class="vg-taxonomy-field__label">Nombre vigente</span>
                 <input
                   :id="'catalog-cause-name-' + cause.id"
@@ -773,7 +773,7 @@ export const CoordinatorRootCauseCatalogModal = {
                 />
               </label>
 
-              <label class="vg-taxonomy-field" :for="'catalog-cause-description-' + cause.id">
+              <label class="vg-taxonomy-field vg-taxonomy-field--wide" :for="'catalog-cause-description-' + cause.id">
                 <span class="vg-taxonomy-field__label">Descripción técnica</span>
                 <textarea
                   :id="'catalog-cause-description-' + cause.id"

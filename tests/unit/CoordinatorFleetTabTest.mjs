@@ -231,6 +231,9 @@ async function runTests() {
     && fleetTemplate.includes('vg-empty-state__icon')
     && (fleetTemplate.match(/<button\b[^>]*>/g) || []).every((tag) => /class="vg-btn/.test(tag)));
 
+  assert('5.4 El buscador de máquinas deja sitio al placeholder completo',
+    fleetTemplate.includes('flex: 1 1 320px; max-width: 420px;'));
+
   // =====================================================================
   // Resumen Final
   // =====================================================================

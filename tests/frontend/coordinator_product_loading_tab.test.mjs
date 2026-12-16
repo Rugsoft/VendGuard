@@ -1291,6 +1291,14 @@ async function runTests() {
       && emittedEvents[0].payload === 77
   );
 
+  assert(
+    '7.14 La columna ESTADO usa etiqueta corta en una línea y conserva el texto completo en title',
+    visitsComponent.visitStatusShortLabel({ status: 'COMPLETED', status_label: 'Completada' }) === 'Completada'
+      && visitsComponent.visitStatusShortLabel({ status: 'ABORTED_THERMAL_BREACH', status_label: 'Abortada por temperatura' }) === 'Abortada'
+      && CoordinatorProductLoadingTab.template.includes('vg-visit-status-badge')
+      && CoordinatorProductLoadingTab.template.includes(':title="visit.status_label"')
+  );
+
   visitsComponent.showVisitDetailModal = false;
   visitsComponent.visitDetailError = '';
 

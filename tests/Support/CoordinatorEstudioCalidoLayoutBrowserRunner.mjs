@@ -1948,6 +1948,15 @@ async function runAuditChecks(surface, viewport) {
     selectsShareRow && filtersNotFullWidth && jsonButtonOnOneLine,
     formatDetails(state)
   );
+  const jsonClicked = await clickSelector(surface, '.vg-audit-viewer-card tbody button.audit-json-button');
+  const modalOpen = await waitForCondition(surface, `document.querySelector('.vg-audit-viewer-card .vg-modal') !== null`);
+  await pressEscape(surface);
+  const modalClosed = await waitForCondition(surface, `document.querySelector('.vg-audit-viewer-card .vg-modal') === null`);
+  assert(
+    `Auditoría · ${viewport.id} Escape cierra el modal Ver JSON`,
+    jsonClicked === true && modalOpen === true && modalClosed === true,
+    formatDetails({ jsonClicked, modalOpen, modalClosed })
+  );
   await assertSurfaceClean(surface, viewport, 'Auditoría');
 }
 
@@ -2100,6 +2109,36 @@ async function runWideTableChecks(surface, viewport) {
       hintDisplay: hint ? getComputedStyle(hint).display : null
     };
   })()`);
+  if (viewport.width <= 1023) {
+    const subtabState = await surface.evaluate(`(() => {
+      const card = document.querySelector('[data-testid="preventive-panel-container"] > .vg-subtabs-card');
+      const scroll = card ? card.querySelector('.vg-subtabs-scroll') : null;
+      const buttons = scroll ? Array.from(scroll.querySelectorAll('button')) : [];
+      const tops = buttons.map((button) => Math.round(button.getBoundingClientRect().top));
+      const table = document.querySelector('[data-testid="orders-table"]');
+      const cardRect = card ? card.getBoundingClientRect() : null;
+      const tableRect = table ? table.getBoundingClientRect() : null;
+      return {
+        cardHeight: cardRect ? Math.round(cardRect.height) : 0,
+        buttons: buttons.length,
+        rowsOfButtons: new Set(tops).size,
+        scrollClientWidth: scroll ? scroll.clientWidth : 0,
+        scrollScrollWidth: scroll ? scroll.scrollWidth : 0,
+        tableTop: tableRect ? Math.round(tableRect.top) : 0
+      };
+    })()`);
+    assert(
+      `Subpestañas · ${viewport.id} fila desplazable y primera tabla visible antes del segundo viewport`,
+      subtabState.cardHeight > 0
+        && subtabState.cardHeight <= 80
+        && subtabState.buttons >= 6
+        && subtabState.rowsOfButtons === 1
+        && subtabState.scrollScrollWidth > subtabState.scrollClientWidth
+        && subtabState.tableTop < viewport.height,
+      formatDetails(subtabState)
+    );
+  }
+
   const ordersDesktop = viewport.width >= 1440;
   assert(
     `Tablas · ${viewport.id} Listado de Órdenes muestra la acción principal y pista de scroll cuando la tabla desborda`,

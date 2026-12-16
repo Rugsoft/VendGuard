@@ -33,6 +33,7 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import fs from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { AdminLocationsTab } from '../../public/assets/js/components/AdminLocationsTab.js';
 
@@ -582,6 +583,16 @@ assert('7.14 Un fallo del override deja el modal abierto y declara lo que sí se
     && tab.editErrors.general.includes('se guardaron')
     && tab.editErrors.general.includes('no se pudo aplicar'));
 zoneOverrideFailure = null;
+
+const adminLocationsStyles = fs.readFileSync(
+  new URL('../../public/assets/css/styles.css', import.meta.url),
+  'utf8'
+);
+assert('7.15 La tabla de sedes muestra nombre, dirección y contacto completos sin truncado',
+  !tmpl.includes('vg-admin-locations-table__truncate')
+    && tmpl.includes('vg-admin-locations-table__text')
+    && adminLocationsStyles.includes('.vg-admin-locations-table__text')
+    && adminLocationsStyles.includes('overflow-wrap: anywhere;'));
 
 // =========================================================================
 // RESUMEN FINAL

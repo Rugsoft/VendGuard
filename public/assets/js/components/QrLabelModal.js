@@ -70,25 +70,26 @@ export const QrLabelModal = {
     modalSubtitle() {
       if (!this.machineCodeDisplay) return 'Configuración de Etiqueta Adhesiva';
       return `Máquina [${this.machineCodeDisplay}] · ${this.locationData?.name || ''}`;
+    },
+    loadKey() {
+      if (!this.modelValue) return '';
+      const id = this.effectiveMachineId;
+      return id ? String(id) : '';
     }
   },
   watch: {
-    modelValue(newVal) {
-      if (newVal && this.effectiveMachineId) {
-        this.fetchLabelData();
-      } else if (!newVal) {
-        this.resetState();
+    loadKey: {
+      immediate: true,
+      handler(key) {
+        if (key !== '') {
+          this.fetchLabelData();
+        }
       }
     },
-    effectiveMachineId(newVal) {
-      if (this.modelValue && newVal) {
-        this.fetchLabelData();
+    modelValue(newVal) {
+      if (!newVal) {
+        this.resetState();
       }
-    }
-  },
-  mounted() {
-    if (this.modelValue && this.effectiveMachineId) {
-      this.fetchLabelData();
     }
   },
   methods: {

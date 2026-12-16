@@ -931,8 +931,8 @@ export const AdminLocationsTab = {
 
                 <!-- Nombre y Dirección -->
                 <td>
-                  <div class="fw-bold text-truncate vg-admin-locations-table__truncate" :title="loc.name">{{ loc.name }}</div>
-                  <div class="small text-muted text-truncate vg-admin-locations-table__truncate" :title="loc.address">
+                  <div class="fw-bold vg-admin-locations-table__text" :title="loc.name">{{ loc.name }}</div>
+                  <div class="small text-muted vg-admin-locations-table__text" :title="loc.address">
                     <VgIcon name="map-pin" size="sm" /> {{ loc.address }}
                   </div>
                   <div v-if="loc.postal_code" class="small text-muted font-monospace" data-testid="location-postal-code">
@@ -945,7 +945,7 @@ export const AdminLocationsTab = {
 
                 <!-- Contacto -->
                 <td>
-                  <div v-if="loc.contact_name" class="small fw-semibold text-truncate vg-admin-locations-table__truncate" :title="loc.contact_name">
+                  <div v-if="loc.contact_name" class="small fw-semibold vg-admin-locations-table__text" :title="loc.contact_name">
                     <VgIcon name="user" size="sm" /> {{ loc.contact_name }}
                   </div>
                   <div v-if="loc.contact_phone" class="small text-muted font-monospace">

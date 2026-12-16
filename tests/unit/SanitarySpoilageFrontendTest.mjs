@@ -492,6 +492,33 @@ assert('3.11 The empty method uses the approved wording and hides its internal c
     && flat(liftSource).includes('Los lotes se registrarán de oficio como «Sin stock afectado» y el método como «No aplicable (máquina vacía)».')
     && !flat(liftSource).includes('«SIN_STOCK_AFECTADO»'));
 
+let officialActCalls = 0;
+const originalOfficialAct = api.technician.getSanitarySpoilageOfficialAct;
+api.technician.getSanitarySpoilageOfficialAct = async () => {
+  officialActCalls++;
+  return { data: { record_code: 'ACTA-TEST' } };
+};
+const actOpenVm = {
+  ...SanitarySpoilageOfficialActModal.data(),
+  modelValue: true,
+  recordId: 37764,
+  act: null,
+  $emit: () => {}
+};
+Object.assign(actOpenVm, SanitarySpoilageOfficialActModal.methods);
+for (const [key, getter] of Object.entries(SanitarySpoilageOfficialActModal.computed)) {
+  Object.defineProperty(actOpenVm, key, { get: typeof getter === 'function' ? getter : getter.get });
+}
+await SanitarySpoilageOfficialActModal.watch.loadKey.handler.call(actOpenVm, actOpenVm.loadKey);
+assert('3.12 Opening the official act modal fires one request and uses a single load watcher',
+  officialActCalls === 1
+    && actOpenVm.loadedAct?.record_code === 'ACTA-TEST'
+    && !('modelValue' in SanitarySpoilageOfficialActModal.watch)
+    && !('recordId' in SanitarySpoilageOfficialActModal.watch));
+actOpenVm.modelValue = false;
+assert('3.13 A closed official act modal has an empty load key', actOpenVm.loadKey === '');
+api.technician.getSanitarySpoilageOfficialAct = originalOfficialAct;
+
 // ─── 4. App Shell registration ───────────────────────────────────────────────
 
 console.log('\n--- 4. Service worker App Shell (RF-01.2) ---\n');
