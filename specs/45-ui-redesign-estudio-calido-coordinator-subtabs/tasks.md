@@ -2,7 +2,7 @@
 
 **Módulo:** `45-ui-redesign-estudio-calido-coordinator-subtabs` (Oleada 1b · Enfoque A en 3 Bloques)  
 **Versión:** 1.2 (Alineado con `spec.md` v1.2, `plan.md` v1.2 y contrato técnico v1.2: `D1`–`D5`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-9`)<br>
-**Estado:** v1.2 · Puerta SDD Fase 2 superada · En ejecución (`1/10` tareas)<br>
+**Estado:** v1.2 · Puerta SDD Fase 2 superada · En ejecución (`2/10` tareas)<br>
 **Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG AA / 1.4.11 y Deuda Cromática  
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -26,7 +26,7 @@ flowchart LR
 | Tarea | Bloque | Descripción Resumida | Estado |
 | :--- | :---: | :--- | :---: |
 | **`T-M45-01`** | B1 | Tokens `--color-chart-*` (`design-tokens.css`), primitivas CSS de paridad (`styles.css`), `docs/design.md`, `DesignTokensTest.php` y Grupo 7 de `WcagContrastTest.mjs` | ✅ Completada |
-| **`T-M45-02`** | B1 | Helper `public/assets/js/utils/ChartTheme.js`, `public/sw.js` → `v42`, suite `ChartThemeTest.mjs` y actualización de `OfflinePwaAssetsAndUiGuardTest.mjs` (+ suites congeladas `v41`→`v42`) | ⏳ Pendiente |
+| **`T-M45-02`** | B1 | Helper `public/assets/js/utils/ChartTheme.js`, `public/sw.js` → `v42`, suite `ChartThemeTest.mjs` y actualización de `OfflinePwaAssetsAndUiGuardTest.mjs` (+ suites congeladas `v41`→`v42`) | ✅ Completada |
 | **`T-M45-03`** | B1 | Ampliación consolidada de `VgIcon.js` (26 → 59 iconos lineales `1.5px`) y actualización de `tests/unit/VgIconTest.mjs` | ⏳ Pendiente |
 | **`T-M45-04`** | B1 | Migración de 5 gráficas `Chart.js` (`Pareto`, `RestockingBI`, `UnitEconomicsBI`) a `ChartTheme.js` + `markRaw()` + `try/catch` + `<VgIcon>`, y migración de `CoordinatorTerritorialMapTab.js` + `CoordinatorTerritorialMapTabTest.mjs` | ⏳ Pendiente |
 | **`T-M45-05`** | B2 | `utils/` (`AuditActionLabels`, `SuggestionFormat`, `PreventiveLabels` con puente `vgIcon`) + 7 compartidos (`IncidentCommentThreadModal`, `ModalDialog`, `SanitarySpoilage*`, `ServiceSheetModal`, `TroubleshootingGuideAccordion`, `QrBatchPrintView`) + sus tests y tonos AA en `WcagContrastTest.mjs` | ⏳ Pendiente |
@@ -54,7 +54,7 @@ flowchart LR
   - **Verificación:** `php tests/unit/DesignTokensTest.php`, `node tests/unit/WcagContrastTest.mjs`, `node tests/unit/CoordinatorTriageLayoutGuardTest.mjs`.
   - **Cierre (2026-12-16):** RED observado antes de tocar CSS: `DesignTokensTest.php` 27/34 (7 fallos, tokens `--color-chart-*` ausentes) y `WcagContrastTest.mjs` 21/36 (15 fallos: 7.1 y 14 contrastes). GREEN: `design-tokens.css` declara en `:root` los 7 tokens `--color-chart-*` (`#4d6889`, `#557a61`, `#a67432`, `#6f628c`, `#a83c35`, `#858d99`, `#2f3947`); `styles.css` añade las primitivas `.vg-subtab-header`, `.vg-subtab-title`, `.vg-subtab-subtitle`, `.vg-subtab-actions`, `.vg-table-wrap`, `.vg-num`, `.vg-empty-state` (+ `__icon`, `__title`, `__desc`, `__action`), `.vg-inline-note` y `.vg-modal-section` (bloque nuevo con 0 hex) y alinea `.vg-table` (cabecera `--color-surface-1`, hover `--color-canvas`, sin rejillas verticales, preservando `padding: 10px 10px` y `.vg-triage-*` / `.vg-action-group`); `docs/design.md` documenta la paleta de gráficas y las primitivas. Evidencia: `DesignTokensTest.php` **34/34**, `WcagContrastTest.mjs` **36/36** (Grupo 7 >= 3:1 frente a `#ffffff` y `#f8f7f5`), `CoordinatorTriageLayoutGuardTest.mjs` **6/6**, `DesignTokenDebtRatchetTest.mjs` **3/3 (2.059 hex, techo 2.059)**, `CoordinatorButtonVariantsGuardTest` **23/23 (541 botones)**, `CoordinatorActionsWrapGuardTest` **7/7**, `LegacyButtonPaletteRetirementTest` **18/18 (110 plantillas, 5 hojas)**, `FrontendTemplateCompileTest` **15/15 (91 plantillas, 6.464 expresiones)** y `coordinator_usage_wear_tab.test.mjs` **42/42**; `git diff --check` limpio; 0 cambios en `src/` y `database/`, 0 DDL, 0 dependencias y 0 archivos JS tocados.
 
-- [ ] **T-M45-02 · Helper `ChartTheme.js`, precaché PWA `v42` y suite `ChartThemeTest.mjs`**
+- [x] **T-M45-02 · Helper `ChartTheme.js`, precaché PWA `v42` y suite `ChartThemeTest.mjs`**
   - **Requisitos:** `RF-01.2`, `RF-06.1`, `RF-06.3`, `RNF-02`, `D2`, `C3`, `C6`, `Q3`.
   - **Ficheros:**
     - Crear: `public/assets/js/utils/ChartTheme.js`.
@@ -67,6 +67,7 @@ flowchart LR
     - RED: escribir `ChartThemeTest.mjs` (certifica las 6 funciones, ausencia de hex/`rgb(`, comportamiento seguro en Node sin `window`/`document` y teardown `stop()`/`destroy()` seguro) y actualizar `OfflinePwaAssetsAndUiGuardTest.mjs` a `v42` + precaché de `ChartTheme.js`.
     - GREEN: implementar `ChartTheme.js` y actualizar `public/sw.js` (y suites congeladas de versión SW).
   - **Verificación:** `node --check public/assets/js/utils/ChartTheme.js`, `node tests/unit/ChartThemeTest.mjs`, `node tests/unit/OfflinePwaAssetsAndUiGuardTest.mjs`, `node tests/unit/DesignTokenDebtRatchetTest.mjs`.
+  - **Cierre (2026-12-16):** RED observado: `ChartThemeTest.mjs` fallaba por ausencia de `public/assets/js/utils/ChartTheme.js`; `OfflinePwaAssetsAndUiGuardTest.mjs` 46/47 (fallo 2.3b) y las 9 suites congeladas marcaban `[FAIL]` en su aserción de versión del SW (`v41`). GREEN: creado `ChartTheme.js` (ESM puro, 6 exports: `resolveCssToken`, `getChartThemeTokens`, `buildChartTooltipOptions`, `buildChartAxisOptions`, `buildChartLegendOptions`, `destroyChartSafe`; 0 hex, 0 `rgb(`, 0 imports, lectura vía `getComputedStyle` y degradación segura en Node/SSR); `public/sw.js` sube a `vendguard-app-shell-v42` y precachea `/assets/js/utils/ChartTheme.js`; actualizadas a `v42` las suites congeladas (`batch_recall_modals`, `coordinator_product_loading_tab`, `restocker_route_view`, `restocking_bi_tab`, `site_service_history_tab`, `unit_economics_bi_tab`, `eva_dts_offline_queue`, `N8nChatScopeTest`, `usage_wear_offline_queue`) y `OfflinePwaAssetsAndUiGuardTest` (47/47). Evidencia: `ChartThemeTest.mjs` **26/26**; `OfflinePwaAssetsAndUiGuardTest.mjs` **47/47**; `DesignTokenDebtRatchetTest.mjs` **3/3** (2.059 hex, techo 2.059); suites congeladas **25/25, 80/80, 279/279, 55/55, 34/34, 49/49, 26/26, 38/38, 28/28**; guardas `CoordinatorButtonVariantsGuardTest` **23/23 (541 botones)**, `CoordinatorActionsWrapGuardTest` **7/7**, `LegacyButtonPaletteRetirementTest` **18/18 (111 plantillas, 5 hojas)**, `FrontendTemplateCompileTest` **15/15 (91 plantillas, 6.464 expresiones)**; `node --check` en `ChartTheme.js`, `sw.js` y suites tocadas limpio; `git diff --check` limpio; 0 cambios en `src/` y `database/`, 0 DDL, 0 dependencias.
 
 - [ ] **T-M45-03 · Ampliación consolidada de `VgIcon.js` (26 → 59 iconos) y `VgIconTest.mjs`**
   - **Requisitos:** `RF-02.1`, `RF-06.2`, `RNF-02`, `D3`.
