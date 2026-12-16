@@ -9,9 +9,9 @@
 - **Entorno:** app local `http://127.0.0.1:8000` contra PostgreSQL local, base de batería.
 - **Alcance:** recorrido manual en Chromium a `1440 × 900`, `1280 × 720`, `768 × 1024` y `360 × 800 px`. Sesión real de Coordinador y comprobaciones de Sede, Técnico y Reponedor.
 - **Naturaleza:** acta de verificación visual y de UI sobre la aplicación ensamblada. **No sustituye** las suites automatizadas del M45 ni la matriz de trazabilidad.
-- **Árbol:** la corrida no modificó código, datos ni configuración. Este documento recoge los hallazgos observados; todos quedan **Abiertos**.
+- **Árbol:** la corrida no modificó código, datos ni configuración. Este documento recoge los hallazgos observados; **H-45-UI-01, H-45-UI-02, H-45-UI-03, H-45-UI-04, H-45-UI-05 y H-45-UI-06 quedan Cerrados (2026-12-16)** y los otros 3 siguen **Abiertos**.
 
-> Se registran **9 hallazgos**: 3 de prioridad alta, 3 media y 3 baja. Los tres altos son defectos observables de layout en pantallas principales: la cabecera del Informe Ejecutivo, la barra de filtros de Auditoría y las columnas de acciones de Administración. Ninguno bloquea la aplicación ni pierde datos, pero degradan la lectura y la operación en escritorio y móvil.
+> Se registran **9 hallazgos**: 3 de prioridad alta, 3 media y 3 baja. Los tres altos son defectos observables de layout en pantallas principales: la cabecera del Informe Ejecutivo, la barra de filtros de Auditoría y las columnas de acciones de Administración. Ninguno bloquea la aplicación ni pierde datos, pero degradan la lectura y la operación en escritorio y móvil. **H-45-UI-01, H-45-UI-02, H-45-UI-03, H-45-UI-04, H-45-UI-05 y H-45-UI-06 ya están cerrados** con corrección y regresión en verde.
 
 ---
 
@@ -19,12 +19,12 @@
 
 | Orden | ID | Prioridad | Hallazgo | Estado |
 |---:|---|---|---|---|
-| 1 | **H-45-UI-01** | **Alta** | La cabecera de `ExecutiveReportModal` se rompe en escritorio y el botón de imprimir queda cortado en móvil | **Abierto** |
-| 2 | **H-45-UI-02** | **Alta** | Los filtros de `Pistas de Auditoría` se apilan a ancho completo y empujan la tabla fuera de la vista | **Abierto** |
-| 3 | **H-45-UI-03** | **Alta** | Las acciones de `Parque de Máquinas` y `Personal Interno` se apilan en tres líneas por fila | **Abierto** |
-| 4 | **H-45-UI-04** | **Media** | La barra lateral obliga a hacer scroll interno y oculta navegación principal | **Abierto** |
-| 5 | **H-45-UI-05** | **Media** | Tablas anchas ocultan columnas de acción en escritorio y exigen scroll horizontal largo en móvil | **Abierto** |
-| 6 | **H-45-UI-06** | **Media** | Las etiquetas QR conservan emojis generados por el backend | **Abierto** |
+| 1 | **H-45-UI-01** | **Alta** | La cabecera de `ExecutiveReportModal` se rompe en escritorio y el botón de imprimir queda cortado en móvil | **Cerrado (2026-12-16)** |
+| 2 | **H-45-UI-02** | **Alta** | Los filtros de `Pistas de Auditoría` se apilan a ancho completo y empujan la tabla fuera de la vista | **Cerrado (2026-12-16)** |
+| 3 | **H-45-UI-03** | **Alta** | Las acciones de `Parque de Máquinas` y `Personal Interno` se apilan en tres líneas por fila | **Cerrado (2026-12-16)** |
+| 4 | **H-45-UI-04** | **Media** | La barra lateral obliga a hacer scroll interno y oculta navegación principal | **Cerrado (2026-12-16)** |
+| 5 | **H-45-UI-05** | **Media** | Tablas anchas ocultan columnas de acción en escritorio y exigen scroll horizontal largo en móvil | **Cerrado (2026-12-16)** |
+| 6 | **H-45-UI-06** | **Media** | Las etiquetas QR conservan emojis generados por el backend | **Cerrado (2026-12-16)** |
 | 7 | **H-45-UI-07** | **Baja** | La navegación móvil ocupa casi toda la primera pantalla en vistas con subpestañas | **Abierto** |
 | 8 | **H-45-UI-08** | **Baja** | Textos truncados, filas infladas y KPIs huérfanos en varias vistas | **Abierto** |
 | 9 | **H-45-UI-09** | **Baja** | Modales de Acta de Merma y de QR lanzan peticiones GET duplicadas | **Abierto** |
@@ -47,7 +47,7 @@
 
 ## 3. Hallazgos detallados
 
-### H-45-UI-01 · Alta · Abierto · La cabecera de `ExecutiveReportModal` se rompe en escritorio y el botón de imprimir queda cortado en móvil
+### H-45-UI-01 · Alta · Cerrado (2026-12-16) · La cabecera de `ExecutiveReportModal` se rompe en escritorio y el botón de imprimir queda cortado en móvil
 
 **Qué ocurre.** En `Métricas y BI > Generar Informe Ejecutivo`, la barra superior del modal no mantiene una fila limpia.
 
@@ -74,15 +74,28 @@
 
 **Criterio de cierre.** La cabecera debe mantener título y acciones legibles en una sola fila o en dos filas ordenadas, sin apilar los botones en escritorio. En móvil, los botones deben caber dentro del ancho del modal o envolver por botón sin recortar texto. Añadir una prueba de layout a 1440 px y 360 px que mida la cabecera, ambos botones y el `scrollWidth` del botón primario.
 
+**Corrección aplicada (2026-12-16).** La cabecera de `ExecutiveReportModal` usa ahora clases propias (`.executive-report-actions__heading`, `__title`, `__subtitle` y `__buttons`) con estilos en `styles.css`, en lugar de los `span` inline y del grupo flexible anterior. En escritorio, el título y el subtítulo se apilan en columna y `.executive-report-actions__buttons` mantiene los botones en una sola fila con `flex-wrap: nowrap` y `flex: 0 0 auto`. Por debajo de 640 px, la cabecera permite que el grupo baje a una fila propia, los botones envuelven dentro del ancho disponible y cada botón limita su ancho al 100 %.
+
+**Verificación (2026-12-16).**
+
+- Medición en la app real a 1440 px: la cabecera mide 62 px de alto; ambos botones comparten `top = 33` (izquierda 782, derecha 992) y quedan dentro de la cabecera (`scrollWidth = clientWidth = 794`).
+- Medición en la app real a 360 px: la cabecera mide 310 px con `scrollWidth = clientWidth = 310`; «Imprimir / Guardar PDF» ocupa de `x = 24` a `x = 224` (200 px) y «Cerrar» baja a la línea siguiente, ambos íntegros dentro de la tarjeta.
+- La hoja A4 conserva su propio scroll horizontal a 360 px (`scrollWidth = 515` dentro de 310 px); esta corrección cubre la cabecera y el botón de impresión, no la vista previa A4.
+- `node tests/unit/ExecutiveReportModalTest.mjs` → **24/24** aserciones (nuevas 4.6 y 4.7).
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **271/271** aserciones en los 4 viewports, incluida la nueva comprobación de cabecera para Informe Ejecutivo.
+
 **Archivos relacionados.**
 
 - `public/assets/js/components/ExecutiveReportModal.js`
+- `public/assets/css/styles.css`
 - `public/assets/js/views/CoordinatorMetricsView.js`
 - `public/assets/css/design-tokens.css`
+- `tests/unit/ExecutiveReportModalTest.mjs`
+- `tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`
 
 ---
 
-### H-45-UI-02 · Alta · Abierto · Los filtros de `Pistas de Auditoría` se apilan a ancho completo
+### H-45-UI-02 · Alta · Cerrado (2026-12-16) · Los filtros de `Pistas de Auditoría` se apilan a ancho completo
 
 **Qué ocurre.** En `Métricas y BI > Pistas de Auditoría`, la barra de filtros se rompe a `1440 × 900 px`. Los selectores «Todas las Entidades» y «Todas las Acciones», los dos campos de fecha y el botón «Filtrar» ocupan filas completas y la tabla queda empujada fuera del primer viewport. Sólo el campo «ID Entidad» conserva un ancho compacto de 100 px, por lo que la barra mezcla controles estrechos y controles de todo el ancho.
 
@@ -108,15 +121,27 @@ Además, el botón «Ver JSON» de la tabla parte su etiqueta en dos líneas den
 
 **Criterio de cierre.** Los filtros deben conservar un ancho natural o una base común dentro de la barra (por ejemplo `width: auto`, `flex: 0 1 auto` o una rejilla de filtros). El botón «Ver JSON» debe permanecer en una línea. Añadir una prueba de layout que mida la altura de la barra y la visibilidad de la tabla a 1440 px.
 
+**Corrección aplicada (2026-12-16).** La barra de filtros lleva la clase `.audit-log-filters`; los dos `select` y los dos `input[type=date]` usan `.audit-filter-control`, que sobrescribe el `width: 100%` de `.vg-input` con ancho natural, `min-width: 0` y `max-width: 100%`. Los selectores usan `flex: 0 1 240px` para caber en la fila sin ocupar todo el ancho. El botón «Ver JSON» añade `.audit-json-button` con `white-space: nowrap`.
+
+**Verificación (2026-12-16).**
+
+- Medición en la app real a 1440 px: la barra de filtros mide 65 px de alto; los dos `select` comparten `top = 357` (240 px cada uno) y los dos campos de fecha comparten `top = 359` (128 px cada uno). La tabla empieza en `y = 442`, dentro del primer viewport.
+- El botón «Ver JSON» mide 97 × 30 px, con `white-space: nowrap` y `scrollWidth = clientWidth = 95`; la etiqueta queda en una línea.
+- En 360 px los controles se reparten en filas propias sin desbordamiento horizontal del documento.
+- `node tests/unit/AuditLogViewerTest.mjs` → **40/40** aserciones (nuevas 7.6 y 7.7).
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **275/275** aserciones en los 4 viewports, incluida la nueva comprobación de filtros compactos y «Ver JSON» en una línea para Auditoría.
+
 **Archivos relacionados.**
 
 - `public/assets/js/components/AuditLogViewer.js`
 - `public/assets/css/design-tokens.css`
 - `public/assets/css/styles.css`
+- `tests/unit/AuditLogViewerTest.mjs`
+- `tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`
 
 ---
 
-### H-45-UI-03 · Alta · Abierto · Las acciones de `Parque de Máquinas` y `Personal Interno` se apilan en tres líneas por fila
+### H-45-UI-03 · Alta · Cerrado (2026-12-16) · Las acciones de `Parque de Máquinas` y `Personal Interno` se apilan en tres líneas por fila
 
 **Qué ocurre.** En `Administración > Parque de Máquinas`, cada fila muestra la columna de acciones en tres alturas: «Editar» arriba, «Trasladar» y «Baja» en la segunda línea, y «QR» en una tercera línea. En `Administración > Personal Interno` ocurre lo mismo con «Editar», «Clave» y «Baja», cada uno en su propia línea.
 
@@ -141,15 +166,29 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 **Criterio de cierre.** La columna de acciones debe reservar ancho suficiente para mostrar los botones en una fila o, como máximo, en dos filas equilibradas; no debe apilar tres botones en tres líneas a 1440 px. Añadir una comprobación de layout en navegador real para ambas tablas.
 
+**Corrección aplicada (2026-12-16).** Ambas tablas usan ahora `table-layout: fixed` con anchos de columna definidos en `styles.css` (clases `.admin-machines-table` y `.admin-users-table`), en lugar de anchos inline dispersos en los `<th>`. La columna de acciones recibe 363 px en Parque de Máquinas y 343 px en Personal Interno a escritorio, con `.vg-row-actions { flex-wrap: nowrap }`, suficiente para los cuatro y tres botones en una sola fila. Por debajo de 1350 px, la media query reduce los anchos de las demás columnas y deja la columna de acciones en 293 px y 283 px con `flex-wrap: wrap`, de modo que los botones ocupan como máximo dos filas y la tabla cabe sin scroll horizontal a 1280 px. Las celdas permiten `overflow-wrap: anywhere` para que los textos largos no desborden las columnas fijas.
+
+**Verificación (2026-12-16).**
+
+- Medición en la app real a 1440 px: Parque de Máquinas ocupa 1143 px dentro de un contenedor de 1143 px (`scrollWidth = clientWidth`); los botones «Editar», «Trasladar», «Baja» y «QR» comparten `top = 576` en una fila y la fila mide 105 px. Personal Interno ocupa 1143 px sin scroll; «Editar», «Clave» y «Baja» comparten `top = 620` en una fila y la fila mide 121 px.
+- Medición en la app real a 1280 px: ambas tablas ocupan 983 px dentro de 983 px sin scroll horizontal; Parque de Máquinas reparte las acciones en dos filas (fila de 123 px) y Personal Interno las mantiene en una fila (fila de 140 px). Ninguna celda desborda su ancho (`scrollWidth = clientWidth`).
+- `node tests/unit/AdminMachinesTabTest.mjs` → **70/70** aserciones (nueva 8.10).
+- `node tests/unit/AdminUsersTabTest.mjs` → **77/77** aserciones (nueva 7.11).
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **299/299** aserciones en los 4 viewports, con 16 comprobaciones nuevas de Administración (carga y filas de botones de ambas tablas, sin scroll horizontal en escritorio).
+
 **Archivos relacionados.**
 
 - `public/assets/js/components/AdminMachinesTab.js`
 - `public/assets/js/components/AdminUsersTab.js`
-- `public/assets/css/design-tokens.css`
+- `public/assets/css/styles.css`
+- `tests/unit/AdminMachinesTabTest.mjs`
+- `tests/unit/AdminUsersTabTest.mjs`
+- `tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`
+- `tests/frontend/coordinator_estudio_calido_layout_harness.html`
 
 ---
 
-### H-45-UI-04 · Media · Abierto · La barra lateral obliga a hacer scroll interno y oculta navegación principal
+### H-45-UI-04 · Media · Cerrado (2026-12-16) · La barra lateral obliga a hacer scroll interno y oculta navegación principal
 
 **Qué ocurre.** En escritorio, la barra lateral no muestra todos los grupos de navegación sin hacer scroll interno.
 
@@ -172,14 +211,25 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 **Criterio de cierre.** La navegación debe hacer visible al menos una pista de que hay más elementos, compactar las cabeceras o grupos, o reservar un alto que evite ocultar vistas principales en 900 px. La marca debe caber completa en escritorio.
 
+**Corrección aplicada (2026-12-16).** La barra lateral compacta su navegación en escritorio: ítems de 32 px, grupos y etiquetas con menos margen, y pie de usuario más bajo (165 px frente a 185 px). La marca reduce su padding y separación para que «VendGuard · Coordinación» quepa completa en 240 px. El `<nav>` queda dentro de `.vg-sidebar__nav-wrap`, que muestra un degradado inferior y una barra de scroll fina cuando el alto es corto (`max-height: 820px`), como pista de que hay más elementos. El pie usa clases propias en lugar de estilos inline.
+
+**Verificación (2026-12-16).**
+
+- Medición en la app real a 1440 × 900 px: la marca ocupa 177 px de 177 px disponibles (`scrollWidth = clientWidth`); la navegación mide 679 px de alto con `scrollHeight = clientHeight = 679`; los 14 ítems están visibles, incluido «Ausencias» (`lastVisible = true`); el degradado inferior queda en `opacity = 0`.
+- Medición en la app real a 1280 × 720 px: la marca sigue completa (177/177); la navegación tiene 615 px de contenido en 499 px visibles y el degradado inferior queda en `opacity = 1` como pista de scroll; el pie mide 165 px.
+- `node tests/unit/CoordinatorLoginShellGuardTest.mjs` → **16/16** aserciones (nueva 1.14).
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **301/301** aserciones en los 4 viewports, con 2 comprobaciones nuevas de marca completa y navegación inferior visible o con pista de scroll en 1440 y 1280.
+
 **Archivos relacionados.**
 
 - `public/assets/js/views/CoordinatorDashboardView.js`
 - `public/assets/css/styles.css`
+- `tests/unit/CoordinatorLoginShellGuardTest.mjs`
+- `tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`
 
 ---
 
-### H-45-UI-05 · Media · Abierto · Tablas anchas ocultan columnas de acción en escritorio y exigen scroll horizontal largo en móvil
+### H-45-UI-05 · Media · Cerrado (2026-12-16) · Tablas anchas ocultan columnas de acción en escritorio y exigen scroll horizontal largo en móvil
 
 **Qué ocurre.** Varias tablas mantienen un ancho de escritorio dentro de un contenedor con scroll horizontal interno.
 
@@ -206,16 +256,32 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 **Criterio de cierre.** Fijar la columna de acciones o mostrar una tarjeta por fila en móvil; reducir el ancho mínimo de las columnas de texto. Añadir una comprobación de layout a 1440 y 360 px que verifique que la acción principal es visible sin desplazamiento lateral o que existe una indicación clara de scroll.
 
+**Corrección aplicada (2026-12-16).** Las tres tablas compactan sus celdas para caber a 1440 px: `Listado de Órdenes` reduce el padding a 10 px, `Actas de Merma APPCC` a 8 × 6 px y `Desglose Multidimensional` a 10 px. Por debajo de 1350 px, las columnas de acciones de Preventivo quedan fijas a la derecha (`position: sticky; right: 0`) con fondo opaco para que «Ver detalle» y «Acta A4» sigan visibles mientras se desplaza el resto de columnas. Las tres tablas muestran una pista explícita («Desliza horizontalmente para ver más columnas →») cuando el ancho es menor que 1440 px.
+
+**Verificación (2026-12-16).**
+
+- Medición en la app real a 1440 × 900 px: `Listado de Órdenes` ocupa 1143 px dentro de 1143 px (`scrollWidth = clientWidth`), con «Ver detalle» visible (`x = 1291–1394` dentro de `260–1405`); `Actas de Merma APPCC` ocupa 1101 px dentro de 1101 px, con «Acta A4» visible (`x = 1259–1347` dentro de `281–1384`); `Desglose Multidimensional` ocupa 1101 px dentro de 1101 px y la cabecera «Estado SLA» termina en `x = 1383` dentro de `281–1384`. Las pistas de scroll quedan ocultas en escritorio.
+- Medición en la app real a 360 × 800 px: sin desbordamiento horizontal del documento (`scrollWidth = clientWidth = 345`). En `Listado de Órdenes` la acción «Ver detalle» queda visible (`x = 219–322` dentro de `12–333`) y la pista de scroll está visible; en `Actas de Merma APPCC` «Acta A4» queda visible (`x = 187–275` dentro de `33–312`) y la pista está visible; en `Desglose Multidimensional` la pista de scroll está visible sobre la tabla desplazable.
+- `node tests/unit/CoordinatorPreventiveComponentsTest.mjs` → **73/73** aserciones (nueva 5.6).
+- `node tests/unit/SanitarySpoilageFrontendTest.mjs` → **77/77** aserciones (nueva 6.9).
+- `node tests/unit/MetricComponentsTest.mjs` → **30/30** aserciones (nueva 3.7).
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` → **313/313** aserciones en los 4 viewports, con 12 comprobaciones nuevas de estas tres tablas (acción principal visible, sin scroll a 1440 y pista de scroll en pantallas estrechas).
+
 **Archivos relacionados.**
 
 - `public/assets/js/components/CoordinatorPreventiveOrdersTab.js`
 - `public/assets/js/components/CoordinatorSanitarySpoilageTab.js`
 - `public/assets/js/components/MetricBreakdownTable.js`
 - `public/assets/css/styles.css`
+- `tests/unit/CoordinatorPreventiveComponentsTest.mjs`
+- `tests/unit/SanitarySpoilageFrontendTest.mjs`
+- `tests/unit/MetricComponentsTest.mjs`
+- `tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`
+- `tests/frontend/coordinator_estudio_calido_layout_harness.html`
 
 ---
 
-### H-45-UI-06 · Media · Abierto · Las etiquetas QR conservan emojis generados por el backend
+### H-45-UI-06 · Media · Cerrado (2026-12-16) · Las etiquetas QR conservan emojis generados por el backend
 
 **Qué ocurre.** En `Parque de Máquinas > Imprimir QR` y `Etiquetas de Sede (A4)`, la etiqueta imprimible incluye emojis en lugar de iconos del sistema: `❄️`, `📍`, `📞` y `☕`. También aparece la insignia `ALIMENTOS FRESCOS · ROTURA DE FRÍO CRÍTICA`.
 
@@ -237,9 +303,17 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 **Criterio de cierre.** Sustituir los emojis del renderizador por texto o iconos SVG monocromos y añadir una comprobación sobre el HTML/SVG generado que rechace emojis en la etiqueta.
 
+**Corrección aplicada (2026-12-16).** `NativeSvgQrRenderer` elimina los cuatro emojis de la etiqueta: los distintivos quedan como «ALIMENTOS FRESCOS · ROTURA DE FRÍO CRÍTICA» y «BEBIDAS Y SNACKS · SERVICIO ESTÁNDAR», la planta/ala se imprime sin prefijo y el bloque de asistencia usa «Asistencia Técnica y Atención Telefónica» sin icono. El renderizador conserva el resto de textos y el diseño SVG.
+
+**Verificación (2026-12-16).**
+
+- `php tests/unit/NativeSvgQrRendererTest.php` → **34/34** aserciones (nuevas 8.1, 8.2 y 8.3). La guarda rechaza emojis en el SVG de perecederos, en el SVG estándar y en el código fuente del renderizador.
+- El SVG generado sigue siendo XML válido y conserva los distintivos sanitarios, el teléfono y la ubicación.
+
 **Archivos relacionados.**
 
 - `src/Core/Domain/Service/NativeSvgQrRenderer.php`
+- `tests/unit/NativeSvgQrRendererTest.php`
 - `public/assets/js/components/QrLabelModal.js`
 - `public/assets/js/views/QrBatchPrintView.js`
 
@@ -368,12 +442,12 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 ## 7. Orden de corrección propuesto
 
-1. **H-45-UI-01.** Reparar la cabecera de `ExecutiveReportModal` en escritorio y móvil; es la regresión visual más visible y corta la acción principal en móvil.
-2. **H-45-UI-02.** Devolver un ancho natural a los filtros de `AuditLogViewer` y evitar el salto de «Ver JSON».
-3. **H-45-UI-03.** Dar ancho suficiente a la columna de acciones de `AdminMachinesTab` y `AdminUsersTab` para no apilar tres botones en tres filas.
-4. **H-45-UI-04.** Hacer visible la navegación inferior de la barra lateral y evitar truncar la marca.
-5. **H-45-UI-05.** Fijar acciones o usar tarjetas en móvil en las tablas largas de Preventivo y Métricas.
-6. **H-45-UI-06.** Retirar los emojis del renderizador SVG de etiquetas QR.
+1. **H-45-UI-01.** Cerrado (2026-12-16): cabecera de `ExecutiveReportModal` corregida en escritorio y móvil con regresión en verde.
+2. **H-45-UI-02.** Cerrado (2026-12-16): filtros de `AuditLogViewer` con ancho natural y «Ver JSON» en una línea; regresión en verde.
+3. **H-45-UI-03.** Cerrado (2026-12-16): columnas de acciones de `AdminMachinesTab` y `AdminUsersTab` con ancho fijo y botones en una fila a 1440 px (máximo dos por debajo de 1350 px); regresión en verde.
+4. **H-45-UI-04.** Cerrado (2026-12-16): barra lateral compacta con los 14 ítems visibles a 900 px, pista de scroll en altos cortos y marca completa en escritorio; regresión en verde.
+5. **H-45-UI-05.** Cerrado (2026-12-16): tablas de Preventivo y Métricas compactadas a 1440 px, acciones fijas en móvil y pista de scroll; regresión en verde.
+6. **H-45-UI-06.** Cerrado (2026-12-16): emojis retirados del renderizador SVG de etiquetas QR y guarda de cero emojis en la etiqueta generada; regresión en verde.
 7. **H-45-UI-07.** Compactar la navegación de subpestañas en móvil.
 8. **H-45-UI-08.** Corregir truncados, altura de fila de Visitas, rejilla de KPIs y cierre con `Escape` en auditoría.
 9. **H-45-UI-09.** Eliminar las peticiones duplicadas de los modales de acta y QR.
@@ -384,4 +458,4 @@ Las filas crecen hasta más de 130–150 px y la densidad de la tabla cae: en Pe
 
 Este acta se actualizará cuando cada hallazgo se corrija: el estado pasará de **Abierto** a **Cerrado (fecha)** y se añadirá la evidencia focalizada que lo demuestre, incluida la comprobación manual reproducible o la prueba de regresión.
 
-**Estado del árbol:** rama `re-design-coordinator-subtabs`, HEAD `cce83a20`. La revisión visual no modificó código ni datos. Única alteración posterior: creación de este documento.
+**Estado del árbol:** rama `re-design-coordinator-subtabs`, HEAD `cce83a20`. La revisión visual no modificó código ni datos. Alteraciones posteriores: creación de este documento y correcciones de H-45-UI-01 (`ExecutiveReportModal.js`, `styles.css`, `ExecutiveReportModalTest.mjs`), H-45-UI-02 (`AuditLogViewer.js`, `styles.css`, `AuditLogViewerTest.mjs`), H-45-UI-03 (`AdminMachinesTab.js`, `AdminUsersTab.js`, `styles.css`, `AdminMachinesTabTest.mjs`, `AdminUsersTabTest.mjs`), H-45-UI-04 (`CoordinatorDashboardView.js`, `styles.css`, `CoordinatorLoginShellGuardTest.mjs`), H-45-UI-05 (`CoordinatorPreventiveOrdersTab.js`, `CoordinatorSanitarySpoilageTab.js`, `MetricBreakdownTable.js`, `styles.css`, `CoordinatorPreventiveComponentsTest.mjs`, `SanitarySpoilageFrontendTest.mjs`, `MetricComponentsTest.mjs`) y H-45-UI-06 (`NativeSvgQrRenderer.php`, `NativeSvgQrRendererTest.php`), las cinco primeras con regresión en `CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`.

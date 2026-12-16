@@ -641,6 +641,13 @@ const extractSeedEvidenceUrls = (source) => [
 const seedSqlUrls = extractSeedEvidenceUrls(seedSqlSource);
 const seedRunnerUrls = extractSeedEvidenceUrls(seedRunnerSource);
 
+assert('6.9 The spoilage table compacts columns and pins the actions with a scroll hint',
+  tabSource.includes('spoilage-scroll-hint')
+  && tabSource.includes('vg-spoilage-table__actions')
+  && stylesSource.includes('.vg-spoilage-table th.vg-spoilage-table__actions')
+  && stylesSource.includes('.vg-table-scroll-hint')
+  && /@media \(max-width: 1350px\)[\s\S]*?\.vg-spoilage-table td\.vg-spoilage-table__actions[\s\S]*?position:\s*sticky/.test(stylesSource));
+
 assert('7.1 The three seeded evidence photos exist in the versioned assets tree',
   seedEvidencePaths.every((path) => existsSync(path)),
   seedEvidencePaths.filter((path) => !existsSync(path)).join(', '));

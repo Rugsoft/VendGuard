@@ -776,15 +776,15 @@ export const AdminMachinesTab = {
           </div>
 
           <div v-else class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 admin-machines-table">
               <thead class="table-light text-uppercase small text-muted">
                 <tr>
-                  <th scope="col" class="ps-3" style="width: 140px;">Código</th>
-                  <th scope="col" style="min-width: 180px;">Sede y Ubicación</th>
-                  <th scope="col" style="min-width: 150px;">Modelo Técnico</th>
-                  <th scope="col" style="min-width: 170px;">Tipología Sanitaria</th>
-                  <th scope="col" style="width: 140px;">Estado Operativo</th>
-                  <th scope="col" class="text-end pe-3" style="width: 220px;">Acciones</th>
+                  <th scope="col" class="ps-3">Código</th>
+                  <th scope="col">Sede y Ubicación</th>
+                  <th scope="col">Modelo Técnico</th>
+                  <th scope="col">Tipología Sanitaria</th>
+                  <th scope="col">Estado Operativo</th>
+                  <th scope="col" class="text-end pe-3 admin-actions-col">Acciones</th>
                 </tr>
               </thead>
               <tbody>

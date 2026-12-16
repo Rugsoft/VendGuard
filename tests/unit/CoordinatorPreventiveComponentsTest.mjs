@@ -573,6 +573,14 @@ assert('5.5 CoordinatorPreventiveOrdersTab elimina opciones de estado con emojis
   && ordersTemplate.includes('data-testid="orders-table"')
   && (ordersTemplate.match(/<button\b[^>]*>/g) || []).every((tag) => /class="vg-btn/.test(tag)));
 
+const stylesSource = fs.readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
+assert('5.6 CoordinatorPreventiveOrdersTab compacta la tabla y fija acciones con pista de scroll',
+  ordersTemplate.includes('vg-preventive-orders-table')
+  && ordersTemplate.includes('orders-scroll-hint')
+  && stylesSource.includes('.vg-preventive-orders-table th')
+  && stylesSource.includes('.vg-table-scroll-hint')
+  && /@media \(max-width: 1350px\)[\s\S]*?\.vg-preventive-orders-table td:last-child[\s\S]*?position:\s*sticky/.test(stylesSource));
+
 console.log('\n======================================================================');
 if (failures === 0) {
   console.log(` RESULTADO: ¡Todas las pruebas frontend pasaron con éxito (${assertions} aserciones)! (0 fallos)\n`);

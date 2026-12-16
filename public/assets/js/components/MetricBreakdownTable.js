@@ -192,9 +192,10 @@ export const MetricBreakdownTable = {
       </div>
 
       <!-- Tabla de Datos -->
-      <div v-else class="vg-table-wrap">
+      <div v-else class="vg-table-wrap metric-breakdown-wrap">
+        <p class="vg-table-scroll-hint" data-testid="breakdown-scroll-hint">Desliza horizontalmente para ver más columnas →</p>
         
-        <table class="vg-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+        <table class="vg-table metric-breakdown-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
           
           <!-- Encabezados de Columna -->
           <thead>

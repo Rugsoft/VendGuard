@@ -813,6 +813,7 @@ export const CoordinatorSanitarySpoilageTab = {
         <p v-if="isLoading" class="vg-spoilage-empty" data-testid="spoilage-loading">Cargando el libro registro APPCC…</p>
 
         <div v-else class="vg-spoilage-table-wrap">
+          <p class="vg-table-scroll-hint" data-testid="spoilage-scroll-hint">Desliza horizontalmente para ver más columnas →</p>
           <table class="vg-spoilage-table" data-testid="spoilage-records-table">
             <thead>
               <tr>
@@ -826,7 +827,7 @@ export const CoordinatorSanitarySpoilageTab = {
                 <th>Destrucción</th>
                 <th>Técnico</th>
                 <th>Merma estimada</th>
-                <th>Acciones</th>
+                <th class="vg-spoilage-table__actions">Acciones</th>
               </tr>
             </thead>
             <tbody>

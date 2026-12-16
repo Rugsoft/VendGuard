@@ -43,6 +43,7 @@ function read(relativePath) {
 }
 
 const view = read('public/assets/js/views/CoordinatorDashboardView.js');
+const styles = read('public/assets/css/styles.css');
 const serviceWorker = read('public/sw.js');
 const template = view.slice(view.indexOf('template: `'));
 const loginIndex = template.indexOf('v-if="!isAuthenticated"');
@@ -205,6 +206,19 @@ assert(
     && sidebarTemplate.includes('handleLogout')
     && sidebarTemplate.includes('Cerrar sesión')
     && template.includes('@click="toggleSidebar"')
+);
+
+assert(
+  '1.14 The sidebar compacts its navigation, fits the brand and shows a scroll hint on short viewports',
+  sidebarTemplate.includes('vg-sidebar__nav-wrap')
+    && sidebarTemplate.includes('vg-sidebar__footer-text')
+    && sidebarTemplate.includes('vg-sidebar__footer-name')
+    && !sidebarTemplate.includes('style="padding: 4px 6px; font-size: 12px;')
+    && styles.includes('.vg-sidebar__nav-wrap::after')
+    && styles.includes('@media (max-height: 820px)')
+    && styles.includes('scrollbar-width: thin')
+    && /@media \(min-width: 1024px\)[\s\S]*?\.vg-btn\.vg-sidebar-item\s*\{[^}]*min-height:\s*32px/.test(styles)
+    && /\.vg-sidebar__brand\s*\{[^}]*gap:\s*var\(--spacing-xs\)[^}]*padding:\s*0 var\(--spacing-sm\)/.test(styles)
 );
 
 const metrics = read('public/assets/js/views/CoordinatorMetricsView.js');

@@ -287,6 +287,7 @@ assert('6.11 Todas las insignias del catálogo usan tokens var(--color-*) sin he
 console.log('\n--- 7. T-M45-07 · Tokens, VgIcon y primitivas ---');
 
 const auditSource = fs.readFileSync(new URL('../../public/assets/js/components/AuditLogViewer.js', import.meta.url), 'utf8');
+const auditStyles = fs.readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
 const auditTemplate = AuditLogViewer.template;
 const auditButtons = auditTemplate.match(/<button[\s\S]*?>/g) || [];
 const emojiPattern = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
@@ -303,6 +304,15 @@ assert('7.4 AuditLogViewer usa las primitivas .vg-table-wrap, .vg-table y .vg-em
   auditTemplate.includes('vg-empty-state'));
 assert('7.5 AuditLogViewer elimina manejadores inline con hex',
   !auditTemplate.includes('onmouseover=') && !auditTemplate.includes('onmouseout='));
+assert('7.6 Los filtros de auditoría usan la clase de ancho natural',
+  auditTemplate.includes('audit-log-filters') &&
+  (auditTemplate.match(/audit-filter-control/g) || []).length === 4);
+assert('7.7 El botón Ver JSON conserva la etiqueta en una línea',
+  auditTemplate.includes('audit-json-button') &&
+  auditStyles.includes('.audit-filter-control') &&
+  auditStyles.includes('width: auto;') &&
+  auditStyles.includes('.audit-json-button') &&
+  auditStyles.includes('white-space: nowrap;'));
 
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions} aserciones superadas exitosamente (100% PASS).`);

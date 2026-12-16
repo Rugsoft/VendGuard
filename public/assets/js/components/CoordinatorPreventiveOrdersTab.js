@@ -599,8 +599,10 @@ export const CoordinatorPreventiveOrdersTab = {
         ><VgIcon name="x" size="sm" /></button>
       </div>
 
+      <p class="vg-table-scroll-hint" data-testid="orders-scroll-hint">Desliza horizontalmente para ver más columnas →</p>
+
       <!-- 2. Tabla de Órdenes Preventivas -->
-      <div class="vg-table-wrap" style="box-shadow: var(--shadow-card);">
+      <div class="vg-table-wrap vg-preventive-orders-wrap" style="box-shadow: var(--shadow-card);">
         <div v-if="isLoading" style="text-align: center; padding: 40px; color: var(--color-ink-muted); display: flex; flex-direction: column; align-items: center; gap: 8px;">
           <VgIcon name="clock" size="lg" />
           <span>Cargando órdenes preventivas...</span>
@@ -613,7 +615,7 @@ export const CoordinatorPreventiveOrdersTab = {
         </div>
 
         <div v-else>
-          <table class="vg-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;" data-testid="orders-table">
+          <table class="vg-table vg-preventive-orders-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;" data-testid="orders-table">
             <thead>
               <tr style="background: var(--color-surface-1); border-bottom: 2px solid var(--color-hairline-soft); color: var(--color-ink-secondary); font-weight: 700;">
                 <th style="padding: 12px 16px;">Código</th>
@@ -632,7 +634,7 @@ export const CoordinatorPreventiveOrdersTab = {
                 v-for="order in filteredOrders"
                 :key="order.id"
                 style="border-bottom: 1px solid var(--color-hairline); transition: background 0.15s ease;"
-                :style="{ background: order.status === 'EXPIRED' ? 'var(--color-error-bg)' : order.is_quarantine_triggered ? 'var(--color-error-bg)' : 'transparent' }"
+                :style="{ background: order.status === 'EXPIRED' ? 'var(--color-error-bg)' : order.is_quarantine_triggered ? 'var(--color-error-bg)' : 'var(--color-surface-card)' }"
                 data-testid="order-row"
               >
                 <!-- Código de Orden -->

@@ -772,16 +772,16 @@ export const AdminUsersTab = {
           </div>
 
           <div v-else class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 admin-users-table">
               <thead class="table-light text-uppercase small text-muted">
                 <tr>
-                  <th scope="col" class="ps-3" style="min-width: 200px;">Nombre y Contacto</th>
-                  <th scope="col" style="min-width: 150px;">Rol</th>
-                  <th scope="col" style="min-width: 140px;">Carga de Averías</th>
-                  <th scope="col" style="width: 150px;">Guardia de Frío</th>
-                  <th scope="col" style="width: 130px;">Telegram</th>
-                  <th scope="col" style="width: 120px;">Estado</th>
-                  <th scope="col" class="text-end pe-3" style="width: 250px;">Acciones</th>
+                  <th scope="col" class="ps-3">Nombre y Contacto</th>
+                  <th scope="col">Rol</th>
+                  <th scope="col">Carga de Averías</th>
+                  <th scope="col">Guardia de Frío</th>
+                  <th scope="col">Telegram</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col" class="text-end pe-3 admin-actions-col">Acciones</th>
                 </tr>
               </thead>
               <tbody>

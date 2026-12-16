@@ -109,15 +109,15 @@ export const ExecutiveReportModal = {
       <div class="executive-report-print-zone" style="max-width: 210mm; width: 100%;">
         
         <!-- Barra de Acciones Superior (Oculta en Impresión) -->
-        <div class="executive-report-actions no-print" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; background: var(--color-surface-card); padding: 12px 20px; border-radius: var(--radius-card); box-shadow: var(--shadow-card);">
-          <div>
-            <span style="font-weight: 700; color: var(--color-ink); font-size: 14px; display: inline-flex; align-items: center; gap: 6px;">
+        <div class="executive-report-actions no-print">
+          <div class="executive-report-actions__heading">
+            <span class="executive-report-actions__title">
               <VgIcon name="file-text" size="sm" />
               Previsualización de Informe Ejecutivo
             </span>
-            <span style="font-size: 12px; color: var(--color-ink-muted); margin-left: 8px;">Listo para impresión directa o guardado en PDF</span>
+            <span class="executive-report-actions__subtitle">Listo para impresión directa o guardado en PDF</span>
           </div>
-          <div class="vg-action-group" style="display: flex; gap: 10px;">
+          <div class="vg-action-group executive-report-actions__buttons">
             <button
               type="button"
               class="vg-btn vg-btn-primary"

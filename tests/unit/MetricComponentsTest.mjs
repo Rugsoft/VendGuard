@@ -341,6 +341,12 @@ assert('3.6 MetricCards y MetricBreakdownTable quedan sin hex ni emojis',
   !/#[0-9a-fA-F]{3,8}\b/.test(tableSource) &&
   !emojiPattern.test(MetricCards.template) &&
   !emojiPattern.test(MetricBreakdownTable.template));
+const stylesSource = fs.readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
+assert('3.7 MetricBreakdownTable compacta columnas y muestra pista de scroll en pantallas estrechas',
+  MetricBreakdownTable.template.includes('metric-breakdown-table')
+  && MetricBreakdownTable.template.includes('breakdown-scroll-hint')
+  && stylesSource.includes('.metric-breakdown-table th')
+  && stylesSource.includes('.vg-table-scroll-hint'));
 
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions} aserciones superadas exitosamente (100% PASS).`);

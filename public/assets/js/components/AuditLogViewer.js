@@ -195,13 +195,13 @@ export const AuditLogViewer = {
       </div>
 
       <!-- Barra de Filtros de Auditoría -->
-      <div style="padding: 14px 20px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+      <div class="audit-log-filters" style="padding: 14px 20px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
         
         <!-- Filtro Entidad -->
         <select
           v-model="filterEntityType"
           @change="applyFilters"
-          class="vg-input"
+          class="vg-input audit-filter-control"
           style="padding: 6px 10px; font-size: 13px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card); color: var(--color-ink);"
         >
           <option value="">Todas las Entidades</option>
@@ -216,7 +216,7 @@ export const AuditLogViewer = {
         <select
           v-model="filterAction"
           @change="applyFilters"
-          class="vg-input"
+          class="vg-input audit-filter-control"
           style="padding: 6px 10px; font-size: 13px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card); color: var(--color-ink);"
         >
           <option value="">Todas las Acciones</option>
@@ -249,7 +249,7 @@ export const AuditLogViewer = {
           v-model="filterFrom"
           @change="applyFilters"
           title="Fecha Desde"
-          class="vg-input"
+          class="vg-input audit-filter-control"
           style="padding: 5px 8px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
         />
         <span style="font-size: 12px; color: var(--color-ink-muted);">a</span>
@@ -258,7 +258,7 @@ export const AuditLogViewer = {
           v-model="filterTo"
           @change="applyFilters"
           title="Fecha Hasta"
-          class="vg-input"
+          class="vg-input audit-filter-control"
           style="padding: 5px 8px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
         />
 
@@ -354,7 +354,7 @@ export const AuditLogViewer = {
               <td style="padding: 12px 16px; text-align: right;">
                 <button
                   type="button"
-                  class="vg-btn vg-btn-sm vg-btn-primary-outline"
+                  class="vg-btn vg-btn-sm vg-btn-primary-outline audit-json-button"
                   @click="openEventDetail(ev)"
                 >
                   <VgIcon name="search" size="sm" />

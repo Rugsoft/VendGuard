@@ -184,6 +184,7 @@ assert('3.7 Aplica page-break-inside: avoid para evitar saltos cortados', cssCon
 console.log('\n--- 4. T-M45-07 · Tokens, VgIcon y botones .vg-btn ---');
 
 const reportSource = fs.readFileSync(new URL('../../public/assets/js/components/ExecutiveReportModal.js', import.meta.url), 'utf8');
+const stylesContent = fs.readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
 const reportTemplate = ExecutiveReportModal.template;
 const reportButtons = reportTemplate.match(/<button[\s\S]*?>/g) || [];
 const emojiPattern = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
@@ -203,6 +204,14 @@ assert('4.5 metrics-print.css conserva el blanco A4 y el bloque @media print',
   cssContent.includes('background-color: #ffffff') &&
   cssContent.includes('@media print') &&
   cssContent.includes('size: A4 portrait'));
+assert('4.6 La cabecera del informe usa las clases de layout de acciones',
+  reportTemplate.includes('executive-report-actions__heading') &&
+  reportTemplate.includes('executive-report-actions__buttons'));
+assert('4.7 El CSS mantiene los botones en fila en escritorio y permite envolver sin recorte en móvil',
+  stylesContent.includes('.executive-report-actions__buttons') &&
+  stylesContent.includes('flex-wrap: nowrap') &&
+  stylesContent.includes('@media (max-width: 640px)') &&
+  stylesContent.includes('max-width: 100%'));
 
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions} aserciones superadas exitosamente (100% PASS).`);

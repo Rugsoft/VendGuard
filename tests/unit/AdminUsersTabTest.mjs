@@ -29,6 +29,7 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import fs from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { store } from '../../public/assets/js/store.js';
 import { AdminUsersTab, USER_ROLES } from '../../public/assets/js/components/AdminUsersTab.js';
@@ -448,6 +449,12 @@ console.log('\n--- BLOQUE 7: Reactivación y Template HTML ---');
   assert('7.8 Template muestra chip informativo de garantía 48h junto a la carga', template.includes('warranty_incidents_count') && template.includes('en garantía 48h'));
   assert('7.9 El chip de garantía se declara solo informativo (no es carga ni bloquea la baja)', template.includes('no es carga pendiente ni bloquea la baja'));
   assert('7.10 El resumen global no mezcla garantías con averías pendientes (activeAssignedTroubles solo carga real)', comp.summaryMetrics.activeAssignedTroubles === 2);
+  const styles = fs.readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
+  assert('7.11 La tabla de personal reserva ancho para las acciones y evita apilarlas en tres líneas',
+    template.includes('admin-users-table') &&
+    template.includes('admin-actions-col') &&
+    styles.includes('.admin-users-table .admin-actions-col') &&
+    styles.includes('flex-wrap: nowrap'));
 }
 
 // --------------------------------------------------------------------

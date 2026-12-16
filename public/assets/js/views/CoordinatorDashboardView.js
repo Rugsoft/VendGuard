@@ -2369,7 +2369,8 @@ export const CoordinatorDashboardView = {
             </button>
           </div>
 
-          <nav class="vg-sidebar__nav" aria-label="Vistas de Coordinación">
+          <div class="vg-sidebar__nav-wrap">
+            <nav class="vg-sidebar__nav" aria-label="Vistas de Coordinación">
             <div class="vg-sidebar__group">
               <button
                 type="button"
@@ -2579,11 +2580,12 @@ export const CoordinatorDashboardView = {
                 <span class="vg-sidebar-item__label">Ausencias</span>
               </button>
             </div>
-          </nav>
+            </nav>
+          </div>
 
           <div class="vg-sidebar__footer">
-            <div class="vg-sidebar__footer-text" style="padding: 4px 6px; font-size: 12px; color: var(--color-ink-secondary);">
-              <div style="font-weight: 600; color: var(--color-ink);">{{ currentUser?.name || currentUser?.email || 'Coordinador' }}</div>
+            <div class="vg-sidebar__footer-text">
+              <div class="vg-sidebar__footer-name">{{ currentUser?.name || currentUser?.email || 'Coordinador' }}</div>
               <div>Coordinación</div>
             </div>
             <a

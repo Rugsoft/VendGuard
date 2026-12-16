@@ -30,6 +30,7 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import fs from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { AdminMachinesTab, MACHINE_TYPES } from '../../public/assets/js/components/AdminMachinesTab.js';
 import { QrLabelModal } from '../../public/assets/js/components/QrLabelModal.js';
@@ -472,6 +473,12 @@ console.log('\n--- BLOQUE 8: Template HTML y Elementos Constitucionales ---');
       !template.includes('/api/qr/download/'),
     'El visor debe pedir la etiqueta con el token de sesión y no puede referenciar rutas de imagen no registradas'
   );
+  const styles = fs.readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
+  assert('8.10 La tabla de máquinas reserva ancho para las acciones y evita apilarlas en tres líneas',
+    template.includes('admin-machines-table') &&
+    template.includes('admin-actions-col') &&
+    styles.includes('.admin-machines-table .admin-actions-col') &&
+    styles.includes('flex-wrap: nowrap'));
 }
 
 // --------------------------------------------------------------------
