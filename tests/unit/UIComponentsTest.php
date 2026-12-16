@@ -116,7 +116,13 @@ $assert("3.3 Enlaza dinámicamente :aria-labelledby con el identificador del tí
 );
 
 $assert("3.4 Aplica radio de borde de 8px en tarjetas y modales (--radius-card)",
-    strpos($modalContent, 'var(--radius-card, 8px)') !== false
+    strpos($modalContent, 'var(--radius-card)') !== false
+);
+
+$assert("3.6 ModalDialog no conserva literales hex ni fallbacks legacy",
+    preg_match('/#[0-9a-fA-F]{3,8}\b/', $modalContent) === 0 &&
+    strpos($modalContent, 'var(--color-surface-card)') !== false &&
+    strpos($modalContent, 'var(--color-hairline)') !== false
 );
 
 $assert("3.5 Dispone de gestión de tecla Escape y ranuras header, default y footer",

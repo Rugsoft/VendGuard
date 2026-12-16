@@ -168,11 +168,11 @@ console.log('\n--- 2. Formateo de Acciones y Entidades ---');
 
 const badgeResolve = instance.formatActionBadge('RESOLVE_INCIDENT');
 assert('2.1 RESOLVE_INCIDENT tiene etiqueta amigable en español', badgeResolve.label === 'Resolución de Avería');
-assert('2.2 RESOLVE_INCIDENT usa fondo verde (#dcfce7)', badgeResolve.bg === '#dcfce7');
+assert('2.2 RESOLVE_INCIDENT usa el token de éxito (--color-success-bg)', badgeResolve.bg === 'var(--color-success-bg)');
 
 const badgeAssign = instance.formatActionBadge('INCIDENT_ASSIGNED');
 assert('2.3 INCIDENT_ASSIGNED tiene etiqueta amigable', badgeAssign.label === 'Asignación de Técnico');
-assert('2.3b INCIDENT_ASSIGNED usa el tono morado de asignación (#f3e8ff)', badgeAssign.bg === '#f3e8ff');
+assert('2.3b INCIDENT_ASSIGNED usa el tono lavanda de asignación (--color-pastel-lavender-bg)', badgeAssign.bg === 'var(--color-pastel-lavender-bg)');
 
 const entityTicket = instance.formatEntityName('TICKET', 4);
 assert('2.4 Entidad TICKET formateada como "Avería #4"', entityTicket === 'Avería #4');
@@ -259,7 +259,7 @@ assert('6.6 Una acción desconocida conserva distintivo legible en lugar de desa
 
 assert('6.7 REOPEN_TICKET usa la etiqueta acordada y el tono de aviso',
   instance.formatActionBadge('REOPEN_TICKET').label === 'Reapertura de Ticket'
-  && instance.formatActionBadge('REOPEN_TICKET').bg === '#fef3c7');
+  && instance.formatActionBadge('REOPEN_TICKET').bg === 'var(--color-warning-bg)');
 
 const entityCodes = Object.keys(instance.entityOptions);
 assert('6.8 El filtro de entidad ofrece los tipos del enum de audit_log',
@@ -274,6 +274,11 @@ assert('6.9 El formateador de entidad usa la etiqueta en español también para 
 
 assert('6.10 Cada entrada del catálogo declara tono y grupo no vacíos',
   AUDIT_ACTION_CATALOG.every((entry) => entry.tone.trim() !== '' && entry.group.trim() !== ''));
+
+const allBadges = AUDIT_ACTION_CATALOG.map((entry) => instance.formatActionBadge(entry.code));
+assert('6.11 Todas las insignias del catálogo usan tokens var(--color-*) sin hex',
+  allBadges.every((badge) => [badge.bg, badge.color, badge.border]
+    .every((value) => /^var\(--color-[a-z0-9-]+\)$/.test(value))));
 
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions} aserciones superadas exitosamente (100% PASS).`);

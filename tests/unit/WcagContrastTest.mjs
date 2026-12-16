@@ -51,6 +51,11 @@ import {
   getOrderStatusBadge
 } from '../../public/assets/js/utils/PreventiveLabels.js';
 
+import {
+  AUDIT_ACTION_CATALOG,
+  getAuditActionBadge
+} from '../../public/assets/js/utils/AuditActionLabels.js';
+
 let assertions = 0;
 let failures = 0;
 
@@ -146,6 +151,13 @@ for (const [key, tokens] of Object.entries(BADGE_STATUS_PALETTE)) collect('STATU
 for (const key of Object.keys(MACHINE_SANITARY_STATUSES)) collect('SANITARY', key, getSanitaryStatusBadge(key));
 for (const key of Object.keys(PREVENTIVE_ORDER_STATUSES)) collect('ORDER', key, getOrderStatusBadge(key));
 
+const AUDIT_TONES = ['neutral', 'success', 'danger', 'warning', 'info', 'primary', 'purple'];
+const auditBadges = AUDIT_TONES.map((tone) => {
+  const entry = AUDIT_ACTION_CATALOG.find((item) => item.tone === tone);
+  return entry ? getAuditActionBadge(entry.code) : null;
+});
+AUDIT_TONES.forEach((tone, index) => collect('AUDIT', tone, auditBadges[index]));
+
 // La pareja del sistema de diseño que pinta la cabecera del modal de pausa.
 const warningBg = cssToken('--color-warning-bg');
 const warningText = cssToken('--color-warning-text');
@@ -188,13 +200,13 @@ const bySource = textPairs.reduce((acc, pair) => {
   return acc;
 }, {});
 
-assert('2.1 Se miden las cinco familias de tokens de estado, sin dejar ninguna fuera',
-  ['AMBER', 'URGENCY', 'STATUS', 'SANITARY', 'ORDER', 'DESIGN_TOKEN'].every((source) => bySource[source] > 0),
+assert('2.1 Se miden las seis familias de tokens de estado, sin dejar ninguna fuera',
+  ['AMBER', 'URGENCY', 'STATUS', 'SANITARY', 'ORDER', 'AUDIT', 'DESIGN_TOKEN'].every((source) => bySource[source] > 0),
   `familias medidas: ${JSON.stringify(bySource)}`);
 
 // Guardian de mantenimiento: si aparece una pareja nueva sin medición, este número cambia y
 // la aserción obliga a revisarla en lugar de dejarla pasar en silencio.
-const EXPECTED_PAIR_COUNT = 26;
+const EXPECTED_PAIR_COUNT = 33;
 assert('2.2 Ninguna pareja nueva entra en el sistema sin pasar por esta medición',
   textPairs.length === EXPECTED_PAIR_COUNT,
   `parejas medidas: ${textPairs.length} · esperadas: ${EXPECTED_PAIR_COUNT}`);
@@ -212,6 +224,12 @@ assert('2.4 Las paletas de estado consumen exclusivamente tokens var(--color-*) 
   paletteValues.length > 0
     && paletteValues.every((value) => /^var\(--color-[a-z0-9-]+\)$/.test(value) && resolveTokenValue(value) !== value),
   `valores no tokenizados: ${JSON.stringify(paletteValues.filter((v) => !/^var\(--color-[a-z0-9-]+\)$/.test(v) || resolveTokenValue(v) === v))}`);
+
+assert('2.5 Los 7 tonos de AuditActionLabels declaran tokens var(--color-*) sin hex',
+  auditBadges.length === 7
+    && auditBadges.every((badge) => badge && [badge.bg, badge.color, badge.border]
+      .every((value) => /^var\(--color-[a-z0-9-]+\)$/.test(value))),
+  `tonos medidos: ${JSON.stringify(auditBadges)}`);
 
 // ─── Grupo 3: Umbral AA de texto normal ───────────────────────────────────────
 console.log('\n--- Grupo 3: Umbral AA de texto normal ---');

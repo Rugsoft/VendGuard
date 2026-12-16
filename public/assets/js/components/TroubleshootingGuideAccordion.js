@@ -29,6 +29,8 @@
  * interpolación segura (sin `v-html`) y textos en castellano.
  */
 
+import { VgIcon } from './VgIcon.js';
+
 const STEP_STORAGE_PREFIX = 'vendguard:troubleshooting-guide-steps:';
 
 /** Secuencia por instancia para que varias tarjetas no repitan IDs DOM. */
@@ -55,6 +57,9 @@ function normalizeCategory(value) {
 
 export const TroubleshootingGuideAccordion = {
   name: 'TroubleshootingGuideAccordion',
+  components: {
+    VgIcon
+  },
   props: {
     /** Avería activa: aísla las casillas guardadas en el dispositivo (`C6`). */
     incidentId: {
@@ -361,8 +366,8 @@ export const TroubleshootingGuideAccordion = {
 
       const quantity = Number(part.van_stock_quantity ?? 0);
       return quantity > 0
-        ? `✅ En tu furgoneta: ${quantity} uds.`
-        : '⚠️ Sin stock en tu furgoneta';
+        ? `En tu furgoneta: ${quantity} uds.`
+        : 'Sin stock en tu furgoneta';
     },
 
     /** Tono del chip de stock: verde, ámbar, rojo o neutro sin cruce. */
@@ -406,7 +411,7 @@ export const TroubleshootingGuideAccordion = {
         role="alert"
         data-testid="guide-sanitary-warning"
       >
-        ❄️ <strong>Alerta sanitaria prioritaria:</strong> máquina de alimentos perecederos o avería de cadena de frío. Asegura el precinto y respeta el SLA crítico antes de cerrar la intervención.
+        <VgIcon name="snowflake" size="sm" /> <strong>Alerta sanitaria prioritaria:</strong> máquina de alimentos perecederos o avería de cadena de frío. Asegura el precinto y respeta el SLA crítico antes de cerrar la intervención.
       </div>
       <component
         :is="collapsible ? 'details' : 'div'"
@@ -420,7 +425,7 @@ export const TroubleshootingGuideAccordion = {
           :title="collapsible ? 'Desplegar o contraer las guías de diagnóstico' : null"
         >
           <span class="vg-guide-accordion__eyebrow">Guías rápidas de diagnóstico</span>
-          <h3 class="vg-guide-accordion__title">📖 {{ modelLabel() }}</h3>
+          <h3 class="vg-guide-accordion__title"><VgIcon name="book-open" size="sm" /> {{ modelLabel() }}</h3>
           <span class="vg-guide-accordion__header-meta">
             <span v-if="orderedGuides.length > 0" class="vg-chip" data-testid="guide-count">
               {{ orderedGuides.length }} {{ orderedGuides.length === 1 ? 'guía' : 'guías' }}
@@ -527,7 +532,7 @@ export const TroubleshootingGuideAccordion = {
               class="vg-chip vg-chip-danger"
               data-testid="guide-cold-chip"
             >
-              ❄️ Cadena de frío
+              <VgIcon name="snowflake" size="sm" /> Cadena de frío
             </span>
           </div>
 

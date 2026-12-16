@@ -197,36 +197,36 @@ console.log('--- Grupo 1: Bocadillos ámbar con candado y etiqueta (RF-02.4) ---
 const viewerModal = buildInstance();
 
 const internalBubble = viewerModal.bubbleStyle(makeComment(49, { is_internal: true }));
-assert('1.1 La nota interna usa el fondo ámbar #fef9c3 y el borde #fde047',
-  internalBubble.backgroundColor === '#fef9c3' && internalBubble.border === '1px solid #fde047',
+assert('1.1 La nota interna usa el fondo de aviso (--color-warning-bg) y el borde (--color-warning-border)',
+  internalBubble.backgroundColor === 'var(--color-warning-bg)' && internalBubble.border === '1px solid var(--color-warning-border)',
   `bocadillo real: ${JSON.stringify(internalBubble)}`);
 
 const publicBubble = viewerModal.bubbleStyle(makeComment(48));
-assert('1.2 El comentario público usa el gris neutro #e5e7eb con borde hairline',
-  publicBubble.backgroundColor === '#e5e7eb' && publicBubble.border === '1px solid var(--color-hairline, #c8cfda)',
+assert('1.2 El comentario público usa el gris neutro (--color-neutral-bg) con borde hairline',
+  publicBubble.backgroundColor === 'var(--color-neutral-bg)' && publicBubble.border === '1px solid var(--color-hairline)',
   `bocadillo real: ${JSON.stringify(publicBubble)}`);
 
 const ownBubble = viewerModal.bubbleStyle(makeComment(51, { is_own_message: true }));
 assert('1.3 El mensaje propio se alinea al extremo con azul suave corporativo',
-  ownBubble.alignSelf === 'flex-end' && ownBubble.backgroundColor === 'var(--color-primary-subtle, #e5f2fc)');
+  ownBubble.alignSelf === 'flex-end' && ownBubble.backgroundColor === 'var(--color-primary-subtle)');
 
 assert('1.4 El bocadillo interno nunca hereda el azul de los mensajes propios',
   internalBubble.backgroundColor !== ownBubble.backgroundColor
-    && viewerModal.bubbleStyle(makeComment(49, { is_internal: true, is_own_message: true })).backgroundColor === '#fef9c3');
+    && viewerModal.bubbleStyle(makeComment(49, { is_internal: true, is_own_message: true })).backgroundColor === 'var(--color-warning-bg)');
 
 assert('1.5 La plantilla marca las notas internas con la clase condicional is-internal (plan.md §6.2)',
   template.includes('class="incident-comment-item"')
     && template.includes(":class=\"{ 'is-internal': comment.is_internal }\"")
     && /:data-testid="'incident-comment-item-' \+ comment\.id"\s*\n\s*:style="bubbleStyle\(comment\)"/.test(template.replace(/\s+:class=[^\n]*\n/g, '\n')));
 
-assert('1.6 El candado es un SVG real (rect + arco) con marcador de prueba por mensaje',
-  template.includes(":data-testid=\"'incident-comment-lock-' + comment.id\"")
-    && /<rect x="3" y="11" width="18" height="11" rx="2" ry="2"><\/rect>\s*\n\s*<path d="M7 11V7a5 5 0 0 1 10 0v4"><\/path>/.test(template));
+assert('1.6 El candado es un VgIcon con marcador de prueba por mensaje',
+  template.includes('<VgIcon name="lock"')
+    && template.includes(":data-testid=\"'incident-comment-lock-' + comment.id\""));
 
 assert('1.7 La etiqueta de confidencialidad se rotula sobre la nota interna',
   template.includes('Nota Interna de Taller (Confidencial)')
     && template.includes(":data-testid=\"'incident-comment-internal-' + comment.id\"")
-    && template.includes('aria-label="🔒 Nota Interna de Taller (Confidencial)"'));
+    && template.includes('aria-label="Nota Interna de Taller (Confidencial)"'));
 
 assert('1.8 La etiqueta interna se renderiza condicionada a comment.is_internal',
   /<div\s*\n\s*v-if="comment\.is_internal"\s*\n\s*class="incident-comment-internal-tag"/.test(template));
@@ -248,7 +248,7 @@ assert('1.10 El hilo conserva las notas internas para el técnico (2 de 4 mensaj
   internalRendered.length === 2 && internalRendered.every((c) => c.comment_text.length > 0));
 
 assert('1.11 Cada nota interna cargada se pinta en ámbar y los públicos en gris',
-  threadModal.comments.every((c) => threadModal.bubbleStyle(c).backgroundColor === (c.is_internal ? '#fef9c3' : (c.is_own_message ? 'var(--color-primary-subtle, #e5f2fc)' : '#e5e7eb'))));
+  threadModal.comments.every((c) => threadModal.bubbleStyle(c).backgroundColor === (c.is_internal ? 'var(--color-warning-bg)' : (c.is_own_message ? 'var(--color-primary-subtle)' : 'var(--color-neutral-bg)'))));
 
 assert('1.12 El técnico ve el nombre nominal completo de sus compañeros en el hilo',
   threadModal.comments.some((c) => c.author_name === 'Carlos Pérez'));
@@ -291,8 +291,10 @@ assert('2.7 Ambos radios van enlazados al modelo reactivo privacyChoice',
     && /value="INTERNAL"[\s\S]{0,120}v-model="privacyChoice"/.test(template));
 
 assert('2.8 La opción interna describe el taller confidencial y la pública el mensaje para sede',
-  template.includes('🔒 Nota Interna de Taller (Confidencial)')
-    && template.includes('🌐 Mensaje para Sede (Público)'));
+  template.includes('<VgIcon name="lock"')
+    && template.includes('Nota Interna de Taller (Confidencial)')
+    && template.includes('<VgIcon name="globe"')
+    && template.includes('Mensaje para Sede (Público)'));
 
 // Garantía de segregación en el envío: la sede jamás puede marcar un comentario interno.
 postCalls = [];
@@ -527,7 +529,7 @@ assert('6.6 El portal de sede consulta su propio endpoint y solo ve mensajes pú
     && siteJourney.comments.every((c) => c.is_internal !== true));
 
 assert('6.7 Ninguna burbuja del hilo de sede se pinta en ámbar (cero fugas visuales, Art. V.4)',
-  siteJourney.comments.every((c) => siteJourney.bubbleStyle(c).backgroundColor !== '#fef9c3'));
+  siteJourney.comments.every((c) => siteJourney.bubbleStyle(c).backgroundColor !== 'var(--color-warning-bg)'));
 
 // ─── Grupo 7: Sanidad de la plantilla del formulario y del aviso ─────────────
 console.log('\n--- Grupo 7: Sanidad del marcado ---');
@@ -555,6 +557,14 @@ assert('7.4 Dogma Vanilla: el componente sigue usando api.js y todos sus imports
     && [...componentSource.matchAll(/^\s*import\s+[^'"]*['"]([^'"]+)['"]/gm)]
       .map((m) => m[1])
       .every((specifier) => specifier.startsWith('./') || specifier.startsWith('../')));
+
+assert('7.5 La plantilla usa VgIcon y el componente queda sin emojis ni hex',
+  IncidentCommentThreadModal.components?.VgIcon?.name === 'VgIcon'
+    && template.includes('<VgIcon name="x"')
+    && template.includes('<VgIcon name="lock"')
+    && template.includes('<VgIcon name="globe"')
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(componentSource)
+    && !/#[0-9a-fA-F]{3,8}\b/.test(componentSource));
 
 // ---------------------------------------------------------------------
 // SUMMARY

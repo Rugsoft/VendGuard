@@ -31,6 +31,7 @@
 
 import { api } from '../api.js';
 import { IncidentBadge } from './IncidentBadge.js';
+import { VgIcon } from './VgIcon.js';
 
 /** Canales autorizados del hilo; un perfil desconocido no debe poder abrirlo. */
 const ALLOWED_ROLES = ['SITE_MANAGER', 'TECHNICIAN', 'COORDINATOR'];
@@ -61,15 +62,16 @@ const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024;
 const ACCEPTED_PHOTO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /** Paleta del visor: notas internas en ámbar de advertencia y públicos en gris neutro. */
-const INTERNAL_BUBBLE_BACKGROUND = '#fef9c3';
-const INTERNAL_BUBBLE_BORDER = '#fde047';
-const PUBLIC_BUBBLE_BACKGROUND = '#e5e7eb';
-const OWN_BUBBLE_BACKGROUND = 'var(--color-primary-subtle, #e5f2fc)';
+const INTERNAL_BUBBLE_BACKGROUND = 'var(--color-warning-bg)';
+const INTERNAL_BUBBLE_BORDER = 'var(--color-warning-border)';
+const PUBLIC_BUBBLE_BACKGROUND = 'var(--color-neutral-bg)';
+const OWN_BUBBLE_BACKGROUND = 'var(--color-primary-subtle)';
 
 export const IncidentCommentThreadModal = {
   name: 'IncidentCommentThreadModal',
   components: {
-    IncidentBadge
+    IncidentBadge,
+    VgIcon
   },
   props: {
     /**
@@ -549,10 +551,10 @@ export const IncidentCommentThreadModal = {
         backgroundColor: isInternal
           ? INTERNAL_BUBBLE_BACKGROUND
           : (isOwn ? OWN_BUBBLE_BACKGROUND : PUBLIC_BUBBLE_BACKGROUND),
-        border: `1px solid ${isInternal ? INTERNAL_BUBBLE_BORDER : 'var(--color-hairline, #c8cfda)'}`,
-        borderRadius: 'var(--radius-card, 8px)',
+        border: `1px solid ${isInternal ? INTERNAL_BUBBLE_BORDER : 'var(--color-hairline)'}`,
+        borderRadius: 'var(--radius-card)',
         padding: '10px 12px',
-        fontFamily: 'var(--font-body, Inter, sans-serif)'
+        fontFamily: 'var(--font-body)'
       };
     },
 
@@ -780,27 +782,27 @@ export const IncidentCommentThreadModal = {
           aria-labelledby="incident-comment-title"
           tabindex="-1"
           data-testid="incident-comment-modal"
-          style="position: relative; background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); box-shadow: var(--shadow-modal, 0 12px 32px rgba(0, 0, 0, 0.12)); width: min(680px, 100%); height: min(86vh, 760px); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; outline: none;"
+          style="position: relative; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); box-shadow: var(--shadow-modal); width: min(680px, 100%); height: min(86vh, 760px); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; outline: none;"
         >
           <!-- CABECERA CONTEXTUAL FIJA (RF-01.4) -->
           <header
             class="modal-header incident-comment-header"
             data-testid="incident-comment-header"
-            style="flex: 0 0 auto; flex-wrap: wrap; row-gap: 8px; gap: 12px; background-color: #ffffff;"
+            style="flex: 0 0 auto; flex-wrap: wrap; row-gap: 8px; gap: 12px; background-color: var(--color-surface-card);"
           >
             <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
               <h2
                 id="incident-comment-title"
                 class="font-monospace incident-comment-code"
                 data-testid="incident-comment-code"
-                style="font-size: 15px; font-weight: 600; color: var(--color-ink, #000000); margin: 0; white-space: nowrap;"
+                style="font-size: 15px; font-weight: 600; color: var(--color-ink); margin: 0; white-space: nowrap;"
               >
                 {{ headerTicketCode }}
               </h2>
               <span
                 class="incident-comment-channel"
                 data-testid="incident-comment-channel"
-                style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-ink-muted, #6c7e9d); border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); padding: 2px 6px; white-space: nowrap;"
+                style="font-family: var(--font-body); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-ink-muted); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); padding: 2px 6px; white-space: nowrap;"
               >
                 {{ roleLabel }}
               </span>
@@ -815,13 +817,13 @@ export const IncidentCommentThreadModal = {
               >
                 <span
                   data-testid="incident-comment-machine"
-                  style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-slate, #2c333f); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                  style="font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--color-slate); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
                 >
                   {{ headerMachineLabel }}
                 </span>
                 <span
                   data-testid="incident-comment-location"
-                  style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; color: var(--color-ink-muted, #6c7e9d); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                  style="font-family: var(--font-body); font-size: 11px; color: var(--color-ink-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
                 >
                   {{ headerLocationLabel }}
                 </span>
@@ -836,7 +838,7 @@ export const IncidentCommentThreadModal = {
                 aria-label="Cerrar el hilo de conversación"
                 @click="requestClose"
               >
-                ✕
+                <VgIcon name="x" size="sm" />
               </button>
             </div>
           </header>
@@ -846,13 +848,13 @@ export const IncidentCommentThreadModal = {
             class="modal-body incident-comment-body"
             data-testid="incident-comment-body"
             ref="threadScroll"
-            style="flex: 1 1 auto; min-height: 0; overflow-y: auto; background-color: var(--color-canvas, #f9fafb);"
+            style="flex: 1 1 auto; min-height: 0; overflow-y: auto; background-color: var(--color-canvas);"
           >
             <div
               v-if="isLoading && comments.length === 0"
               class="incident-comment-loading"
               data-testid="incident-comment-loading"
-              style="padding: 40px 16px; text-align: center; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d);"
+              style="padding: 40px 16px; text-align: center; font-family: var(--font-body); font-size: 13px; color: var(--color-ink-muted);"
             >
               Cargando el hilo de conversación…
             </div>
@@ -862,9 +864,9 @@ export const IncidentCommentThreadModal = {
               class="incident-comment-error"
               data-testid="incident-comment-error"
               role="alert"
-              style="padding: 20px 16px; text-align: center; border: 1px solid var(--color-error, #ff5757); border-radius: var(--radius-card, 8px); background-color: var(--color-error-bg, #fddfdf);"
+              style="padding: 20px 16px; text-align: center; border: 1px solid var(--color-error); border-radius: var(--radius-card); background-color: var(--color-error-bg);"
             >
-              <p style="margin: 0 0 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-error-text, #b91c1c);">
+              <p style="margin: 0 0 12px; font-family: var(--font-body); font-size: 13px; color: var(--color-error-text);">
                 {{ errorMessage }}
               </p>
               <button
@@ -881,7 +883,7 @@ export const IncidentCommentThreadModal = {
               v-else-if="comments.length === 0"
               class="incident-comment-empty"
               data-testid="incident-comment-empty"
-              style="padding: 40px 16px; text-align: center; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d);"
+              style="padding: 40px 16px; text-align: center; font-family: var(--font-body); font-size: 13px; color: var(--color-ink-muted);"
             >
               Aún no hay mensajes en esta incidencia. Inicie la conversación con el equipo técnico.
             </div>
@@ -916,12 +918,12 @@ export const IncidentCommentThreadModal = {
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
                   <span
                     :data-testid="'incident-comment-author-' + comment.id"
-                    style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-slate, #2c333f); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                    style="font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--color-slate); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
                   >
                     {{ comment.author_name }}
                   </span>
                   <span
-                    style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; color: var(--color-ink-muted, #6c7e9d); white-space: nowrap;"
+                    style="font-family: var(--font-body); font-size: 11px; color: var(--color-ink-muted); white-space: nowrap;"
                   >
                     {{ formatDateTime(comment.created_at) }}
                   </span>
@@ -931,30 +933,20 @@ export const IncidentCommentThreadModal = {
                   v-if="comment.is_internal"
                   class="incident-comment-internal-tag"
                   :data-testid="'incident-comment-internal-' + comment.id"
-                  aria-label="🔒 Nota Interna de Taller (Confidencial)"
-                  style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 600; color: var(--color-warning-text, #92400e);"
+                  aria-label="Nota Interna de Taller (Confidencial)"
+                  style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-family: var(--font-body); font-size: 11px; font-weight: 600; color: var(--color-warning-text);"
                 >
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
+                  <VgIcon
+                    name="lock"
+                    size="sm"
                     :data-testid="'incident-comment-lock-' + comment.id"
-                  >
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                  </svg>
+                  />
                   <span>Nota Interna de Taller (Confidencial)</span>
                 </div>
 
                 <p
                   :data-testid="'incident-comment-text-' + comment.id"
-                  style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate, #2c333f); line-height: 1.5; white-space: pre-wrap;"
+                  style="margin: 0; font-family: var(--font-body); font-size: 13px; color: var(--color-slate); line-height: 1.5; white-space: pre-wrap;"
                 >
                   {{ comment.comment_text }}
                 </p>
@@ -965,14 +957,14 @@ export const IncidentCommentThreadModal = {
                     :src="comment.photo_url"
                     alt="Evidencia gráfica del mensaje"
                     :data-testid="'incident-comment-photo-' + comment.id"
-                    style="max-width: 160px; max-height: 120px; object-fit: cover; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); cursor: zoom-in; background-color: var(--color-canvas, #f9fafb);"
+                    style="max-width: 160px; max-height: 120px; object-fit: cover; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); cursor: zoom-in; background-color: var(--color-canvas);"
                     @click="openPhoto(comment)"
                     @error="markPhotoUnavailable(comment.id)"
                   />
                   <div
                     v-else
                     :data-testid="'incident-comment-photo-fallback-' + comment.id"
-                    style="display: flex; align-items: center; justify-content: center; width: 160px; height: 96px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted, #6c7e9d); background-color: var(--color-canvas, #f9fafb); border: 1px dashed var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); text-align: center; padding: 8px;"
+                    style="display: flex; align-items: center; justify-content: center; width: 160px; height: 96px; font-family: var(--font-body); font-size: 12px; color: var(--color-ink-muted); background-color: var(--color-canvas); border: 1px dashed var(--color-hairline); border-radius: var(--radius-interactive); text-align: center; padding: 8px;"
                   >
                     Evidencia gráfica no disponible
                   </div>
@@ -985,7 +977,7 @@ export const IncidentCommentThreadModal = {
           <footer
             class="modal-footer incident-comment-footer"
             data-testid="incident-comment-footer"
-            style="flex: 0 0 auto; background-color: #ffffff; padding: 16px; border-top: 1px solid var(--color-hairline, #c8cfda); display: flex; flex-direction: column; gap: 12px;"
+            style="flex: 0 0 auto; background-color: var(--color-surface-card); padding: 16px; border-top: 1px solid var(--color-hairline); display: flex; flex-direction: column; gap: 12px;"
           >
             <!-- MODO SELLADO DE AUDITORÍA EN SOLO LECTURA (T-COM-12, RF-05.3) -->
             <div
@@ -993,23 +985,10 @@ export const IncidentCommentThreadModal = {
               class="incident-comment-sealed-notice"
               data-testid="incident-comment-sealed-notice"
               role="alert"
-              style="display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 16px; background-color: var(--color-canvas, #f9fafb); border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px);"
+              style="display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 16px; background-color: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive);"
             >
-              <div style="display: flex; align-items: center; gap: 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d); font-weight: 500;">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                </svg>
+              <div style="display: flex; align-items: center; gap: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-ink-muted); font-weight: 500;">
+                <VgIcon name="lock" size="sm" />
                 <span>Expediente archivado: conversación sellada por auditoría</span>
               </div>
 
@@ -1029,23 +1008,10 @@ export const IncidentCommentThreadModal = {
               class="incident-comment-reopened-notice"
               data-testid="incident-comment-reopened-notice"
               role="status"
-              style="display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 16px; background-color: #fffbeb; border: 1px solid #fde047; border-radius: var(--radius-interactive, 4px);"
+              style="display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 16px; background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-radius: var(--radius-interactive);"
             >
-              <div style="display: flex; align-items: center; gap: 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: #92400e; font-weight: 500;">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <polyline points="1 4 1 10 7 10"></polyline>
-                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-                </svg>
+              <div style="display: flex; align-items: center; gap: 8px; font-family: var(--font-body); font-size: 13px; color: var(--color-warning-text); font-weight: 500;">
+                <VgIcon name="refresh-cw" size="sm" />
                 <span>Expediente reabierto pendiente de reasignación: el historial se mantiene consultable</span>
               </div>
 
@@ -1075,7 +1041,7 @@ export const IncidentCommentThreadModal = {
                 style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;"
               >
                 <label
-                  style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 500; color: var(--color-slate, #2c333f);"
+                  style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--color-slate);"
                 >
                   <input
                     type="radio"
@@ -1086,11 +1052,12 @@ export const IncidentCommentThreadModal = {
                     :disabled="isSubmitting"
                     style="cursor: pointer;"
                   />
-                  <span>🔒 Nota Interna de Taller (Confidencial)</span>
+                  <VgIcon name="lock" size="sm" />
+                  <span>Nota Interna de Taller (Confidencial)</span>
                 </label>
 
                 <label
-                  style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 500; color: var(--color-slate, #2c333f);"
+                  style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--color-slate);"
                 >
                   <input
                     type="radio"
@@ -1101,7 +1068,8 @@ export const IncidentCommentThreadModal = {
                     :disabled="isSubmitting"
                     style="cursor: pointer;"
                   />
-                  <span>🌐 Mensaje para Sede (Público)</span>
+                  <VgIcon name="globe" size="sm" />
+                  <span>Mensaje para Sede (Público)</span>
                 </label>
               </div>
 
@@ -1119,13 +1087,13 @@ export const IncidentCommentThreadModal = {
                   style="min-height: 72px; font-size: 13px; line-height: 1.4;"
                 ></textarea>
 
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 11px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--font-body); font-size: 11px;">
                   <span
                     v-if="formError"
                     class="incident-comment-form-error"
                     data-testid="incident-comment-form-error"
                     role="alert"
-                    style="color: var(--color-error-text, #b91c1c); font-weight: 500;"
+                    style="color: var(--color-error-text); font-weight: 500;"
                   >
                     {{ formError }}
                   </span>
@@ -1135,7 +1103,7 @@ export const IncidentCommentThreadModal = {
                   <span
                     class="incident-comment-char-counter"
                     data-testid="incident-comment-char-counter"
-                    :style="{ color: (trimmedCommentLength > 0 && !isCommentValid) ? 'var(--color-error-text, #b91c1c)' : 'var(--color-ink-muted, #6c7e9d)', fontWeight: (trimmedCommentLength > 0 && !isCommentValid) ? '600' : 'normal' }"
+                    :style="{ color: (trimmedCommentLength > 0 && !isCommentValid) ? 'var(--color-error-text)' : 'var(--color-ink-muted)', fontWeight: (trimmedCommentLength > 0 && !isCommentValid) ? '600' : 'normal' }"
                   >
                     {{ remainingChars }} caracteres restantes
                   </span>
@@ -1147,18 +1115,18 @@ export const IncidentCommentThreadModal = {
                 v-if="photoFile"
                 class="incident-comment-photo-preview"
                 data-testid="incident-comment-photo-preview"
-                style="display: flex; align-items: center; gap: 10px; padding: 6px 10px; background-color: var(--color-canvas, #f9fafb); border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); align-self: flex-start;"
+                style="display: flex; align-items: center; gap: 10px; padding: 6px 10px; background-color: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); align-self: flex-start;"
               >
                 <img
                   v-if="photoPreviewUrl"
                   :src="photoPreviewUrl"
                   alt="Miniatura de fotografía adjunta"
                   data-testid="incident-comment-photo-preview-thumb"
-                  style="width: 44px; height: 44px; object-fit: cover; border-radius: var(--radius-interactive, 4px); border: 1px solid var(--color-hairline, #c8cfda);"
+                  style="width: 44px; height: 44px; object-fit: cover; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline);"
                 />
                 <span
                   data-testid="incident-comment-photo-preview-name"
-                  style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-slate, #2c333f); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                  style="font-family: var(--font-body); font-size: 12px; color: var(--color-slate); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
                 >
                   {{ photoFile.name }}
                 </span>
@@ -1171,7 +1139,7 @@ export const IncidentCommentThreadModal = {
                   style="padding: 2px 8px; font-size: 12px; line-height: 1.2;"
                   @click="clearSelectedPhoto"
                 >
-                  ✕
+                  <VgIcon name="x" size="sm" />
                 </button>
               </div>
 
@@ -1200,20 +1168,7 @@ export const IncidentCommentThreadModal = {
                     style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 12px;"
                     @click="$refs.photoCaptureInput?.click()"
                   >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                      <circle cx="12" cy="13" r="4"></circle>
-                    </svg>
+                    <VgIcon name="camera" size="sm" />
                     <span>Hacer foto</span>
                   </button>
 
@@ -1237,21 +1192,7 @@ export const IncidentCommentThreadModal = {
                     style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 12px;"
                     @click="$refs.photoInput?.click()"
                   >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                      <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                      <polyline points="21 15 16 10 5 21"></polyline>
-                    </svg>
+                    <VgIcon name="upload" size="sm" />
                     <span>Adjuntar foto</span>
                   </button>
                 </div>
@@ -1305,7 +1246,7 @@ export const IncidentCommentThreadModal = {
               :src="expandedPhoto.url"
               alt="Evidencia gráfica ampliada"
               data-testid="incident-comment-photo-viewer-image"
-              style="max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-card, 8px);"
+              style="max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-card);"
             />
             <button
               type="button"
@@ -1314,7 +1255,7 @@ export const IncidentCommentThreadModal = {
               style="position: absolute; top: 12px; right: 12px;"
               @click="closePhoto"
             >
-              ✕ Cerrar vista
+              <VgIcon name="x" size="sm" /> Cerrar vista
             </button>
           </div>
         </div>

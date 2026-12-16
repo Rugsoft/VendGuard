@@ -12,17 +12,31 @@
 /** Rótulos en castellano de las insignias del motor (contrato §3.6). */
 export function suggestionBadgeLabel(badge) {
   const labels = {
-    RECOMENDADO: '⭐ Sugerido por Zona',
-    GUARDIA_24_7: '🚨 Guardia 24/7',
+    RECOMENDADO: 'Sugerido por Zona',
+    GUARDIA_24_7: 'Guardia 24/7',
     TITULAR_ZONA: 'Titular de zona',
     SUPLENTE_ZONA: 'Suplente de zona',
-    EN_CURSO_OTRA_SEDE: '⚠️ En curso en otra sede',
-    NO_DISPONIBLE: '⛔ No disponible',
-    STOCK_COMPATIBLE: '✅ Stock compatible',
-    STOCK_PARCIAL: '⚠️ Stock parcial',
-    SIN_STOCK_COMPATIBLE: '⚠️ Sin stock en furgoneta'
+    EN_CURSO_OTRA_SEDE: 'En curso en otra sede',
+    NO_DISPONIBLE: 'No disponible',
+    STOCK_COMPATIBLE: 'Stock compatible',
+    STOCK_PARCIAL: 'Stock parcial',
+    SIN_STOCK_COMPATIBLE: 'Sin stock en furgoneta'
   };
   return labels[badge] || String(badge);
+}
+
+/** Nombre de icono VgIcon de cada insignia del motor (contrato §3.6). */
+export function suggestionBadgeIcon(badge) {
+  const icons = {
+    RECOMENDADO: 'star',
+    GUARDIA_24_7: 'zap',
+    EN_CURSO_OTRA_SEDE: 'clock',
+    NO_DISPONIBLE: 'ban',
+    STOCK_COMPATIBLE: 'check-circle',
+    STOCK_PARCIAL: 'alert-triangle',
+    SIN_STOCK_COMPATIBLE: 'alert-triangle'
+  };
+  return icons[badge] || null;
 }
 
 /** Desglose legible de la puntuación del sugerido (RF-04.3): sólo lo distinto de cero. */

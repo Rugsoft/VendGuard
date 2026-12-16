@@ -269,6 +269,17 @@ async function runTests() {
     assert('3.9 qr-print.css define cuadrícula de 2 columnas (.qr-batch-grid)', cssContent.includes('grid-template-columns: repeat(2, 1fr)'));
   }
 
+  const batchSource = fs.readFileSync(path.resolve(__dirname, '../../public/assets/js/views/QrBatchPrintView.js'), 'utf8');
+  assert('3.10 QrBatchPrintView registra VgIcon y sustituye los emojis de su barra',
+    QrBatchPrintView.components?.VgIcon?.name === 'VgIcon'
+      && QrBatchPrintView.template.includes('<VgIcon name="file-text"')
+      && QrBatchPrintView.template.includes('<VgIcon name="printer"')
+      && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(batchSource));
+  assert('3.11 QrBatchPrintView no introduce hex y mantiene la hoja A4 en qr-print.css',
+    !/#[0-9a-fA-F]{3,8}\b/.test(batchSource)
+      && cssExists
+      && fs.readFileSync(cssPath, 'utf8').includes('@media print'));
+
   // =====================================================================
   // Resumen Final
   // =====================================================================

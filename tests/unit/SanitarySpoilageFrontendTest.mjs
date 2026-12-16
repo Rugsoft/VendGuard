@@ -601,6 +601,23 @@ assert('6.6 The tab keeps the 8 px card radius and the 4 px control radius vocab
     && stylesSource.includes('var(--radius-card)')
     && stylesSource.includes('var(--radius-interactive)'));
 
+assert('6.7 The lift modal and official act register VgIcon and contain no emoji',
+  SanitarySpoilageLiftModal.components?.VgIcon?.name === 'VgIcon'
+    && SanitarySpoilageOfficialActModal.components?.VgIcon?.name === 'VgIcon'
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(liftSource + actSource));
+
+assert('6.8 Screen chrome uses VgIcon and the A4 print rules stay intact',
+  liftSource.includes('<VgIcon name="ban"')
+    && liftSource.includes('<VgIcon name="check-circle"')
+    && liftSource.includes('<VgIcon name="clock"')
+    && liftSource.includes('<VgIcon name="alert-triangle"')
+    && liftSource.includes('<VgIcon name="info"')
+    && liftSource.includes('<VgIcon name="file-text"')
+    && actSource.includes('<VgIcon name="printer"')
+    && actSource.includes('<VgIcon name="clock"')
+    && actSource.includes('@media print')
+    && actSource.includes('size: A4'));
+
 // ─── 7. Seed evidence assets ─────────────────────────────────────────────────
 
 console.log('\n--- 7. Seed evidence assets (Módulo 29) ---\n');
