@@ -17,13 +17,16 @@
  */
 
 import {
+  suggestionBadgeIcon,
   suggestionBadgeLabel,
   suggestionBreakdown,
   suggestionDistance
 } from '../utils/SuggestionFormat.js';
+import { VgIcon } from './VgIcon.js';
 
 export const AssignSuggestionPanel = {
   name: 'AssignSuggestionPanel',
+  components: { VgIcon },
   props: {
     /** Respuesta completa del endpoint de sugerencias, o `null` si aún no llegó. */
     suggestions: {
@@ -104,6 +107,7 @@ export const AssignSuggestionPanel = {
     }
   },
   methods: {
+    suggestionBadgeIcon,
     suggestionBadgeLabel,
 
     suggestionBreakdown(suggestion) {
@@ -135,12 +139,12 @@ export const AssignSuggestionPanel = {
       </div>
 
       <div v-if="error" class="mb-3" role="status" data-testid="assign-suggestions-error" style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); padding: 10px; border-radius: var(--radius-interactive); font-size: 13px;">
-        ⚠️ {{ error }}
+        <VgIcon name="alert-triangle" size="sm" /> {{ error }}
       </div>
 
       <!-- Banner de emergencia sanitaria (Art. II, RF-05.1) -->
       <div v-if="hasSanitarySuggestionBanner" class="mb-3" role="alert" data-testid="assign-sanitary-banner" style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); border-left: 3px solid var(--color-error); color: var(--color-error-text); padding: 12px 14px; border-radius: var(--radius-interactive); font-size: 13px;">
-        <div class="fw-bold">🚨 Prioridad Sanitaria Art. II · +100 pts: Atención requerida en &lt; 4 horas.</div>
+        <div class="fw-bold"><VgIcon name="alert-triangle" size="sm" /> Prioridad Sanitaria Art. II · +100 pts: Atención requerida en &lt; 4 horas.</div>
         <div>Se sugiere técnico de guardia.</div>
         <div v-if="suggestions?.recommendation?.explanation" class="mt-1" style="font-size: 12px;">
           {{ suggestions.recommendation.explanation }}
@@ -149,7 +153,7 @@ export const AssignSuggestionPanel = {
 
       <!-- Escalado contractual 24/7 (D4, QA 2): aviso distinto del bono sanitario de cadena de frío. -->
       <div v-if="hasContractualEscalationBanner" class="mb-3" role="alert" data-testid="assign-contractual-escalation-banner" style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-left: 3px solid var(--color-warning); color: var(--color-warning-text); padding: 12px 14px; border-radius: var(--radius-interactive); font-size: 13px;">
-        <div class="fw-bold">🛡️ Escalado contractual 24/7 · +60 pts</div>
+        <div class="fw-bold"><VgIcon name="shield-check" size="sm" /> Escalado contractual 24/7 · +60 pts</div>
         <div v-if="suggestions?.recommendation?.on_call_available === false">
           Sin guardia 24/7 disponible: se ordena por menor carga viva y menor distancia.
         </div>
@@ -160,7 +164,7 @@ export const AssignSuggestionPanel = {
       </div>
 
       <div v-if="isUnattendedZone" class="mb-3" data-testid="assign-unattended-warning" style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); padding: 10px; border-radius: var(--radius-interactive); font-size: 13px;">
-        ⚠️ Sin técnicos disponibles en esta zona. Se ordena por proximidad y menor carga.
+        <VgIcon name="alert-triangle" size="sm" /> Sin técnicos disponibles en esta zona. Se ordena por proximidad y menor carga.
       </div>
 
       <div v-if="caption" class="mb-2" style="font-size: 12px; color: var(--color-ink-muted);">
@@ -172,7 +176,7 @@ export const AssignSuggestionPanel = {
         <div class="d-flex justify-content-between align-items-start gap-2">
           <div>
             <div class="fw-bold" style="font-size: 12px; letter-spacing: 0.03em; color: var(--color-primary-dark);">
-              ⭐ Sugerido por Zona · {{ suggestionDistance(suggestedTechnician) }}
+              <VgIcon name="star" size="sm" /> Sugerido por Zona · {{ suggestionDistance(suggestedTechnician) }}
             </div>
             <div style="font-size: 15px; font-weight: 600; color: var(--color-ink-slate);">
               {{ suggestedTechnician.name }}
@@ -186,16 +190,17 @@ export const AssignSuggestionPanel = {
             </div>
             <div class="vg-suggestion-badges" data-testid="assign-suggested-badges">
               <span v-for="badge in suggestedBadges" :key="badge" class="vg-chip">
+                <VgIcon v-if="suggestionBadgeIcon(badge)" :name="suggestionBadgeIcon(badge)" size="sm" />
                 {{ suggestionBadgeLabel(badge) }}
               </span>
               <span v-if="isContractualEscalation" class="vg-chip vg-chip-warning" data-testid="assign-contractual-escalation-badge">
-                🛡️ Escalado contractual 24/7 · +60 pts
+                <VgIcon name="shield-check" size="sm" /> Escalado contractual 24/7 · +60 pts
               </span>
             </div>
           </div>
         </div>
         <div v-if="suggestedTechnician.current_status?.has_in_progress_stop" class="mt-2" style="font-size: 12px; color: var(--color-warning-text);">
-          ⚠️ En curso en {{ suggestedTechnician.current_status.in_progress_location_name }}: requerirá pausar o finalizar antes de iniciar.
+          <VgIcon name="alert-triangle" size="sm" /> En curso en {{ suggestedTechnician.current_status.in_progress_location_name }}: requerirá pausar o finalizar antes de iniciar.
         </div>
         <button
           type="button"
@@ -204,7 +209,7 @@ export const AssignSuggestionPanel = {
           @click="dispatchSuggested"
           data-testid="assign-suggested"
         >
-          <span v-if="!busy">⚡ Asignar Sugerido</span>
+          <span v-if="!busy"><VgIcon name="zap" size="sm" /> Asignar Sugerido</span>
           <span v-else>Asignando…</span>
         </button>
       </div>
@@ -233,7 +238,7 @@ export const AssignSuggestionPanel = {
           </span>
           <span class="vg-ranking-score font-monospace">{{ candidate.total_score }} pts</span>
           <span v-if="candidate.badges && candidate.badges.length" class="vg-ranking-badges">
-            <span v-for="badge in candidate.badges" :key="badge" class="vg-chip">{{ suggestionBadgeLabel(badge) }}</span>
+            <span v-for="badge in candidate.badges" :key="badge" class="vg-chip"><VgIcon v-if="suggestionBadgeIcon(badge)" :name="suggestionBadgeIcon(badge)" size="sm" /> {{ suggestionBadgeLabel(badge) }}</span>
           </span>
         </button>
       </div>

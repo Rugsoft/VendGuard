@@ -215,7 +215,8 @@ assert('1.1 El panel arranca sin sugerencia ni justificación', fresh.assignment
 const template = CoordinatorDashboardView.template;
 assert('1.2 La plantilla ofrece el botón directo del sugerido',
   AssignSuggestionPanel.template.includes('data-testid="assign-suggested"')
-    && AssignSuggestionPanel.template.includes('⚡ Asignar Sugerido')
+    && AssignSuggestionPanel.template.includes('Asignar Sugerido')
+    && AssignSuggestionPanel.template.includes('<VgIcon name="zap"')
     && template.includes('@dispatch="assignSuggestedTechnician"'));
 assert('1.3 La plantilla publica el banner de emergencia sanitaria', AssignSuggestionPanel.template.includes('data-testid="assign-sanitary-banner"')
   && AssignSuggestionPanel.template.includes('Prioridad Sanitaria Art. II')
@@ -231,6 +232,7 @@ assert('1.5 La plantilla conserva el motivo de urgencia y el bloque de error exi
 assert('1.6 La plantilla pinta el ranking con sus insignias y el aviso de zona desatendida',
   AssignSuggestionPanel.template.includes('data-testid="assign-ranking"')
     && AssignSuggestionPanel.template.includes('suggestionBadgeLabel(badge)')
+    && AssignSuggestionPanel.template.includes('suggestionBadgeIcon(badge)')
     && AssignSuggestionPanel.template.includes('data-testid="assign-unattended-warning"'));
 // Vestido de la fila del ranking: la geometría vive en la hoja de tokens, no en la plantilla.
 const designTokensCss = readFileSync(new URL('../../public/assets/css/design-tokens.css', import.meta.url), 'utf8');

@@ -21,6 +21,7 @@
 
 import { api } from '../api.js';
 import { store } from '../store.js';
+import { VgIcon } from './VgIcon.js';
 
 export const USER_ROLES = [
   { value: 'TECHNICIAN', label: 'Técnico de Ruta', badgeClass: 'bg-info text-dark' },
@@ -30,6 +31,7 @@ export const USER_ROLES = [
 
 export const AdminUsersTab = {
   name: 'AdminUsersTab',
+  components: { VgIcon },
   data() {
     return {
       users: [],
@@ -654,7 +656,7 @@ export const AdminUsersTab = {
       <div class="admin-tab-header card mb-4">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
           <div>
-            <h3 class="h5 mb-1 text-primary fw-bold">🧑‍🔧 Directorio de Personal Interno</h3>
+            <h3 class="h5 mb-1 text-primary fw-bold"><VgIcon name="users" /> Directorio de Personal Interno</h3>
             <p class="text-muted small mb-0">
               Administración de Técnicos de Ruta y Coordinadores. Reseteo de credenciales, control de averías asignadas y salvaguardas de servicio.
             </p>
@@ -665,7 +667,7 @@ export const AdminUsersTab = {
               class="vg-btn vg-btn-primary"
               @click="openCreateModal"
             >
-              <span>➕</span>
+              <VgIcon name="plus" size="sm" />
               <span>Nuevo Usuario</span>
             </button>
           </div>
@@ -674,12 +676,12 @@ export const AdminUsersTab = {
 
       <!-- Notificaciones de Éxito o Error -->
       <div v-if="successMessage" class="alert alert-success alert-dismissible fade show" role="alert">
-        <span>✅ {{ successMessage }}</span>
+        <span><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</span>
         <button type="button" class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close" @click="successMessage = ''" aria-label="Cerrar"></button>
       </div>
 
       <div v-if="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
-        <span>⚠️ {{ errorMessage }}</span>
+        <span><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
         <button type="button" class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close" @click="errorMessage = ''" aria-label="Cerrar"></button>
       </div>
 
@@ -690,7 +692,7 @@ export const AdminUsersTab = {
             <!-- Búsqueda en tiempo real -->
             <div class="col-lg-5 col-md-6">
               <div class="input-group">
-                <span class="input-group-text bg-white">🔍</span>
+                <span class="input-group-text bg-white"><VgIcon name="search" size="sm" /></span>
                 <input 
                   type="text" 
                   class="form-control" 
@@ -703,7 +705,8 @@ export const AdminUsersTab = {
                   class="vg-btn vg-btn-secondary" 
                   type="button" 
                   @click="searchQuery = ''; loadUsers()"
-                >✕</button>
+                  aria-label="Limpiar búsqueda" title="Limpiar búsqueda"
+                ><VgIcon name="x" size="sm" /></button>
               </div>
             </div>
 
@@ -725,9 +728,9 @@ export const AdminUsersTab = {
                 <label class="form-label mb-0 small text-muted text-nowrap">Rol:</label>
                 <select class="form-select form-select-sm" v-model="filterRole" @change="loadUsers">
                   <option value="all">Todos los roles</option>
-                  <option value="TECHNICIAN">🧑‍🔧 Técnicos de Ruta</option>
-                  <option value="RESTOCKER">📦 Reponedores de Ruta</option>
-                  <option value="COORDINATOR">📋 Coordinadores</option>
+                  <option value="TECHNICIAN">Técnicos de Ruta</option>
+                  <option value="RESTOCKER">Reponedores de Ruta</option>
+                  <option value="COORDINATOR">Coordinadores</option>
                 </select>
               </div>
             </div>
@@ -743,10 +746,10 @@ export const AdminUsersTab = {
             <span class="text-primary"><strong>Coordinadores:</strong> {{ summaryMetrics.coordinators }}</span>
             <span class="text-warning"><strong>Averías Asignadas en Curso:</strong> {{ summaryMetrics.activeAssignedTroubles }}</span>
             <span :class="summaryMetrics.onCall > 0 ? 'text-success' : 'text-danger'">
-              <strong>🛡️ De Guardia:</strong> {{ summaryMetrics.onCall }}
+              <strong><VgIcon name="shield-check" size="sm" /> De Guardia:</strong> {{ summaryMetrics.onCall }}
             </span>
             <span :class="summaryMetrics.techniciansWithoutTelegram > 0 ? 'text-warning' : 'text-success'">
-              <strong>📱 Telegram sin vincular:</strong> {{ summaryMetrics.techniciansWithoutTelegram }}
+              <strong><VgIcon name="phone" size="sm" /> Telegram sin vincular:</strong> {{ summaryMetrics.techniciansWithoutTelegram }}
             </span>
           </div>
         </div>
@@ -763,7 +766,7 @@ export const AdminUsersTab = {
           </div>
 
           <div v-else-if="filteredUsers.length === 0" class="text-center py-5">
-            <span class="fs-1">🧑‍🔧</span>
+            <span><VgIcon name="users" size="lg" /></span>
             <h5 class="mt-3 text-muted">No se encontraron usuarios</h5>
             <p class="text-muted small">Pruebe a modificar los filtros o el texto de búsqueda.</p>
           </div>
@@ -790,9 +793,9 @@ export const AdminUsersTab = {
                       <span v-if="currentUser && currentUser.id === u.id" class="badge bg-primary-subtle text-primary border border-primary-subtle small">Tú</span>
                     </div>
                     <div class="text-muted small">
-                      <span>✉️ {{ u.email }}</span>
-                      <span v-if="u.operator_code" class="ms-2 font-monospace">🏷️ {{ u.operator_code }}</span>
-                      <span v-if="u.phone" class="ms-2">📞 {{ u.phone }}</span>
+                      <span><VgIcon name="mail" size="sm" /> {{ u.email }}</span>
+                      <span v-if="u.operator_code" class="ms-2 font-monospace"><VgIcon name="file-text" size="sm" /> {{ u.operator_code }}</span>
+                      <span v-if="u.phone" class="ms-2"><VgIcon name="phone" size="sm" /> {{ u.phone }}</span>
                     </div>
                   </td>
 
@@ -812,7 +815,7 @@ export const AdminUsersTab = {
                           class="badge bg-warning text-dark fw-bold"
                           :title="u.active_assigned_incidents_count + ' averías asignadas pendientes'"
                         >
-                          ⚠️ {{ u.active_assigned_incidents_count }} avería(s)
+                          <VgIcon name="alert-triangle" size="sm" /> {{ u.active_assigned_incidents_count }} avería(s)
                         </span>
                         <span v-else class="badge bg-success-subtle text-success">
                           0 pendientes
@@ -822,7 +825,7 @@ export const AdminUsersTab = {
                           class="badge bg-info-subtle text-info border border-info-subtle"
                           :title="u.warranty_incidents_count + ' avería(s) resuelta(s) por el técnico en garantía de 48 h. Informativo: no es carga pendiente ni bloquea la baja.'"
                         >
-                          🛡️ {{ u.warranty_incidents_count }} en garantía 48h
+                          <VgIcon name="shield-check" size="sm" /> {{ u.warranty_incidents_count }} en garantía 48h
                         </span>
                       </div>
                     </template>
@@ -849,7 +852,7 @@ export const AdminUsersTab = {
                         @click="toggleOnCall(u)"
                       >
                         <span v-if="onCallUpdatingId === u.id" class="spinner-border spinner-border-sm me-1" role="status"></span>
-                        <span v-else aria-hidden="true">🛡️</span>
+                        <VgIcon v-else name="shield-check" size="sm" />
                         <span>En guardia</span>
                       </button>
                       <div v-if="u.is_on_call" class="small text-success mt-1">Recibe alertas de frío</div>
@@ -867,7 +870,7 @@ export const AdminUsersTab = {
                         class="badge bg-primary-subtle text-primary border border-primary-subtle"
                         :title="'Chat vinculado: ' + (u.telegram_chat_id || '')"
                       >
-                        📱 Vinculado
+                        <VgIcon name="phone" size="sm" /> Vinculado
                       </span>
                       <span v-else class="badge bg-light text-muted border">Sin vincular</span>
                     </template>
@@ -891,7 +894,7 @@ export const AdminUsersTab = {
                           title="Editar datos de contacto"
                           @click="openEditModal(u)"
                         >
-                          ✏️ Editar
+                          <VgIcon name="pencil" size="sm" /> Editar
                         </button>
                         <button 
                           type="button" 
@@ -899,7 +902,7 @@ export const AdminUsersTab = {
                           title="Restablecer contraseña de acceso"
                           @click="openResetPasswordModal(u)"
                         >
-                          🔑 Clave
+                          <VgIcon name="key" size="sm" /> Clave
                         </button>
                         <button 
                           type="button" 
@@ -907,7 +910,7 @@ export const AdminUsersTab = {
                           title="Dar de baja lógica"
                           @click="openDeactivateModal(u)"
                         >
-                          🚫 Baja
+                          <VgIcon name="ban" size="sm" /> Baja
                         </button>
                       </template>
 
@@ -921,7 +924,7 @@ export const AdminUsersTab = {
                           @click="reactivateUser(u)"
                         >
                           <span v-if="isReactivatingId === u.id" class="spinner-border spinner-border-sm me-1" role="status"></span>
-                          <span>🔄 Reactivar</span>
+                          <span><VgIcon name="refresh-cw" size="sm" /> Reactivar</span>
                         </button>
                       </template>
                     </div>
@@ -939,7 +942,7 @@ export const AdminUsersTab = {
         <div class="modal-dialog modal-dialog-centered modal-lg">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-primary text-white">
-              <h5 class="modal-title fw-bold">➕ Alta de Personal Interno</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="plus" /> Alta de Personal Interno</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeCreateModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -982,9 +985,9 @@ export const AdminUsersTab = {
                   <div class="col-md-6">
                     <label class="form-label small fw-bold">Rol Operativo <span class="text-danger">*</span></label>
                     <select class="form-select" v-model="createForm.role">
-                      <option value="TECHNICIAN">🧑‍🔧 Técnico de Ruta</option>
-                      <option value="RESTOCKER">📦 Cargador / Reponedor de Ruta</option>
-                      <option value="COORDINATOR">📋 Coordinador de Servicios</option>
+                      <option value="TECHNICIAN">Técnico de Ruta</option>
+                      <option value="RESTOCKER">Cargador / Reponedor de Ruta</option>
+                      <option value="COORDINATOR">Coordinador de Servicios</option>
                     </select>
                     <div class="form-text small">El rol es inmutable tras el alta para prevenir escaladas accidentales.</div>
                   </div>
@@ -1071,7 +1074,7 @@ export const AdminUsersTab = {
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-primary text-white">
-              <h5 class="modal-title fw-bold">✏️ Editar Usuario: {{ editForm.name }}</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="pencil" /> Editar Usuario: {{ editForm.name }}</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeEditModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -1157,7 +1160,7 @@ export const AdminUsersTab = {
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-secondary text-white">
-              <h5 class="modal-title fw-bold">🔑 Restablecer Contraseña: {{ resetPasswordForm.name }}</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="key" /> Restablecer Contraseña: {{ resetPasswordForm.name }}</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeResetPasswordModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -1203,13 +1206,13 @@ export const AdminUsersTab = {
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-danger text-white">
-              <h5 class="modal-title fw-bold">⚠️ Confirmar Baja Lógica de Personal</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="alert-triangle" /> Confirmar Baja Lógica de Personal</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeDeactivateModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
               <!-- Alerta bloqueante si no puede desactivarse -->
               <div v-if="!canConfirmDeactivate" class="alert alert-danger d-flex align-items-start gap-2 mb-3">
-                <span class="fs-4">🛑</span>
+                <span><VgIcon name="ban" size="lg" /></span>
                 <div>
                   <h6 class="fw-bold mb-1">Baja Bloqueada por Salvaguarda Operativa</h6>
                   <p class="small mb-0">{{ deactivateWarning }}</p>

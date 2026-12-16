@@ -46,6 +46,7 @@
 
 import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 /** Rótulos del ciclo canónico de taller. */
 const STATUS_LABELS = Object.freeze({
@@ -101,7 +102,8 @@ export const CoordinatorWorkshopTrayTab = {
   name: 'CoordinatorWorkshopTrayTab',
 
   components: {
-    ModalDialog
+    ModalDialog,
+    VgIcon
   },
 
   props: {
@@ -647,7 +649,7 @@ export const CoordinatorWorkshopTrayTab = {
         class="vg-alert vg-alert-error"
         style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 16px;"
       >
-        <span>⚠️ {{ errorMessage }}</span>
+        <span><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
         <button type="button" class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-danger" title="Cerrar el aviso" @click="errorMessage = ''">&times;</button>
       </div>
 
@@ -657,7 +659,7 @@ export const CoordinatorWorkshopTrayTab = {
         class="vg-alert"
         style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 16px; background-color: var(--color-success-bg); border: 1px solid var(--color-success); color: var(--color-success-text);"
       >
-        <span>✅ {{ successMessage }}</span>
+        <span><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</span>
         <button type="button" class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-success" title="Cerrar el aviso" @click="successMessage = ''">&times;</button>
       </div>
 
@@ -705,7 +707,7 @@ export const CoordinatorWorkshopTrayTab = {
             :disabled="isExporting"
             @click="exportCsv"
           >
-            {{ isExporting ? 'Exportando…' : '⬇️ Exportar CSV' }}
+            <VgIcon v-if="!isExporting" name="download" size="sm" /> {{ isExporting ? 'Exportando…' : 'Exportar CSV' }}
           </button>
         </div>
 
@@ -885,7 +887,7 @@ export const CoordinatorWorkshopTrayTab = {
       >
         <form @submit.prevent="submitReceive">
           <div v-if="receiveError" role="alert" class="vg-alert vg-alert-error" data-testid="coord-workshop-receive-error" style="margin-bottom: 12px;">
-            ⚠️ {{ receiveError }}
+            <VgIcon name="alert-triangle" size="sm" /> {{ receiveError }}
           </div>
 
           <label style="display: flex; flex-direction: column; gap: 4px; font-family: var(--font-body); font-size: var(--font-size-caption); font-weight: 600; color: var(--color-ink-secondary);">
@@ -921,11 +923,11 @@ export const CoordinatorWorkshopTrayTab = {
       >
         <form @submit.prevent="submitResolve">
           <div v-if="resolveError" role="alert" class="vg-alert vg-alert-error" data-testid="coord-workshop-resolve-error" style="margin-bottom: 12px;">
-            ⚠️ {{ resolveError }}
+            <VgIcon name="alert-triangle" size="sm" /> {{ resolveError }}
           </div>
 
           <div v-if="isOutOfCatalog" class="vg-alert vg-alert-warning" data-testid="coord-workshop-resolve-out-of-catalog" style="margin-bottom: 12px;">
-            ⚠️ Pieza fuera de catálogo: no puede reintegrarse a la furgoneta de un técnico (D1/C3).
+            <VgIcon name="alert-triangle" size="sm" /> Pieza fuera de catálogo: no puede reintegrarse a la furgoneta de un técnico (D1/C3).
           </div>
 
           <label style="display: flex; flex-direction: column; gap: 4px; font-family: var(--font-body); font-size: var(--font-size-caption); font-weight: 600; color: var(--color-ink-secondary);">
@@ -993,7 +995,7 @@ export const CoordinatorWorkshopTrayTab = {
             data-testid="coord-workshop-zero-savings"
             style="margin-top: 12px;"
           >
-            ⚠️ Reparación sin ahorro neto: el coste iguala o supera el valor de reposición de la pieza. El ahorro se registrará en 0,00 € (C2).
+            <VgIcon name="alert-triangle" size="sm" /> Reparación sin ahorro neto: el coste iguala o supera el valor de reposición de la pieza. El ahorro se registrará en 0,00 € (C2).
           </div>
 
           <div v-if="!isDiagnosisValid" style="margin-top: 12px; font-family: var(--font-body); font-size: var(--font-size-caption); color: var(--color-ink-muted);">

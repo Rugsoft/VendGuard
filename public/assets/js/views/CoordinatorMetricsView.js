@@ -454,7 +454,7 @@ export const CoordinatorMetricsView = {
                 :key="row.stars"
                 style="display: flex; align-items: center; gap: 10px;"
               >
-                <span style="width: 48px; font-size: 12px; color: var(--color-slate);">{{ row.stars }} ★</span>
+                <span style="width: 48px; font-size: 12px; color: var(--color-slate); display: inline-flex; align-items: center; gap: 4px;">{{ row.stars }} <VgIcon name="star" size="sm" /></span>
                 <div style="flex: 1; height: 8px; background-color: var(--color-canvas); border-radius: var(--radius-interactive, 4px); overflow: hidden;">
                   <div :style="{ width: csatBarWidth(row.responses), height: '100%', backgroundColor: 'var(--color-primary)' }"></div>
                 </div>

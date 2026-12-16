@@ -32,6 +32,7 @@ import {
   getWearResetSourceBadge
 } from '../utils/PreventiveLabels.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 const unwrap = (response) => (response && response.data !== undefined ? response.data : response);
 
@@ -153,7 +154,7 @@ const localDateTimeValue = () => {
 
 export const CoordinatorUsageWearSubTab = {
   name: 'CoordinatorUsageWearSubTab',
-  components: { ModalDialog },
+  components: { ModalDialog, VgIcon },
   data() {
     return {
       items: [],
@@ -807,7 +808,7 @@ export const CoordinatorUsageWearSubTab = {
       <div class="vg-action-group" style="flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px;">
         <div>
           <h3 style="margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading-md); color: var(--color-ink-slate);">
-            🔧 Desgaste y Ciclos por Uso
+            <VgIcon name="settings" /> Desgaste y Ciclos por Uso
           </h3>
           <p style="margin: 4px 0 0; font-size: var(--font-size-caption); color: var(--color-ink-muted);">
             Mantenimiento mecánico desacoplado del ciclo sanitario M05 · sin costes para campo · Art. V.4.
@@ -815,36 +816,36 @@ export const CoordinatorUsageWearSubTab = {
         </div>
         <div class="vg-action-group" style="gap: 6px; flex-wrap: wrap;">
           <button type="button" class="vg-btn vg-btn-secondary" data-testid="usage-wear-refresh" :disabled="isLoading" @click="loadOverview">
-            {{ isLoading ? 'Cargando…' : '↻ Actualizar' }}
+            <VgIcon v-if="!isLoading" name="refresh-cw" size="sm" /> {{ isLoading ? 'Cargando…' : 'Actualizar' }}
           </button>
           <button type="button" class="vg-btn vg-btn-secondary" data-testid="usage-wear-export-csv" @click="exportCsv">
-            ⬇️ Exportar CSV
+            <VgIcon name="download" size="sm" /> Exportar CSV
           </button>
         </div>
       </div>
 
-      <div v-if="loadError" class="vg-alert vg-alert-error" role="alert" data-testid="usage-wear-load-error">⚠️ {{ loadError }}</div>
-      <div v-if="successMessage" class="vg-alert vg-alert-success" role="status" data-testid="usage-wear-success">✅ {{ successMessage }}</div>
+      <div v-if="loadError" class="vg-alert vg-alert-error" role="alert" data-testid="usage-wear-load-error"><VgIcon name="alert-triangle" size="sm" /> {{ loadError }}</div>
+      <div v-if="successMessage" class="vg-alert vg-alert-success" role="status" data-testid="usage-wear-success"><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</div>
 
       <div data-testid="usage-wear-kpis" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
         <div class="vg-card" style="padding: 14px;">
-          <div class="vg-label">🏭 Máquinas monitorizadas</div>
+          <div class="vg-label"><VgIcon name="warehouse" size="sm" /> Máquinas monitorizadas</div>
           <div data-testid="usage-wear-kpi-monitored" style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-primary);">{{ integer(safeKpis.monitored_machines) }}</div>
         </div>
         <div class="vg-card" style="padding: 14px;">
-          <div class="vg-label">🟡 Componentes en aviso</div>
+          <div class="vg-label"><VgIcon name="alert-triangle" size="sm" /> Componentes en aviso</div>
           <div data-testid="usage-wear-kpi-warning" style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-warning-text);">{{ integer(safeKpis.warning_components) }}</div>
         </div>
         <div class="vg-card" style="padding: 14px;">
-          <div class="vg-label">🔴 Componentes críticos</div>
+          <div class="vg-label"><VgIcon name="alert-triangle" size="sm" /> Componentes críticos</div>
           <div data-testid="usage-wear-kpi-critical" style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-error-text);">{{ integer(safeKpis.critical_components) }}</div>
         </div>
         <div class="vg-card" style="padding: 14px;">
-          <div class="vg-label">❓ Máquinas sin fuente</div>
+          <div class="vg-label"><VgIcon name="info" size="sm" /> Máquinas sin fuente</div>
           <div data-testid="usage-wear-kpi-no-source" style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-ink-slate);">{{ integer(safeKpis.no_cycle_source_machines) }}</div>
         </div>
         <div class="vg-card" style="padding: 14px;">
-          <div class="vg-label">📋 Órdenes abiertas</div>
+          <div class="vg-label"><VgIcon name="clipboard" size="sm" /> Órdenes abiertas</div>
           <div data-testid="usage-wear-kpi-open-orders" style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-primary);">{{ integer(safeKpis.open_usage_wear_orders) }}</div>
         </div>
       </div>
@@ -927,7 +928,7 @@ export const CoordinatorUsageWearSubTab = {
                   v-if="machineHighestStage(machine)"
                   :style="badgeStyle(stageBadge(machineHighestStage(machine)))"
                 >
-                  {{ stageBadge(machineHighestStage(machine)).icon }}
+                  <VgIcon v-if="stageBadge(machineHighestStage(machine)).vgIcon" :name="stageBadge(machineHighestStage(machine)).vgIcon" size="sm" />
                   {{ stageBadge(machineHighestStage(machine)).label }}
                 </span>
                 <span v-else>—</span>
@@ -935,7 +936,7 @@ export const CoordinatorUsageWearSubTab = {
               <td>{{ machineMaxWear(machine) === null ? '—' : decimal(machineMaxWear(machine)) + ' %' }}</td>
               <td>
                 <span :style="badgeStyle(sanitaryBadge(machine.sanitary_status))">
-                  {{ sanitaryBadge(machine.sanitary_status).icon }}
+                  <VgIcon v-if="sanitaryBadge(machine.sanitary_status).vgIcon" :name="sanitaryBadge(machine.sanitary_status).vgIcon" size="sm" />
                   {{ sanitaryBadge(machine.sanitary_status).label }}
                 </span>
               </td>
@@ -970,9 +971,9 @@ export const CoordinatorUsageWearSubTab = {
               La baja es lógica; editar una regla activa reevalúa sus máquinas.
             </p>
           </div>
-          <button type="button" class="vg-btn vg-btn-primary" data-testid="usage-wear-rule-create" @click="openRuleCreate">＋ Nueva regla</button>
+          <button type="button" class="vg-btn vg-btn-primary" data-testid="usage-wear-rule-create" @click="openRuleCreate"><VgIcon name="plus" size="sm" /> Nueva regla</button>
         </div>
-        <div v-if="rulesError" class="vg-alert vg-alert-error" role="alert" style="margin-top: 10px;" data-testid="usage-wear-rules-error">⚠️ {{ rulesError }}</div>
+        <div v-if="rulesError" class="vg-alert vg-alert-error" role="alert" style="margin-top: 10px;" data-testid="usage-wear-rules-error"><VgIcon name="alert-triangle" size="sm" /> {{ rulesError }}</div>
         <div style="overflow-x: auto; max-width: 100%; margin-top: 10px; border: 1px solid var(--color-hairline);" data-testid="usage-wear-rules-wrapper">
           <table class="vg-table" style="min-width: 940px;">
             <thead>
@@ -1021,7 +1022,7 @@ export const CoordinatorUsageWearSubTab = {
         @close="closeDetail"
       >
         <div v-if="isLoadingDetail" style="padding: 16px; color: var(--color-ink-muted);">Cargando ficha…</div>
-        <div v-else-if="detailError" class="vg-alert vg-alert-error" role="alert" data-testid="usage-wear-detail-error">⚠️ {{ detailError }}</div>
+        <div v-else-if="detailError" class="vg-alert vg-alert-error" role="alert" data-testid="usage-wear-detail-error"><VgIcon name="alert-triangle" size="sm" /> {{ detailError }}</div>
         <div v-else-if="detail" data-testid="usage-wear-detail-body">
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px;">
             <div class="vg-card" style="padding: 10px;"><div class="vg-label">Máquina</div><strong>{{ detail.machine_code }}</strong></div>
@@ -1030,13 +1031,13 @@ export const CoordinatorUsageWearSubTab = {
             <div class="vg-card" style="padding: 10px;"><div class="vg-label">Sanidad</div>{{ sanitaryBadge(detail.sanitary_status).label }}</div>
           </div>
 
-          <div v-if="triggerError" class="vg-alert vg-alert-error" role="alert" style="margin-bottom: 10px;" data-testid="usage-wear-trigger-error">⚠️ {{ triggerError }}</div>
+          <div v-if="triggerError" class="vg-alert vg-alert-error" role="alert" style="margin-bottom: 10px;" data-testid="usage-wear-trigger-error"><VgIcon name="alert-triangle" size="sm" /> {{ triggerError }}</div>
           <div class="vg-action-group" style="gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
-            <button type="button" class="vg-btn vg-btn-primary" data-testid="usage-wear-reading-open" @click="openReading">📝 Lectura manual</button>
+            <button type="button" class="vg-btn vg-btn-primary" data-testid="usage-wear-reading-open" @click="openReading"><VgIcon name="wrench" size="sm" /> Lectura manual</button>
             <button type="button" class="vg-btn vg-btn-secondary" data-testid="usage-wear-trigger" :disabled="!canTriggerManual || isTriggering" @click="triggerManual">
-              {{ isTriggering ? 'Emitiendo…' : '🔧 Emitir orden manual' }}
+              <VgIcon v-if="!isTriggering" name="settings" size="sm" /> {{ isTriggering ? 'Emitiendo…' : 'Emitir orden manual' }}
             </button>
-            <button v-if="canCancelOpenOrder" type="button" class="vg-btn vg-btn-secondary" data-testid="usage-wear-cancel" @click="openCancel(openDetailOrder)">✕ Cancelar orden</button>
+            <button v-if="canCancelOpenOrder" type="button" class="vg-btn vg-btn-secondary" data-testid="usage-wear-cancel" @click="openCancel(openDetailOrder)"><VgIcon name="x" size="sm" /> Cancelar orden</button>
           </div>
           <div v-if="!canTriggerManual" class="vg-alert vg-alert-warning" role="status" style="margin-bottom: 12px;">La emisión manual solo está disponible con algún componente en etapa de alerta.</div>
 
@@ -1165,7 +1166,7 @@ export const CoordinatorUsageWearSubTab = {
             <label class="vg-label" for="usage-wear-reading-notes">Notas de la lectura (opcional)</label>
             <textarea id="usage-wear-reading-notes" v-model="readingForm.notes" class="vg-input" rows="3" maxlength="500" data-testid="usage-wear-reading-notes" style="width: 100%; resize: vertical;"></textarea>
           </div>
-          <div v-if="readingError" class="vg-alert vg-alert-error" role="alert" style="margin-top: 10px;" data-testid="usage-wear-reading-error">⚠️ {{ readingError }}</div>
+          <div v-if="readingError" class="vg-alert vg-alert-error" role="alert" style="margin-top: 10px;" data-testid="usage-wear-reading-error"><VgIcon name="alert-triangle" size="sm" /> {{ readingError }}</div>
         </div>
         <template #footer>
           <button type="button" class="vg-btn vg-btn-secondary" data-testid="usage-wear-reading-cancel" @click="closeReading">Cancelar</button>
@@ -1189,7 +1190,7 @@ export const CoordinatorUsageWearSubTab = {
             <span>{{ reasonLength }} / 500 caracteres · {{ reasonBlocks }} {{ pluralUnit(reasonBlocks, 'bloque', 'bloques') }}</span>
             <span v-if="reasonLength > 0 && !reasonIsValid">Aún no cumple el mínimo.</span>
           </div>
-          <div v-if="reasonError" class="vg-alert vg-alert-error" role="alert" style="margin-top: 10px;" data-testid="usage-wear-reason-error">⚠️ {{ reasonError }}</div>
+          <div v-if="reasonError" class="vg-alert vg-alert-error" role="alert" style="margin-top: 10px;" data-testid="usage-wear-reason-error"><VgIcon name="alert-triangle" size="sm" /> {{ reasonError }}</div>
         </div>
         <template #footer>
           <button type="button" class="vg-btn vg-btn-secondary" data-testid="usage-wear-reason-cancel" @click="closeReason">Cancelar</button>
@@ -1240,7 +1241,7 @@ export const CoordinatorUsageWearSubTab = {
               <input id="usage-wear-rule-notes" v-model="ruleForm.notes" class="vg-input" type="text" maxlength="500" data-testid="usage-wear-rule-notes">
             </div>
           </div>
-          <div v-if="ruleFormError" class="vg-alert vg-alert-error" role="alert" style="margin-top: 10px;" data-testid="usage-wear-rule-error">⚠️ {{ ruleFormError }}</div>
+          <div v-if="ruleFormError" class="vg-alert vg-alert-error" role="alert" style="margin-top: 10px;" data-testid="usage-wear-rule-error"><VgIcon name="alert-triangle" size="sm" /> {{ ruleFormError }}</div>
         </div>
         <template #footer>
           <button type="button" class="vg-btn vg-btn-secondary" data-testid="usage-wear-rule-cancel" @click="closeRuleModal">Cancelar</button>

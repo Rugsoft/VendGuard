@@ -19,6 +19,7 @@
 
 import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 /** Motivos de rechazo del backend traducidos a una frase accionable (contratos §5.3 y §5.5). */
 const SHIFT_FAILURE_MESSAGES = Object.freeze({
@@ -46,7 +47,7 @@ const MIN_FORCE_CLOSE_REASON = 10;
 
 export const CoordinatorWorkHoursTab = {
   name: 'CoordinatorWorkHoursTab',
-  components: { ModalDialog },
+  components: { ModalDialog, VgIcon },
   props: {
     /** Periodo global del cuadro de mandos (D5, RF-05.1). */
     period: {
@@ -526,7 +527,7 @@ export const CoordinatorWorkHoursTab = {
       <div class="vg-card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px;">
         <div>
           <h3 style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 500; color: var(--color-slate); margin: 0 0 4px;">
-            ⏱️ Registro de Jornada y Horas
+            <VgIcon name="clock" /> Registro de Jornada y Horas
           </h3>
           <p style="font-size: var(--font-size-caption); color: var(--color-ink-muted); margin: 0;">
             {{ periodRangeLabel }}
@@ -544,8 +545,8 @@ export const CoordinatorWorkHoursTab = {
               @change="loadReport"
             >
               <option value="all">Todos los roles</option>
-              <option value="TECHNICIAN">🧑‍🔧 Técnicos SAT</option>
-              <option value="RESTOCKER">📦 Reponedores</option>
+              <option value="TECHNICIAN">Técnicos SAT</option>
+              <option value="RESTOCKER">Reponedores</option>
             </select>
           </label>
 
@@ -571,7 +572,7 @@ export const CoordinatorWorkHoursTab = {
             data-testid="btn-download-work-hours-csv"
             @click="exportWorkHoursCsv"
           >
-            📥 Exportar Jornada CSV
+            <VgIcon name="download" size="sm" /> Exportar Jornada CSV
           </button>
         </div>
       </div>
@@ -592,7 +593,7 @@ export const CoordinatorWorkHoursTab = {
         style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-radius: var(--radius-card); padding: 14px 16px;"
       >
         <strong style="display: block; font-family: var(--font-body); font-size: var(--font-size-body-sm); color: var(--color-warning-text); margin-bottom: 6px;">
-          ⚠️ Turnos abiertos pendientes de cierre de fechas anteriores
+          <VgIcon name="alert-triangle" size="sm" /> Turnos abiertos pendientes de cierre de fechas anteriores
         </strong>
         <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px;">
           <li
@@ -610,7 +611,7 @@ export const CoordinatorWorkHoursTab = {
                 class="vg-btn vg-btn-warning-soft vg-btn-sm"
                 @click="openForceCloseShift(orphan)"
               >
-                🛑 Forzar Cierre
+                <VgIcon name="ban" size="sm" /> Forzar Cierre
               </button>
             </div>
           </li>
@@ -684,7 +685,7 @@ export const CoordinatorWorkHoursTab = {
               {{ summary.route_formatted || '00h 00m' }}
             </div>
             <div v-if="hasOutOfShiftInterventions" style="font-size: var(--font-size-caption); color: var(--color-warning-text);">
-              ⚠️ Intervención registrada fuera de turno
+              <VgIcon name="alert-triangle" size="sm" /> Intervención registrada fuera de turno
             </div>
           </div>
 
@@ -755,8 +756,8 @@ export const CoordinatorWorkHoursTab = {
                   <td style="padding: 10px 12px; text-align: right; font-family: var(--font-display); color: var(--color-slate);">{{ row.resolved_interventions_count || 0 }}</td>
                   <td style="padding: 10px 12px;">
                     <span v-if="row.is_active === false" style="display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; background-color: var(--color-neutral-bg); color: var(--color-slate); border: 1px solid var(--color-neutral-border); border-radius: var(--radius-interactive); font-size: var(--font-size-caption);">Inactivo</span>
-                    <span v-if="Number(row.anomalous_sessions_count) > 0" style="display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); border-radius: var(--radius-interactive); font-size: var(--font-size-caption);">⚠️ &gt; 12h</span>
-                    <span v-if="row.has_out_of_shift_interventions" style="display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); border-radius: var(--radius-interactive); font-size: var(--font-size-caption);">⚠️ Fuera de turno</span>
+                    <span v-if="Number(row.anomalous_sessions_count) > 0" style="display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); border-radius: var(--radius-interactive); font-size: var(--font-size-caption);"><VgIcon name="alert-triangle" size="sm" /> &gt; 12h</span>
+                    <span v-if="row.has_out_of_shift_interventions" style="display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); border-radius: var(--radius-interactive); font-size: var(--font-size-caption);"><VgIcon name="alert-triangle" size="sm" /> Fuera de turno</span>
                     <span v-if="Number(row.adjusted_sessions_count) > 0" style="display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; background-color: var(--color-info-bg); color: var(--color-info-text); border: 1px solid var(--color-info-border); border-radius: var(--radius-interactive); font-size: var(--font-size-caption);">Ajustado</span>
                   </td>
                 </tr>
@@ -826,7 +827,7 @@ export const CoordinatorWorkHoursTab = {
                         v-if="session.is_anomalous"
                         style="display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); border-radius: var(--radius-interactive); font-size: var(--font-size-caption);"
                       >
-                        ⚠️ &gt; 12h
+                        <VgIcon name="alert-triangle" size="sm" /> &gt; 12h
                       </span>
                       <span
                         v-if="session.is_force_closed"
@@ -850,7 +851,7 @@ export const CoordinatorWorkHoursTab = {
                           data-testid="btn-open-adjust-shift"
                           @click="openAdjustShift(session)"
                         >
-                          ✏️ Ajustar Turno
+                          <VgIcon name="wrench" size="sm" /> Ajustar Turno
                         </button>
                         <button
                           v-else
@@ -859,7 +860,7 @@ export const CoordinatorWorkHoursTab = {
                           data-testid="btn-open-force-close"
                           @click="openForceCloseShift(session)"
                         >
-                          🛑 Forzar Cierre
+                          <VgIcon name="ban" size="sm" /> Forzar Cierre
                         </button>
                         <button
                           type="button"
@@ -867,7 +868,7 @@ export const CoordinatorWorkHoursTab = {
                           data-testid="btn-open-shift-logs"
                           @click="openLogs(session)"
                         >
-                          📜 Bitácora
+                          <VgIcon name="file-text" size="sm" /> Bitácora
                         </button>
                       </div>
                     </td>
@@ -901,7 +902,7 @@ export const CoordinatorWorkHoursTab = {
       <!-- Modal de rectificación auditada (RF-03) -->
       <ModalDialog
         :model-value="adjustShiftTarget !== null"
-        title="✏️ Ajustar Turno"
+        title="Ajustar Turno"
         subtitle="Rectificación auditada de un turno cerrado. Las marcas originales del trabajador no se modifican."
         size="md"
         @update:model-value="closeAdjustShift"
@@ -967,7 +968,7 @@ export const CoordinatorWorkHoursTab = {
       <!-- Modal de cierre forzado con hora efectiva opcional (RF-02) -->
       <ModalDialog
         :model-value="forceCloseTarget !== null"
-        title="🛑 Forzar Cierre"
+        title="Forzar Cierre"
         subtitle="El protocolo sanitario de frío se fecha siempre con el instante real (Art. II)."
         size="md"
         @update:model-value="closeForceCloseShift"
@@ -1020,7 +1021,7 @@ export const CoordinatorWorkHoursTab = {
       <!-- Modal de bitácora inmutable (RF-01.1) -->
       <ModalDialog
         :model-value="logsTarget !== null"
-        title="📜 Bitácora del Turno"
+        title="Bitácora del Turno"
         subtitle="Registro inmutable de eventos de jornada: no se edita ni se elimina (Art. III.1 y III.3)."
         size="lg"
         @update:model-value="closeLogs"

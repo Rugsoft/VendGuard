@@ -21,6 +21,7 @@
 
 import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 const STATUS_META = {
   PENDING_INSPECTION: {
@@ -91,7 +92,7 @@ const CUSTODY_OPTIONS = [
 
 export const CoordinatorRefundsTab = {
   name: 'CoordinatorRefundsTab',
-  components: { ModalDialog },
+  components: { ModalDialog, VgIcon },
   data() {
     return {
       loading: false,
@@ -711,7 +712,7 @@ export const CoordinatorRefundsTab = {
       >
         <div>
           <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
-            <span style="font-size: 20px;">💶</span>
+            <span><VgIcon name="coins" size="lg" /></span>
             <h2 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 19px; font-weight: 700; color: var(--color-ink, var(--color-ink)); margin: 0;">
               Reintegros e Importe Retenido
             </h2>
@@ -752,7 +753,7 @@ export const CoordinatorRefundsTab = {
             :disabled="loading"
             @click="loadRefunds"
           >
-            <span v-if="!loading">🔄 Actualizar</span>
+            <span v-if="!loading"><VgIcon name="refresh-cw" size="sm" /> Actualizar</span>
             <span v-else>Cargando...</span>
           </button>
         </div>
@@ -765,7 +766,7 @@ export const CoordinatorRefundsTab = {
         data-testid="approval-alert"
         style="background-color: var(--color-warning-bg); border: 2px solid var(--color-warning); color: var(--color-warning-text); padding: 14px 18px; border-radius: var(--radius-card, 8px); margin-bottom: 20px; display: flex; align-items: flex-start; gap: 12px;"
       >
-        <span style="font-size: 20px; line-height: 1;">⚠️</span>
+        <span><VgIcon name="alert-triangle" size="lg" /></span>
         <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; line-height: 1.5;">
           <strong>{{ requiresApprovalTotal }} expediente(s) requieren doble autorización</strong> por superar los 10,00 €, presentar discrepancias de saldo o no constar evidencia de efectivo recuperado (RF-REF-03).
         </div>
@@ -778,7 +779,7 @@ export const CoordinatorRefundsTab = {
         data-testid="refund-action-success"
         style="background-color: var(--color-success-bg); border: 1px solid var(--color-success); color: var(--color-success-text); padding: 12px 18px; border-radius: var(--radius-card, 8px); margin-bottom: 20px; font-family: var(--font-body, Inter, sans-serif); font-size: 13.5px; font-weight: 600;"
       >
-        ✅ {{ actionMessage }}
+        <VgIcon name="check-circle" size="sm" /> {{ actionMessage }}
       </div>
 
       <!-- Filters toolbar -->
@@ -917,7 +918,7 @@ export const CoordinatorRefundsTab = {
                     data-testid="discrepancy-note"
                     style="margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--color-warning-text);"
                   >
-                    ⚠️ {{ discrepancyLabel(refund) }}
+                    <VgIcon name="alert-triangle" size="sm" /> {{ discrepancyLabel(refund) }}
                   </div>
                 </td>
 
@@ -950,7 +951,7 @@ export const CoordinatorRefundsTab = {
                     data-testid="stranded-flag"
                     style="margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--color-error-text);"
                   >
-                    ⛔ Avería cerrada/cancelada sin dictamen
+                    <VgIcon name="ban" size="sm" /> Avería cerrada/cancelada sin dictamen
                   </div>
                 </td>
 
@@ -1032,7 +1033,7 @@ export const CoordinatorRefundsTab = {
             data-testid="approval-discrepancy-alert"
             style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning); color: var(--color-warning-text); padding: 10px 12px; border-radius: var(--radius-interactive, 4px); font-size: 12.5px; margin-bottom: 16px; line-height: 1.45;"
           >
-            ⚠️ Discrepancia de saldo: {{ discrepancyLabel(selectedRefund) }}. Autorice la cuantía final según el histórico de ventas de la máquina (RF-REF-08).
+            <VgIcon name="alert-triangle" size="sm" /> Discrepancia de saldo: {{ discrepancyLabel(selectedRefund) }}. Autorice la cuantía final según el histórico de ventas de la máquina (RF-REF-08).
           </div>
 
           <div style="margin-bottom: 16px; font-size: 13px; line-height: 1.5; color: var(--color-ink-slate);">

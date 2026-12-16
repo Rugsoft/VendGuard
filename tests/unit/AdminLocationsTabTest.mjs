@@ -429,7 +429,8 @@ assert('6.6.1 Template contiene inputs numéricos requeridos de latitud y longit
     && tmpl.includes('v-model="editForm.longitude"'));
 assert('6.7 Template contiene modal de confirmación de baja con advertencia interactiva', tmpl.includes('showDeactivateModal') && tmpl.includes('canConfirmDeactivate'));
 assert('6.8 Template contiene el botón "Geocodificar dirección" en alta y edición',
-  (tmpl.match(/📍 Geocodificar dirección/g) || []).length === 2
+  (tmpl.match(/Geocodificar dirección/g) || []).length === 2
+    && tmpl.includes('<VgIcon name="map-pin"')
     && tmpl.includes("geocodeAddress('create')")
     && tmpl.includes("geocodeAddress('edit')"));
 assert('6.8.1 Los formularios de alta y edición piden el correo oficial obligatorio (RF-02.1)',

@@ -887,7 +887,7 @@ async function runTests() {
   })());
   assert(
     '1.6 Un destinatario ausente muestra el aviso C2',
-    component.restockerWarning(orders[3]) === '⚠️ Destinatario actualmente ausente'
+    component.restockerWarning(orders[3]) === 'Destinatario actualmente ausente'
   );
   assert(
     '1.7 El semáforo de estados usa clases del sistema',
@@ -938,7 +938,7 @@ async function runTests() {
   await absentComponent.loadProposal();
   assert(
     '2.5b La propuesta de un ausente muestra la alerta C2',
-    absentComponent.proposalRecipientWarning === '⚠️ Destinatario actualmente ausente'
+    absentComponent.proposalRecipientWarning === 'Destinatario actualmente ausente'
       && absentComponent.proposal?.restocker?.is_currently_absent === true
       && CoordinatorProductLoadingTab.template.includes('product-loading-proposal-absent-warning')
   );

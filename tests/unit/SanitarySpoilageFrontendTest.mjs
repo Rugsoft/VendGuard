@@ -116,10 +116,10 @@ assert('1.6 C1: an open incident shows a lock chip and suppresses the lift actio
   tabSource.includes("data-testid=\"'spoilage-open-incident-' + machine.machine_code\"")
     && tabSource.includes('v-if="machine.has_open_incident"')
     && tabSource.includes('v-if="!machine.has_open_incident"')
-    && tabSource.includes('🔒 Bloqueada por avería abierta'));
+    && tabSource.includes('Bloqueada por avería abierta'));
 
 assert('1.7 The lift action carries the exact normative label and class ladder',
-  tabSource.includes('☣️ Emitir Acta y Levantar Cuarentena')
+  tabSource.includes('Emitir Acta y Levantar Cuarentena')
     && /class="vg-btn vg-btn-sm vg-btn-primary"/.test(tabSource));
 
 assert('1.8 The six filters are bound to the documented query keys',
@@ -132,13 +132,13 @@ assert('1.9 The date range is validated before querying',
     && tabSource.includes('no puede ser posterior'));
 
 assert('1.10 The CSV export keeps its label and delegates to the coordinator endpoint',
-  tabSource.includes('📥 Exportar CSV APPCC')
+  tabSource.includes('Exportar CSV APPCC')
     && tabSource.includes('exportCoordinatorSanitarySpoilageCsv'));
 
 assert('1.11 Row actions use the wrapping group and the exact C5 labels',
-  tabSource.includes('class="vg-row-actions"')
-    && tabSource.includes('📄 Acta A4')
-    && tabSource.includes('💶 Ajustar coste')
+    tabSource.includes('class="vg-row-actions"')
+  && tabSource.includes('Acta A4')
+  && tabSource.includes('Ajustar coste')
     && tabSource.includes('v-if="recordCanAdjust(record)"'));
 
 assert('1.12 The adjustment modal shows units, current cost, amount and reason',
