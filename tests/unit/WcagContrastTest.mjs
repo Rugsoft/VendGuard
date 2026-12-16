@@ -22,6 +22,8 @@
  *     6. Los bordes activos de controles y alertas (>= 3:1, RNF-01): ámbar técnico,
  *        `.vg-input/.vg-select/.vg-textarea`, `.vg-btn-secondary`, botones de aviso y
  *        borde activo/hover de la barra lateral, resueltos contra el CSS real.
+ *     7. Los 7 tokens `--color-chart-*` de la paleta de gráficas (M45, RF-01.1)
+ *        contra `#ffffff` y `#f8f7f5` (>= 3:1, WCAG 1.4.11).
  *
  * Qué NO mide, y por qué
  *   Los filos decorativos de las insignias (1,1-1,6:1). WCAG 1.4.11 se aplica a los
@@ -354,6 +356,44 @@ const focusOutlineRatio = focusOutlineToken
 assert('6.6 El anillo de foco visible de la consola supera 3:1 sobre el lienzo',
   focusOutlineToken !== null && focusOutlineRatio !== null && focusOutlineRatio >= AA_NON_TEXT,
   `token=${focusOutlineToken || 'no encontrado'} · ratio=${formatRatio(focusOutlineRatio)}`);
+
+// ─── Grupo 7: Tokens de gráficas --color-chart-* (>= 3:1, WCAG 1.4.11) ──────
+console.log('\n--- Grupo 7: Paleta de gráficas --color-chart-* (>= 3:1, WCAG 1.4.11) ---');
+
+const CHART_TOKENS = [
+  ['--color-chart-slate', 'Serie primaria / barras vital few / incidencias ordinarias'],
+  ['--color-chart-sage', 'Serie positiva / cumplimiento preventivo'],
+  ['--color-chart-ochre', 'Merma comercial / caducidad / paradas sin asignar'],
+  ['--color-chart-lavender', 'Serie categórica secundaria'],
+  ['--color-chart-crimson', 'Art. II: merma térmica APPCC, déficit, umbral 80/20, críticas'],
+  ['--color-chart-neutral', 'Barras trivial many / serie comparativa neutra'],
+  ['--color-chart-line', 'Línea de % acumulado y trazos de referencia']
+];
+
+const CHART_BACKDROPS = [
+  ['#ffffff', 'tarjetas'],
+  ['#f8f7f5', 'lienzo']
+];
+
+const resolvedChartTokens = CHART_TOKENS.map(([token, role]) => ({
+  token,
+  role,
+  hex: cssToken(token)
+}));
+
+assert('7.1 Los 7 tokens --color-chart-* se declaran en design-tokens.css con un hex de 6 dígitos',
+  resolvedChartTokens.length === 7
+    && resolvedChartTokens.every(({ hex }) => typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex)),
+  `medidos: ${resolvedChartTokens.filter(({ hex }) => !hex).map(({ token }) => token).join(', ') || 'ninguno'}`);
+
+for (const { token, role, hex } of resolvedChartTokens) {
+  for (const [backdrop, surfaceLabel] of CHART_BACKDROPS) {
+    const ratio = hex ? contrastRatio(hex, backdrop) : null;
+    assert(`7.2 ${token} (${role}) supera 3:1 sobre ${surfaceLabel} (${backdrop})`,
+      ratio !== null && ratio >= AA_NON_TEXT,
+      ratio === null ? 'token no declarado en design-tokens.css' : `ratio medido: ${ratio.toFixed(2)}:1`);
+  }
+}
 
 // Informe de la medición completa, para que el resultado sea auditable desde el log.
 console.log('\n[INFORME] Ratios medidos (texto sobre fondo):');

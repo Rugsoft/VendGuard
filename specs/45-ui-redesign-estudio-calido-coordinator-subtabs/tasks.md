@@ -2,7 +2,7 @@
 
 **Módulo:** `45-ui-redesign-estudio-calido-coordinator-subtabs` (Oleada 1b · Enfoque A en 3 Bloques)  
 **Versión:** 1.2 (Alineado con `spec.md` v1.2, `plan.md` v1.2 y contrato técnico v1.2: `D1`–`D5`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-9`)<br>
-**Estado:** v1.2 · Puerta SDD Fase 2 superada · Pendiente de ejecución (`0/10` tareas)<br>
+**Estado:** v1.2 · Puerta SDD Fase 2 superada · En ejecución (`1/10` tareas)<br>
 **Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG AA / 1.4.11 y Deuda Cromática  
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -25,7 +25,7 @@ flowchart LR
 
 | Tarea | Bloque | Descripción Resumida | Estado |
 | :--- | :---: | :--- | :---: |
-| **`T-M45-01`** | B1 | Tokens `--color-chart-*` (`design-tokens.css`), primitivas CSS de paridad (`styles.css`), `docs/design.md`, `DesignTokensTest.php` y Grupo 7 de `WcagContrastTest.mjs` | ⏳ Pendiente |
+| **`T-M45-01`** | B1 | Tokens `--color-chart-*` (`design-tokens.css`), primitivas CSS de paridad (`styles.css`), `docs/design.md`, `DesignTokensTest.php` y Grupo 7 de `WcagContrastTest.mjs` | ✅ Completada |
 | **`T-M45-02`** | B1 | Helper `public/assets/js/utils/ChartTheme.js`, `public/sw.js` → `v42`, suite `ChartThemeTest.mjs` y actualización de `OfflinePwaAssetsAndUiGuardTest.mjs` (+ suites congeladas `v41`→`v42`) | ⏳ Pendiente |
 | **`T-M45-03`** | B1 | Ampliación consolidada de `VgIcon.js` (26 → 59 iconos lineales `1.5px`) y actualización de `tests/unit/VgIconTest.mjs` | ⏳ Pendiente |
 | **`T-M45-04`** | B1 | Migración de 5 gráficas `Chart.js` (`Pareto`, `RestockingBI`, `UnitEconomicsBI`) a `ChartTheme.js` + `markRaw()` + `try/catch` + `<VgIcon>`, y migración de `CoordinatorTerritorialMapTab.js` + `CoordinatorTerritorialMapTabTest.mjs` | ⏳ Pendiente |
@@ -40,7 +40,7 @@ flowchart LR
 
 ## Detalle de Tareas
 
-- [ ] **T-M45-01 · Tokens `--color-chart-*`, primitivas CSS de paridad y sincronización de `docs/design.md`**
+- [x] **T-M45-01 · Tokens `--color-chart-*`, primitivas CSS de paridad y sincronización de `docs/design.md`**
   - **Requisitos:** `RF-01.1`, `RF-04.1`, `RF-06.2`, `RF-06.3`, `RNF-01`, `D2`, `D4`, `Q2`, `Q6`, `QA-3`.
   - **Ficheros:**
     - Modificar: `public/assets/css/design-tokens.css`, `public/assets/css/styles.css`, `docs/design.md`.
@@ -52,6 +52,7 @@ flowchart LR
     - RED: añadir a `DesignTokensTest.php` la exigencia de los 7 `--color-chart-*` y añadir a `WcagContrastTest.mjs` el Grupo 7 exigiendo `>= 3,0:1` frente a `#ffffff` y `#f8f7f5` para todos ellos; confirmar fallo antes de editar CSS.
     - GREEN: implementar tokens en `design-tokens.css`, primitivas en `styles.css` (con `0` hex y preservando `.vg-triage-*` y `vg-action-group`) y documentarlos en `docs/design.md`.
   - **Verificación:** `php tests/unit/DesignTokensTest.php`, `node tests/unit/WcagContrastTest.mjs`, `node tests/unit/CoordinatorTriageLayoutGuardTest.mjs`.
+  - **Cierre (2026-12-16):** RED observado antes de tocar CSS: `DesignTokensTest.php` 27/34 (7 fallos, tokens `--color-chart-*` ausentes) y `WcagContrastTest.mjs` 21/36 (15 fallos: 7.1 y 14 contrastes). GREEN: `design-tokens.css` declara en `:root` los 7 tokens `--color-chart-*` (`#4d6889`, `#557a61`, `#a67432`, `#6f628c`, `#a83c35`, `#858d99`, `#2f3947`); `styles.css` añade las primitivas `.vg-subtab-header`, `.vg-subtab-title`, `.vg-subtab-subtitle`, `.vg-subtab-actions`, `.vg-table-wrap`, `.vg-num`, `.vg-empty-state` (+ `__icon`, `__title`, `__desc`, `__action`), `.vg-inline-note` y `.vg-modal-section` (bloque nuevo con 0 hex) y alinea `.vg-table` (cabecera `--color-surface-1`, hover `--color-canvas`, sin rejillas verticales, preservando `padding: 10px 10px` y `.vg-triage-*` / `.vg-action-group`); `docs/design.md` documenta la paleta de gráficas y las primitivas. Evidencia: `DesignTokensTest.php` **34/34**, `WcagContrastTest.mjs` **36/36** (Grupo 7 >= 3:1 frente a `#ffffff` y `#f8f7f5`), `CoordinatorTriageLayoutGuardTest.mjs` **6/6**, `DesignTokenDebtRatchetTest.mjs` **3/3 (2.059 hex, techo 2.059)**, `CoordinatorButtonVariantsGuardTest` **23/23 (541 botones)**, `CoordinatorActionsWrapGuardTest` **7/7**, `LegacyButtonPaletteRetirementTest` **18/18 (110 plantillas, 5 hojas)**, `FrontendTemplateCompileTest` **15/15 (91 plantillas, 6.464 expresiones)** y `coordinator_usage_wear_tab.test.mjs` **42/42**; `git diff --check` limpio; 0 cambios en `src/` y `database/`, 0 DDL, 0 dependencias y 0 archivos JS tocados.
 
 - [ ] **T-M45-02 · Helper `ChartTheme.js`, precaché PWA `v42` y suite `ChartThemeTest.mjs`**
   - **Requisitos:** `RF-01.2`, `RF-06.1`, `RF-06.3`, `RNF-02`, `D2`, `C3`, `C6`, `Q3`.

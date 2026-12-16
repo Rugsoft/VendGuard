@@ -15,6 +15,7 @@ declare(strict_types=1);
  *   ink-muted #5e6776, primary-hover #31455e y primary-dark #28384d).
  * - Define las parejas pastel WCAG AA (salvia, azul niebla, lavanda, arena y rosa
  *   arcilla/carmesí Art. II) y el botón peligro (#9e2f29 / #7d221d).
+ * - Define los 7 tokens de gráficas --color-chart-* (M45, RF-01.1, WCAG 1.4.11).
  * - Define bordes de 8px en elementos interactivos (--radius-interactive: 8px),
  *   12px en tarjetas (--radius-card: 12px) y 6px en insignias (--radius-badge: 6px).
  * - Importa las fuentes web Inter y DM Sans.
@@ -180,6 +181,30 @@ $assert("5.3 Los controles de formulario aplican el radio interactivo (--radius-
 
 $hasBadgeClass = (bool) preg_match('/\.vg-badge\s*\{[^}]*--radius-badge/s', $cssContent);
 $assert("5.4 Las insignias de estado aplican el radio de insignia (--radius-badge)", $hasBadgeClass);
+
+// =====================================================================
+// GRUPO 6: Tokens de Gráficas --color-chart-* (M45 · RF-01.1)
+// =====================================================================
+echo "\n--- Grupo 6: Tokens de Gráficas --color-chart-* (M45 · RF-01.1) ---\n";
+
+$chartTokens = [
+    '--color-chart-slate' => '#4d6889',
+    '--color-chart-sage' => '#557a61',
+    '--color-chart-ochre' => '#a67432',
+    '--color-chart-lavender' => '#6f628c',
+    '--color-chart-crimson' => '#a83c35',
+    '--color-chart-neutral' => '#858d99',
+    '--color-chart-line' => '#2f3947',
+];
+
+$chartIndex = 0;
+foreach ($chartTokens as $tokenName => $tokenHex) {
+    $chartIndex++;
+    $assert(
+        sprintf('6.%d Define %s: %s (paleta de gráficas WCAG 1.4.11)', $chartIndex, $tokenName, $tokenHex),
+        $cssHas('/' . preg_quote($tokenName, '/') . ':\s*' . preg_quote($tokenHex, '/') . '\b/i')
+    );
+}
 
 // =====================================================================
 // RESUMEN DE EJECUCIÓN

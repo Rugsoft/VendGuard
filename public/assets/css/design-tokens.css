@@ -78,6 +78,17 @@
   --color-pastel-lavender-border: #d6cfe6;
   --color-pastel-lavender-text: #4e4366;
 
+  /* --- Paleta de Gráficas y Visualización de Datos (M45 · RF-01.1, WCAG 1.4.11 >= 3:1) ---
+     Tonos calibrados para series, barras y líneas sobre tarjetas (#ffffff) y lienzo (#f8f7f5).
+     Fuente única de verdad: ChartTheme.js y el Mapa Territorial los leen desde aquí. */
+  --color-chart-slate: #4d6889;      /* Serie primaria, vital few Pareto, incidencias ordinarias */
+  --color-chart-sage: #557a61;       /* Serie positiva, cumplimiento preventivo */
+  --color-chart-ochre: #a67432;      /* Merma comercial, caducidad, paradas sin asignar */
+  --color-chart-lavender: #6f628c;   /* Serie categórica secundaria */
+  --color-chart-crimson: #a83c35;    /* Art. II: merma térmica APPCC, déficit, umbral 80/20 */
+  --color-chart-neutral: #858d99;    /* Barras trivial many, serie comparativa neutra */
+  --color-chart-line: #2f3947;       /* Línea de % acumulado y trazos de referencia */
+
   /* --- Niveles de Criticidad de Incidencias --- */
   --color-urgency-critical: #8c2d27;
   --color-urgency-critical-bg: #fceceb;
