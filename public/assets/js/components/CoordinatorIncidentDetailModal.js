@@ -34,7 +34,7 @@
  * disponen del listado de filas.
  *
  * Pausa contractual de la espera de sede (Módulo 11, RF-03.2, RF-04.2, RF-04.3, RF-06.2):
- * el bloque de pausa publica la insignia `⏸️ SLA Pausado`, el reloj contractual congelado
+ * el bloque de pausa publica la insignia `SLA Pausado`, el reloj contractual congelado
  * con su fecha recalculada en horario comercial de la sede, el aviso urgente de la espera
  * prolongada de 72 horas hábiles y las dos acciones supervisadas del coordinador
  * (reanudar la intervención y cancelar formalmente por inactividad). Las reglas son del
@@ -45,6 +45,7 @@
  */
 
 import { api } from '../api.js';
+import { VgIcon } from './VgIcon.js';
 import { IncidentBadge } from './IncidentBadge.js';
 import { AssignSuggestionPanel } from './AssignSuggestionPanel.js';
 import { ServiceSheetModal } from './ServiceSheetModal.js';
@@ -78,6 +79,7 @@ function formatTaxonomyLabel(cause, solution) {
 export const CoordinatorIncidentDetailModal = {
   name: 'CoordinatorIncidentDetailModal',
   components: {
+    VgIcon,
     IncidentBadge,
     AssignSuggestionPanel,
     ServiceSheetModal,
@@ -843,8 +845,8 @@ export const CoordinatorIncidentDetailModal = {
     slaMonitorStyle() {
       const breached = Boolean(this.sla?.is_breached);
       return {
-        backgroundColor: breached ? 'var(--color-error-bg, #fddfdf)' : 'var(--color-success-bg, #eaf8f1)',
-        border: breached ? '1px solid var(--color-error, #ff5757)' : '1px solid var(--color-success, #38bd7d)',
+        backgroundColor: breached ? 'var(--color-error-bg)' : 'var(--color-success-bg)',
+        border: breached ? '1px solid var(--color-error)' : '1px solid var(--color-success)',
         borderRadius: 'var(--radius-card, 8px)',
         padding: '14px 16px'
       };
@@ -1714,27 +1716,27 @@ export const CoordinatorIncidentDetailModal = {
           aria-labelledby="incident-detail-title"
           tabindex="-1"
           data-testid="incident-detail-modal"
-          style="position: relative; background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); box-shadow: var(--shadow-modal, 0 12px 32px rgba(0, 0, 0, 0.12)); width: min(1080px, 100%); height: min(88vh, 820px); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; outline: none;"
+          style="position: relative; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); box-shadow: var(--shadow-modal, 0 12px 32px rgba(0, 0, 0, 0.12)); width: min(1080px, 100%); height: min(88vh, 820px); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; outline: none;"
         >
           <!-- CABECERA FIJA (RF-02.1) -->
           <header
             class="modal-header incident-detail-header"
             data-testid="incident-detail-header"
-            style="flex: 0 0 auto; gap: 12px; background-color: #ffffff;"
+            style="flex: 0 0 auto; gap: 12px; background-color: var(--color-surface-card);"
           >
             <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap;">
               <h2
                 id="incident-detail-title"
                 class="incident-code"
                 data-testid="incident-detail-code"
-                style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 20px; font-weight: 500; color: var(--color-ink, #000000); margin: 0; white-space: nowrap;"
+                style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 20px; font-weight: 500; color: var(--color-ink); margin: 0; white-space: nowrap;"
               >
                 {{ headerTicketCode }}
               </h2>
               <span
                 v-if="isLoading"
                 class="detail-loading-chip"
-                style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 500; color: var(--color-ink-muted, #6c7e9d);"
+                style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 500; color: var(--color-ink-muted);"
               >
                 Cargando ficha…
               </span>
@@ -1770,9 +1772,9 @@ export const CoordinatorIncidentDetailModal = {
                   v-if="hasReopening"
                   class="badge badge-reopened"
                   data-testid="incident-detail-reopened-chip"
-                  style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; background-color: var(--color-warning-bg, #fef8e7); color: var(--color-warning-text, #92400e); border: 1px solid var(--color-warning, #f8b60f); border-radius: var(--radius-interactive, 4px); padding: 3px 8px;"
+                  style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning); border-radius: var(--radius-interactive, 4px); padding: 3px 8px;"
                 >
-                  ⚠️ Reabierta en Garantía
+                  <VgIcon name="alert-triangle" size="sm" /> Reabierta en Garantía
                 </span>
                 <!--
                   Frozen contractual clock (RF-03.2, Módulo 11): the site wait stops the
@@ -1784,7 +1786,7 @@ export const CoordinatorIncidentDetailModal = {
                   data-testid="incident-detail-sla-paused-chip"
                   :style="{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '12px', fontWeight: '600', backgroundColor: pausedTokens.bg, color: pausedTokens.color, border: '1px solid ' + pausedTokens.border, borderRadius: 'var(--radius-interactive, 4px)', padding: '3px 8px' }"
                 >
-                  ⏸️ SLA Pausado
+                  <VgIcon name="pause-circle" size="sm" /> SLA Pausado
                 </span>
               </template>
             </div>
@@ -1800,7 +1802,7 @@ export const CoordinatorIncidentDetailModal = {
                 data-testid="incident-detail-service-sheet"
                 @click="showServiceSheetModal = true"
               >
-                🧾 Albarán de servicio
+                <VgIcon name="file-text" size="sm" /> Albarán de servicio
               </button>
               <button
                 type="button"
@@ -1814,7 +1816,7 @@ export const CoordinatorIncidentDetailModal = {
               <!--
                 El glifo de cierre lo aporta el pseudo-elemento ::before de la clase
                 compartida .vg-btn-close (design-tokens.css): el botón se deja vacío para
-                no duplicar la ✕ (una sola aspa en la cabecera). La caja y el tono son
+                no duplicar el aspa (una sola aspa en la cabecera). La caja y el tono son
                 los del sistema: un mando de icono fantasma, como cualquier otro cierre.
               -->
               <button
@@ -1831,13 +1833,13 @@ export const CoordinatorIncidentDetailModal = {
           <main
             class="modal-body modal-body-scrollable incident-detail-body"
             data-testid="incident-detail-body"
-            style="background-color: var(--color-canvas, #f9fafb);"
+            style="background-color: var(--color-canvas);"
           >
             <div
               v-if="isLoading && !detail"
               class="detail-feedback"
               data-testid="incident-detail-loading"
-              style="padding: 48px 20px; text-align: center; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted, #6c7e9d);"
+              style="padding: 48px 20px; text-align: center; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted);"
             >
               Cargando el expediente de la incidencia…
             </div>
@@ -1846,9 +1848,9 @@ export const CoordinatorIncidentDetailModal = {
               v-else-if="errorMessage"
               class="detail-feedback detail-error"
               data-testid="incident-detail-error"
-              style="padding: 32px 20px; text-align: center; border: 1px solid var(--color-error, #ff5757); border-radius: var(--radius-card, 8px); background-color: var(--color-error-bg, #fddfdf);"
+              style="padding: 32px 20px; text-align: center; border: 1px solid var(--color-error); border-radius: var(--radius-card, 8px); background-color: var(--color-error-bg);"
             >
-              <p style="margin: 0 0 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-error-text, #b91c1c);">
+              <p style="margin: 0 0 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-error-text);">
                 {{ errorMessage }}
               </p>
               <button type="button" class="vg-btn vg-btn-primary" @click="fetchDetail">
@@ -1862,12 +1864,12 @@ export const CoordinatorIncidentDetailModal = {
                 v-if="hasReopening"
                 class="reopened-banner"
                 data-testid="reopened-banner"
-                style="background-color: var(--color-warning-bg, #fef8e7); border: 1px solid var(--color-warning, #f8b60f); border-radius: var(--radius-card, 8px); padding: 14px 16px; margin-bottom: 16px;"
+                style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning); border-radius: var(--radius-card, 8px); padding: 14px 16px; margin-bottom: 16px;"
               >
-                <strong style="display: block; font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 15px; font-weight: 500; color: var(--color-warning-text, #92400e); margin-bottom: 4px;">
-                  ⚠️ Reabierta en Garantía · {{ formatDateTime(incident.reopened_at) }}
+                <strong style="display: block; font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 15px; font-weight: 500; color: var(--color-warning-text); margin-bottom: 4px;">
+                  <VgIcon name="alert-triangle" size="sm" /> Reabierta en Garantía · {{ formatDateTime(incident.reopened_at) }}
                 </strong>
-                <p data-testid="reopened-reason" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-warning-text, #92400e); line-height: 1.45;">
+                <p data-testid="reopened-reason" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-warning-text); line-height: 1.45;">
                   Motivo aportado por la sede: {{ incident.reopened_reason || 'Sin motivo registrado.' }}
                 </p>
               </section>
@@ -1880,50 +1882,50 @@ export const CoordinatorIncidentDetailModal = {
               >
                 <div
                   class="info-card"
-                  style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px;"
+                  style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px;"
                 >
-                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 8px;">
-                    🏢 Ubicación y Centro
+                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 8px;">
+                    <VgIcon name="building" size="sm" /> Ubicación y Centro
                   </h3>
-                  <p data-testid="location-name" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p data-testid="location-name" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     <strong>Sede:</strong> {{ location.name || 'No especificada' }}
                     <span v-if="location.code">({{ location.code }})</span>
                   </p>
-                  <p data-testid="location-zone" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p data-testid="location-zone" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     <strong>Ubicación física:</strong> {{ location.floor_zone || 'No especificada' }}
                   </p>
-                  <p v-if="location.address" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p v-if="location.address" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     <strong>Dirección:</strong> {{ location.address }}
                   </p>
-                  <p style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                  <p style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                     <strong>Recepción física:</strong> {{ location.has_physical_reception ? 'Sí' : 'No' }}
                   </p>
                 </div>
 
                 <div
                   class="info-card"
-                  style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px;"
+                  style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px;"
                 >
-                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 8px;">
-                    🎰 Máquina
+                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 8px;">
+                    <VgIcon name="settings" size="sm" /> Máquina
                   </h3>
-                  <p data-testid="machine-code" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p data-testid="machine-code" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     <strong>Código:</strong> {{ machine.code || 'No especificado' }}
                     <span v-if="machine.model">· {{ machine.model }}</span>
                   </p>
-                  <p v-if="machine.manufacturer" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p v-if="machine.manufacturer" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     <strong>Fabricante:</strong> {{ machine.manufacturer }}
                   </p>
-                  <p data-testid="machine-type" style="margin: 0 0 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p data-testid="machine-type" style="margin: 0 0 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     <strong>Tipo:</strong> {{ machine.type_label || machine.type || 'No especificado' }}
                   </p>
                   <span
                     v-if="machine.has_perishables"
                     class="perishable-warning"
                     data-testid="machine-perishable"
-                    style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; background-color: var(--color-error-bg, #fddfdf); color: var(--color-error-text, #b91c1c); border: 1px solid var(--color-error, #ff5757); border-radius: var(--radius-interactive, 4px); padding: 4px 8px;"
+                    style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; background-color: var(--color-error-bg); color: var(--color-error-text); border: 1px solid var(--color-error); border-radius: var(--radius-interactive, 4px); padding: 4px 8px;"
                   >
-                    ❄️ Alimentos Perecederos (SLA crítico {{ sla?.sla_limit_hours ?? 4 }} h)
+                    <VgIcon name="snowflake" size="sm" /> Alimentos Perecederos (SLA crítico {{ sla?.sla_limit_hours ?? 4 }} h)
                   </span>
                 </div>
               </section>
@@ -1932,15 +1934,15 @@ export const CoordinatorIncidentDetailModal = {
               <section
                 class="info-card detail-section"
                 data-testid="section-description"
-                style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
+                style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
-                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 8px;">
-                  📝 Descripción del Problema
+                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 8px;">
+                  <VgIcon name="file-text" size="sm" /> Descripción del Problema
                 </h3>
-                <p data-testid="incident-description" style="margin: 0 0 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f); line-height: 1.5;">
+                <p data-testid="incident-description" style="margin: 0 0 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate); line-height: 1.5;">
                   {{ incident.description || 'Sin descripción registrada.' }}
                 </p>
-                <p style="margin: 0 0 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                <p style="margin: 0 0 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                   <strong>Canal de reporte:</strong> {{ reportChannelLabel }}
                 </p>
 
@@ -1973,12 +1975,12 @@ export const CoordinatorIncidentDetailModal = {
                     :src="incident.photo_url"
                     alt="Evidencia gráfica del reporte"
                     data-testid="incident-photo-thumb"
-                    style="max-width: 180px; max-height: 140px; object-fit: cover; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); cursor: zoom-in; background-color: var(--color-canvas, #f9fafb);"
+                    style="max-width: 180px; max-height: 140px; object-fit: cover; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); cursor: zoom-in; background-color: var(--color-canvas);"
                     @click="openPhotoZoom"
                     @error="handlePhotoError"
                   />
-                  <span style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted, #6c7e9d);">
-                    🔍 Pulsa la miniatura para ampliar
+                  <span style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted);">
+                    <VgIcon name="search" size="sm" /> Pulsa la miniatura para ampliar
                   </span>
                 </div>
 
@@ -1986,7 +1988,7 @@ export const CoordinatorIncidentDetailModal = {
                   v-else-if="incident.photo_url && photoFailed"
                   class="photo-fallback"
                   data-testid="incident-photo-fallback"
-                  style="display: flex; align-items: center; justify-content: center; width: 180px; height: 100px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted, #6c7e9d); background-color: var(--color-canvas, #f9fafb); border: 1px dashed var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); text-align: center; padding: 8px;"
+                  style="display: flex; align-items: center; justify-content: center; width: 180px; height: 100px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted); background-color: var(--color-canvas); border: 1px dashed var(--color-hairline); border-radius: var(--radius-interactive, 4px); text-align: center; padding: 8px;"
                 >
                   Evidencia gráfica no disponible
                 </div>
@@ -2000,7 +2002,7 @@ export const CoordinatorIncidentDetailModal = {
                 style="background-color: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
                 <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 8px;">
-                  📖 Guías Rápidas de Diagnóstico
+                  <VgIcon name="book-open" size="sm" /> Guías Rápidas de Diagnóstico
                 </h3>
                 <TroubleshootingGuideAccordion
                   :incident-id="incident.id"
@@ -2020,10 +2022,10 @@ export const CoordinatorIncidentDetailModal = {
               <section
                 class="info-card detail-section"
                 data-testid="section-timeline-sla"
-                style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
+                style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
-                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 12px;">
-                  ⏱️ Ciclo de Vida y Cumplimiento de SLA
+                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 12px;">
+                  <VgIcon name="clock" size="sm" /> Ciclo de Vida y Cumplimiento de SLA
                 </h3>
 
                 <ol
@@ -2041,16 +2043,16 @@ export const CoordinatorIncidentDetailModal = {
                     <span
                       class="timeline-dot"
                       aria-hidden="true"
-                      :style="{ marginTop: '4px', width: '10px', height: '10px', borderRadius: '50%', flex: '0 0 auto', backgroundColor: milestone.done ? 'var(--color-primary, #2560ff)' : 'var(--color-hairline-soft, #a9b4c6)' }"
+                      :style="{ marginTop: '4px', width: '10px', height: '10px', borderRadius: '50%', flex: '0 0 auto', backgroundColor: milestone.done ? 'var(--color-primary)' : 'var(--color-hairline-soft)' }"
                     ></span>
                     <div>
-                      <div :style="{ fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '13px', fontWeight: '600', color: milestone.done ? 'var(--color-ink-slate, #2c333f)' : 'var(--color-ink-muted, #6c7e9d)' }">
+                      <div :style="{ fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '13px', fontWeight: '600', color: milestone.done ? 'var(--color-ink-slate)' : 'var(--color-ink-muted)' }">
                         {{ milestone.label }}
                       </div>
-                      <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted, #6c7e9d);">
+                      <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted);">
                         {{ milestone.at ? formatDateTime(milestone.at) : 'Pendiente' }}
                       </div>
-                      <div v-if="milestone.detail" style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary, #434c5f); margin-top: 2px; line-height: 1.4;">
+                      <div v-if="milestone.detail" style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary); margin-top: 2px; line-height: 1.4;">
                         {{ milestone.detail }}
                       </div>
                     </div>
@@ -2061,10 +2063,10 @@ export const CoordinatorIncidentDetailModal = {
                   v-if="timelineMetrics.length"
                   class="timeline-metrics"
                   data-testid="timeline-metrics"
-                  style="display: flex; flex-wrap: wrap; gap: 16px; padding: 10px 12px; margin-bottom: 12px; background-color: var(--color-canvas, #f9fafb); border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary, #434c5f);"
+                  style="display: flex; flex-wrap: wrap; gap: 16px; padding: 10px 12px; margin-bottom: 12px; background-color: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary);"
                 >
                   <span v-for="metric in timelineMetrics" :key="metric.key">
-                    {{ metric.label }}: <strong style="color: var(--color-ink-slate, #2c333f);">{{ metric.value }}</strong>
+                    {{ metric.label }}: <strong style="color: var(--color-ink-slate);">{{ metric.value }}</strong>
                   </span>
                 </div>
 
@@ -2077,7 +2079,7 @@ export const CoordinatorIncidentDetailModal = {
                   <span class="vg-chip">Contrato: {{ incident.sla_tier_label }}</span>
                   <span>Objetivo: <strong>{{ slaContractTargetLabel }}</strong></span>
                   <span v-if="incident.sla_target_at">Vencimiento: <strong>{{ formatDateTime(incident.sla_target_at) }}</strong></span>
-                  <span v-if="incident.is_cold_chain_risk" style="font-weight: 700; color: var(--color-error-text);">🥪 Techo sanitario Art. II</span>
+                  <span v-if="incident.is_cold_chain_risk" style="font-weight: 700; color: var(--color-error-text);"><VgIcon name="snowflake" size="sm" /> Techo sanitario Art. II</span>
                 </div>
 
                 <div
@@ -2087,7 +2089,7 @@ export const CoordinatorIncidentDetailModal = {
                   :style="slaMonitorStyle"
                 >
                   <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-                    <strong :style="{ fontFamily: 'var(--font-display, DM Sans, sans-serif)', fontSize: '14px', fontWeight: '500', color: sla.is_breached ? 'var(--color-error-text, #b91c1c)' : 'var(--color-success-text, #065f46)' }">
+                    <strong :style="{ fontFamily: 'var(--font-display, DM Sans, sans-serif)', fontSize: '14px', fontWeight: '500', color: sla.is_breached ? 'var(--color-error-text)' : 'var(--color-success-text)' }">
                       SLA de Cadena de Frío ({{ sla.sla_limit_hours }} h)
                     </strong>
                     <span
@@ -2095,16 +2097,16 @@ export const CoordinatorIncidentDetailModal = {
                       data-testid="sla-paused-badge"
                       :style="{ fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '12px', fontWeight: '700', backgroundColor: pausedTokens.bg, color: pausedTokens.color, border: '1px solid ' + pausedTokens.border, borderRadius: 'var(--radius-interactive, 4px)', padding: '2px 6px' }"
                     >
-                      ⏸️ SLA Pausado
+                      <VgIcon name="pause-circle" size="sm" /> SLA Pausado
                     </span>
-                    <span style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-ink-secondary, #434c5f);">
+                    <span style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-ink-secondary);">
                       {{ sla.is_active_countdown ? (sla.is_frozen ? 'Reloj contractual congelado · espera de sede' : 'Cuenta atrás activa') : 'Balance histórico formal' }}
                     </span>
                   </div>
-                  <p data-testid="sla-balance" :style="{ margin: '8px 0 0', fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '15px', fontWeight: '600', color: sla.is_breached ? 'var(--color-error-text, #b91c1c)' : 'var(--color-success-text, #065f46)' }">
+                  <p data-testid="sla-balance" :style="{ margin: '8px 0 0', fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '15px', fontWeight: '600', color: sla.is_breached ? 'var(--color-error-text)' : 'var(--color-success-text)' }">
                     {{ sla.historical_balance }}
                   </p>
-                  <p v-if="sla.sla_target_at" style="margin: 4px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary, #434c5f);">
+                  <p v-if="sla.sla_target_at" style="margin: 4px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary);">
                     Objetivo de cumplimiento: {{ formatDateTime(sla.sla_target_at) }}
                   </p>
                   <!--
@@ -2117,7 +2119,7 @@ export const CoordinatorIncidentDetailModal = {
                     data-testid="sla-frozen-clock"
                     style="margin: 4px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-warning-text);"
                   >
-                    ⏸️ Reloj contractual congelado desde {{ formatDateTime(pause.paused_at) }} · {{ pausedMinutesLabel }} de espera de sede ({{ accumulatedPauseMinutesLabel }} descontados en total)
+                    <VgIcon name="pause-circle" size="sm" /> Reloj contractual congelado desde {{ formatDateTime(pause.paused_at) }} · {{ pausedMinutesLabel }} de espera de sede ({{ accumulatedPauseMinutesLabel }} descontados en total)
                   </p>
                   <p
                     v-if="isSlaPaused && pause.sla_target_recalculated_at"
@@ -2138,7 +2140,7 @@ export const CoordinatorIncidentDetailModal = {
                 style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px; margin-bottom: 16px;"
               >
                 <h3 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; color: var(--color-slate); margin: 0 0 12px;">
-                  🔄 Cadena de Custodia y Reasignaciones
+                  <VgIcon name="refresh-cw" size="sm" /> Cadena de Custodia y Reasignaciones
                 </h3>
 
                 <template v-if="custodyChain">
@@ -2220,7 +2222,7 @@ export const CoordinatorIncidentDetailModal = {
                         </template>
                         <template v-else>
                           <p style="margin: 0; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--color-warning-text);">
-                            ⏳ {{ item.payload.gap_reason_label }} · {{ item.payload.gap_label }}
+                            <VgIcon name="clock" size="sm" /> {{ item.payload.gap_reason_label }} · {{ item.payload.gap_label }}
                           </p>
                           <p style="margin: 4px 0 0; font-family: var(--font-body); font-size: 12px; color: var(--color-warning-text);">
                             Desde {{ formatDateTime(item.payload.started_at) }}<span v-if="item.payload.ended_at"> hasta {{ formatDateTime(item.payload.ended_at) }}</span>
@@ -2235,23 +2237,23 @@ export const CoordinatorIncidentDetailModal = {
               <section
                 class="info-card detail-section"
                 data-testid="section-technical-intervention"
-                style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
+                style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
-                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 12px;">
-                  🔧 Intervención Técnica
+                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 12px;">
+                  <VgIcon name="wrench" size="sm" /> Intervención Técnica
                 </h3>
 
                 <!-- Técnico asignado (RF-04.1) -->
-                <p v-if="technician.assigned" data-testid="technician-summary" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                <p v-if="technician.assigned" data-testid="technician-summary" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                   <strong>Técnico asignado:</strong> {{ technician.name }}
                   <span v-if="technician.operator_code">({{ technician.operator_code }})</span>
                   <span v-if="technician.assigned_at"> · desde {{ formatDateTime(technician.assigned_at) }}</span>
                   <span v-if="technician.assigned_by_name"> · asignado por {{ technician.assigned_by_name }}</span>
                 </p>
-                <p v-else data-testid="technician-pending" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; font-weight: 600; color: var(--color-warning-text, #92400e);">
-                  ⏳ Pendiente de asignación técnica.
+                <p v-else data-testid="technician-pending" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; font-weight: 600; color: var(--color-warning-text);">
+                  <VgIcon name="clock" size="sm" /> Pendiente de asignación técnica.
                 </p>
-                <p v-if="technician.reassignment_reason" style="margin: 0 0 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                <p v-if="technician.reassignment_reason" style="margin: 0 0 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                   <strong>Motivo de reasignación:</strong> {{ technician.reassignment_reason }}
                 </p>
 
@@ -2259,7 +2261,7 @@ export const CoordinatorIncidentDetailModal = {
                 <div
                   v-if="pause.is_paused"
                   data-testid="pause-block"
-                  style="background-color: var(--color-canvas, #f9fafb); border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); padding: 12px 14px; margin-bottom: 12px;"
+                  style="background-color: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); padding: 12px 14px; margin-bottom: 12px;"
                 >
                   <!--
                     Site wait pause (Módulo 11, RF-03.2 / RF-04.2): the contractual clock is
@@ -2268,7 +2270,7 @@ export const CoordinatorIncidentDetailModal = {
                   -->
                   <template v-if="pause.is_sla_paused">
                     <h4 :style="{ fontFamily: 'var(--font-display, DM Sans, sans-serif)', fontSize: '14px', fontWeight: '500', color: pausedTokens.color, margin: '0 0 6px' }">
-                      ⏸️ Pausa por espera de sede (SLA pausado)
+                      <VgIcon name="pause-circle" size="sm" /> Pausa por espera de sede (SLA pausado)
                     </h4>
                     <p v-if="pause.reason_category_label" data-testid="pause-reason-category" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate);">
                       <strong>Causa tipificada:</strong> {{ pause.reason_category_label }}
@@ -2293,7 +2295,7 @@ export const CoordinatorIncidentDetailModal = {
                       style="margin: 8px 0 0; background-color: var(--color-warning-bg); border: 1px solid var(--color-warning); border-radius: var(--radius-interactive, 4px); padding: 10px 12px;"
                     >
                       <span style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-warning-text); line-height: 1.45;">
-                        ⏳ La cancelación por inactividad se habilita al superar las {{ inactivityThresholdHours }} horas hábiles de espera de sede (RF-04.3). Mientras tanto, la avería puede reanudarse.
+                        <VgIcon name="clock" size="sm" /> La cancelación por inactividad se habilita al superar las {{ inactivityThresholdHours }} horas hábiles de espera de sede (RF-04.3). Mientras tanto, la avería puede reanudarse.
                       </span>
                     </div>
                     <div
@@ -2303,7 +2305,7 @@ export const CoordinatorIncidentDetailModal = {
                       style="margin: 8px 0 0; background-color: var(--color-error-bg); border: 1px solid var(--color-error); border-radius: var(--radius-interactive, 4px); padding: 10px 12px;"
                     >
                       <strong style="display: block; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-error-text);">
-                        ⚠️ Espera prolongada de cliente: más de {{ inactivityThresholdHours }} horas hábiles sin respuesta de sede (RF-04.2)
+                        <VgIcon name="alert-triangle" size="sm" /> Espera prolongada de cliente: más de {{ inactivityThresholdHours }} horas hábiles sin respuesta de sede (RF-04.2)
                       </strong>
                       <span style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-error-text); line-height: 1.45;">
                         Puede reanudar la avería o cancelarla formalmente con motivo justificado; la máquina quedará fuera de servicio hasta que la sede confirme el acceso (Art. V.1).
@@ -2312,10 +2314,10 @@ export const CoordinatorIncidentDetailModal = {
                   </template>
 
                   <template v-else>
-                    <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 6px;">
-                      🧰 Pausa técnica por repuestos
+                    <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 500; color: var(--color-ink); margin: 0 0 6px;">
+                      <VgIcon name="wrench" size="sm" /> Pausa técnica por repuestos
                     </h4>
-                  <p v-if="pause.reason" style="margin: 0 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f); line-height: 1.45;">
+                  <p v-if="pause.reason" style="margin: 0 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); line-height: 1.45;">
                     {{ pause.reason }}
                   </p>
                   <ul v-if="pause.requested_parts.length" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;">
@@ -2323,25 +2325,25 @@ export const CoordinatorIncidentDetailModal = {
                       v-for="(part, index) in pause.requested_parts"
                       :key="index"
                       data-testid="requested-part"
-                      style="border-top: 1px solid var(--color-hairline, #c8cfda); padding-top: 8px;"
+                      style="border-top: 1px solid var(--color-hairline); padding-top: 8px;"
                     >
                       <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <span style="font-family: ui-monospace, monospace; font-size: 11px; background-color: var(--color-surface-1, #efefef); color: var(--color-ink-secondary, #434c5f); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;">
+                        <span style="font-family: ui-monospace, monospace; font-size: 11px; background-color: var(--color-surface-1); color: var(--color-ink-secondary); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;">
                           {{ part.part_code }}
                         </span>
-                        <span style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f);">
+                        <span style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate);">
                           {{ part.description }} × <strong>{{ part.quantity }}</strong>
                         </span>
-                        <span v-if="part.is_out_of_catalog" data-testid="out-of-catalog-chip" style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 600; background-color: var(--color-warning-bg, #fef8e7); color: var(--color-warning-text, #92400e); border: 1px solid var(--color-warning, #f8b60f); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;">
+                        <span v-if="part.is_out_of_catalog" data-testid="out-of-catalog-chip" style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 600; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;">
                           Fuera de catálogo
                         </span>
                       </div>
-                      <p v-if="part.is_out_of_catalog && part.justification" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary, #434c5f); line-height: 1.45;">
+                      <p v-if="part.is_out_of_catalog && part.justification" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary); line-height: 1.45;">
                         <strong>Justificación técnica:</strong> {{ part.justification }}
                       </p>
                     </li>
                   </ul>
-                  <p v-else style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d);">
+                  <p v-else style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted);">
                     Sin piezas registradas durante la pausa.
                   </p>
                   </template>
@@ -2351,10 +2353,10 @@ export const CoordinatorIncidentDetailModal = {
                 <div
                   v-if="resolution.is_resolved"
                   data-testid="resolution-block"
-                  style="background-color: var(--color-success-bg, #eaf8f1); border: 1px solid var(--color-success, #38bd7d); border-radius: var(--radius-interactive, 4px); padding: 12px 14px; margin-bottom: 12px;"
+                  style="background-color: var(--color-success-bg); border: 1px solid var(--color-success); border-radius: var(--radius-interactive, 4px); padding: 12px 14px; margin-bottom: 12px;"
                 >
-                  <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 500; color: var(--color-success-text, #065f46); margin: 0 0 6px;">
-                    ✅ Resolución técnica documentada
+                  <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 500; color: var(--color-success-text); margin: 0 0 6px;">
+                    <VgIcon name="check-circle" size="sm" /> Resolución técnica documentada
                   </h4>
                   <div
                     v-if="resolutionTaxonomyLabel"
@@ -2363,15 +2365,15 @@ export const CoordinatorIncidentDetailModal = {
                   >
                     {{ resolutionTaxonomyLabel }}
                   </div>
-                  <p style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f); line-height: 1.45;">
+                  <p style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); line-height: 1.45;">
                     <strong>Diagnóstico:</strong> {{ resolution.diagnosis || 'No registrado' }}
                   </p>
-                  <p style="margin: 0 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f); line-height: 1.45;">
+                  <p style="margin: 0 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); line-height: 1.45;">
                     <strong>Acción correctiva:</strong> {{ resolution.corrective_action || 'No registrada' }}
                   </p>
 
                   <div v-if="hasReplacedParts" data-testid="replaced-parts">
-                    <p style="margin: 0 0 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-ink-slate, #2c333f);">
+                    <p style="margin: 0 0 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-ink-slate);">
                       Repuestos sustituidos
                     </p>
                     <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;">
@@ -2379,35 +2381,35 @@ export const CoordinatorIncidentDetailModal = {
                         v-for="(part, index) in resolution.replaced_parts"
                         :key="index"
                         data-testid="replaced-part"
-                        style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); padding: 8px 10px;"
+                        style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); padding: 8px 10px;"
                       >
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                          <span style="font-family: ui-monospace, monospace; font-size: 11px; background-color: var(--color-surface-1, #efefef); color: var(--color-ink-secondary, #434c5f); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;">
+                          <span style="font-family: ui-monospace, monospace; font-size: 11px; background-color: var(--color-surface-1); color: var(--color-ink-secondary); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;">
                             {{ part.part_code }}
                           </span>
-                          <span style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f);">
+                          <span style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate);">
                             {{ part.description }} × <strong>{{ part.quantity }}</strong>
                           </span>
-                          <span v-if="part.is_out_of_catalog" style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 600; background-color: var(--color-warning-bg, #fef8e7); color: var(--color-warning-text, #92400e); border: 1px solid var(--color-warning, #f8b60f); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;">
+                          <span v-if="part.is_out_of_catalog" style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 600; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;">
                             Fuera de catálogo
                           </span>
-                          <span v-if="part.destination_label" style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 600; background-color: var(--color-info-bg, #e5f2fc); color: var(--color-info-text, #003db5); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;">
+                          <span v-if="part.destination_label" style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 600; background-color: var(--color-info-bg); color: var(--color-info-text); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;">
                             Destino: {{ part.destination_label }}
                           </span>
                         </div>
-                        <div style="margin-top: 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary, #434c5f);">
+                        <div style="margin-top: 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary);">
                           Coste unitario congelado: {{ formatCurrency(part.unit_cost_snapshot) }} · Total: {{ formatCurrency(part.total_cost_snapshot) }}
                         </div>
-                        <p v-if="part.notes" style="margin: 4px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary, #434c5f); line-height: 1.45;">
+                        <p v-if="part.notes" style="margin: 4px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary); line-height: 1.45;">
                           {{ part.notes }}
                         </p>
                       </li>
                     </ul>
-                    <p data-testid="total-parts-cost" style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f);">
+                    <p data-testid="total-parts-cost" style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate);">
                       <strong>Coste total de materiales:</strong> {{ formatCurrency(resolution.total_parts_cost) }}
                     </p>
                   </div>
-                  <p v-else data-testid="no-replaced-parts" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                  <p v-else data-testid="no-replaced-parts" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                     Sin sustitución de repuestos (intervención sin coste de material).
                   </p>
                 </div>
@@ -2416,23 +2418,23 @@ export const CoordinatorIncidentDetailModal = {
                 <div
                   v-if="cancellation.is_cancelled"
                   data-testid="cancellation-block"
-                  style="background-color: var(--color-error-bg, #fddfdf); border: 1px solid var(--color-error, #ff5757); border-radius: var(--radius-interactive, 4px); padding: 12px 14px; margin-bottom: 12px;"
+                  style="background-color: var(--color-error-bg); border: 1px solid var(--color-error); border-radius: var(--radius-interactive, 4px); padding: 12px 14px; margin-bottom: 12px;"
                 >
-                  <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 500; color: var(--color-error-text, #b91c1c); margin: 0 0 6px;">
-                    🚫 Descarte justificado
+                  <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 500; color: var(--color-error-text); margin: 0 0 6px;">
+                    <VgIcon name="ban" size="sm" /> Descarte justificado
                   </h4>
-                  <p style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f);">
+                  <p style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate);">
                     <strong>Fecha:</strong> {{ formatDateTime(cancellation.cancelled_at) }}
                   </p>
-                  <p v-if="cancellation.cancelled_by_name" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f);">
+                  <p v-if="cancellation.cancelled_by_name" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate);">
                     <strong>Autorizado por:</strong> {{ cancellation.cancelled_by_name }}
                   </p>
-                  <p style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f); line-height: 1.45;">
+                  <p style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); line-height: 1.45;">
                     <strong>Motivo:</strong> {{ cancellation.reason || 'No registrado' }}
                   </p>
                 </div>
 
-                <p v-if="!pause.is_paused && !resolution.is_resolved && !cancellation.is_cancelled" data-testid="intervention-empty" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d);">
+                <p v-if="!pause.is_paused && !resolution.is_resolved && !cancellation.is_cancelled" data-testid="intervention-empty" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted);">
                   Expediente sin intervención técnica registrada todavía.
                 </p>
               </section>
@@ -2441,11 +2443,11 @@ export const CoordinatorIncidentDetailModal = {
               <section
                 class="info-card detail-section"
                 data-testid="section-comments"
-                style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
+                style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px;">
-                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0;">
-                    💬 Bitácora y Notas de Taller
+                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0;">
+                    <VgIcon name="message-square" size="sm" /> Bitácora y Notas de Taller
                   </h3>
 
                   <!-- Disparador del hilo completo con el recuento total (RF-01.1 / T-COM-16) -->
@@ -2456,8 +2458,8 @@ export const CoordinatorIncidentDetailModal = {
                     :title="'Abrir el hilo de conversación completo (' + commentThreadCount + ' mensajes)'"
                     @click="openCommentThread"
                   >
-                    💬 Hilo completo
-                    <span data-testid="comment-thread-count" style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px; padding: 0 5px; border-radius: var(--radius-interactive, 4px); background-color: var(--color-primary, #2560ff); color: #ffffff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;">
+                    <VgIcon name="message-square" size="sm" /> Hilo completo
+                    <span data-testid="comment-thread-count" style="display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px; padding: 0 5px; border-radius: var(--radius-interactive, 4px); background-color: var(--color-primary); color: var(--color-surface-card); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;">
                       {{ commentThreadCount }}
                     </span>
                   </button>
@@ -2476,30 +2478,30 @@ export const CoordinatorIncidentDetailModal = {
                     :key="comment.id"
                     class="comment-item"
                     data-testid="comment-item"
-                    :style="{ backgroundColor: comment.is_internal ? 'var(--color-warning-bg, #fef8e7)' : '#ffffff', border: comment.is_internal ? '1px solid var(--color-warning, #f8b60f)' : '1px solid var(--color-hairline, #c8cfda)', borderRadius: 'var(--radius-interactive, 4px)', padding: '10px 12px' }"
+                    :style="{ backgroundColor: comment.is_internal ? 'var(--color-warning-bg)' : 'var(--color-surface-card)', border: comment.is_internal ? '1px solid var(--color-warning)' : '1px solid var(--color-hairline)', borderRadius: 'var(--radius-interactive, 4px)', padding: '10px 12px' }"
                   >
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
-                      <strong style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f);">{{ comment.author_name }}</strong>
-                      <span style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 600; background-color: var(--color-surface-1, #efefef); color: var(--color-ink-secondary, #434c5f); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;">
+                      <strong style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate);">{{ comment.author_name }}</strong>
+                      <span style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 600; background-color: var(--color-surface-1); color: var(--color-ink-secondary); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;">
                         {{ comment.author_label }}
                       </span>
                       <span
                         v-if="comment.is_internal"
                         data-testid="comment-internal-chip"
-                        style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 600; background-color: var(--color-warning-bg, #fef8e7); color: var(--color-warning-text, #92400e); border: 1px solid var(--color-warning, #f8b60f); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;"
+                        style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 600; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning); border-radius: var(--radius-interactive, 4px); padding: 2px 6px;"
                       >
-                        🔒 Nota interna de taller
+                        <VgIcon name="lock" size="sm" /> Nota interna de taller
                       </span>
-                      <span style="margin-left: auto; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted, #6c7e9d);">
+                      <span style="margin-left: auto; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted);">
                         {{ comment.created_at_label }}
                       </span>
                     </div>
-                    <p style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f); line-height: 1.5; white-space: pre-wrap;">
+                    <p style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); line-height: 1.5; white-space: pre-wrap;">
                       {{ comment.comment_text }}
                     </p>
                   </div>
                 </div>
-                <p v-else data-testid="comments-empty" style="margin: 0 0 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d);">
+                <p v-else data-testid="comments-empty" style="margin: 0 0 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted);">
                   Sin comentarios registrados todavía.
                 </p>
 
@@ -2508,7 +2510,7 @@ export const CoordinatorIncidentDetailModal = {
                   v-if="canAddComment"
                   class="comment-form-inline"
                   data-testid="comment-form"
-                  style="border-top: 1px solid var(--color-hairline, #c8cfda); padding-top: 12px;"
+                  style="border-top: 1px solid var(--color-hairline); padding-top: 12px;"
                   @submit.prevent="submitComment"
                 >
                   <textarea
@@ -2518,10 +2520,10 @@ export const CoordinatorIncidentDetailModal = {
                     rows="2"
                     placeholder="Escribir comentario o nota técnica..."
                     :disabled="isSubmittingComment"
-                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f); background-color: var(--color-canvas, #f9fafb); border: 1px solid var(--color-hairline-soft, #a9b4c6); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
                   ></textarea>
                   <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px;">
-                    <label style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary, #434c5f); cursor: pointer;">
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary); cursor: pointer;">
                       <input
                         type="checkbox"
                         v-model="isCommentInternal"
@@ -2543,13 +2545,13 @@ export const CoordinatorIncidentDetailModal = {
                     v-if="commentErrorMessage"
                     data-testid="comment-error"
                     role="alert"
-                    style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-error-text, #b91c1c);"
+                    style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-error-text);"
                   >
                     {{ commentErrorMessage }}
                   </p>
                 </form>
-                <p v-else data-testid="comments-sealed" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d);">
-                  🔒 La bitácora está sellada para este estado; el expediente queda en modo consulta.
+                <p v-else data-testid="comments-sealed" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted);">
+                  <VgIcon name="lock" size="sm" /> La bitácora está sellada para este estado; el expediente queda en modo consulta.
                 </p>
               </section>
 
@@ -2558,30 +2560,30 @@ export const CoordinatorIncidentDetailModal = {
                 v-if="hasRefund"
                 class="info-card detail-section refund-card"
                 data-testid="section-refund"
-                style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
+                style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
-                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 8px;">
-                  💰 Reintegro Económico Vinculado
+                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 8px;">
+                  <VgIcon name="coins" size="sm" /> Reintegro Económico Vinculado
                 </h3>
-                <p style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                <p style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                   <strong>Importe reclamado:</strong>
                   <span data-testid="refund-amount">{{ formatCurrency(refund.amount) }}</span>
                   <span v-if="refund.compensation_method_label"> · {{ refund.compensation_method_label }}</span>
                 </p>
-                <p style="margin: 0 0 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                <p style="margin: 0 0 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                   <strong>Expediente:</strong> {{ refund.claim_code || '—' }} · <strong>Estado:</strong> {{ refund.status_label || '—' }}
                 </p>
-                <p v-if="refund.contact_phone_masked" data-testid="refund-phone" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f);">
+                <p v-if="refund.contact_phone_masked" data-testid="refund-phone" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate);">
                   <strong>Teléfono de contacto (enmascarado):</strong> {{ refund.contact_phone_masked }}
                 </p>
-                <p v-if="refund.iban_masked" data-testid="refund-iban" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f);">
+                <p v-if="refund.iban_masked" data-testid="refund-iban" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate);">
                   <strong>Cuenta bancaria (enmascarada):</strong> {{ refund.iban_masked }}
                 </p>
-                <p v-if="refund.technician_finding || refund.cash_custody_action" data-testid="refund-inspection" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f);">
+                <p v-if="refund.technician_finding || refund.cash_custody_action" data-testid="refund-inspection" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate);">
                   <strong>Inspección del monedero:</strong> {{ refundFindingLabel }}
                   <span v-if="refundCustodyLabel"> · {{ refundCustodyLabel }}</span>
                 </p>
-                <p v-if="refund.technician_notes" style="margin: 0 0 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f); line-height: 1.45;">
+                <p v-if="refund.technician_notes" style="margin: 0 0 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary); line-height: 1.45;">
                   <strong>Notas de inspección:</strong> {{ refund.technician_notes }}
                 </p>
                 <a
@@ -2589,9 +2591,9 @@ export const CoordinatorIncidentDetailModal = {
                   class="vg-link"
                   data-testid="refund-link"
                   :href="refund.refund_tab_url"
-                  style="display: inline-block; margin-top: 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-primary, #2560ff);"
+                  style="display: inline-block; margin-top: 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-primary);"
                 >
-                  Abrir expediente en la bandeja de Reintegros ↗
+                  Abrir expediente en la bandeja de Reintegros
                 </a>
               </section>
 
@@ -2603,7 +2605,7 @@ export const CoordinatorIncidentDetailModal = {
                 style="background-color: var(--color-surface-card); border: 1px solid var(--color-primary); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
                 <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 500; color: var(--color-slate); margin: 0 0 6px;">
-                  🧾 Resolver Avería desde Coordinación
+                  <VgIcon name="file-text" size="sm" /> Resolver Avería desde Coordinación
                 </h4>
                 <p style="margin: 0 0 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted); line-height: 1.45;">
                   El diagnóstico y la acción exigen 20 caracteres reales cada uno. La causa raíz y su solución estandarizada son obligatorias e independientes de esos textos.
@@ -2728,10 +2730,10 @@ export const CoordinatorIncidentDetailModal = {
                 v-if="isAssignPanelOpen"
                 class="inline-action-panel"
                 data-testid="assign-panel"
-                style="background-color: #ffffff; border: 1px solid var(--color-primary, #2560ff); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
+                style="background-color: var(--color-surface-card); border: 1px solid var(--color-primary); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
-                <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 10px;">
-                  {{ isReassign ? '🔁 Reasignar Técnico' : '👷 Asignar Técnico' }}
+                <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 500; color: var(--color-ink); margin: 0 0 10px;">
+                  <VgIcon :name="isReassign ? 'refresh-cw' : 'user'" size="sm" /> {{ isReassign ? 'Reasignar Técnico' : 'Asignar Técnico' }}
                 </h4>
                 <AssignSuggestionPanel
                   v-if="!isReassign"
@@ -2742,7 +2744,7 @@ export const CoordinatorIncidentDetailModal = {
                   :busy="isSubmittingAssign"
                   @select="applyDetailSuggestedTechnician"
                 />
-                <label for="assign-technician-select" style="display: block; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-ink-secondary, #434c5f); margin-bottom: 4px;">
+                <label for="assign-technician-select" style="display: block; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-ink-secondary); margin-bottom: 4px;">
                   {{ isReassign ? 'Nuevo técnico responsable' : 'Técnico de ruta activo' }}
                 </label>
                 <select
@@ -2751,7 +2753,7 @@ export const CoordinatorIncidentDetailModal = {
                   class="vg-select"
                   data-testid="assign-technician-select"
                   :disabled="isSubmittingAssign || isLoadingTechnicians"
-                  style="width: 100%; max-width: 420px; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f); background-color: var(--color-canvas, #f9fafb); border: 1px solid var(--color-hairline-soft, #a9b4c6); border-radius: var(--radius-interactive, 4px); padding: 8px 12px;"
+                  style="width: 100%; max-width: 420px; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px;"
                   @change="markDetailTechnicianChosen"
                 >
                   <option :value="null">Selecciona un técnico…</option>
@@ -2759,17 +2761,17 @@ export const CoordinatorIncidentDetailModal = {
                     {{ technician.name }} ({{ technician.active_assigned_incidents_count }} avisos activos)
                   </option>
                 </select>
-                <p v-if="isLoadingTechnicians" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted, #6c7e9d);">
+                <p v-if="isLoadingTechnicians" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted);">
                   Cargando técnicos activos…
                 </p>
-                <p v-if="techniciansErrorMessage" data-testid="assign-technicians-error" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-error-text, #b91c1c);">
+                <p v-if="techniciansErrorMessage" data-testid="assign-technicians-error" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-error-text);">
                   {{ techniciansErrorMessage }}
                 </p>
-                <p v-if="isReassign && reassignableTechnicians.length === 0" data-testid="assign-no-alternatives" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-warning-text, #92400e);">
+                <p v-if="isReassign && reassignableTechnicians.length === 0" data-testid="assign-no-alternatives" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-warning-text);">
                   No hay otro técnico activo disponible para reasignar este aviso.
                 </p>
                 <div v-if="isReassign" style="margin-top: 12px;">
-                  <label for="assign-reason-input" style="display: block; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-ink-secondary, #434c5f); margin-bottom: 4px;">
+                  <label for="assign-reason-input" style="display: block; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-ink-secondary); margin-bottom: 4px;">
                     Motivo obligatorio de la reasignación
                   </label>
                   <textarea
@@ -2780,11 +2782,11 @@ export const CoordinatorIncidentDetailModal = {
                     rows="3"
                     placeholder="Explica por qué cambia el técnico responsable (mínimo 10 caracteres)..."
                     :disabled="isSubmittingAssign"
-                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f); background-color: var(--color-canvas, #f9fafb); border: 1px solid var(--color-hairline-soft, #a9b4c6); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
                   ></textarea>
                   <span
                     data-testid="assign-reason-counter"
-                    :style="{ fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '12px', fontWeight: '600', color: isReassignReasonValid ? 'var(--color-success-text, #065f46)' : 'var(--color-ink-muted, #6c7e9d)' }"
+                    :style="{ fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '12px', fontWeight: '600', color: isReassignReasonValid ? 'var(--color-success-text)' : 'var(--color-ink-muted)' }"
                   >
                     {{ reassignReasonCounterLabel }}
                   </span>
@@ -2825,7 +2827,7 @@ export const CoordinatorIncidentDetailModal = {
                     {{ isSubmittingAssign ? (isReassign ? 'Reasignando…' : 'Asignando…') : (isReassign ? 'Confirmar Reasignación' : 'Confirmar Asignación') }}
                   </button>
                 </div>
-                <p v-if="assignErrorMessage" data-testid="assign-error" role="alert" style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-error-text, #b91c1c);">
+                <p v-if="assignErrorMessage" data-testid="assign-error" role="alert" style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-error-text);">
                   {{ assignErrorMessage }}
                 </p>
               </div>
@@ -2834,10 +2836,10 @@ export const CoordinatorIncidentDetailModal = {
                 v-if="isCancelPanelOpen"
                 class="inline-action-panel panel-danger"
                 data-testid="cancel-panel"
-                style="background-color: #ffffff; border: 1px solid var(--color-error, #ff5757); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
+                style="background-color: var(--color-surface-card); border: 1px solid var(--color-error); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
-                <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 500; color: var(--color-error-text, #b91c1c); margin: 0 0 10px;">
-                  🚫 Descartar Incidencia (Cancelación Justificada)
+                <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 500; color: var(--color-error-text); margin: 0 0 10px;">
+                  <VgIcon name="ban" size="sm" /> Descartar Incidencia (Cancelación Justificada)
                 </h4>
                 <textarea
                   v-model="cancelReason"
@@ -2846,12 +2848,12 @@ export const CoordinatorIncidentDetailModal = {
                   rows="3"
                   placeholder="Motivo del descarte (mínimo 20 caracteres)..."
                   :disabled="isSubmittingCancel"
-                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate, #2c333f); background-color: var(--color-canvas, #f9fafb); border: 1px solid var(--color-hairline-soft, #a9b4c6); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
                 ></textarea>
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; flex-wrap: wrap;">
                   <span
                     data-testid="cancel-counter"
-                    :style="{ fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '12px', fontWeight: '600', color: isCancelReasonValid ? 'var(--color-success-text, #065f46)' : 'var(--color-ink-muted, #6c7e9d)' }"
+                    :style="{ fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '12px', fontWeight: '600', color: isCancelReasonValid ? 'var(--color-success-text)' : 'var(--color-ink-muted)' }"
                   >
                     {{ cancelReasonLength }} / 20 caracteres
                   </span>
@@ -2876,7 +2878,7 @@ export const CoordinatorIncidentDetailModal = {
                     </button>
                   </div>
                 </div>
-                <p v-if="cancelErrorMessage" data-testid="cancel-error" role="alert" style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-error-text, #b91c1c);">
+                <p v-if="cancelErrorMessage" data-testid="cancel-error" role="alert" style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-error-text);">
                   {{ cancelErrorMessage }}
                 </p>
               </div>
@@ -2893,7 +2895,7 @@ export const CoordinatorIncidentDetailModal = {
                 style="border: 1px solid var(--color-error); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
                 <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 500; color: var(--color-error-text); margin: 0 0 10px;">
-                  🚫 Cancelar por Inactividad de Sede (más de {{ inactivityThresholdHours }} h hábiles)
+                  <VgIcon name="ban" size="sm" /> Cancelar por Inactividad de Sede (más de {{ inactivityThresholdHours }} h hábiles)
                 </h4>
                 <p style="margin: 0 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary); line-height: 1.45;">
                   La avería pasa a <strong>CANCELADA</strong>, la máquina queda <strong>fuera de servicio (bloqueada por acceso)</strong> y el reintegro vinculado se desvincula para liquidación central. El motivo justificado queda sellado en el historial inmutable (Art. III).
@@ -2961,7 +2963,7 @@ export const CoordinatorIncidentDetailModal = {
                   style="position: absolute; top: 12px; right: 12px;"
                   @click="closePhotoZoom"
                 >
-                  ✕ Cerrar vista
+                  <VgIcon name="x" size="sm" /> Cerrar vista
                 </button>
               </div>
             </template>
@@ -2970,7 +2972,7 @@ export const CoordinatorIncidentDetailModal = {
               v-else
               class="detail-feedback"
               data-testid="incident-detail-empty"
-              style="padding: 48px 20px; text-align: center; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted, #6c7e9d);"
+              style="padding: 48px 20px; text-align: center; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted);"
             >
               Seleccione un aviso de la bandeja para inspeccionar su expediente.
             </p>
@@ -2980,7 +2982,7 @@ export const CoordinatorIncidentDetailModal = {
           <footer
             class="modal-footer incident-detail-footer"
             data-testid="incident-detail-footer"
-            style="flex: 0 0 auto; background-color: #ffffff; justify-content: space-between; gap: 12px; flex-wrap: wrap;"
+            style="flex: 0 0 auto; background-color: var(--color-surface-card); justify-content: space-between; gap: 12px; flex-wrap: wrap;"
           >
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
               <span
@@ -3000,7 +3002,7 @@ export const CoordinatorIncidentDetailModal = {
                 :disabled="isSubmittingResume"
                 @click="confirmResumePause"
               >
-                {{ isSubmittingResume ? 'Reanudando…' : '▶️ Reanudar Intervención' }}
+                <VgIcon name="play" v-if="!isSubmittingResume" size="sm" /> {{ isSubmittingResume ? 'Reanudando…' : 'Reanudar Intervención' }}
               </button>
               <button
                 v-if="canCancelInactivity && !isInactivityPanelOpen"

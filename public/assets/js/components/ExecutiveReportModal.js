@@ -11,13 +11,16 @@
  * 3. Tarjetas ejecutivas compactas de MTTR global, tasa de resolución y backlog.
  * 4. Cuadro de Alertas Sanitarias: Alimentos Perecederos (SLA 4h, Art. II Constitución).
  * 5. Tablas sintéticas de rendimiento por sede y tipologías de avería.
- * 6. Botones de acción: "🖨️ Imprimir / Guardar como PDF" y "✕ Cerrar".
+ * 6. Botones de acción: "Imprimir / Guardar como PDF" y "Cerrar".
  * 
  * Dogma Vanilla: Vue 3 Options API vía ES Modules (cero dependencias de npm).
  */
 
+import { VgIcon } from './VgIcon.js';
+
 export const ExecutiveReportModal = {
   name: 'ExecutiveReportModal',
+  components: { VgIcon },
   props: {
     show: {
       type: Boolean,
@@ -106,25 +109,30 @@ export const ExecutiveReportModal = {
       <div class="executive-report-print-zone" style="max-width: 210mm; width: 100%;">
         
         <!-- Barra de Acciones Superior (Oculta en Impresión) -->
-        <div class="executive-report-actions no-print" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; background: #ffffff; padding: 12px 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
+        <div class="executive-report-actions no-print" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; background: var(--color-surface-card); padding: 12px 20px; border-radius: var(--radius-card); box-shadow: var(--shadow-card);">
           <div>
-            <span style="font-weight: 700; color: #000000; font-size: 14px;">📄 Previsualización de Informe Ejecutivo</span>
-            <span style="font-size: 12px; color: #64748b; margin-left: 8px;">Listo para impresión directa o guardado en PDF</span>
+            <span style="font-weight: 700; color: var(--color-ink); font-size: 14px; display: inline-flex; align-items: center; gap: 6px;">
+              <VgIcon name="file-text" size="sm" />
+              Previsualización de Informe Ejecutivo
+            </span>
+            <span style="font-size: 12px; color: var(--color-ink-muted); margin-left: 8px;">Listo para impresión directa o guardado en PDF</span>
           </div>
-          <div style="display: flex; gap: 10px;">
+          <div class="vg-action-group" style="display: flex; gap: 10px;">
             <button
               type="button"
+              class="vg-btn vg-btn-primary"
               @click="printReport"
-              style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; background: #2560ff; color: #ffffff; border: none; border-radius: 4px; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.2s ease;"
             >
-              <span>🖨️ Imprimir / Guardar PDF</span>
+              <VgIcon name="printer" size="sm" />
+              <span>Imprimir / Guardar PDF</span>
             </button>
             <button
               type="button"
+              class="vg-btn vg-btn-secondary"
               @click="closeModal"
-              style="padding: 8px 14px; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer;"
             >
-              ✕ Cerrar
+              <VgIcon name="x" size="sm" />
+              <span>Cerrar</span>
             </button>
           </div>
         </div>
@@ -136,10 +144,10 @@ export const ExecutiveReportModal = {
           <div class="executive-report-header">
             <div>
               <div class="executive-brand-title">
-                <span style="background: #2560ff; color: #ffffff; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 16px;">V</span>
+                <span style="background: var(--color-primary); color: var(--color-surface-card); width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-interactive); font-size: 16px;">V</span>
                 <span>VendGuard</span>
               </div>
-              <div style="font-size: 13px; font-weight: 600; color: #475569;">
+              <div style="font-size: 13px; font-weight: 600; color: var(--color-ink-secondary);">
                 Informe Ejecutivo de Rendimiento Técnico y Auditoría SLA
               </div>
             </div>
@@ -176,7 +184,7 @@ export const ExecutiveReportModal = {
 
             <div class="executive-kpi-box">
               <div class="executive-kpi-label">Incidencias Críticas</div>
-              <div class="executive-kpi-value" :style="{ color: (kpis.critical_sla_breaches || 0) > 0 ? '#b91c1c' : '#0f172a' }">
+              <div class="executive-kpi-value" :style="{ color: (kpis.critical_sla_breaches || 0) > 0 ? 'var(--color-error-text)' : 'var(--color-ink)' }">
                 {{ kpis.critical_sla_breaches || 0 }}
               </div>
               <div class="executive-kpi-sub">Fuera de SLA</div>
@@ -191,21 +199,22 @@ export const ExecutiveReportModal = {
           <!-- Banner Alimentos Perecederos (Art. II Constitución) -->
           <div
             class="executive-sla-banner"
-            :style="{ backgroundColor: perishable.status === 'BREACHED' ? '#fff1f2' : '#f0fdf4', border: '1px solid ' + (perishable.status === 'BREACHED' ? '#fca5a5' : '#bbf7d0') }"
+            :style="{ backgroundColor: perishable.status === 'BREACHED' ? 'var(--color-error-bg)' : 'var(--color-success-bg)', border: '1px solid ' + (perishable.status === 'BREACHED' ? 'var(--color-error-border)' : 'var(--color-success-border)') }"
           >
             <div>
-              <div style="font-weight: 700; font-size: 13px;" :style="{ color: perishable.status === 'BREACHED' ? '#991b1b' : '#166534' }">
-                🥪 Alimentos Perecederos (Seguridad Alimentaria - Art. II Constitución)
+              <div style="font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px;" :style="{ color: perishable.status === 'BREACHED' ? 'var(--color-error-text)' : 'var(--color-success-text)' }">
+                <VgIcon name="snowflake" size="sm" />
+                Alimentos Perecederos (Seguridad Alimentaria - Art. II Constitución)
               </div>
-              <div style="font-size: 12px; margin-top: 2px;" :style="{ color: perishable.status === 'BREACHED' ? '#7f1d1d' : '#14532d' }">
+              <div style="font-size: 12px; margin-top: 2px;" :style="{ color: perishable.status === 'BREACHED' ? 'var(--color-error-text)' : 'var(--color-success-text)' }">
                 Umbral objetivo fijo: <strong>4.0 horas</strong>. Tiempo medio actual registrado: 
                 <strong>{{ perishable.current_mttr_hours !== null && perishable.current_mttr_hours !== undefined ? perishable.current_mttr_hours + ' horas' : 'Sin datos' }}</strong>.
               </div>
             </div>
             <div>
               <span
-                style="display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700;"
-                :style="{ backgroundColor: perishable.status === 'BREACHED' ? '#dc2626' : (perishable.status === 'COMPLIANT' ? '#16a34a' : '#64748b'), color: '#ffffff' }"
+                style="display: inline-block; padding: 4px 10px; border-radius: var(--radius-interactive); font-size: 11px; font-weight: 700;"
+                :style="{ backgroundColor: perishable.status === 'BREACHED' ? 'var(--color-error)' : (perishable.status === 'COMPLIANT' ? 'var(--color-success-text)' : 'var(--color-ink-muted)'), color: 'var(--color-surface-card)' }"
               >
                 {{ perishable.status === 'BREACHED' ? 'INCUMPLIDO (> 4h)' : (perishable.status === 'COMPLIANT' ? 'CUMPLE SLA (≤ 4h)' : 'SIN DATOS') }}
               </span>
@@ -215,21 +224,22 @@ export const ExecutiveReportModal = {
           <!-- Banner Parque General -->
           <div
             class="executive-sla-banner"
-            :style="{ backgroundColor: general.status === 'BREACHED' ? '#fff1f2' : '#f8fafc', border: '1px solid ' + (general.status === 'BREACHED' ? '#fca5a5' : '#cbd5e1') }"
+            :style="{ backgroundColor: general.status === 'BREACHED' ? 'var(--color-error-bg)' : 'var(--color-surface-1)', border: '1px solid ' + (general.status === 'BREACHED' ? 'var(--color-error-border)' : 'var(--color-neutral-border)') }"
           >
             <div>
-              <div style="font-weight: 700; font-size: 13px; color: #1e293b;">
-                ☕ Parque Estándar (Bebidas Calientes, Snacks y Sólidos)
+              <div style="font-weight: 700; font-size: 13px; color: var(--color-ink); display: flex; align-items: center; gap: 6px;">
+                <VgIcon name="shield-check" size="sm" />
+                Parque Estándar (Bebidas Calientes, Snacks y Sólidos)
               </div>
-              <div style="font-size: 12px; margin-top: 2px; color: #475569;">
+              <div style="font-size: 12px; margin-top: 2px; color: var(--color-ink-secondary);">
                 Umbral objetivo estándar: <strong>24.0 horas</strong>. Tiempo medio actual: 
                 <strong>{{ general.current_mttr_hours !== null && general.current_mttr_hours !== undefined ? general.current_mttr_hours + ' horas' : 'Sin datos' }}</strong>.
               </div>
             </div>
             <div>
               <span
-                style="display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700;"
-                :style="{ backgroundColor: general.status === 'BREACHED' ? '#dc2626' : (general.status === 'COMPLIANT' ? '#16a34a' : '#64748b'), color: '#ffffff' }"
+                style="display: inline-block; padding: 4px 10px; border-radius: var(--radius-interactive); font-size: 11px; font-weight: 700;"
+                :style="{ backgroundColor: general.status === 'BREACHED' ? 'var(--color-error)' : (general.status === 'COMPLIANT' ? 'var(--color-success-text)' : 'var(--color-ink-muted)'), color: 'var(--color-surface-card)' }"
               >
                 {{ general.status === 'BREACHED' ? 'INCUMPLIDO' : (general.status === 'COMPLIANT' ? 'CUMPLE SLA' : 'SIN DATOS') }}
               </span>
@@ -254,23 +264,23 @@ export const ExecutiveReportModal = {
             </thead>
             <tbody>
               <tr v-if="locations.length === 0">
-                <td colspan="6" style="text-align: center; color: #64748b; padding: 14px;">
+                <td colspan="6" style="text-align: center; color: var(--color-ink-muted); padding: 14px;">
                   No hay datos operativos de sedes para el período.
                 </td>
               </tr>
               <tr v-for="loc in locations" :key="loc.location_id">
                 <td style="font-weight: 600;">
                   {{ loc.location_name }}
-                  <span v-if="!loc.is_active" style="font-size: 10px; color: #64748b;">(Inactivo)</span>
+                  <span v-if="!loc.is_active" style="font-size: 10px; color: var(--color-ink-muted);">(Inactivo)</span>
                 </td>
                 <td style="text-align: center; font-family: monospace;">{{ loc.site_code }}</td>
                 <td style="text-align: center; font-weight: 600;">{{ loc.tickets_resolved }}</td>
-                <td style="color: #2560ff; font-weight: 600;">{{ loc.mttr_formatted }}</td>
+                <td style="color: var(--color-primary); font-weight: 600;">{{ loc.mttr_formatted }}</td>
                 <td>{{ loc.mttr_hours !== null && loc.mttr_hours !== undefined ? loc.mttr_hours + 'h' : 'N/A' }}</td>
                 <td>
                   <span
                     style="font-size: 11px; font-weight: 700;"
-                    :style="{ color: loc.sla_status === 'BREACHED' ? '#b91c1c' : '#15803d' }"
+                    :style="{ color: loc.sla_status === 'BREACHED' ? 'var(--color-error-text)' : 'var(--color-success-text)' }"
                   >
                     {{ loc.sla_status === 'BREACHED' ? 'Incumplido' : (loc.sla_status === 'COMPLIANT' ? 'Cumple' : 'Sin datos') }}
                   </span>
@@ -294,14 +304,14 @@ export const ExecutiveReportModal = {
             </thead>
             <tbody>
               <tr v-if="categories.length === 0">
-                <td colspan="3" style="text-align: center; color: #64748b; padding: 14px;">
+                <td colspan="3" style="text-align: center; color: var(--color-ink-muted); padding: 14px;">
                   No hay incidencias registradas en este período.
                 </td>
               </tr>
               <tr v-for="cat in categories" :key="cat.category">
                 <td style="font-weight: 600;">{{ formatCategoryName(cat.category) }}</td>
                 <td style="text-align: center; font-weight: 600;">{{ cat.tickets_resolved }}</td>
-                <td style="color: #2560ff; font-weight: 600;">{{ cat.mttr_formatted }}</td>
+                <td style="color: var(--color-primary); font-weight: 600;">{{ cat.mttr_formatted }}</td>
               </tr>
             </tbody>
           </table>

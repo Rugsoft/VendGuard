@@ -32,6 +32,7 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import fs from 'node:fs';
 import { MetricCards } from '../../public/assets/js/components/MetricCards.js';
 import { MetricBreakdownTable } from '../../public/assets/js/components/MetricBreakdownTable.js';
 
@@ -105,8 +106,8 @@ const cardsInstance = {
 };
 
 const trendComp = MetricCards.computed.trend.call(cardsInstance);
-assert('1.1 Tendencia negativa indica mejora en verde', trendComp.color === '#16a34a' && trendComp.text.includes('Mejora'));
-assert('1.2 Icono de tendencia hacia abajo (reducción tiempo)', trendComp.icon === '↓');
+assert('1.1 Tendencia negativa indica mejora con token de éxito', trendComp.color === 'var(--color-success-text)' && trendComp.text.includes('Mejora'));
+assert('1.2 Tendencia negativa expone vgIcon de mejora', trendComp.vgIcon === 'check-circle' && !('icon' in trendComp));
 
 const perishableBadgeComp = MetricCards.computed.perishableStatusBadge.call(cardsInstance);
 assert('1.3 Perecedero compliant muestra badge verde', perishableBadgeComp.class === 'vg-badge-success');
@@ -131,7 +132,7 @@ const breachedInstance = {
 };
 
 const trendBreached = MetricCards.computed.trend.call(breachedInstance);
-assert('1.5 Tendencia positiva (aumento) indica empeoramiento en rojo', trendBreached.color === '#dc2626' && trendBreached.text.includes('Aumento'));
+assert('1.5 Tendencia positiva (aumento) indica empeoramiento con token de error', trendBreached.color === 'var(--color-error-text)' && trendBreached.text.includes('Aumento') && trendBreached.vgIcon === 'alert-triangle');
 
 const perishableBadgeBreached = MetricCards.computed.perishableStatusBadge.call(breachedInstance);
 assert('1.6 Perecedero superando 4h muestra badge de incumplimiento crítico', perishableBadgeBreached.class === 'vg-badge-critical');
@@ -281,7 +282,7 @@ const perishableBreached = filteredMachines.find(m => m.machine_type === 'PERISH
 assert('2.8 Perecedero con 5.3h reporta incumplimiento crítico (BREACHED)', perishableBreached.sla_status === 'BREACHED');
 
 const badgeBreached = MetricBreakdownTable.methods.getSlaBadge('BREACHED', 5.3, 4.0);
-assert('2.9 Badge de SLA incumplido tiene fondo rojo (#fee2e2)', badgeBreached.bg === '#fee2e2');
+assert('2.9 Badge de SLA incumplido usa tokens semánticos de error', badgeBreached.bg === 'var(--color-error-bg)' && badgeBreached.color === 'var(--color-error-text)' && badgeBreached.border === 'var(--color-error-border)');
 
 // 2.4 Tab Categorías y Dualismo Lingüístico
 tableContext.activeTab = 'category';
@@ -294,7 +295,7 @@ assert('2.11 Traduce categoría TEMPERATURE_COLD al español con indicación san
 // 2.5 Indicador de Reintervenciones por Garantía (EARS 2.3.1, Art. V.6)
 const template = MetricBreakdownTable.template;
 assert('2.12 El template declara la columna Reinterv. 48h solo en la pestaña de técnicos', template.includes("activeTab === 'technician'") && template.includes('Reinterv. 48h'));
-assert('2.13 El template muestra warranty_reopens con chip de reincidencia', template.includes('warranty_reopens') && template.includes('🛡️'));
+assert('2.13 El template muestra warranty_reopens con chip de reincidencia e icono VgIcon', template.includes('warranty_reopens') && template.includes('<VgIcon name="shield-check"'));
 assert('2.14 El indicador se documenta como reincidencia, no como carga ni MTTR', template.includes('no es carga pendiente ni afecta al MTTR'));
 
 const jordiRow = MetricBreakdownTable.computed.filteredItems.call({ ...tableContext, activeTab: 'technician', searchQuery: '' }).find(i => i.technician_id === 2);
@@ -302,6 +303,44 @@ assert('2.15 La fila de técnicos con 1 reincidencia queda disponible para el ch
 
 const carlosRow = MetricBreakdownTable.computed.filteredItems.call({ ...tableContext, activeTab: 'technician', searchQuery: '' }).find(i => i.technician_id === 5);
 assert('2.16 Técnicos sin reaperturas reportan warranty_reopens = 0', carlosRow !== undefined && carlosRow.warranty_reopens === 0);
+
+// -------------------------------------------------------------
+// 3. T-M45-07 · Paridad Estudio Cálido en MetricCards y MetricBreakdownTable
+// -------------------------------------------------------------
+console.log('\n--- 3. T-M45-07 · Tokens, VgIcon y primitivas ---');
+
+const cardsSource = fs.readFileSync(new URL('../../public/assets/js/components/MetricCards.js', import.meta.url), 'utf8');
+const tableSource = fs.readFileSync(new URL('../../public/assets/js/components/MetricBreakdownTable.js', import.meta.url), 'utf8');
+const emojiPattern = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
+
+assert('3.1 MetricCards registra VgIcon y consume trend.vgIcon',
+  MetricCards.components?.VgIcon !== undefined &&
+  MetricCards.template.includes('<VgIcon') &&
+  MetricCards.template.includes('trend.vgIcon'));
+assert('3.2 MetricCards badges usan tokens semánticos de error y éxito',
+  perishableBadgeComp.bg === 'var(--color-success-bg)' &&
+  perishableBadgeComp.color === 'var(--color-success-text)' &&
+  perishableBadgeComp.border === 'var(--color-success-border)' &&
+  perishableBadgeBreached.bg === 'var(--color-error-bg)' &&
+  perishableBadgeBreached.color === 'var(--color-error-text)' &&
+  perishableBadgeBreached.border === 'var(--color-error-border)');
+assert('3.3 MetricBreakdownTable registra VgIcon y lo usa en reincidencia y perecederos',
+  MetricBreakdownTable.components?.VgIcon !== undefined &&
+  MetricBreakdownTable.template.includes('<VgIcon name="shield-check"') &&
+  MetricBreakdownTable.template.includes('<VgIcon name="snowflake"'));
+assert('3.4 MetricBreakdownTable migra las pestañas a .vg-btn y .vg-action-group',
+  MetricBreakdownTable.template.includes('vg-action-group') &&
+  MetricBreakdownTable.template.includes('vg-btn vg-btn-sm') &&
+  !MetricBreakdownTable.template.includes("backgroundColor: activeTab === 'location'"));
+assert('3.5 MetricBreakdownTable usa las primitivas .vg-table-wrap, .vg-table y .vg-empty-state',
+  MetricBreakdownTable.template.includes('vg-table-wrap') &&
+  MetricBreakdownTable.template.includes('vg-table') &&
+  MetricBreakdownTable.template.includes('vg-empty-state'));
+assert('3.6 MetricCards y MetricBreakdownTable quedan sin hex ni emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(cardsSource) &&
+  !/#[0-9a-fA-F]{3,8}\b/.test(tableSource) &&
+  !emojiPattern.test(MetricCards.template) &&
+  !emojiPattern.test(MetricBreakdownTable.template));
 
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions} aserciones superadas exitosamente (100% PASS).`);

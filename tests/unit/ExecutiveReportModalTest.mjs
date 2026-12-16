@@ -178,6 +178,32 @@ assert('3.5 Aísla .executive-report-print-zone como visible', cssContent.includ
 assert('3.6 Oculta elementos no imprimibles (.no-print, button, nav)', cssContent.includes('.no-print') && cssContent.includes('button'));
 assert('3.7 Aplica page-break-inside: avoid para evitar saltos cortados', cssContent.includes('page-break-inside: avoid'));
 
+// -------------------------------------------------------------
+// 4. T-M45-07 · Paridad Estudio Cálido y blanco A4 preservado
+// -------------------------------------------------------------
+console.log('\n--- 4. T-M45-07 · Tokens, VgIcon y botones .vg-btn ---');
+
+const reportSource = fs.readFileSync(new URL('../../public/assets/js/components/ExecutiveReportModal.js', import.meta.url), 'utf8');
+const reportTemplate = ExecutiveReportModal.template;
+const reportButtons = reportTemplate.match(/<button[\s\S]*?>/g) || [];
+const emojiPattern = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
+
+assert('4.1 ExecutiveReportModal registra VgIcon y lo usa en la plantilla',
+  ExecutiveReportModal.components?.VgIcon !== undefined && reportTemplate.includes('<VgIcon'));
+assert('4.2 ExecutiveReportModal queda sin literales hex ni emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(reportSource) && !emojiPattern.test(reportTemplate));
+assert('4.3 Todos los botones del informe usan variantes .vg-btn',
+  reportButtons.length > 0 && reportButtons.every((button) => button.includes('vg-btn')));
+assert('4.4 El informe conserva las clases executive-report-* y window.print()',
+  reportTemplate.includes('executive-report-print-zone') &&
+  reportTemplate.includes('executive-report-sheet') &&
+  reportTemplate.includes('executive-report-actions') &&
+  reportSource.includes('window.print()'));
+assert('4.5 metrics-print.css conserva el blanco A4 y el bloque @media print',
+  cssContent.includes('background-color: #ffffff') &&
+  cssContent.includes('@media print') &&
+  cssContent.includes('size: A4 portrait'));
+
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions} aserciones superadas exitosamente (100% PASS).`);
 console.log(' CONDICIÓN T-MET-14 VERIFICADA SATISFACTORIAMENTE.');

@@ -31,6 +31,7 @@ globalThis.window = {
   open: () => {}
 };
 
+import fs from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { AuditLogViewer } from '../../public/assets/js/components/AuditLogViewer.js';
 import { AUDIT_ACTION_CATALOG } from '../../public/assets/js/utils/AuditActionLabels.js';
@@ -279,6 +280,29 @@ const allBadges = AUDIT_ACTION_CATALOG.map((entry) => instance.formatActionBadge
 assert('6.11 Todas las insignias del catálogo usan tokens var(--color-*) sin hex',
   allBadges.every((badge) => [badge.bg, badge.color, badge.border]
     .every((value) => /^var\(--color-[a-z0-9-]+\)$/.test(value))));
+
+// -------------------------------------------------------------
+// 7. T-M45-07 · Paridad Estudio Cálido
+// -------------------------------------------------------------
+console.log('\n--- 7. T-M45-07 · Tokens, VgIcon y primitivas ---');
+
+const auditSource = fs.readFileSync(new URL('../../public/assets/js/components/AuditLogViewer.js', import.meta.url), 'utf8');
+const auditTemplate = AuditLogViewer.template;
+const auditButtons = auditTemplate.match(/<button[\s\S]*?>/g) || [];
+const emojiPattern = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
+
+assert('7.1 AuditLogViewer registra VgIcon y lo usa en la plantilla',
+  AuditLogViewer.components?.VgIcon !== undefined && auditTemplate.includes('<VgIcon'));
+assert('7.2 AuditLogViewer queda sin literales hex ni emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(auditSource) && !emojiPattern.test(auditTemplate));
+assert('7.3 Todos los botones de AuditLogViewer usan variantes .vg-btn',
+  auditButtons.length > 0 && auditButtons.every((button) => button.includes('vg-btn')));
+assert('7.4 AuditLogViewer usa las primitivas .vg-table-wrap, .vg-table y .vg-empty-state',
+  auditTemplate.includes('vg-table-wrap') &&
+  auditTemplate.includes('vg-table') &&
+  auditTemplate.includes('vg-empty-state'));
+assert('7.5 AuditLogViewer elimina manejadores inline con hex',
+  !auditTemplate.includes('onmouseover=') && !auditTemplate.includes('onmouseout='));
 
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions} aserciones superadas exitosamente (100% PASS).`);

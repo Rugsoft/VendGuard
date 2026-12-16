@@ -31,6 +31,7 @@ const storageMock = (() => {
 })();
 globalThis.localStorage = storageMock;
 
+import fs from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { store, clearSession, setInternalSession } from '../../public/assets/js/store.js';
 import { CoordinatorDashboardView } from '../../public/assets/js/views/CoordinatorDashboardView.js';
@@ -1452,6 +1453,30 @@ assert('17.9 The dashboard mounts the center and forwards its outbox updates',
 assert('17.10 The badge shows up only when there are permanent failures',
   dashboardTemplate.includes('v-if="hasPermanentNotificationFailures"') &&
   !dashboardTemplate.includes('v-if="permanentNotificationFailures"'));
+
+// ---------------------------------------------------------------------
+// 18. T-M45-07 · Paridad Estudio Cálido en CoordinatorDashboardView
+// ---------------------------------------------------------------------
+console.log('\n--- 18. T-M45-07 · Tokens, VgIcon y texto limpio ---');
+
+const dashboardSource = fs.readFileSync(new URL('../../public/assets/js/views/CoordinatorDashboardView.js', import.meta.url), 'utf8');
+const emojiPattern = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
+
+assert('18.1 CoordinatorDashboardView queda sin literales hex ni emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(dashboardSource) && !emojiPattern.test(dashboardSource));
+assert('18.2 La guía rápida y el cruce de furgoneta usan VgIcon',
+  dashboardTemplate.includes('<VgIcon name="book-open"') &&
+  dashboardTemplate.includes('<VgIcon name="package"'));
+assert('18.3 El recomendado L1 usa VgIcon star y texto limpio',
+  dashboardTemplate.includes('<VgIcon name="star"') &&
+  dashboardTemplate.includes('#1 RECOMENDADO') &&
+  !dashboardTemplate.includes('⭐'));
+assert('18.4 Los niveles operativos de despacho no llevan emojis en <option>',
+  dashboardTemplate.includes('<option value="L2_SAT">Nivel 2 · Técnico SAT</option>') &&
+  dashboardTemplate.includes('<option value="L1_RESTOCKER">Nivel 1 · Reponedor de zona</option>'));
+assert('18.5 El cruce de stock sin catálogo usa texto limpio',
+  !dashboardSource.includes('ℹ️') &&
+  dashboardSource.includes('Sin repuestos catalogados para este modelo/categoría'));
 
 // Summary
 console.log('\n======================================================================');

@@ -63,8 +63,14 @@ const HEX_PATTERN = /#[0-9a-fA-F]{3,8}\b/g;
  * Séptimo tramo (15/12, Módulo 44 · T-EC-06): la superficie «Triaje y Avisos» migra
  * sus banners, KPIs, filas y acciones a tokens CSS (`var(--color-…)`) y deja 0 hex
  * en la superficie; el contador baja a **2.059** y el techo lo acompaña.
+ *
+ * Octavo tramo (16/12, Módulo 45 · T-M45-07): los 8 subcomponentes de Coordinación y
+ * gráficas (`CoordinatorIncidentDetailModal`, `CoordinatorSparePartsAnalyticsTab`,
+ * `CoordinatorSparePartsTab`, `AuditLogViewer`, `MetricBreakdownTable`, `MetricCards`,
+ * `ExecutiveReportModal` y `CoordinatorDashboardView`) migran a tokens CSS sin
+ * fallbacks hex; el contador baja a **903** y el techo lo acompaña.
  */
-const CEILING = 2059;
+const CEILING = 903;
 
 let assertions = 0;
 let failures = 0;

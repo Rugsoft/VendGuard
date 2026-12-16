@@ -564,7 +564,7 @@ export const CoordinatorDashboardView = {
           name: technician.name || 'Técnico sin nombre',
           label: technician.van_stock_match.label
             || (technician.van_stock_match.status === 'NOT_APPLICABLE'
-              ? 'ℹ️ Sin repuestos catalogados para este modelo/categoría'
+              ? 'Sin repuestos catalogados para este modelo/categoría'
               : 'Sin stock compatible'),
           badge: technician.van_stock_match.badge || null,
           status: technician.van_stock_match.status || 'NOT_APPLICABLE',
@@ -586,7 +586,7 @@ export const CoordinatorDashboardView = {
           name: technician.name || 'Técnico sin nombre',
           label: technician.van_stock_match.label
             || (technician.van_stock_match.status === 'NOT_APPLICABLE'
-              ? 'ℹ️ Sin repuestos catalogados para este modelo/categoría'
+              ? 'Sin repuestos catalogados para este modelo/categoría'
               : 'Sin stock compatible'),
           badge: technician.van_stock_match.badge || null,
           status: technician.van_stock_match.status || 'NOT_APPLICABLE',
@@ -597,7 +597,7 @@ export const CoordinatorDashboardView = {
     /**
      * Primer puesto del ranking: el técnico destacado con la insignia «Sugerido por Zona».
      * Se toma de la lista ordenada y no de `recommendation.top_technician_id` para que la
-     * identidad contable recomendación ↔ primer puesto se cumpla por construcción.
+     * identidad contable recomendación y primer puesto se cumpla por construcción.
      */
     suggestedTechnician() {
       return this.rankedTechnicians[0] || null;
@@ -1443,7 +1443,7 @@ export const CoordinatorDashboardView = {
 
     /**
      * Carga los reponedores de la zona del expediente y preselecciona al
-     * `#1 RECOMENDADO ⭐` (RF-02.1.1). Un fallo no bloquea el despacho manual.
+     * `#1 RECOMENDADO` (RF-02.1.1). Un fallo no bloquea el despacho manual.
      */
     async loadAssignRestockerSuggestions(incidentId) {
       if (incidentId === null || incidentId === undefined || incidentId === '') {
@@ -2250,15 +2250,15 @@ export const CoordinatorDashboardView = {
       <!-- =================================================================== -->
       <div
         v-if="!isAuthenticated"
-        style="max-width: 440px; margin: 40px auto; background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 32px 24px; box-shadow: var(--shadow-card, 0 1px 3px rgba(0, 0, 0, 0.04));"
+        style="max-width: 440px; margin: 40px auto; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 32px 24px; box-shadow: var(--shadow-card, 0 1px 3px rgba(0, 0, 0, 0.04));"
       >
         <div style="text-align: center; margin-bottom: 24px;">
           <div
-            style="width: 48px; height: 48px; border-radius: var(--radius-interactive, 4px); background-color: var(--color-primary, #2560ff); display: inline-flex; align-items: center; justify-content: center; color: #ffffff; font-size: 24px; font-weight: 700; margin-bottom: 12px; font-family: var(--font-display, 'DM Sans', sans-serif);"
+            style="width: 48px; height: 48px; border-radius: var(--radius-interactive, 4px); background-color: var(--color-primary); display: inline-flex; align-items: center; justify-content: center; color: var(--color-surface-card); font-size: 24px; font-weight: 700; margin-bottom: 12px; font-family: var(--font-display, 'DM Sans', sans-serif);"
           >
             V
           </div>
-          <h2 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 22px; font-weight: 700; color: var(--color-ink, #000000); margin: 0;">
+          <h2 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 22px; font-weight: 700; color: var(--color-ink); margin: 0;">
             Panel de Coordinación
           </h2>
           <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted); margin-top: 6px;">
@@ -2275,7 +2275,7 @@ export const CoordinatorDashboardView = {
               aria-label="Guía rápida de Coordinación"
               data-testid="link-role-guide-login-coordinator"
             >
-              <span>📖 Guía rápida de coordinación</span>
+              <VgIcon name="book-open" size="sm" /> <span>Guía rápida de coordinación</span>
             </a>
           </div>
         </div>
@@ -2312,7 +2312,7 @@ export const CoordinatorDashboardView = {
 
           <div
             v-if="loginError"
-            style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 10px 12px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 16px;"
+            style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px 12px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 16px;"
             role="alert"
           >
             {{ loginError }}
@@ -3261,10 +3261,10 @@ export const CoordinatorDashboardView = {
       <!-- CONTENIDO PESTAÑA: MANTENIMIENTO PREVENTIVO Y SANITARIO (RF-PREV-02, RF-PREV-06) -->
       <div v-else-if="activeTab === 'preventive'" class="vg-preventive-management-container" data-testid="preventive-panel-container">
         <!-- Sub-barra de navegación con subpestañas operativas -->
-        <div class="card mb-4 shadow-sm" style="border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); background-color: #ffffff; padding: 10px 16px; margin-bottom: 20px;">
+        <div class="card mb-4 shadow-sm" style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); background-color: var(--color-surface-card); padding: 10px 16px; margin-bottom: 20px;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
             <div class="vg-action-group" style="gap: 12px;">
-              <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase;">Módulo Preventivo:</span>
+              <span style="font-size: 12px; font-weight: 700; color: var(--color-ink-muted); text-transform: uppercase;">Módulo Preventivo:</span>
               <div class="vg-action-group" style="gap: 6px;">
                 <button
                   type="button"
@@ -3332,7 +3332,7 @@ export const CoordinatorDashboardView = {
                 </button>
               </div>
             </div>
-            <div style="font-size: 12px; color: #64748b;">
+            <div style="font-size: 12px; color: var(--color-ink-muted);">
               <span><VgIcon name="shield-check" size="sm" /> M1: Periodicidad higiénico-sanitaria y salvaguarda alimentaria (Art. II)</span>
             </div>
           </div>
@@ -3391,7 +3391,7 @@ export const CoordinatorDashboardView = {
       <!-- CONTENIDO PESTAÑA 3: ADMINISTRACIÓN INTEGRAL (RF-01, RF-02, RF-03, RF-05) -->
       <div v-else-if="activeTab === 'admin'" class="vg-admin-management-container" data-testid="admin-panel-container">
         <!-- Sub-barra de navegación con subpestañas operativas (EARS 5.1) -->
-        <div class="card mb-4 shadow-sm" style="border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); background-color: #ffffff;">
+        <div class="card mb-4 shadow-sm" style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); background-color: var(--color-surface-card);">
           <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div class="d-flex align-items-center gap-3">
               <span class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 12px;">Submódulos:</span>
@@ -3592,7 +3592,7 @@ export const CoordinatorDashboardView = {
           >
             <div style="font-family: var(--font-body); font-size: var(--font-size-caption); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-info-text);
             ">
-              📦 Cruce con la furgoneta · informativo
+              <VgIcon name="package" size="sm" /> Cruce con la furgoneta · informativo
             </div>
             <ul style="list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px;">
               <li
@@ -3623,8 +3623,8 @@ export const CoordinatorDashboardView = {
               data-testid="assign-dispatch-level-select"
               @change="onAssignDispatchLevelChange"
             >
-              <option value="L2_SAT">🔧 Nivel 2 · Técnico SAT</option>
-              <option value="L1_RESTOCKER">🛒 Nivel 1 · Reponedor de zona</option>
+              <option value="L2_SAT">Nivel 2 · Técnico SAT</option>
+              <option value="L1_RESTOCKER">Nivel 1 · Reponedor de zona</option>
             </select>
           </div>
 
@@ -3654,7 +3654,7 @@ export const CoordinatorDashboardView = {
             </p>
           </div>
 
-          <!-- Reponedor #1 RECOMENDADO ⭐ (Módulo 36, RF-02.1.1) -->
+          <!-- Reponedor #1 RECOMENDADO (Módulo 36, RF-02.1.1) -->
           <section
             v-if="assignDispatchLevel === 'L1_RESTOCKER'"
             data-testid="assign-restocker-suggestions"
@@ -3665,7 +3665,7 @@ export const CoordinatorDashboardView = {
             </div>
             <div v-else-if="recommendedRestocker" class="vg-alert vg-alert-info">
               <div style="font-size: 12px; font-weight: 700; text-transform: uppercase;">
-                #1 RECOMENDADO ⭐
+                <VgIcon name="star" size="sm" /> #1 RECOMENDADO
               </div>
               <div style="margin-top: 4px; font-size: 14px; font-weight: 700;">
                 {{ recommendedRestocker.name }}
@@ -3706,7 +3706,7 @@ export const CoordinatorDashboardView = {
           <!-- Technician Selector -->
           <div style="margin-bottom: 16px;">
             <label for="assign-tech-select" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 6px;">
-              Seleccionar Técnico de Campo <span style="color: #dc2626;">*</span>
+              Seleccionar Técnico de Campo <span style="color: var(--color-error-text);">*</span>
             </label>
             <select
               v-if="assignDispatchLevel === 'L2_SAT'"
@@ -3726,13 +3726,13 @@ export const CoordinatorDashboardView = {
                 {{ t.name }} ({{ t.email }})
               </option>
             </select>
-            <p v-if="techniciansErrorMessage && technicians.length > 0" style="margin: 6px 0 0; font-size: 12px; color: #b91c1c;" role="alert">
+            <p v-if="techniciansErrorMessage && technicians.length > 0" style="margin: 6px 0 0; font-size: 12px; color: var(--color-error-text);" role="alert">
               {{ techniciansErrorMessage }}
             </p>
           </div>
 
           <!-- Urgency Reclassification (Optional / Audit trail required) -->
-          <div style="background-color: #fafbfc; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); padding: 14px; margin-bottom: 16px;">
+          <div style="background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); padding: 14px; margin-bottom: 16px;">
             <label style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 6px;">
               Reclasificar nivel de urgencia <span style="font-size: 11px; color: var(--color-ink-muted);">(Opcional)</span>
             </label>
@@ -3748,8 +3748,8 @@ export const CoordinatorDashboardView = {
 
             <!-- Mandatory Justification if override is set (EARS 5.3) -->
             <div v-if="assignUrgencyOverride">
-              <label for="assign-urgency-reason" style="display: block; font-size: 12px; font-weight: 600; color: #dc2626; margin-bottom: 4px;">
-                Motivo justificado del cambio de urgencia <span style="color: #dc2626;">* (Obligatorio en auditoría)</span>
+              <label for="assign-urgency-reason" style="display: block; font-size: 12px; font-weight: 600; color: var(--color-error-text); margin-bottom: 4px;">
+                Motivo justificado del cambio de urgencia <span style="color: var(--color-error-text);">* (Obligatorio en auditoría)</span>
               </label>
               <textarea
                 id="assign-urgency-reason"
@@ -3804,14 +3804,14 @@ export const CoordinatorDashboardView = {
           <!-- Error Alert -->
           <div
             v-if="assignError"
-            style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 10px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 16px;"
+            style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 16px;"
             role="alert"
           >
             {{ assignError }}
           </div>
 
           <!-- Actions -->
-          <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--color-hairline, #c8cfda); padding-top: 16px;">
+          <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--color-hairline); padding-top: 16px;">
             <button type="button" class="vg-btn vg-btn-secondary" @click="closeAssignModal" :disabled="isAssigning">
               Cancelar
             </button>
@@ -3842,11 +3842,11 @@ export const CoordinatorDashboardView = {
       >
         <form v-if="bulkAssignSite" @submit.prevent="submitBulkAssignment" data-testid="bulk-assign-form">
           <!-- Pending incidents summary -->
-          <div style="background-color: #fafbfc; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); padding: 12px 14px; margin-bottom: 16px;">
+          <div style="background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); padding: 12px 14px; margin-bottom: 16px;">
             <div style="font-size: 12px; font-weight: 700; color: var(--color-slate); text-transform: uppercase; margin-bottom: 8px;">
               Incidencias activas de {{ bulkAssignSite.siteCode }}<span v-if="hasAssignedIncidents()" data-testid="bulk-assign-batch-note">: se cambiará el responsable de las marcadas</span>
             </div>
-            <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: var(--color-ink, #000000);">
+            <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: var(--color-ink);">
               <li v-for="inc in bulkAssignIncidents" :key="inc.id" style="margin-bottom: 4px;">
                 <strong>#{{ inc.ticket_code }}</strong> · {{ inc.machine_code }} · {{ inc.category_label || inc.category }}
                 <IncidentBadge :value="inc.urgency" type="urgency" size="sm" />
@@ -3879,7 +3879,7 @@ export const CoordinatorDashboardView = {
             style="margin-bottom: 16px;"
           >
             <div style="font-family: var(--font-body); font-size: var(--font-size-caption); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-info-text);">
-              📦 Cruce con la furgoneta · informativo
+              <VgIcon name="package" size="sm" /> Cruce con la furgoneta · informativo
             </div>
             <ul style="list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px;">
               <li
@@ -3897,7 +3897,7 @@ export const CoordinatorDashboardView = {
           <!-- Technician Selector -->
           <div style="margin-bottom: 16px;">
             <label for="bulk-assign-tech-select" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 6px;">
-              Técnico de Campo responsable <span style="color: #dc2626;">*</span>
+              Técnico de Campo responsable <span style="color: var(--color-error-text);">*</span>
             </label>
             <select
               id="bulk-assign-tech-select"
@@ -3922,9 +3922,9 @@ export const CoordinatorDashboardView = {
           </div>
 
           <!-- Reassignment Reason (mandatory as soon as the batch carries assigned incidents, RF-07.3) -->
-          <div v-if="hasAssignedIncidents()" style="background-color: #fafbfc; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); padding: 14px; margin-bottom: 16px;">
+          <div v-if="hasAssignedIncidents()" style="background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); padding: 14px; margin-bottom: 16px;">
             <label for="bulk-assign-reassignment-reason" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 6px;">
-              Motivo de la reasignación <span style="color: #dc2626;">* (Obligatorio para las incidencias ya asignadas)</span>
+              Motivo de la reasignación <span style="color: var(--color-error-text);">* (Obligatorio para las incidencias ya asignadas)</span>
             </label>
             <textarea
               id="bulk-assign-reassignment-reason"
@@ -3963,7 +3963,7 @@ export const CoordinatorDashboardView = {
           </div>
 
           <!-- Urgency Reclassification (Optional / Audit trail required) -->
-          <div style="background-color: #fafbfc; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); padding: 14px; margin-bottom: 16px;">
+          <div style="background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); padding: 14px; margin-bottom: 16px;">
             <label for="bulk-assign-urgency" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 6px;">
               Reclasificar urgencia del lote <span style="font-size: 11px; color: var(--color-ink-muted);">(Opcional, afecta a todas)</span>
             </label>
@@ -3977,8 +3977,8 @@ export const CoordinatorDashboardView = {
 
             <!-- Mandatory Justification if override is set (EARS 5.3) -->
             <div v-if="bulkAssignUrgencyOverride" style="margin-top: 10px;">
-              <label for="bulk-assign-urgency-reason" style="display: block; font-size: 12px; font-weight: 600; color: #dc2626; margin-bottom: 4px;">
-                Motivo justificado del cambio <span style="color: #dc2626;">* (Obligatorio en auditoría)</span>
+              <label for="bulk-assign-urgency-reason" style="display: block; font-size: 12px; font-weight: 600; color: var(--color-error-text); margin-bottom: 4px;">
+                Motivo justificado del cambio <span style="color: var(--color-error-text);">* (Obligatorio en auditoría)</span>
               </label>
               <textarea
                 id="bulk-assign-urgency-reason"
@@ -3995,7 +3995,7 @@ export const CoordinatorDashboardView = {
           <!-- Error Alert -->
           <div
             v-if="bulkAssignError"
-            style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 10px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 16px;"
+            style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 16px;"
             role="alert"
             data-testid="bulk-assign-error"
           >
@@ -4003,7 +4003,7 @@ export const CoordinatorDashboardView = {
           </div>
 
           <!-- Actions -->
-          <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--color-hairline, #c8cfda); padding-top: 16px;">
+          <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--color-hairline); padding-top: 16px;">
             <button type="button" class="vg-btn vg-btn-secondary" @click="closeBulkAssignModal" :disabled="isBulkAssigning">
               Cancelar
             </button>
@@ -4032,7 +4032,7 @@ export const CoordinatorDashboardView = {
 
           <div style="margin-bottom: 16px;">
             <label for="cancel-reason-input" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 4px;">
-              Motivo obligatorio del descarte <span style="color: #dc2626;">*</span>
+              Motivo obligatorio del descarte <span style="color: var(--color-error-text);">*</span>
             </label>
             <textarea
               id="cancel-reason-input"
@@ -4048,14 +4048,14 @@ export const CoordinatorDashboardView = {
           <!-- Error Alert -->
           <div
             v-if="cancelError"
-            style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 10px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 16px;"
+            style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 16px;"
             role="alert"
           >
             {{ cancelError }}
           </div>
 
           <!-- Actions -->
-          <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--color-hairline, #c8cfda); padding-top: 16px;">
+          <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--color-hairline); padding-top: 16px;">
             <button type="button" class="vg-btn vg-btn-secondary" @click="closeCancelModal" :disabled="isCancelling">
               Volver
             </button>
