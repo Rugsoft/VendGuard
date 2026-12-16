@@ -15,9 +15,11 @@
  */
 
 import { api } from '../api.js';
+import { VgIcon } from './VgIcon.js';
 
 export const CoordinatorPreventiveSettingsModal = {
   name: 'CoordinatorPreventiveSettingsModal',
+  components: { VgIcon },
   props: {
     modelValue: {
       type: Boolean,
@@ -270,11 +272,11 @@ export const CoordinatorPreventiveSettingsModal = {
      */
     getTypeLabel(type) {
       const map = {
-        PERISHABLE_FOOD: '🥩 Alimentos Perecederos (Sándwiches/Lácteos)',
-        HOT_DRINKS: '☕ Bebidas Calientes (Café/Té)',
-        COLD_DRINKS: '🥤 Bebidas Frías (Refrescos/Agua)',
-        SNACKS: '🍪 Snacks y No Perecederos',
-        COMBO: '🍱 Mixta / Combinada'
+        PERISHABLE_FOOD: 'Alimentos Perecederos (Sándwiches/Lácteos)',
+        HOT_DRINKS: 'Bebidas Calientes (Café/Té)',
+        COLD_DRINKS: 'Bebidas Frías (Refrescos/Agua)',
+        SNACKS: 'Snacks y No Perecederos',
+        COMBO: 'Mixta / Combinada'
       };
       return map[type] || type || 'General';
     }
@@ -285,14 +287,15 @@ export const CoordinatorPreventiveSettingsModal = {
       style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; z-index: 1050; padding: 16px;"
       data-testid="modal-preventive-settings"
     >
-      <div style="background: #ffffff; width: 100%; max-width: 680px; max-height: 90vh; border-radius: 8px; box-shadow: 0 12px 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden;">
+      <div style="background-color: var(--color-surface-card); width: 100%; max-width: 680px; max-height: 90vh; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); box-shadow: var(--shadow-modal); display: flex; flex-direction: column; overflow: hidden;">
         <!-- Cabecera -->
-        <div style="padding: 18px 24px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+        <div class="vg-subtab-header" style="padding: 18px 24px; margin-bottom: 0; border-bottom: 1px solid var(--color-hairline); background-color: var(--color-surface-1); align-items: center;">
           <div>
-            <h3 style="margin: 0 0 2px; font-size: 18px; font-family: var(--font-display, 'DM Sans', sans-serif); color: #1e293b; display: flex; align-items: center; gap: 8px;">
-              <span>⚙️</span> Frecuencias Sanitarias y Pausas Estacionales
+            <h3 class="vg-subtab-title" style="font-size: 18px;">
+              <VgIcon name="settings" size="lg" />
+              <span>Frecuencias Sanitarias y Pausas Estacionales</span>
             </h3>
-            <p style="margin: 0; font-size: 13px; color: #64748b;">
+            <p class="vg-subtab-subtitle">
               Gestión de periodicidades legales y salvaguarda de alimentos perecederos (Art. II Constitución).
             </p>
           </div>
@@ -301,11 +304,12 @@ export const CoordinatorPreventiveSettingsModal = {
             class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-muted"
             @click="close"
             title="Cerrar el diálogo"
-          >✕</button>
+            aria-label="Cerrar el diálogo"
+          ><VgIcon name="x" size="sm" /></button>
         </div>
 
         <!-- Pestañas de navegación interna del Modal -->
-        <div style="display: flex; border-bottom: 1px solid #e2e8f0; background: #ffffff; padding: 0 24px;">
+        <div style="display: flex; border-bottom: 1px solid var(--color-hairline); background-color: var(--color-surface-card); padding: 0 24px;">
           <button
             type="button"
             class="vg-btn vg-btn-tab"
@@ -313,7 +317,8 @@ export const CoordinatorPreventiveSettingsModal = {
             @click="activeTab = 'types'"
             data-testid="tab-settings-types"
           >
-            📋 Frecuencias por Tipología
+            <VgIcon name="clipboard" size="sm" />
+            <span>Frecuencias por Tipología</span>
           </button>
           <button
             type="button"
@@ -322,93 +327,111 @@ export const CoordinatorPreventiveSettingsModal = {
             @click="activeTab = 'machine'"
             data-testid="tab-settings-machine"
           >
-            🏖️ Pausa Estacional por Máquina
+            <VgIcon name="calendar-off" size="sm" />
+            <span>Pausa Estacional por Máquina</span>
           </button>
         </div>
 
         <!-- Cuerpo del Modal -->
         <div style="padding: 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px;">
           <!-- Mensajes de éxito y error global -->
-          <div v-if="successMessage" style="background: #dcfce7; border: 1px solid #86efac; color: #166534; padding: 10px 14px; border-radius: 4px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
-            <span>✅ {{ successMessage }}</span>
+          <div v-if="successMessage" class="vg-inline-note" style="background-color: var(--color-success-bg); border-color: var(--color-success-border); color: var(--color-success-text); display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+            <span style="display: inline-flex; align-items: center; gap: 6px;">
+              <VgIcon name="check-circle" size="sm" />
+              {{ successMessage }}
+            </span>
             <button
               type="button"
               class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-success"
               @click="successMessage = ''"
               title="Cerrar el aviso"
-            >✕</button>
+            ><VgIcon name="x" size="sm" /></button>
           </div>
 
-          <div v-if="errorMessage" style="background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 10px 14px; border-radius: 4px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
-            <span>⚠️ {{ errorMessage }}</span>
+          <div v-if="errorMessage" class="vg-inline-note" style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+            <span style="display: inline-flex; align-items: center; gap: 6px;">
+              <VgIcon name="alert-triangle" size="sm" />
+              {{ errorMessage }}
+            </span>
             <button
               type="button"
               class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-danger"
               @click="errorMessage = ''"
               title="Cerrar el aviso"
-            >✕</button>
+            ><VgIcon name="x" size="sm" /></button>
           </div>
 
           <!-- ============================================================= -->
           <!-- PESTAÑA 1: FRECUENCIAS POR TIPOLOGÍA (Art. II)               -->
           <!-- ============================================================= -->
           <div v-if="activeTab === 'types'" style="display: flex; flex-direction: column; gap: 16px;">
-            <div style="background: #f8fafc; border-left: 4px solid #0284c7; padding: 10px 14px; font-size: 12px; color: #334155; border-radius: 2px;">
-              🛡️ <strong>Artículo II Constitución:</strong> La periodicidad máxima permitida para alimentos perecederos es de <strong>15 días naturales</strong>. El sistema bloquea automáticamente cualquier valor superior.
+            <div class="vg-inline-note" style="background-color: var(--color-info-bg); border-color: var(--color-info-border); color: var(--color-info-text); display: flex; align-items: flex-start; gap: 8px;">
+              <VgIcon name="shield-check" size="sm" />
+              <span><strong>Artículo II Constitución:</strong> La periodicidad máxima permitida para alimentos perecederos es de <strong>15 días naturales</strong>. El sistema bloquea automáticamente cualquier valor superior.</span>
             </div>
 
             <!-- Tabla de Tipologías -->
-            <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
-              <thead>
-                <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1; color: #475569;">
-                  <th style="padding: 10px 12px;">Tipología</th>
-                  <th style="padding: 10px 12px; text-align: center;">Frecuencia Habitual</th>
-                  <th style="padding: 10px 12px; text-align: center;">Tope Legal</th>
-                  <th style="padding: 10px 12px; text-align: right;">Acción</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="s in settingsList"
-                  :key="s.id || s.machine_type"
-                  style="border-bottom: 1px solid #e2e8f0;"
-                  :style="{ background: s.machine_type === 'PERISHABLE_FOOD' ? '#fff5f5' : 'transparent' }"
-                >
-                  <td style="padding: 10px 12px;">
-                    <div style="font-weight: 600; color: #1e293b;">
-                      {{ getTypeLabel(s.machine_type) }}
-                    </div>
-                  </td>
-                  <td style="padding: 10px 12px; text-align: center; font-weight: 700; color: #2560ff;">
-                    {{ s.default_frequency_days }} días
-                  </td>
-                  <td style="padding: 10px 12px; text-align: center; font-weight: 600;">
-                    <span :style="{ color: s.machine_type === 'PERISHABLE_FOOD' ? '#991b1b' : '#475569' }">
-                      {{ s.max_allowed_days }} días
-                    </span>
-                  </td>
-                  <td style="padding: 10px 12px; text-align: right;">
-                    <button
-                      type="button"
-                      class="vg-btn vg-btn-sm vg-btn-neutral"
-                      @click="selectTypeForEdit(s)"
-                      data-testid="btn-edit-type"
-                    >
-                      ✏️ Editar
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div v-if="isLoading" class="vg-inline-note">Cargando frecuencias normativas…</div>
+            <div v-else-if="settingsList.length === 0" class="vg-empty-state">
+              <span class="vg-empty-state__icon"><VgIcon name="clipboard" size="lg" /></span>
+              <p class="vg-empty-state__title">Sin frecuencias configuradas</p>
+              <p class="vg-empty-state__desc">No se ha recibido ninguna tipología normativa del servidor.</p>
+            </div>
+            <div v-else class="vg-table-wrap">
+              <table class="vg-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+                <thead>
+                  <tr style="background-color: var(--color-surface-1); border-bottom: 2px solid var(--color-hairline-soft); color: var(--color-ink-secondary);">
+                    <th style="padding: 10px 12px;">Tipología</th>
+                    <th style="padding: 10px 12px; text-align: center;">Frecuencia Habitual</th>
+                    <th style="padding: 10px 12px; text-align: center;">Tope Legal</th>
+                    <th style="padding: 10px 12px; text-align: right;">Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="s in settingsList"
+                    :key="s.id || s.machine_type"
+                    style="border-bottom: 1px solid var(--color-hairline);"
+                    :style="{ background: s.machine_type === 'PERISHABLE_FOOD' ? 'var(--color-error-bg)' : 'transparent' }"
+                  >
+                    <td style="padding: 10px 12px;">
+                      <div style="font-weight: 600; color: var(--color-ink);">
+                        {{ getTypeLabel(s.machine_type) }}
+                      </div>
+                    </td>
+                    <td class="vg-num" style="padding: 10px 12px; text-align: center; font-weight: 700; color: var(--color-primary);">
+                      {{ s.default_frequency_days }} días
+                    </td>
+                    <td style="padding: 10px 12px; text-align: center; font-weight: 600;">
+                      <span class="vg-num" :style="{ color: s.machine_type === 'PERISHABLE_FOOD' ? 'var(--color-error-text)' : 'var(--color-ink-secondary)' }">
+                        {{ s.max_allowed_days }} días
+                      </span>
+                    </td>
+                    <td style="padding: 10px 12px; text-align: right;">
+                      <button
+                        type="button"
+                        class="vg-btn vg-btn-sm vg-btn-neutral"
+                        @click="selectTypeForEdit(s)"
+                        data-testid="btn-edit-type"
+                      >
+                        <VgIcon name="pencil" size="sm" />
+                        <span>Editar</span>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
             <!-- Formulario de Edición de Tipología -->
             <div
               v-if="selectedTypeSetting"
-              style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 16px; margin-top: 8px; display: flex; flex-direction: column; gap: 12px;"
+              class="vg-modal-section"
+              style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;"
               data-testid="form-edit-type"
             >
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <h4 style="margin: 0; font-size: 14px; color: #1e293b;">
+                <h4 style="margin: 0; font-size: 14px; color: var(--color-ink);">
                   Editar Frecuencias: <strong>{{ getTypeLabel(typeForm.machine_type) }}</strong>
                 </h4>
                 <button
@@ -416,41 +439,40 @@ export const CoordinatorPreventiveSettingsModal = {
                   class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-muted"
                   @click="selectedTypeSetting = null"
                   title="Cerrar el formulario"
-                >✕</button>
+                ><VgIcon name="x" size="sm" /></button>
               </div>
 
-              <div v-if="typeError" style="background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 8px 12px; border-radius: 4px; font-size: 12px;" data-testid="type-error-msg">
-                ⚠️ {{ typeError }}
+              <div v-if="typeError" class="vg-inline-note" style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); display: flex; align-items: center; gap: 6px;" data-testid="type-error-msg">
+                <VgIcon name="alert-triangle" size="sm" />
+                <span>{{ typeError }}</span>
               </div>
 
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                 <!-- Frecuencia habitual -->
                 <div style="display: flex; flex-direction: column; gap: 4px;">
-                  <label style="font-size: 12px; font-weight: 600; color: #334155;">Frecuencia Habitual (días) *</label>
+                  <label style="font-size: 12px; font-weight: 600; color: var(--color-ink-secondary);">Frecuencia Habitual (días) *</label>
                   <input
                     type="number"
                     v-model.number="typeForm.default_frequency_days"
                     min="1"
                     :max="typeForm.machine_type === 'PERISHABLE_FOOD' ? 15 : 120"
                     class="vg-input"
-                    style="height: 36px; padding: 0 8px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 13px;"
                     data-testid="input-default-days"
                   />
-                  <small v-if="typeForm.machine_type === 'PERISHABLE_FOOD'" style="color: #991b1b; font-size: 11px;">
+                  <small v-if="typeForm.machine_type === 'PERISHABLE_FOOD'" style="color: var(--color-error-text); font-size: 11px;">
                     Tope constitucional máximo: 15 días (Art. II)
                   </small>
                 </div>
 
                 <!-- Tope legal -->
                 <div style="display: flex; flex-direction: column; gap: 4px;">
-                  <label style="font-size: 12px; font-weight: 600; color: #334155;">Tope Máximo Permitido (días) *</label>
+                  <label style="font-size: 12px; font-weight: 600; color: var(--color-ink-secondary);">Tope Máximo Permitido (días) *</label>
                   <input
                     type="number"
                     v-model.number="typeForm.max_allowed_days"
                     min="1"
                     :max="typeForm.machine_type === 'PERISHABLE_FOOD' ? 15 : 120"
                     class="vg-input"
-                    style="height: 36px; padding: 0 8px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 13px;"
                     data-testid="input-max-days"
                   />
                 </div>
@@ -482,17 +504,17 @@ export const CoordinatorPreventiveSettingsModal = {
           <!-- PESTAÑA 2: PAUSA ESTACIONAL POR MÁQUINA (EARS 1.5)           -->
           <!-- ============================================================= -->
           <div v-else-if="activeTab === 'machine'" style="display: flex; flex-direction: column; gap: 16px;">
-            <div style="background: #f0fdf4; border-left: 4px solid #22c55e; padding: 10px 14px; font-size: 12px; color: #166534; border-radius: 2px;">
-              🏖️ <strong>Pausa Estacional Justificada (EARS 1.5):</strong> Suspende temporalmente la obligación de inspección sanitaria sin teñir la máquina de rojo ante periodos vacacionales o cierres de sede. Requiere vaciado previo de perecederos.
+            <div class="vg-inline-note" style="background-color: var(--color-success-bg); border-color: var(--color-success-border); color: var(--color-success-text); display: flex; align-items: flex-start; gap: 8px;">
+              <VgIcon name="calendar-off" size="sm" />
+              <span><strong>Pausa Estacional Justificada (EARS 1.5):</strong> Suspende temporalmente la obligación de inspección sanitaria sin teñir la máquina de rojo ante periodos vacacionales o cierres de sede. Requiere vaciado previo de perecederos.</span>
             </div>
 
             <!-- Selector de Máquina -->
             <div style="display: flex; flex-direction: column; gap: 6px;">
-              <label style="font-size: 13px; font-weight: 600; color: #334155;">Seleccionar Máquina *</label>
+              <label style="font-size: 13px; font-weight: 600; color: var(--color-ink-secondary);">Seleccionar Máquina *</label>
               <select
                 v-model="selectedMachineId"
                 class="vg-input"
-                style="height: 38px; padding: 0 10px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 14px;"
                 data-testid="select-pause-machine"
               >
                 <option value="">Seleccione una máquina del catálogo...</option>
@@ -502,29 +524,32 @@ export const CoordinatorPreventiveSettingsModal = {
               </select>
             </div>
 
-            <div v-if="machineError" style="background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 10px; border-radius: 4px; font-size: 13px;" data-testid="machine-error-msg">
-              ⚠️ {{ machineError }}
+            <div v-if="machineError" class="vg-inline-note" style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); display: flex; align-items: center; gap: 6px;" data-testid="machine-error-msg">
+              <VgIcon name="alert-triangle" size="sm" />
+              <span>{{ machineError }}</span>
             </div>
 
             <!-- Panel de Configuración de la Máquina Seleccionada -->
             <div
               v-if="machineSettings"
-              style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 14px;"
+              class="vg-modal-section"
+              style="display: flex; flex-direction: column; gap: 14px;"
               data-testid="machine-config-panel"
             >
-              <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--color-hairline); padding-bottom: 8px; gap: 8px; flex-wrap: wrap;">
                 <div>
-                  <strong style="font-size: 15px; color: #0f172a;">{{ machineSettings.machine_code }}</strong>
-                  <span style="font-size: 13px; color: #64748b; margin-left: 6px;">({{ machineSettings.machine_type }})</span>
+                  <strong style="font-size: 15px; color: var(--color-ink);">{{ machineSettings.machine_code }}</strong>
+                  <span style="font-size: 13px; color: var(--color-ink-muted); margin-left: 6px;">({{ machineSettings.machine_type }})</span>
                 </div>
                 <span
-                  style="padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold;"
+                  style="padding: 2px 8px; border-radius: var(--radius-badge); font-size: 11px; font-weight: bold; display: inline-flex; align-items: center; gap: 4px;"
                   :style="{
-                    background: machineSettings.is_seasonal_pause ? '#e0e7ff' : '#dcfce7',
-                    color: machineSettings.is_seasonal_pause ? '#3730a3' : '#166534'
+                    background: machineSettings.is_seasonal_pause ? 'var(--color-neutral-bg)' : 'var(--color-success-bg)',
+                    color: machineSettings.is_seasonal_pause ? 'var(--color-ink-secondary)' : 'var(--color-success-text)'
                   }"
                 >
-                  {{ machineSettings.is_seasonal_pause ? '🏖️ En Pausa Estacional' : '🟢 Activa en Servicio' }}
+                  <VgIcon :name="machineSettings.is_seasonal_pause ? 'calendar-off' : 'check-circle'" size="sm" />
+                  <span>{{ machineSettings.is_seasonal_pause ? 'En Pausa Estacional' : 'Activa en Servicio' }}</span>
                 </span>
               </div>
 
@@ -537,23 +562,22 @@ export const CoordinatorPreventiveSettingsModal = {
                   style="width: 18px; height: 18px; cursor: pointer;"
                   data-testid="chk-seasonal-pause"
                 />
-                <label for="chk-pause" style="font-size: 14px; font-weight: 600; color: #1e293b; cursor: pointer;">
+                <label for="chk-pause" style="font-size: 14px; font-weight: 600; color: var(--color-ink); cursor: pointer;">
                   Activar Pausa Estacional Programada
                 </label>
               </div>
 
               <!-- Campos adicionales si está en pausa -->
-              <div v-if="machineForm.is_seasonal_pause" style="display: flex; flex-direction: column; gap: 12px; background: #ffffff; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0;">
+              <div v-if="machineForm.is_seasonal_pause" style="display: flex; flex-direction: column; gap: 12px; background-color: var(--color-surface-1); padding: 12px; border-radius: var(--radius-card); border: 1px solid var(--color-hairline);">
                 <!-- Motivo Obligatorio (EARS 1.5) -->
                 <div style="display: flex; flex-direction: column; gap: 4px;">
-                  <label style="font-size: 12px; font-weight: 600; color: #334155;">
+                  <label style="font-size: 12px; font-weight: 600; color: var(--color-ink-secondary);">
                     Motivo Justificado de Pausa Estacional * (ej: vacaciones de verano, reformas de sede)
                   </label>
                   <textarea
                     v-model="machineForm.seasonal_pause_reason"
                     rows="2"
                     class="vg-input"
-                    style="padding: 8px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 13px;"
                     placeholder="Especifique el motivo documentado de la suspensión estacional..."
                     data-testid="input-pause-reason"
                   ></textarea>
@@ -561,20 +585,19 @@ export const CoordinatorPreventiveSettingsModal = {
 
                 <!-- Fecha estimada de reanudación -->
                 <div style="display: flex; flex-direction: column; gap: 4px;">
-                  <label style="font-size: 12px; font-weight: 600; color: #334155;">Fecha Estimada de Reanudación</label>
+                  <label style="font-size: 12px; font-weight: 600; color: var(--color-ink-secondary);">Fecha Estimada de Reanudación</label>
                   <input
                     type="date"
                     v-model="machineForm.seasonal_pause_until"
                     class="vg-input"
-                    style="height: 36px; padding: 0 8px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 13px;"
                     data-testid="input-pause-until"
                   />
                 </div>
               </div>
 
               <!-- Frecuencia individual opcional -->
-              <div style="display: flex; flex-direction: column; gap: 4px; border-top: 1px solid #e2e8f0; padding-top: 12px;">
-                <label style="font-size: 12px; font-weight: 600; color: #334155;">
+              <div style="display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--color-hairline); padding-top: 12px;">
+                <label style="font-size: 12px; font-weight: 600; color: var(--color-ink-secondary);">
                   Frecuencia Sanitaria Individual (días, opcional)
                 </label>
                 <div style="display: flex; gap: 8px; align-items: center;">
@@ -585,10 +608,10 @@ export const CoordinatorPreventiveSettingsModal = {
                     :max="machineSettings?.is_perishable ? 15 : 120"
                     placeholder="Heredar frecuencia de tipología"
                     class="vg-input"
-                    style="height: 36px; padding: 0 8px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 13px; max-width: 250px;"
+                    style="max-width: 250px;"
                     data-testid="input-individual-freq"
                   />
-                  <span style="font-size: 12px; color: #64748b;">
+                  <span style="font-size: 12px; color: var(--color-ink-muted);">
                     (Efectiva: {{ machineSettings.effective_frequency_days || machineSettings.default_frequency_days }} días)
                   </span>
                 </div>
@@ -612,7 +635,7 @@ export const CoordinatorPreventiveSettingsModal = {
         </div>
 
         <!-- Pie del Modal -->
-        <div style="padding: 14px 24px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; background: #f8fafc;">
+        <div style="padding: 14px 24px; border-top: 1px solid var(--color-hairline); display: flex; justify-content: flex-end; background-color: var(--color-surface-1);">
           <button
             type="button"
             class="vg-btn vg-btn-neutral"

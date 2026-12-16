@@ -27,6 +27,7 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import fs from 'fs';
 import { api } from '../../public/assets/js/api.js';
 import { CoordinatorFleetTab } from '../../public/assets/js/components/CoordinatorFleetTab.js';
 import { CoordinatorDashboardView } from '../../public/assets/js/views/CoordinatorDashboardView.js';
@@ -199,6 +200,36 @@ async function runTests() {
     CoordinatorDashboardView.template.includes('data-testid="tab-fleet"'));
   assert('4.5 Template incluye renderizado condicional de CoordinatorFleetTab', 
     CoordinatorDashboardView.template.includes('<CoordinatorFleetTab'));
+
+  // =====================================================================
+  // CASO 5: Paridad «Estudio Cálido» T-M45-06
+  // =====================================================================
+  console.log('\n--- Caso 5: Paridad Estudio Cálido T-M45-06 ---');
+
+  const fleetSource = fs.readFileSync(
+    new URL('../../public/assets/js/components/CoordinatorFleetTab.js', import.meta.url),
+    'utf8'
+  );
+  const fleetTemplate = CoordinatorFleetTab.template;
+  const EMOJI_RE = /\p{Extended_Pictographic}|★|✕|✓|✗|✘/u;
+  const HEX_RE = /#[0-9a-fA-F]{3,8}\b/;
+
+  assert('5.1 CoordinatorFleetTab registra VgIcon y usa iconos lineales en la interfaz',
+    CoordinatorFleetTab.components?.VgIcon?.name === 'VgIcon'
+    && fleetTemplate.includes('<VgIcon name="building"')
+    && fleetTemplate.includes('<VgIcon name="file-text"')
+    && fleetTemplate.includes('<VgIcon name="snowflake"')
+    && fleetTemplate.includes('<VgIcon name="qr-code"')
+    && fleetTemplate.includes('<VgIcon name="printer"'));
+
+  assert('5.2 CoordinatorFleetTab queda sin emojis ni literales hex',
+    !EMOJI_RE.test(fleetSource) && !HEX_RE.test(fleetSource),
+    `emojis=${(fleetSource.match(/\p{Extended_Pictographic}/gu) || []).join(',')} hex=${(fleetSource.match(/#[0-9a-fA-F]{3,8}\b/g) || []).slice(0, 5).join(',')}`);
+
+  assert('5.3 CoordinatorFleetTab usa .vg-empty-state y solo botones .vg-btn',
+    fleetTemplate.includes('vg-empty-state')
+    && fleetTemplate.includes('vg-empty-state__icon')
+    && (fleetTemplate.match(/<button\b[^>]*>/g) || []).every((tag) => /class="vg-btn/.test(tag)));
 
   // =====================================================================
   // Resumen Final

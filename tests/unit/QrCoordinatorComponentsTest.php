@@ -126,6 +126,14 @@ $assert("3.6 QrBatchPrintView usa VgIcon y no conserva emojis",
     preg_match('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE0F}]|★|✕|✓|✗|✘/u', $batchContent) === 0
 );
 
+$assert("3.7 QrLabelModal registra VgIcon, elimina emojis y hex salvo white en el popup (T-M45-06)",
+    strpos($modalContent, '<VgIcon name="printer"') !== false &&
+    strpos($modalContent, '<VgIcon name="download"') !== false &&
+    strpos($modalContent, 'background-color: white;') !== false &&
+    preg_match('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE0F}]|★|✕|✓|✗|✘/u', $modalContent) === 0 &&
+    preg_match('/#[0-9a-fA-F]{3,8}\b/', $modalContent) === 0
+);
+
 // =====================================================================
 // GRUPO 4: Ejecución del Runner Dinámico JS (23 aserciones Node.js ESM)
 // =====================================================================

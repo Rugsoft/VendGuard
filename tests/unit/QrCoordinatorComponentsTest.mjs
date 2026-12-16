@@ -226,6 +226,34 @@ async function runTests() {
   modalInstance.downloadSvg();
   assert('2.7 downloadSvg genera descarga de archivo SVG', modalInstance.svgContent.length > 0);
 
+  // T-M45-06 · Paridad «Estudio Cálido» del modal de etiqueta individual
+  const qrLabelSource = fs.readFileSync(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public/assets/js/components/QrLabelModal.js'),
+    'utf8'
+  );
+  const qrLabelTemplate = QrLabelModal.template;
+  const EMOJI_RE = /\p{Extended_Pictographic}|★|✕|✓|✗|✘/u;
+  const HEX_RE = /#[0-9a-fA-F]{3,8}\b/;
+
+  assert('2.8 QrLabelModal registra VgIcon y sustituye todos los emojis',
+    QrLabelModal.components?.VgIcon?.name === 'VgIcon'
+    && qrLabelTemplate.includes('<VgIcon name="printer"')
+    && qrLabelTemplate.includes('<VgIcon name="search"')
+    && qrLabelTemplate.includes('<VgIcon name="download"')
+    && qrLabelTemplate.includes('<VgIcon name="x"')
+    && qrLabelTemplate.includes('<VgIcon name="check-circle"')
+    && !EMOJI_RE.test(qrLabelSource),
+    `emojis=${(qrLabelSource.match(/\p{Extended_Pictographic}/gu) || []).join(',')}`);
+
+  assert('2.9 QrLabelModal elimina hex y usa white en el popup autónomo (QA-7)',
+    qrLabelSource.includes('background-color: white;')
+    && !HEX_RE.test(qrLabelSource),
+    `hex=${(qrLabelSource.match(/#[0-9a-fA-F]{3,8}\b/g) || []).join(',')}`);
+
+  assert('2.10 Botones de QrLabelModal usan .vg-btn sin geometría inline',
+    ['btn-print-single', 'btn-scan-mode', 'btn-download-svg', 'btn-scan-close'].every((id) => qrLabelTemplate.includes(`data-testid="${id}"`))
+    && (qrLabelTemplate.match(/<button\b[^>]*>/g) || []).every((tag) => /class="vg-btn/.test(tag) && !/style=/.test(tag)));
+
   // =====================================================================
   // GRUPO 3: Componente QrBatchPrintView.js y Estilos qr-print.css
   // =====================================================================

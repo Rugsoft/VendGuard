@@ -43,6 +43,7 @@
 
 import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 /** Patrón del código postal español y de la zona: cinco dígitos exactos (QA 7). */
 const POSTAL_CODE_PATTERN = /^\d{5}$/;
@@ -96,7 +97,7 @@ export function invalidPostalCodes(raw) {
 
 export const OperationalZoneManagementTab = {
   name: 'OperationalZoneManagementTab',
-  components: { ModalDialog },
+  components: { ModalDialog, VgIcon },
   data() {
     return {
       zones: [],
@@ -1075,7 +1076,7 @@ export const OperationalZoneManagementTab = {
               <span>Actualizar</span>
             </button>
             <button type="button" class="vg-btn vg-btn-primary" @click="openCreateModal" data-testid="zone-create-open">
-              <span>➕</span>
+              <VgIcon name="plus" size="sm" />
               <span>Nueva Zona</span>
             </button>
           </div>
@@ -1097,11 +1098,11 @@ export const OperationalZoneManagementTab = {
 
       <!-- Avisos -->
       <div v-if="successMessage" class="vg-alert vg-alert-info d-flex justify-content-between align-items-center" role="status" data-testid="zone-success">
-        <span>✅ {{ successMessage }}</span>
+        <span class="d-inline-flex align-items-center gap-1"><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</span>
         <button type="button" class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close" @click="successMessage = ''" aria-label="Cerrar aviso"></button>
       </div>
       <div v-if="errorMessage" class="vg-alert vg-alert-error d-flex justify-content-between align-items-center" role="alert" data-testid="zone-error">
-        <span>⚠️ {{ errorMessage }}</span>
+        <span class="d-inline-flex align-items-center gap-1"><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
         <button type="button" class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close" @click="errorMessage = ''" aria-label="Cerrar aviso"></button>
       </div>
 
@@ -1155,13 +1156,15 @@ export const OperationalZoneManagementTab = {
         <span>Cargando demarcaciones…</span>
       </div>
 
-      <div v-else-if="catalogView === 'zones' && zones.length === 0" class="vg-card p-4 text-center" data-testid="zone-empty">
-        <div class="mb-2" style="font-size: 28px;">🗺️</div>
-        <h4 class="mb-1" style="font-size: 18px; font-weight: 500;">Aún no hay zonas operativas</h4>
-        <p class="mb-3" style="font-size: 13px; color: var(--color-ink-muted);">
+      <div v-else-if="catalogView === 'zones' && zones.length === 0" class="vg-card vg-empty-state" data-testid="zone-empty">
+        <span class="vg-empty-state__icon"><VgIcon name="map" size="lg" /></span>
+        <h4 class="vg-empty-state__title">Aún no hay zonas operativas</h4>
+        <p class="vg-empty-state__desc">
           Cree la primera demarcación y asígnela a sus códigos postales para que el triaje recomiende al técnico correcto.
         </p>
-        <button type="button" class="vg-btn vg-btn-primary" @click="openCreateModal">Crear la primera zona</button>
+        <div class="vg-empty-state__action">
+          <button type="button" class="vg-btn vg-btn-primary" @click="openCreateModal">Crear la primera zona</button>
+        </div>
       </div>
 
       <div v-else-if="catalogView === 'zones' && filteredZones.length === 0" class="vg-card p-4 text-center" data-testid="zone-no-results">
@@ -1181,7 +1184,7 @@ export const OperationalZoneManagementTab = {
                 <div class="d-flex align-items-start gap-2">
                   <span
                     class="d-inline-flex align-items-center justify-content-center flex-shrink-0"
-                    :style="{ width: '32px', height: '32px', borderRadius: 'var(--radius-interactive)', backgroundColor: zone.color_hex, color: '#ffffff', fontWeight: 600 }"
+                    :style="{ width: '32px', height: '32px', borderRadius: 'var(--radius-interactive)', backgroundColor: zone.color_hex, color: 'var(--color-surface-card)', fontWeight: 600 }"
                     aria-hidden="true"
                   >{{ zoneInitial(zone) }}</span>
                   <div>
@@ -1204,15 +1207,15 @@ export const OperationalZoneManagementTab = {
 
               <!-- Tres cifras: territorio, parque y personas. -->
               <div class="d-flex flex-wrap gap-2 mb-2" data-testid="zone-metrics">
-                <span class="vg-chip" :title="zone.postal_codes_count + ' códigos postales vigentes'">
-                  📮 {{ zone.postal_codes_count }} CP
+                <span class="vg-chip d-inline-flex align-items-center gap-1" :title="zone.postal_codes_count + ' códigos postales vigentes'">
+                  <VgIcon name="mail" size="sm" /> {{ zone.postal_codes_count }} CP
                 </span>
-                <span class="vg-chip" :title="zone.locations_count + ' sedes en la demarcación'">
-                  🏢 {{ zone.locations_count }} sedes
+                <span class="vg-chip d-inline-flex align-items-center gap-1" :title="zone.locations_count + ' sedes en la demarcación'">
+                  <VgIcon name="building" size="sm" /> {{ zone.locations_count }} sedes
                 </span>
-                <span class="vg-chip" :title="quadrantSummary(zone)">
-                  🧑‍🔧 {{ zone.primary_technicians_count }}T / {{ zone.backup_technicians_count }}S
-                  <span class="ms-1" data-testid="zone-restockers-count">📦 {{ zone.primary_restockers_count || 0 }}T / {{ zone.backup_restockers_count || 0 }}S</span>
+                <span class="vg-chip d-inline-flex align-items-center gap-1" :title="quadrantSummary(zone)">
+                  <VgIcon name="users" size="sm" /> {{ zone.primary_technicians_count }}T / {{ zone.backup_technicians_count }}S
+                  <span class="ms-1 d-inline-flex align-items-center gap-1" data-testid="zone-restockers-count"><VgIcon name="package" size="sm" /> {{ zone.primary_restockers_count || 0 }}T / {{ zone.backup_restockers_count || 0 }}S</span>
                 </span>
               </div>
 
@@ -1235,13 +1238,16 @@ export const OperationalZoneManagementTab = {
 
             <div class="px-3 py-2 d-flex flex-wrap gap-2" style="border-top: 1px solid var(--color-hairline);">
               <button type="button" class="vg-btn vg-btn-sm vg-btn-secondary" @click="openEditModal(zone)" data-testid="zone-edit">
-                ✏️ Editar
+                <VgIcon name="pencil" size="sm" />
+                <span>Editar</span>
               </button>
               <button type="button" class="vg-btn vg-btn-sm vg-btn-info-soft" @click="openPostalCodesModal(zone)" data-testid="zone-postal-codes">
-                📮 Códigos postales
+                <VgIcon name="mail" size="sm" />
+                <span>Códigos postales</span>
               </button>
               <button type="button" class="vg-btn vg-btn-sm vg-btn-primary-outline" @click="openTechniciansModal(zone)" data-testid="zone-technicians">
-                🧑‍🔧 Cuadrante
+                <VgIcon name="users" size="sm" />
+                <span>Cuadrante</span>
               </button>
               <button
                 v-if="zone.is_active"
@@ -1249,14 +1255,14 @@ export const OperationalZoneManagementTab = {
                 class="vg-btn vg-btn-sm vg-btn-danger-soft"
                 @click="requestDeactivation(zone)"
                 data-testid="zone-deactivate"
-              >⏸️ Desactivar</button>
+              ><VgIcon name="pause-circle" size="sm" /> <span>Desactivar</span></button>
               <button
                 v-else
                 type="button"
                 class="vg-btn vg-btn-sm vg-btn-success-soft"
                 @click="reactivateZone(zone)"
                 data-testid="zone-reactivate"
-              >▶️ Reactivar</button>
+              ><VgIcon name="play" size="sm" /> <span>Reactivar</span></button>
             </div>
           </article>
         </div>
@@ -1269,10 +1275,10 @@ export const OperationalZoneManagementTab = {
           <span>Cargando la cobertura por técnico…</span>
         </div>
 
-        <div v-else-if="technicianQuadrants.length === 0" class="vg-card p-4 text-center" data-testid="technician-quadrants-empty">
-          <div class="mb-2" style="font-size: 28px;">🧑‍🔧</div>
-          <p class="mb-1 fw-semibold">No hay técnicos en el directorio.</p>
-          <p class="mb-0" style="font-size: 13px; color: var(--color-ink-muted);">
+        <div v-else-if="technicianQuadrants.length === 0" class="vg-card vg-empty-state" data-testid="technician-quadrants-empty">
+          <span class="vg-empty-state__icon"><VgIcon name="users" size="lg" /></span>
+          <p class="vg-empty-state__title">No hay técnicos en el directorio.</p>
+          <p class="vg-empty-state__desc">
             Cree técnicos en Administración → Usuarios para poder asignarles demarcaciones.
           </p>
         </div>
@@ -1652,8 +1658,9 @@ export const OperationalZoneManagementTab = {
           <!-- Cuadrante de carga del reponedor (Módulo 31, RF-02.4, RF-03.2) -->
           <div data-testid="zone-restockers-block">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-              <h5 class="mb-0" style="font-family: var(--font-display); font-size: 15px; color: var(--color-slate);">
-                📦 Cuadrante de Carga (Reponedores)
+              <h5 class="mb-0" style="font-family: var(--font-display); font-size: 15px; color: var(--color-ink); display: inline-flex; align-items: center; gap: 6px;">
+                <VgIcon name="package" size="sm" />
+                <span>Cuadrante de Carga (Reponedores)</span>
               </h5>
               <div class="d-flex flex-wrap gap-2">
                 <span class="vg-chip">Titulares: {{ quadrantZone.primary_restockers_count || 0 }}</span>
