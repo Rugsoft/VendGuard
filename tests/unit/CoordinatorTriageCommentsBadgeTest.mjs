@@ -28,7 +28,10 @@ globalThis.localStorage = {
   removeItem: (k) => storageMock.delete(k),
   clear: () => storageMock.clear()
 };
-globalThis.document = { body: { style: { overflow: '' } } };
+globalThis.document = {
+  body: { style: { overflow: '' } },
+  createElement: () => ({ innerHTML: '', textContent: '', children: [{ getAttribute: () => '' }], style: {} })
+};
 
 import fs from 'fs';
 import path from 'path';

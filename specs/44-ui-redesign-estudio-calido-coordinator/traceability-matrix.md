@@ -5,7 +5,7 @@
 **Fecha de cierre:** 2026-12-15 · **Estado:** 8/8 tareas cerradas (`T-EC-01` .. `T-EC-08`)<br>
 **Especificación:** [`spec.md`](./spec.md) v1.2 · [`plan.md`](./plan.md) v1.2 · [`tasks.md`](./tasks.md) v1.2 · [`contrato técnico`](../technical/ui_redesign_estudio_calido_tokens_contract.md) v1.2 · [ODD tracker](../../odd/tasks/ui-redesign-estudio-calido-coordinator.md)
 
-batería global: 495 suites · 20.083 aserciones
+Batería global al cierre M44 (2026-12-15): 495 suites · 20.083 aserciones
 
 ## 1. Evidencia global de cierre (`T-EC-08`, 2026-12-15)
 

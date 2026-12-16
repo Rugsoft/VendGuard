@@ -31,6 +31,7 @@ globalThis.localStorage = {
 };
 globalThis.document = {
   body: { style: { overflow: '' } },
+  createElement: () => ({ innerHTML: '', textContent: '', children: [{ getAttribute: () => '' }], style: {} }),
   querySelector: () => null,
   addEventListener: () => {},
   removeEventListener: () => {}
