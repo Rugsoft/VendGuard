@@ -29,18 +29,29 @@ const TOKENS = {
   '--color-primary': 'token-primary',
   '--color-warning': 'token-warning',
   '--color-error': 'token-error',
+  '--color-chart-slate': 'token-chart-slate',
+  '--color-chart-sage': 'token-chart-sage',
+  '--color-chart-ochre': 'token-chart-ochre',
+  '--color-chart-lavender': 'token-chart-lavender',
+  '--color-chart-crimson': 'token-chart-crimson',
+  '--color-chart-neutral': 'token-chart-neutral',
+  '--color-chart-line': 'token-chart-line',
+  '--color-ink': 'token-ink',
+  '--color-ink-secondary': 'token-ink-secondary',
   '--color-ink-muted': 'token-muted',
   '--color-hairline': 'token-hairline',
+  '--color-hairline-soft': 'token-hairline-soft',
   '--color-surface-card': 'token-surface',
   '--font-body': 'token-font'
 };
 
 globalThis.document = { documentElement: {} };
+globalThis.getComputedStyle = () => ({
+  getPropertyValue: (name) => TOKENS[name] ?? ''
+});
 globalThis.window = {
   location: { search: '', href: 'http://localhost/' },
-  getComputedStyle: () => ({
-    getPropertyValue: (name) => TOKENS[name] ?? ''
-  })
+  getComputedStyle: globalThis.getComputedStyle
 };
 
 import { api } from '../../public/assets/js/api.js';
@@ -535,7 +546,7 @@ async function runTests() {
   );
   assert(
     '4.3 Los abortos térmicos se destacan en la tabla de máquinas',
-    component.thermalAbortsLabel({ thermal_aborted_visits_count: 1 }) === '1 ⚠️'
+    component.thermalAbortsLabel({ thermal_aborted_visits_count: 1 }) === '1'
       && component.thermalAbortsLabel({ thermal_aborted_visits_count: 0 }) === '0'
   );
   assert(
@@ -582,16 +593,30 @@ async function runTests() {
       && spoilageChart?.config?.data?.datasets[0].label.includes('€')
   );
   assert(
-    '5.3 Los colores salen de tokens computados, no de literales',
-    spoilageChart?.config?.data?.datasets[0].backgroundColor.join(',') === 'token-primary,token-warning,token-error'
+    '5.3 Los colores de mermas salen de ChartTheme.js y el radio de barra es 6px',
+    spoilageChart?.config?.data?.datasets[0].backgroundColor.join(',') === 'token-chart-slate,token-chart-ochre,token-chart-crimson'
+      && spoilageChart?.config?.data?.datasets[0].borderRadius === 6
       && spoilageChart?.config?.options?.plugins?.tooltip?.backgroundColor === 'token-surface'
+      && spoilageChart?.config?.options?.plugins?.tooltip?.borderColor === 'token-hairline-soft'
+      && spoilageChart?.config?.options?.plugins?.tooltip?.titleColor === 'token-ink'
+      && spoilageChart?.config?.options?.plugins?.tooltip?.bodyColor === 'token-ink-secondary'
       && spoilageChart?.config?.options?.scales?.x?.ticks?.font?.family === 'token-font'
+      && spoilageChart?.config?.options?.scales?.x?.ticks?.color === 'token-muted'
+      && spoilageChart?.config?.options?.scales?.x?.grid?.color === 'token-hairline'
+      && spoilageChart?.__v_skip === true
+      && !componentSource.includes('tokenColor(')
+      && !componentSource.includes('tokenFont(')
+      && componentSource.includes("from '../utils/ChartTheme.js'")
   );
   assert(
     '5.4 El Top 10 es horizontal y parte de la tasa de rotura por máquina',
     topChart?.config?.options?.indexAxis === 'y'
       && topChart?.config?.data?.labels[0] === 'MAQ-HOSP-02 · Hospital Universitario'
       && topChart?.config?.data?.datasets[0].data[0] === 25
+      && topChart?.config?.data?.datasets[0].backgroundColor === 'token-chart-slate'
+      && topChart?.config?.data?.datasets[0].borderRadius === 6
+      && topChart?.config?.options?.plugins?.tooltip?.backgroundColor === 'token-surface'
+      && topChart?.__v_skip === true
   );
 
   component.spoilageMetric = 'units';
@@ -615,6 +640,8 @@ async function runTests() {
     expiryChart?.config?.data?.labels[0] === 'SAND-MIXTO-01 · Sándwich Mixto Fresco'
       && expiryChart?.config?.data?.datasets[0].data[0] === 20
       && expiryChart?.config?.data?.datasets[0].label.includes('Caducidad FEFO')
+      && expiryChart?.config?.data?.datasets[0].backgroundColor === 'token-chart-ochre'
+      && expiryChart?.config?.data?.datasets[0].borderRadius === 6
   );
 
   const instanceCount = FakeChart.instances.length;
@@ -713,6 +740,39 @@ async function runTests() {
     wideLabels.topTickLabel(0) === 'SAND-MIXTO-01 · Sándwich Mixto Fresco'
   );
 
+  const throwingComponent = buildInstance();
+  throwingComponent.report = buildReport();
+  const previousSpoilage = {
+    stop: () => {},
+    destroy: () => { previousSpoilage.destroyed = true; }
+  };
+  throwingComponent.spoilageChartInstance = previousSpoilage;
+  class ThrowingChart {
+    constructor() {
+      throw new Error('Contexto 2D no disponible');
+    }
+  }
+  globalThis.window.Chart = ThrowingChart;
+  throwingComponent.renderCharts();
+  assert(
+    '5.14 Un fallo de new Chart(...) activa chartUnavailable y limpia las instancias',
+    throwingComponent.chartUnavailable === true
+      && previousSpoilage.destroyed === true
+      && throwingComponent.spoilageChartInstance === null
+      && throwingComponent.topChartInstance === null
+  );
+  globalThis.window.Chart = FakeChart;
+
+  const unmountedComponent = buildInstance();
+  unmountedComponent.report = buildReport();
+  unmountedComponent.isUnmounted = true;
+  const beforeUnmounted = FakeChart.instances.length;
+  unmountedComponent.renderCharts();
+  assert(
+    '5.15 Un componente desmontado no instancia gráficos tras el await',
+    FakeChart.instances.length === beforeUnmounted
+  );
+
   // ───────────────────────────────────────────────────────────────────────
   // 6. Exportación y errores
   // ───────────────────────────────────────────────────────────────────────
@@ -797,12 +857,13 @@ async function runTests() {
     !/#[0-9a-fA-F]{3,8}\b/.test(componentSource)
   );
   assert(
-    '7.9 El componente consume exclusivamente tokens de color, radio y tipografía',
+    '7.9 El componente consume exclusivamente tokens de color, radio y tipografía, con ChartTheme.js',
     componentSource.includes('var(--color-primary-subtle)')
       && componentSource.includes('var(--color-surface-card)')
       && componentSource.includes('var(--radius-card)')
       && componentSource.includes('var(--font-display)')
-      && componentSource.includes("'--font-body'")
+      && componentSource.includes("from '../utils/ChartTheme.js'")
+      && componentSource.includes('getChartThemeTokens()')
   );
   assert(
     '7.10 Los catorce marcadores data-testid del contrato están presentes',
@@ -832,6 +893,18 @@ async function runTests() {
     '7.12 El componente no abre ventanas ni compone URLs de descarga',
     !/window\.open|exportCsvUrl/.test(componentSource)
       && componentSource.includes('api.downloadRestockingBiCsv')
+  );
+  assert(
+    '7.13 El componente no contiene emojis y sustituye los iconos por VgIcon',
+    !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(componentSource)
+      && componentSource.includes("from './VgIcon.js'")
+      && componentSource.includes('<VgIcon name="calendar"')
+      && componentSource.includes('<VgIcon name="globe"')
+      && componentSource.includes('<VgIcon name="package"')
+      && componentSource.includes('<VgIcon name="alert-triangle"')
+      && componentSource.includes('<VgIcon name="download"')
+      && componentSource.includes('<VgIcon name="filter"')
+      && componentSource.includes('<VgIcon name="clock"')
   );
 
   console.log('\n======================================================================');

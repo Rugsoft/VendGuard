@@ -10,9 +10,8 @@
  * se acotan sus filtros y se ofrece la exportación CSV en dos secciones.
  *
  * Reglas visuales:
- *   - Cero literales de color: Chart.js resuelve cada trazo leyendo los tokens
- *     CSS computados con `getComputedStyle` (`--color-primary`,
- *     `--color-hairline-soft`, `--color-slate`, `--color-error`).
+ *   - Cero literales de color: Chart.js lee la paleta `--color-chart-*`, tinta,
+ *     tipografía, ejes, leyendas y tooltips desde `utils/ChartTheme.js` (Q3).
  *   - Tipografía dual: DM Sans en cifras KPI y titulares; Inter en cuerpo,
  *     tablas, etiquetas y botones.
  *   - Controles con radio interactivo 4 px, tarjetas de 8 px y objetivos
@@ -23,9 +22,18 @@
  * Dualismo Lingüístico: código en inglés, interfaz y mensajes en castellano.
  */
 
+import { markRaw } from '../vendor/vue.esm-browser.prod.js';
 import { api } from '../api.js';
 import { INCIDENT_CATEGORIES } from '../utils/IncidentStatusPermissions.js';
+import {
+  getChartThemeTokens,
+  buildChartTooltipOptions,
+  buildChartAxisOptions,
+  buildChartLegendOptions,
+  destroyChartSafe
+} from '../utils/ChartTheme.js';
 import { CoordinatorRootCauseCatalogModal } from './CoordinatorRootCauseCatalogModal.js';
+import { VgIcon } from './VgIcon.js';
 
 const SUMMARY_DEFAULTS = Object.freeze({
   classified_incidents_count: 0,
@@ -70,7 +78,8 @@ function todayIsoDate() {
 export const CoordinatorRootCauseParetoTab = {
   name: 'CoordinatorRootCauseParetoTab',
   components: {
-    CoordinatorRootCauseCatalogModal
+    CoordinatorRootCauseCatalogModal,
+    VgIcon
   },
   data() {
     return {
@@ -365,44 +374,9 @@ export const CoordinatorRootCauseParetoTab = {
       }, 5000);
     },
 
-    /**
-     * Resuelve un token CSS computado. Se lee en cada render para que el
-     * gráfico siga al tema vigente sin declarar un solo literal de color.
-     */
-    tokenColor(tokenName) {
-      if (typeof window === 'undefined' || typeof document === 'undefined' || !document.documentElement) {
-        return '';
-      }
-
-      const value = window.getComputedStyle(document.documentElement)
-        .getPropertyValue(tokenName)
-        .trim();
-
-      return value || '';
-    },
-
-    tokenFont() {
-      if (typeof window === 'undefined' || typeof document === 'undefined' || !document.documentElement) {
-        return 'sans-serif';
-      }
-
-      const value = window.getComputedStyle(document.documentElement)
-        .getPropertyValue('--font-body')
-        .trim();
-
-      return value || 'sans-serif';
-    },
-
     destroyChart() {
-      if (this.chartInstance) {
-        // `stop()` cancela la animación viva antes de destruir: sin él, un frame
-        // ya encolado intenta dibujar sobre un contexto nulo al salir de la vista.
-        if (typeof this.chartInstance.stop === 'function') {
-          this.chartInstance.stop();
-        }
-        this.chartInstance.destroy();
-        this.chartInstance = null;
-      }
+      // detiene la animación viva y destruye la instancia sin lanzar excepciones.
+      this.chartInstance = destroyChartSafe(this.chartInstance);
     },
 
     /**
@@ -435,18 +409,12 @@ export const CoordinatorRootCauseParetoTab = {
       const counts = this.items.map((item) => Number(item.incident_count) || 0);
       const cumulative = this.items.map((item) => Number(item.cumulative_percentage) || 0);
 
-      const primary = this.tokenColor('--color-primary');
-      const trivial = this.tokenColor('--color-hairline-soft');
-      const line = this.tokenColor('--color-slate');
-      const threshold = this.tokenColor('--color-error');
-      const grid = this.tokenColor('--color-hairline');
-      const muted = this.tokenColor('--color-ink-muted');
-      const surface = this.tokenColor('--color-surface-card');
-      const fontFamily = this.tokenFont();
+      const tokens = getChartThemeTokens();
+      const vitalColors = this.items.map((item) => (item.is_vital_few === true ? tokens.slate : tokens.neutral));
 
-      const vitalColors = this.items.map((item) => (item.is_vital_few === true ? primary : trivial));
-
-      const chart = new ChartConstructor(canvas, {
+      let chart;
+      try {
+        chart = new ChartConstructor(canvas, {
         type: 'bar',
         data: {
           labels,
@@ -458,7 +426,7 @@ export const CoordinatorRootCauseParetoTab = {
               backgroundColor: vitalColors,
               borderColor: vitalColors,
               borderWidth: 1,
-              borderRadius: 4,
+              borderRadius: 6,
               maxBarThickness: 46,
               yAxisID: 'yCount',
               order: 2
@@ -467,10 +435,10 @@ export const CoordinatorRootCauseParetoTab = {
               type: 'line',
               label: '% acumulado',
               data: cumulative,
-              borderColor: line,
-              backgroundColor: line,
-              pointBackgroundColor: line,
-              pointBorderColor: surface,
+              borderColor: tokens.line,
+              backgroundColor: tokens.line,
+              pointBackgroundColor: tokens.line,
+              pointBorderColor: tokens.surfaceCard,
               pointRadius: 3,
               pointHoverRadius: 5,
               borderWidth: 2,
@@ -483,7 +451,7 @@ export const CoordinatorRootCauseParetoTab = {
               type: 'line',
               label: 'Umbral 80/20',
               data: labels.map(() => 80),
-              borderColor: threshold,
+              borderColor: tokens.crimson,
               borderDash: [6, 4],
               borderWidth: 2,
               pointRadius: 0,
@@ -503,74 +471,46 @@ export const CoordinatorRootCauseParetoTab = {
           plugins: {
             legend: {
               position: 'bottom',
-              labels: {
-                color: muted,
-                usePointStyle: true,
-                boxWidth: 10,
-                font: {
-                  family: fontFamily,
-                  size: 12
-                }
-              }
+              labels: buildChartLegendOptions()
             },
-            tooltip: {
+            tooltip: buildChartTooltipOptions({
               callbacks: {
                 label: (context) => {
                   const suffix = context.dataset.yAxisID === 'yCumulative' ? ' %' : '';
                   return `${context.dataset.label}: ${context.formattedValue}${suffix}`;
                 }
               }
-            }
+            })
           },
           scales: {
-            x: {
-              ticks: {
-                color: muted,
-                font: {
-                  family: fontFamily,
-                  size: 12
-                }
-              },
+            x: buildChartAxisOptions({
               grid: {
                 display: false
               }
-            },
-            yCount: {
+            }),
+            yCount: buildChartAxisOptions({
               position: 'left',
               beginAtZero: true,
               ticks: {
-                precision: 0,
-                color: muted,
-                font: {
-                  family: fontFamily,
-                  size: 12
-                }
-              },
-              grid: {
-                color: grid
+                precision: 0
               },
               title: {
                 display: true,
                 text: 'Averías',
-                color: muted,
+                color: tokens.inkMuted,
                 font: {
-                  family: fontFamily,
+                  family: tokens.fontBody,
                   size: 12
                 }
               }
-            },
-            yCumulative: {
+            }),
+            yCumulative: buildChartAxisOptions({
               position: 'right',
               beginAtZero: true,
               min: 0,
               max: 100,
               ticks: {
-                color: muted,
-                callback: (value) => `${value} %`,
-                font: {
-                  family: fontFamily,
-                  size: 12
-                }
+                callback: (value) => `${value} %`
               },
               grid: {
                 drawOnChartArea: false
@@ -578,17 +518,23 @@ export const CoordinatorRootCauseParetoTab = {
               title: {
                 display: true,
                 text: '% acumulado',
-                color: muted,
+                color: tokens.inkMuted,
                 font: {
-                  family: fontFamily,
+                  family: tokens.fontBody,
                   size: 12
                 }
               }
-            }
+            })
           }
         }
-      });
-      this.chartInstance = chart;
+        });
+      } catch (error) {
+        this.chartUnavailable = true;
+        this.chartInstance = null;
+        return;
+      }
+
+      this.chartInstance = markRaw(chart);
     },
 
     formatPercent(value) {
@@ -665,7 +611,7 @@ export const CoordinatorRootCauseParetoTab = {
             data-testid="pareto-open-catalog"
             @click="openCatalog"
           >
-            🗂️ Catálogo maestro
+            <VgIcon name="clipboard" size="sm" /> Catálogo maestro
           </button>
           <button
             type="button"
@@ -674,8 +620,8 @@ export const CoordinatorRootCauseParetoTab = {
             :disabled="isBusy"
             @click="exportCsv"
           >
-            <span v-if="isExporting">⏳ Generando…</span>
-            <span v-else>📥 Exportar CSV (2 secciones)</span>
+            <span v-if="isExporting"><VgIcon name="clock" size="sm" /> Generando…</span>
+            <span v-else><VgIcon name="download" size="sm" /> Exportar CSV (2 secciones)</span>
           </button>
         </div>
       </header>
@@ -686,7 +632,7 @@ export const CoordinatorRootCauseParetoTab = {
         role="alert"
         data-testid="pareto-error"
       >
-        <span>⚠️ {{ errorMessage }}</span>
+        <span><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
         <button
           type="button"
           class="vg-btn vg-btn-icon vg-btn-ghost"
@@ -701,7 +647,7 @@ export const CoordinatorRootCauseParetoTab = {
         role="status"
         data-testid="pareto-success"
       >
-        <span>✅ {{ successMessage }}</span>
+        <span><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</span>
         <button
           type="button"
           class="vg-btn vg-btn-icon vg-btn-ghost"
@@ -716,7 +662,7 @@ export const CoordinatorRootCauseParetoTab = {
         role="status"
         data-testid="pareto-filter-options-warning"
       >
-        <span>ℹ️ {{ filterOptionsError }}</span>
+        <span><VgIcon name="info" size="sm" /> {{ filterOptionsError }}</span>
       </div>
 
       <section class="vg-taxonomy-card vg-taxonomy-filters" aria-label="Filtros del análisis Pareto">
@@ -835,8 +781,8 @@ export const CoordinatorRootCauseParetoTab = {
               :disabled="isBusy"
               @click="applyFilters"
             >
-              <span v-if="isLoading">⏳ Calculando…</span>
-              <span v-else>🔎 Aplicar filtros</span>
+              <span v-if="isLoading"><VgIcon name="clock" size="sm" /> Calculando…</span>
+              <span v-else><VgIcon name="filter" size="sm" /> Aplicar filtros</span>
             </button>
           </div>
         </div>
@@ -903,7 +849,7 @@ export const CoordinatorRootCauseParetoTab = {
           </div>
 
           <div v-else class="vg-taxonomy-empty" data-testid="pareto-empty">
-            <span class="vg-taxonomy-empty__icon" aria-hidden="true">📉</span>
+            <span class="vg-taxonomy-empty__icon" aria-hidden="true"><VgIcon name="bar-chart" size="lg" /></span>
             <strong>Sin averías clasificadas en esta ventana.</strong>
             <span>Amplíe el rango de fechas o retire filtros para ver la curva 80/20.</span>
           </div>
@@ -933,7 +879,7 @@ export const CoordinatorRootCauseParetoTab = {
           </div>
 
           <div v-if="items.length === 0" class="vg-taxonomy-empty">
-            <span class="vg-taxonomy-empty__icon" aria-hidden="true">🗂️</span>
+            <span class="vg-taxonomy-empty__icon" aria-hidden="true"><VgIcon name="clipboard" size="lg" /></span>
             <strong>No hay causas que mostrar.</strong>
             <span>El filtro actual no devuelve averías clasificadas.</span>
           </div>
