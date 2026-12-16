@@ -762,7 +762,7 @@ export const CoordinatorTerritorialMapTab = {
               <text v-if="site.is_multi_technician" :y="markerRadius + 3.4" text-anchor="middle" class="territorial-marker-multi-badge">MT</text>
             </g>
             </svg>
-            <div class="territorial-map-attribution">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+            <div class="territorial-map-attribution">(c) <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
             <div class="territorial-map-controls">
               <button type="button" class="vg-btn vg-btn-icon vg-btn-secondary territorial-map-btn" data-testid="btn-zoom-in" :disabled="view.scale >= zoomMaxScale" @click="zoomIn" aria-label="Acercar el mapa">+</button>
               <button type="button" class="vg-btn vg-btn-icon vg-btn-secondary territorial-map-btn" data-testid="btn-zoom-out" :disabled="view.scale <= zoomMinScale" @click="zoomOut" aria-label="Alejar el mapa">−</button>

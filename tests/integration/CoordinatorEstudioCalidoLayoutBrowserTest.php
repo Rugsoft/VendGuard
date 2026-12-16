@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /**
  * VendGuard - Certificación visual y responsiva M44 «Estudio Cálido» (T-EC-07)
+ * y ampliación M45 T-M45-09
  *
  * Monta CoordinatorDashboardView con los estilos de producción en un Chromium
  * headless real y certifica la cáscara de Coordinación y la superficie de
@@ -15,7 +16,10 @@ declare(strict_types=1);
  * con caída a 0 y btn-clear-kpi-empty, banner sanitario Art. II en carmesí de
  * alto contraste, aviso inline polling-error-notice con reintento, margen
  * derecho de chat de 88px en >= 900px, hojas A4 @media print intactas sin
- * fondo crema y cero errores de consola.
+ * fondo crema y cero errores de consola. T-M45-09 añade el recorrido por las 3
+ * pestañas Chart.js (canvas e instancias, cambio rápido sin excepciones), Mapa
+ * Territorial, Analítica Repuestos, Auditoría, Preventivo, ficha integral de
+ * incidencia, @media print de ExecutiveReportModal y 0 emojis en innerText.
  *
  * La suite no puede ser hermética: exige un navegador instalado y Node 22+ con
  * `WebSocket` global (protocolo DevTools sin dependencias npm). Por eso declara
@@ -34,7 +38,7 @@ $projectRoot = dirname(__DIR__, 2);
 $runner = $projectRoot . '/tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs';
 
 echo "======================================================================\n";
-echo " VENDGUARD · Certificación visual y responsiva M44 · Estudio Cálido (T-EC-07)\n";
+echo " VENDGUARD · Certificación visual y responsiva M44 · Estudio Cálido (T-EC-07 + T-M45-09)\n";
 echo " Categoría: new_engine (canal propio, fuera de la batería hermética)\n";
 echo "======================================================================\n\n";
 

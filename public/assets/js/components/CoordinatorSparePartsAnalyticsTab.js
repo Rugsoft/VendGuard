@@ -619,7 +619,7 @@ export const CoordinatorSparePartsAnalyticsTab = {
       </div>
 
       <!-- DESGLOSE SECUNDARIO: COSTES POR MODELO DE MÁQUINA Y POR SEDE -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 20px;">
         <!-- Costes por Modelo de Máquina -->
         <div style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 18px 20px;" data-testid="model-cost-breakdown">
           <h4 style="margin: 0 0 12px 0; font-size: 15px; font-weight: 600; color: var(--color-ink);">
