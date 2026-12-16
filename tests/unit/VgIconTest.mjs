@@ -1,7 +1,9 @@
 /**
- * VendGuard - VgIconTest (T-EC-02, M44 Wave 1)
+ * VendGuard - VgIconTest (T-EC-02 M44 Wave 1 · T-M45-03 M45 Wave 1b)
  *
  * Certifies the native SVG line icon catalog (`public/assets/js/components/VgIcon.js`)
+ * with its 59 consolidated names: the 26 M44 icons preserved intact plus the 33
+ * semantic icons added in M45 (contract §3).
  * without a browser, network or external dependencies:
  *
  * 1. Module contract: Vue 3 ESM component with `name` and `size` props, default export,
@@ -110,7 +112,7 @@ assert('1.9 No v-html in the template (paths render through native SVG elements)
 // ---------------------------------------------------------------------
 console.log('\n--- Group 2: Catalog contract ---');
 
-const REQUIRED_ICON_NAMES = [
+const M44_ICON_NAMES = [
   'alert-triangle',
   'map',
   'rotate-ccw',
@@ -139,11 +141,58 @@ const REQUIRED_ICON_NAMES = [
   'menu'
 ];
 
-assert('2.1 Catalog exports every required icon name from contract §3 (26 names, 25+)',
+const M45_ICON_NAMES = [
+  'check-circle',
+  'check',
+  'x',
+  'plus',
+  'pencil',
+  'trash',
+  'refresh-cw',
+  'download',
+  'upload',
+  'printer',
+  'clipboard',
+  'file-text',
+  'package',
+  'snowflake',
+  'thermometer',
+  'map-pin',
+  'calendar',
+  'clock',
+  'lock',
+  'key',
+  'settings',
+  'filter',
+  'users',
+  'mail',
+  'phone',
+  'star',
+  'info',
+  'ban',
+  'zap',
+  'coins',
+  'globe',
+  'camera',
+  'warehouse'
+];
+
+const REQUIRED_ICON_NAMES = [...M44_ICON_NAMES, ...M45_ICON_NAMES];
+
+assert('2.1 Catalog exports every required icon name from contract §3 (59 names: 26 M44 + 33 M45)',
   Array.isArray(VG_ICON_NAMES)
-    && VG_ICON_NAMES.length >= 26
+    && VG_ICON_NAMES.length === 59
+    && REQUIRED_ICON_NAMES.length === 59
     && REQUIRED_ICON_NAMES.every((name) => VG_ICON_NAMES.includes(name)),
-  `missing: ${JSON.stringify(REQUIRED_ICON_NAMES.filter((name) => !VG_ICON_NAMES.includes(name)))}`);
+  `catalog=${VG_ICON_NAMES?.length ?? 'n/a'} · missing: ${JSON.stringify(REQUIRED_ICON_NAMES.filter((name) => !VG_ICON_NAMES.includes(name)))}`);
+
+assert('2.1b The 26 original M44 icons keep their names and head order (no regression)',
+  JSON.stringify(VG_ICON_NAMES.slice(0, M44_ICON_NAMES.length)) === JSON.stringify(M44_ICON_NAMES),
+  JSON.stringify(VG_ICON_NAMES.slice(0, M44_ICON_NAMES.length)));
+
+assert('2.1c The 33 semantic M45 icons are present in the catalog',
+  M45_ICON_NAMES.every((name) => VG_ICON_NAMES.includes(name)),
+  `missing: ${JSON.stringify(M45_ICON_NAMES.filter((name) => !VG_ICON_NAMES.includes(name)))}`);
 
 assert('2.2 VG_ICON_NAMES mirrors the catalog keys one-to-one',
   JSON.stringify(VG_ICON_NAMES) === JSON.stringify(Object.keys(VG_ICON_PATHS || {})));

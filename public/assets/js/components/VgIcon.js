@@ -1,7 +1,7 @@
 /**
  * VendGuard - VgIcon (VgIcon.js)
  *
- * Native monochrome line-icon catalog for «Estudio Cálido» (M44, T-EC-02).
+ * Native monochrome line-icon catalog for «Estudio Cálido» (M44, T-EC-02; M45, T-M45-03).
  * Satisfies RF-01.3, RNF-02, D2 and Art. IV:
  * - Self-contained Vue 3 Options API component (native ES module, zero imports or builds).
  * - 24x24 viewBox, 1.5 stroke width, currentColor stroke, decorative (`aria-hidden="true"`).
@@ -30,8 +30,9 @@ function icon(...paths) {
 
 /**
  * Catalog of line icons from the technical contract §3.
- * 26 canonical names (including the aliases `slash` / `x-circle` and
- * `panel-left-close` / `menu`) cover the 25+ required glyphs.
+ * The 26 canonical M44 names (including the aliases `slash` / `x-circle` and
+ * `panel-left-close` / `menu`) stay intact at the head; M45 (T-M45-03) appends
+ * 33 consolidated semantic icons for 59 names in total.
  */
 export const VG_ICON_PATHS = Object.freeze({
   'alert-triangle': icon(
@@ -165,6 +166,159 @@ export const VG_ICON_PATHS = Object.freeze({
     'M4 6h16',
     'M4 12h16',
     'M4 18h16'
+  ),
+  'check-circle': icon(
+    'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z',
+    'm8.5 12.5 2.5 2.5 4.5-5.5'
+  ),
+  check: icon('M20 6 9 17l-5-5'),
+  x: icon(
+    'M18 6 6 18',
+    'm6 6 12 12'
+  ),
+  plus: icon(
+    'M12 5v14',
+    'M5 12h14'
+  ),
+  pencil: icon(
+    'M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z',
+    'm15 5 4 4'
+  ),
+  trash: icon(
+    'M3 6h18',
+    'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6',
+    'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
+    'M10 11v6',
+    'M14 11v6'
+  ),
+  'refresh-cw': icon(
+    'M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8',
+    'M21 3v5h-5',
+    'M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16',
+    'M8 16H3v5'
+  ),
+  download: icon(
+    'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4',
+    'm7 10 5 5 5-5',
+    'M12 15V3'
+  ),
+  upload: icon(
+    'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4',
+    'm17 8-5-5-5 5',
+    'M12 3v12'
+  ),
+  printer: icon(
+    'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2',
+    'M6 9V3h12v6',
+    'M6 14h12v8H6z'
+  ),
+  clipboard: icon(
+    'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2',
+    'M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z',
+    'M8 11h8',
+    'M8 15h8'
+  ),
+  'file-text': icon(
+    'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z',
+    'M14 2v5h6',
+    'M10 9H8',
+    'M16 13H8',
+    'M16 17H8'
+  ),
+  package: icon(
+    'm7.5 4.27 9 5.15',
+    'M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z',
+    'm3.3 7 8.7 5 8.7-5',
+    'M12 22V12'
+  ),
+  snowflake: icon(
+    'M2 12h20',
+    'M12 2v20',
+    'm20 16-4-4 4-4',
+    'm4 8 4 4-4 4',
+    'm16 4-4 4-4-4',
+    'm8 20 4-4 4 4'
+  ),
+  thermometer: icon(
+    'M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z'
+  ),
+  'map-pin': icon(
+    'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z',
+    'M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'
+  ),
+  calendar: icon(
+    'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
+    'M8 2v4',
+    'M16 2v4',
+    'M3 10h18'
+  ),
+  clock: icon(
+    'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
+    'M12 7v5l3 2'
+  ),
+  lock: icon(
+    'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z',
+    'M7 11V7a5 5 0 0 1 10 0v4'
+  ),
+  key: icon(
+    'M8 21a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z',
+    'M11.6 12.4 20 4',
+    'M16 8l3 3',
+    'M19 5l2 2'
+  ),
+  settings: icon(
+    'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z',
+    'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'
+  ),
+  filter: icon(
+    'M22 3H2l8 9.46V19l4 2v-8.54Z'
+  ),
+  users: icon(
+    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
+    'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+    'M22 21v-2a4 4 0 0 0-3-3.87',
+    'M16 3.13a4 4 0 0 1 0 7.75'
+  ),
+  mail: icon(
+    'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
+    'm22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7'
+  ),
+  phone: icon(
+    'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z'
+  ),
+  star: icon(
+    'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01Z'
+  ),
+  info: icon(
+    'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z',
+    'M12 16v-4',
+    'M12 8h.01'
+  ),
+  ban: icon(
+    'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z',
+    'm4.93 4.93 14.14 14.14'
+  ),
+  zap: icon(
+    'M13 2 3 14h9l-1 8 10-12h-9l1-8Z'
+  ),
+  coins: icon(
+    'M9 16a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z',
+    'M15 22a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z'
+  ),
+  globe: icon(
+    'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z',
+    'M2 12h20',
+    'M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z'
+  ),
+  camera: icon(
+    'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z',
+    'M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z'
+  ),
+  warehouse: icon(
+    'M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z',
+    'M6 18h12',
+    'M6 14h12',
+    'M6 10h12'
   )
 });
 
