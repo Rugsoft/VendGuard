@@ -27,6 +27,7 @@ import { api } from '../api.js';
 import { formatDateTime } from '../utils/DateTimeFormat.js';
 import { ModalDialog } from './ModalDialog.js';
 import { readDexFileText } from '../utils/EvaDtsClientPreview.js';
+import { VgIcon } from './VgIcon.js';
 
 const unwrap = (response) => (response && response.data !== undefined ? response.data : response);
 
@@ -115,7 +116,7 @@ const reasonBlockCount = (reason) => {
 
 export const CoordinatorDexAuditsSubTab = {
   name: 'CoordinatorDexAuditsSubTab',
-  components: { ModalDialog },
+  components: { ModalDialog, VgIcon },
   data() {
     return {
       audits: [],
@@ -495,7 +496,7 @@ export const CoordinatorDexAuditsSubTab = {
       <div class="vg-action-group" style="flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px;">
         <div>
           <h3 style="margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading-md); color: var(--color-ink-slate);">
-            📄 Auditorías EVA-DTS (.dex)
+            <VgIcon name="file-text" /> Auditorías EVA-DTS (.dex)
           </h3>
           <p style="margin: 4px 0 0; font-size: var(--font-size-caption); color: var(--color-ink-muted);">
             Libro financiero inmutable con trazabilidad del fichero original, cruces M34/M35 y anulación lógica.
@@ -503,45 +504,45 @@ export const CoordinatorDexAuditsSubTab = {
         </div>
         <div class="vg-action-group" style="gap: 6px; flex-wrap: wrap;">
           <button type="button" class="vg-btn vg-btn-secondary" data-testid="dex-refresh" :disabled="isLoading" @click="loadAudits">
-            {{ isLoading ? 'Cargando…' : '↻ Actualizar' }}
+            <VgIcon v-if="!isLoading" name="refresh-cw" size="sm" /> {{ isLoading ? 'Cargando…' : 'Actualizar' }}
           </button>
           <button type="button" class="vg-btn vg-btn-secondary" data-testid="dex-export-csv" @click="exportCsv">
-            ⬇️ {{ exportsLabel }}
+            <VgIcon name="download" size="sm" /> {{ exportsLabel }}
           </button>
         </div>
       </div>
 
       <div v-if="loadError" class="vg-alert vg-alert-error" role="alert" data-testid="dex-load-error">
-        ⚠️ {{ loadError }}
+        <VgIcon name="alert-triangle" size="sm" /> {{ loadError }}
       </div>
       <div v-if="successMessage" class="vg-alert vg-alert-success" role="status" data-testid="dex-success">
-        ✅ {{ successMessage }}
+        <VgIcon name="check-circle" size="sm" /> {{ successMessage }}
       </div>
       <div v-if="exportTruncated" class="vg-alert vg-alert-warning" role="status" data-testid="dex-export-warning">
-        ⚠️ El CSV se limita a {{ integer(exportLimit) }} filas y el perímetro tiene {{ integer(total) }}. Ajusta los filtros para exportar el resto.
+        <VgIcon name="alert-triangle" size="sm" /> El CSV se limita a {{ integer(exportLimit) }} filas y el perímetro tiene {{ integer(total) }}. Ajusta los filtros para exportar el resto.
       </div>
 
       <div data-testid="dex-kpis" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
         <div class="vg-card" style="padding: 14px;">
-          <div class="vg-label">🟢 Vigentes</div>
+          <div class="vg-label"><VgIcon name="check-circle" size="sm" /> Vigentes</div>
           <div data-testid="dex-kpi-active" style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-primary);">
             {{ integer(safeKpis.total_active) }}
           </div>
         </div>
         <div class="vg-card" style="padding: 14px;">
-          <div class="vg-label">🌡️ Alertas térmicas</div>
+          <div class="vg-label"><VgIcon name="thermometer" size="sm" /> Alertas térmicas</div>
           <div data-testid="dex-kpi-thermal" style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-error-text);">
             {{ integer(safeKpis.thermal_alert_count) }}
           </div>
         </div>
         <div class="vg-card" style="padding: 14px;">
-          <div class="vg-label">⚠️ Advertencias</div>
+          <div class="vg-label"><VgIcon name="alert-triangle" size="sm" /> Advertencias</div>
           <div data-testid="dex-kpi-warning" style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-warning-text);">
             {{ integer(safeKpis.warning_count) }}
           </div>
         </div>
         <div class="vg-card" style="padding: 14px;">
-          <div class="vg-label">🪙 Desviación de caja</div>
+          <div class="vg-label"><VgIcon name="coins" size="sm" /> Desviación de caja</div>
           <div data-testid="dex-kpi-cash" style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-ink-slate);">
             {{ integer(safeKpis.cash_deviation_count) }}
           </div>
@@ -657,14 +658,14 @@ export const CoordinatorDexAuditsSubTab = {
           </div>
         </div>
         <div v-if="manualFileError" class="vg-alert vg-alert-error" role="alert" style="margin-top: 10px;" data-testid="dex-manual-file-error">
-          ⚠️ {{ manualFileError }}
+          <VgIcon name="alert-triangle" size="sm" /> {{ manualFileError }}
         </div>
         <div v-if="manualImportError" class="vg-alert vg-alert-error" role="alert" style="margin-top: 10px;" data-testid="dex-manual-import-error">
-          ⚠️ {{ manualImportError }}
+          <VgIcon name="alert-triangle" size="sm" /> {{ manualImportError }}
         </div>
         <div class="vg-action-group" style="margin-top: 10px; gap: 8px;">
           <button type="button" class="vg-btn vg-btn-primary" data-testid="dex-manual-submit" :disabled="isImporting" @click="submitManualImport">
-            {{ isImporting ? 'Importando…' : '⬆️ Importar volcado' }}
+            <VgIcon v-if="!isImporting" name="upload" size="sm" /> {{ isImporting ? 'Importando…' : 'Importar volcado' }}
           </button>
         </div>
       </div>
@@ -749,7 +750,7 @@ export const CoordinatorDexAuditsSubTab = {
         </button>
       </div>
 
-      <div v-if="rawError" class="vg-alert vg-alert-error" role="alert" data-testid="dex-raw-error">⚠️ {{ rawError }}</div>
+      <div v-if="rawError" class="vg-alert vg-alert-error" role="alert" data-testid="dex-raw-error"><VgIcon name="alert-triangle" size="sm" /> {{ rawError }}</div>
 
       <ModalDialog
         :model-value="showDetailModal"
@@ -760,7 +761,7 @@ export const CoordinatorDexAuditsSubTab = {
         @close="closeDetail"
       >
         <div v-if="isLoadingDetail" style="padding: 16px; color: var(--color-ink-muted);">Cargando detalle…</div>
-        <div v-else-if="detailError" class="vg-alert vg-alert-error" role="alert" data-testid="dex-detail-error">⚠️ {{ detailError }}</div>
+        <div v-else-if="detailError" class="vg-alert vg-alert-error" role="alert" data-testid="dex-detail-error"><VgIcon name="alert-triangle" size="sm" /> {{ detailError }}</div>
         <div v-else-if="detail" data-testid="dex-detail-body">
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px;">
             <div class="vg-card" style="padding: 10px;"><div class="vg-label">Código</div><strong style="font-family: monospace;">{{ detail.audit_code }}</strong></div>
@@ -778,7 +779,7 @@ export const CoordinatorDexAuditsSubTab = {
           </div>
 
           <div v-if="auditWarnings(detail).length > 0" class="vg-alert vg-alert-warning" role="status" style="margin-bottom: 14px;">
-            ⚠️ {{ auditWarnings(detail).join(' · ') }}
+            <VgIcon name="alert-triangle" size="sm" /> {{ auditWarnings(detail).join(' · ') }}
           </div>
 
           <div class="vg-card" style="padding: 12px; margin-bottom: 14px;">
@@ -865,7 +866,7 @@ export const CoordinatorDexAuditsSubTab = {
         </div>
         <template #footer>
           <button type="button" class="vg-btn vg-btn-secondary" data-testid="dex-detail-close" @click="closeDetail">Cerrar</button>
-          <button v-if="detail" type="button" class="vg-btn vg-btn-secondary" data-testid="dex-detail-download" @click="downloadRaw(detail)">⬇️ Descargar .dex</button>
+          <button v-if="detail" type="button" class="vg-btn vg-btn-secondary" data-testid="dex-detail-download" @click="downloadRaw(detail)"><VgIcon name="download" size="sm" /> Descargar .dex</button>
           <button v-if="detail && detail.status === 'ACTIVE'" type="button" class="vg-btn vg-btn-secondary" data-testid="dex-detail-void" @click="openVoid(detail)">Anular</button>
         </template>
       </ModalDialog>
@@ -899,7 +900,7 @@ export const CoordinatorDexAuditsSubTab = {
             <span v-if="voidReasonLength > 0 && !voidReasonIsValid">Aún no cumple el mínimo.</span>
           </div>
           <div v-if="voidError" class="vg-alert vg-alert-error" role="alert" style="margin-top: 10px;" data-testid="dex-void-error">
-            ⚠️ {{ voidError }}
+            <VgIcon name="alert-triangle" size="sm" /> {{ voidError }}
           </div>
         </div>
         <template #footer>

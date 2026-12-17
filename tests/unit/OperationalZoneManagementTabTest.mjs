@@ -303,6 +303,8 @@ assert('1.13 La consola ofrece la lectura inversa por técnico con sus zonas col
     && template.includes('data-testid="technician-without-zone"')
     && template.includes('technician-zone-primary')
     && template.includes('zone.color_hex'));
+assert('1.14 El buscador de zonas deja sitio al placeholder completo',
+  template.includes('flex: 1 1 280px; max-width: 420px; min-width: 0;'));
 
 // =========================================================================
 // BLOQUE 2: Normalización del lote de códigos postales

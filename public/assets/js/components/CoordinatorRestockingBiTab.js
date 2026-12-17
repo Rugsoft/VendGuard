@@ -1,7 +1,7 @@
 /**
  * VendGuard - CoordinatorRestockingBiTab (CoordinatorRestockingBiTab.js)
  *
- * Sub-pestaña «📦 Métricas de Carga y Reposición» del Cuadro de Mando (Módulo
+ * Sub-pestaña «Métricas de Carga y Reposición» del Cuadro de Mando (Módulo
  * 38: RF-06.1, RF-06.2, D4, D5, RNF-04, QA-1, QA-3, `docs/design.md`).
  *
  * La pestaña presenta el informe que ya calcula el motor BI del servidor: no
@@ -11,11 +11,10 @@
  * se ofrece la descarga CSV autenticada.
  *
  * Reglas visuales:
- *   - Cero literales cromáticos: Chart.js resuelve cada trazo leyendo los
- *     tokens CSS computados (`--color-primary`, `--color-warning`,
- *     `--color-error`, `--color-slate`, `--color-hairline`, `--font-body`).
- *   - Sin `window.Chart` el componente degrada a un aviso: las tarjetas y las
- *     tablas siguen disponibles (D5).
+ *   - Cero literales cromáticos: Chart.js lee `--color-chart-*`, tinta, tipografía,
+ *     ejes y tooltips desde `utils/ChartTheme.js` (fuente única, Q3).
+ *   - Sin `window.Chart` o si `new Chart(...)` falla, el componente degrada a un
+ *     aviso: las tarjetas y las tablas siguen disponibles (D5, Q3).
  *   - Filtros en cascada: cambiar de zona limpia la sede que ya no pertenece a
  *     la nueva demarcación antes de recargar el informe (QA-L5).
  *
@@ -23,7 +22,15 @@
  * Dualismo Lingüístico: código en inglés, interfaz y mensajes en castellano.
  */
 
+import { markRaw } from '../vendor/vue.esm-browser.prod.js';
 import { api } from '../api.js';
+import {
+  getChartThemeTokens,
+  buildChartTooltipOptions,
+  buildChartAxisOptions,
+  destroyChartSafe
+} from '../utils/ChartTheme.js';
+import { VgIcon } from './VgIcon.js';
 
 const EMPTY_FILTERS = () => ({
   from: '',
@@ -115,6 +122,7 @@ function numeric(value) {
 
 export const CoordinatorRestockingBiTab = {
   name: 'CoordinatorRestockingBiTab',
+  components: { VgIcon },
   data() {
     const range = defaultDateRange();
 
@@ -133,6 +141,7 @@ export const CoordinatorRestockingBiTab = {
       errorMessage: '',
       successMessage: '',
       chartUnavailable: false,
+      isUnmounted: false,
       spoilageChartInstance: null,
       topChartInstance: null
     };
@@ -338,6 +347,7 @@ export const CoordinatorRestockingBiTab = {
     this.loadReport();
   },
   beforeUnmount() {
+    this.isUnmounted = true;
     this.destroyCharts();
   },
   methods: {
@@ -415,6 +425,9 @@ export const CoordinatorRestockingBiTab = {
 
         if (typeof this.$nextTick === 'function') {
           await this.$nextTick();
+        }
+        if (this.isUnmounted) {
+          return;
         }
         this.renderCharts();
       } catch (error) {
@@ -547,46 +560,17 @@ export const CoordinatorRestockingBiTab = {
 
     thermalAbortsLabel(row) {
       const aborts = numeric(row?.thermal_aborted_visits_count) ?? 0;
-      return aborts > 0 ? `${this.formatInteger(aborts)} ⚠️` : '0';
+      return aborts > 0 ? this.formatInteger(aborts) : '0';
     },
 
     // ---------------------------------------------------------------------
     // Gráficos
     // ---------------------------------------------------------------------
 
-    tokenColor(tokenName) {
-      if (typeof window === 'undefined' || typeof document === 'undefined' || !document.documentElement) {
-        return '';
-      }
-
-      if (typeof window.getComputedStyle !== 'function') {
-        return '';
-      }
-
-      return window.getComputedStyle(document.documentElement)
-        .getPropertyValue(tokenName)
-        .trim();
-    },
-
-    tokenFont() {
-      return this.tokenColor('--font-body') || 'sans-serif';
-    },
-
     destroyCharts() {
-      // `stop()` cancela la animación viva antes de destruir: sin él, un frame
-      // ya encolado intenta dibujar sobre un contexto nulo al recrear el
-      // gráfico en el mismo canvas (excepción real en Chromium, T-RBI-07).
+      // `stop()` + `destroy()` seguros para recrear en el mismo canvas (T-RBI-07).
       for (const key of ['spoilageChartInstance', 'topChartInstance']) {
-        const chart = this[key];
-        if (!chart) {
-          continue;
-        }
-
-        if (typeof chart.stop === 'function') {
-          chart.stop();
-        }
-        chart.destroy();
-        this[key] = null;
+        this[key] = destroyChartSafe(this[key]);
       }
     },
 
@@ -617,6 +601,10 @@ export const CoordinatorRestockingBiTab = {
 
     /** Recrea ambos gráficos en cada recarga o cambio de conmutador (D5). */
     renderCharts() {
+      if (this.isUnmounted) {
+        return;
+      }
+
       this.destroyCharts();
 
       const ChartConstructor = typeof window !== 'undefined' ? window.Chart : null;
@@ -632,30 +620,34 @@ export const CoordinatorRestockingBiTab = {
 
       this.chartUnavailable = false;
 
-      if (hasSpoilage && spoilageCanvas) {
-        this.spoilageChartInstance = new ChartConstructor(spoilageCanvas, this.buildSpoilageChartConfig());
-      }
+      try {
+        if (hasSpoilage && spoilageCanvas) {
+          this.spoilageChartInstance = markRaw(
+            new ChartConstructor(spoilageCanvas, this.buildSpoilageChartConfig())
+          );
+        }
 
-      if (hasTop && topCanvas) {
-        this.topChartInstance = new ChartConstructor(topCanvas, this.buildTopChartConfig());
+        if (hasTop && topCanvas) {
+          this.topChartInstance = markRaw(
+            new ChartConstructor(topCanvas, this.buildTopChartConfig())
+          );
+        }
+      } catch (error) {
+        this.destroyCharts();
+        this.chartUnavailable = true;
       }
     },
 
     buildSpoilageChartConfig() {
-      const fontFamily = this.tokenFont();
-      const muted = this.tokenColor('--color-ink-muted');
-      const grid = this.tokenColor('--color-hairline');
-      const surface = this.tokenColor('--color-surface-card');
+      const tokens = getChartThemeTokens();
       const isUnits = this.spoilageMetric === 'units';
 
       const colors = this.spoilageRows.map((row) => {
         if (row.key === 'thermal_haccp') {
-          return this.tokenColor('--color-error');
+          return tokens.crimson;
         }
 
-        return row.key === 'commercial_damaged'
-          ? this.tokenColor('--color-warning')
-          : this.tokenColor('--color-primary');
+        return row.key === 'commercial_damaged' ? tokens.ochre : tokens.slate;
       });
 
       return {
@@ -669,7 +661,7 @@ export const CoordinatorRestockingBiTab = {
               backgroundColor: colors,
               borderColor: colors,
               borderWidth: 1,
-              borderRadius: 4,
+              borderRadius: 6,
               maxBarThickness: 76
             }
           ]
@@ -680,12 +672,7 @@ export const CoordinatorRestockingBiTab = {
           animation: false,
           plugins: {
             legend: { display: false },
-            tooltip: {
-              backgroundColor: surface,
-              titleColor: muted,
-              bodyColor: muted,
-              borderColor: grid,
-              borderWidth: 1,
+            tooltip: buildChartTooltipOptions({
               callbacks: {
                 label: (context) => {
                   const value = Number(context.raw) || 0;
@@ -694,18 +681,15 @@ export const CoordinatorRestockingBiTab = {
                     : `${context.dataset.label}: ${this.formatCurrency(value)}`;
                 }
               }
-            }
+            })
           },
           scales: {
-            x: {
-              ticks: { color: muted, font: { family: fontFamily, size: 12 } },
+            x: buildChartAxisOptions({
               grid: { display: false }
-            },
-            y: {
-              beginAtZero: true,
-              ticks: { color: muted, font: { family: fontFamily, size: 12 } },
-              grid: { color: grid }
-            }
+            }),
+            y: buildChartAxisOptions({
+              beginAtZero: true
+            })
           }
         }
       };
@@ -755,13 +739,8 @@ export const CoordinatorRestockingBiTab = {
     },
 
     buildTopChartConfig() {
-      const fontFamily = this.tokenFont();
-      const muted = this.tokenColor('--color-ink-muted');
-      const grid = this.tokenColor('--color-hairline');
-      const surface = this.tokenColor('--color-surface-card');
-      const barColor = this.topMetric === 'expiry'
-        ? this.tokenColor('--color-warning')
-        : this.tokenColor('--color-primary');
+      const tokens = getChartThemeTokens();
+      const barColor = this.topMetric === 'expiry' ? tokens.ochre : tokens.slate;
 
       return {
         type: 'bar',
@@ -774,7 +753,7 @@ export const CoordinatorRestockingBiTab = {
               backgroundColor: barColor,
               borderColor: barColor,
               borderWidth: 1,
-              borderRadius: 4,
+              borderRadius: 6,
               maxBarThickness: 28
             }
           ]
@@ -786,36 +765,24 @@ export const CoordinatorRestockingBiTab = {
           animation: false,
           plugins: {
             legend: { display: false },
-            tooltip: {
-              backgroundColor: surface,
-              titleColor: muted,
-              bodyColor: muted,
-              borderColor: grid,
-              borderWidth: 1,
+            tooltip: buildChartTooltipOptions({
               callbacks: {
                 label: (context) => `${this.topMetricLabel}: ${this.formatPercent(context.raw)}`
               }
-            }
+            })
           },
           scales: {
-            x: {
+            x: buildChartAxisOptions({
               beginAtZero: true,
+              ticks: { callback: (value) => `${value} %` }
+            }),
+            y: buildChartAxisOptions({
+              grid: { display: false },
               ticks: {
-                color: muted,
-                font: { family: fontFamily, size: 12 },
-                callback: (value) => `${value} %`
-              },
-              grid: { color: grid }
-            },
-            y: {
-              ticks: {
-                color: muted,
-                font: { family: fontFamily, size: 12 },
                 autoSkip: false,
                 callback: (value) => this.topTickLabel(Number(value))
-              },
-              grid: { display: false }
-            }
+              }
+            })
           }
         }
       };
@@ -828,7 +795,7 @@ export const CoordinatorRestockingBiTab = {
         style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px;"
       >
         <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-ink-secondary);">
-          <span>📅 Desde</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="calendar" size="sm" /> Desde</span>
           <input
             type="date"
             v-model="filters.from"
@@ -838,7 +805,7 @@ export const CoordinatorRestockingBiTab = {
         </label>
 
         <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-ink-secondary);">
-          <span>📅 Hasta</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="calendar" size="sm" /> Hasta</span>
           <input
             type="date"
             v-model="filters.to"
@@ -848,7 +815,7 @@ export const CoordinatorRestockingBiTab = {
         </label>
 
         <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-ink-secondary);">
-          <span>🗺️ Zona</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="globe" size="sm" /> Zona</span>
           <select
             v-model="filters.zone_id"
             data-testid="restocking-bi-filter-zone"
@@ -861,7 +828,7 @@ export const CoordinatorRestockingBiTab = {
         </label>
 
         <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-ink-secondary);">
-          <span>🏢 Sede</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="building" size="sm" /> Sede</span>
           <select
             v-model="filters.location_id"
             data-testid="restocking-bi-filter-location"
@@ -875,7 +842,7 @@ export const CoordinatorRestockingBiTab = {
         </label>
 
         <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-ink-secondary);">
-          <span>📦 Reponedor</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="package" size="sm" /> Reponedor</span>
           <select
             v-model="filters.restocker_id"
             data-testid="restocking-bi-filter-restocker"
@@ -895,8 +862,8 @@ export const CoordinatorRestockingBiTab = {
           :disabled="isBusy"
           @click="applyFilters"
         >
-          <span v-if="isLoading">⏳ Calculando…</span>
-          <span v-else>🔎 Aplicar filtros</span>
+          <span v-if="isLoading"><VgIcon name="clock" size="sm" /> Calculando…</span>
+          <span v-else><VgIcon name="filter" size="sm" /> Aplicar filtros</span>
         </button>
 
         <button
@@ -907,7 +874,7 @@ export const CoordinatorRestockingBiTab = {
           @click="exportCsv"
           title="Descarga autenticada del CSV de cinco secciones con UTF-8 BOM"
         >
-          <span>📥 Exportar CSV</span>
+          <span><VgIcon name="download" size="sm" /> Exportar CSV</span>
         </button>
       </div>
 
@@ -948,7 +915,7 @@ export const CoordinatorRestockingBiTab = {
         data-testid="restocking-bi-thermal-notice"
         style="padding: 12px 16px; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); border-radius: var(--radius-card); font-size: 13px;"
       >
-        <strong>⚠️ Merma térmica no segmentable:</strong> {{ thermalNoticeMessage }}
+        <strong><VgIcon name="alert-triangle" size="sm" /> Merma térmica no segmentable:</strong> {{ thermalNoticeMessage }}
       </div>
 
       <!-- Tarjetas KPI -->

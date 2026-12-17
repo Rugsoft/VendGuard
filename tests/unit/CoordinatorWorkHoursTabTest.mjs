@@ -504,6 +504,15 @@ assert(
     componentSource.includes('data-testid="modal-force-close-shift"') &&
     componentSource.includes('data-testid="modal-shift-logs"')
 );
+const workHoursStyles = readFileSync(
+  new URL('../../public/assets/css/styles.css', import.meta.url),
+  'utf8'
+);
+assert(
+  'La rejilla de KPIs usa cuatro columnas para repartir los ocho indicadores',
+  componentSource.includes('class="vg-work-hours-kpis"')
+    && /\.vg-work-hours-kpis\s*\{[^}]*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/.test(workHoursStyles)
+);
 
 console.log('\n======================================================================');
 console.log(` Total Aserciones: ${assertions} | Exitosas: ${assertions - failures} | Fallidas: ${failures}`);

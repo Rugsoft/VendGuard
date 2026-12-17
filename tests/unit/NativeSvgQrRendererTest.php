@@ -184,6 +184,26 @@ try {
     }
     assertCondition($invalidSizeCaught, "7.4 renderStandaloneQr con tamaño <= 0 lanza InvalidArgumentException");
 
+    // -------------------------------------------------------------
+    // 8. Guarda de cero emojis en la etiqueta generada (H-45-UI-06)
+    // -------------------------------------------------------------
+    echo "\n--- 8. Guarda de cero emojis en la etiqueta ---\n";
+
+    $emojiPattern = '/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}\x{200D}]/u';
+    assertCondition(
+        preg_match($emojiPattern, $svg) === 0,
+        "8.1 La etiqueta SVG de perecederos no contiene emojis"
+    );
+    assertCondition(
+        preg_match($emojiPattern, $svgNonPerishable) === 0,
+        "8.2 La etiqueta SVG estándar no contiene emojis"
+    );
+    $rendererSource = file_get_contents(__DIR__ . '/../../src/Core/Domain/Service/NativeSvgQrRenderer.php');
+    assertCondition(
+        is_string($rendererSource) && preg_match($emojiPattern, $rendererSource) === 0,
+        "8.3 El código fuente del renderizador SVG no contiene emojis"
+    );
+
     echo "\n======================================================================\n";
     echo " RESULTADO: {$assertions} aserciones pasadas con éxito. CONDICIÓN T-QR-05 CUMPLIDA.\n";
     echo "======================================================================\n";

@@ -226,6 +226,62 @@ async function runTests() {
   modalInstance.downloadSvg();
   assert('2.7 downloadSvg genera descarga de archivo SVG', modalInstance.svgContent.length > 0);
 
+  // T-M45-06 · Paridad «Estudio Cálido» del modal de etiqueta individual
+  const qrLabelSource = fs.readFileSync(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public/assets/js/components/QrLabelModal.js'),
+    'utf8'
+  );
+  const qrLabelTemplate = QrLabelModal.template;
+  const EMOJI_RE = /\p{Extended_Pictographic}|★|✕|✓|✗|✘/u;
+  const HEX_RE = /#[0-9a-fA-F]{3,8}\b/;
+
+  assert('2.8 QrLabelModal registra VgIcon y sustituye todos los emojis',
+    QrLabelModal.components?.VgIcon?.name === 'VgIcon'
+    && qrLabelTemplate.includes('<VgIcon name="printer"')
+    && qrLabelTemplate.includes('<VgIcon name="search"')
+    && qrLabelTemplate.includes('<VgIcon name="download"')
+    && qrLabelTemplate.includes('<VgIcon name="x"')
+    && qrLabelTemplate.includes('<VgIcon name="check-circle"')
+    && !EMOJI_RE.test(qrLabelSource),
+    `emojis=${(qrLabelSource.match(/\p{Extended_Pictographic}/gu) || []).join(',')}`);
+
+  assert('2.9 QrLabelModal elimina hex y usa white en el popup autónomo (QA-7)',
+    qrLabelSource.includes('background-color: white;')
+    && !HEX_RE.test(qrLabelSource),
+    `hex=${(qrLabelSource.match(/#[0-9a-fA-F]{3,8}\b/g) || []).join(',')}`);
+
+  assert('2.10 Botones de QrLabelModal usan .vg-btn sin geometría inline',
+    ['btn-print-single', 'btn-scan-mode', 'btn-download-svg', 'btn-scan-close'].every((id) => qrLabelTemplate.includes(`data-testid="${id}"`))
+    && (qrLabelTemplate.match(/<button\b[^>]*>/g) || []).every((tag) => /class="vg-btn/.test(tag) && !/style=/.test(tag)));
+
+  let qrOpenCalls = 0;
+  api.qr.getMachineLabel = async () => {
+    qrOpenCalls++;
+    return { success: true, data: mockMachineLabelData };
+  };
+  const qrOpenVm = {
+    ...QrLabelModal.data(),
+    modelValue: true,
+    machineId: 1,
+    machine: null,
+    $emit: () => {}
+  };
+  Object.assign(qrOpenVm, QrLabelModal.methods);
+  for (const [key, getter] of Object.entries(QrLabelModal.computed)) {
+    Object.defineProperty(qrOpenVm, key, { get: getter });
+  }
+  await QrLabelModal.watch.loadKey.handler.call(qrOpenVm, qrOpenVm.loadKey);
+  assert('2.11 Abrir QrLabelModal lanza una sola petición con un único watcher de carga',
+    qrOpenCalls === 1
+      && qrOpenVm.svgContent.includes('<svg')
+      && !('effectiveMachineId' in QrLabelModal.watch)
+      && !String(QrLabelModal.watch.modelValue).includes('fetchLabelData')
+      && typeof QrLabelModal.mounted !== 'function');
+  qrOpenVm.modelValue = false;
+  QrLabelModal.watch.modelValue.call(qrOpenVm, false);
+  assert('2.12 Cerrar QrLabelModal limpia el estado sin lanzar otra petición',
+    qrOpenVm.svgContent === '' && qrOpenCalls === 1);
+
   // =====================================================================
   // GRUPO 3: Componente QrBatchPrintView.js y Estilos qr-print.css
   // =====================================================================
@@ -268,6 +324,17 @@ async function runTests() {
     assert('3.8 qr-print.css evita cortes de etiqueta con break-inside: avoid', cssContent.includes('break-inside: avoid'));
     assert('3.9 qr-print.css define cuadrícula de 2 columnas (.qr-batch-grid)', cssContent.includes('grid-template-columns: repeat(2, 1fr)'));
   }
+
+  const batchSource = fs.readFileSync(path.resolve(__dirname, '../../public/assets/js/views/QrBatchPrintView.js'), 'utf8');
+  assert('3.10 QrBatchPrintView registra VgIcon y sustituye los emojis de su barra',
+    QrBatchPrintView.components?.VgIcon?.name === 'VgIcon'
+      && QrBatchPrintView.template.includes('<VgIcon name="file-text"')
+      && QrBatchPrintView.template.includes('<VgIcon name="printer"')
+      && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(batchSource));
+  assert('3.11 QrBatchPrintView no introduce hex y mantiene la hoja A4 en qr-print.css',
+    !/#[0-9a-fA-F]{3,8}\b/.test(batchSource)
+      && cssExists
+      && fs.readFileSync(cssPath, 'utf8').includes('@media print'));
 
   // =====================================================================
   // Resumen Final

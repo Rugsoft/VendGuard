@@ -1,7 +1,7 @@
 /**
  * VendGuard - CoordinatorUnitEconomicsBiTab (CoordinatorUnitEconomicsBiTab.js)
  *
- * Sub-pestaña «💹 Rentabilidad y Explotación» del Cuadro de Mando (Módulo 42:
+ * Sub-pestaña «Rentabilidad y Explotación» del Cuadro de Mando (Módulo 42:
  * RF-05, RF-06.2, D4, D5, RNF-04, QA-1, QA-2, QA-4, QA-6, `docs/design.md`).
  *
  * La pestaña presenta el informe que ya calcula el motor BI del servidor: no
@@ -11,10 +11,10 @@
  * gráficos y las cuatro agrupaciones, y se ofrece la descarga CSV auditada.
  *
  * Reglas visuales:
- *   - Cero literales cromáticos: Chart.js resuelve cada trazo leyendo los
- *     tokens CSS computados (`getComputedStyle`).
- *   - Sin `window.Chart` el componente degrada a un aviso: las tarjetas y las
- *     tablas siguen disponibles (D5).
+ *   - Cero literales cromáticos: Chart.js lee `--color-chart-*`, tinta, tipografía,
+ *     ejes y tooltips desde `utils/ChartTheme.js` (fuente única, Q3).
+ *   - Sin `window.Chart` o si `new Chart(...)` falla, el componente degrada a un
+ *     aviso: las tarjetas y las tablas siguen disponibles (D5, Q3).
  *   - Filtros en cascada: cambiar de zona limpia la sede que ya no pertenece a
  *     la nueva demarcación antes de recargar el informe. Esa recarga automática
  *     ya deja los filtros aplicados: «Aplicar filtros» no repite la misma firma.
@@ -26,7 +26,15 @@
  * Dualismo Lingüístico: código en inglés, interfaz y mensajes en castellano.
  */
 
+import { markRaw } from '../vendor/vue.esm-browser.prod.js';
 import { api } from '../api.js';
+import {
+  getChartThemeTokens,
+  buildChartTooltipOptions,
+  buildChartAxisOptions,
+  destroyChartSafe
+} from '../utils/ChartTheme.js';
+import { VgIcon } from './VgIcon.js';
 
 const EMPTY_FILTERS = () => ({
   from: '',
@@ -139,6 +147,7 @@ function numeric(value) {
 
 export const CoordinatorUnitEconomicsBiTab = {
   name: 'CoordinatorUnitEconomicsBiTab',
+  components: { VgIcon },
   data() {
     const range = defaultDateRange();
 
@@ -158,6 +167,7 @@ export const CoordinatorUnitEconomicsBiTab = {
       lastAutoLoadedFilterSignature: null,
       reportRequestSequence: 0,
       chartUnavailable: false,
+      isUnmounted: false,
       pnlChartInstance: null,
       topChartInstance: null
     };
@@ -392,6 +402,7 @@ export const CoordinatorUnitEconomicsBiTab = {
     this.loadReport();
   },
   beforeUnmount() {
+    this.isUnmounted = true;
     this.destroyCharts();
   },
   methods: {
@@ -503,7 +514,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         if (typeof this.$nextTick === 'function') {
           await this.$nextTick();
         }
-        if (requestId !== this.reportRequestSequence) {
+        if (requestId !== this.reportRequestSequence || this.isUnmounted) {
           return false;
         }
         this.renderCharts();
@@ -709,43 +720,18 @@ export const CoordinatorUnitEconomicsBiTab = {
     // Gráficos
     // ---------------------------------------------------------------------
 
-    tokenColor(tokenName) {
-      if (typeof window === 'undefined' || typeof document === 'undefined' || !document.documentElement) {
-        return '';
-      }
-
-      if (typeof window.getComputedStyle !== 'function') {
-        return '';
-      }
-
-      return window.getComputedStyle(document.documentElement)
-        .getPropertyValue(tokenName)
-        .trim();
-    },
-
-    tokenFont() {
-      return this.tokenColor('--font-body') || 'sans-serif';
-    },
-
     destroyCharts() {
-      // `stop()` cancela la animación viva antes de destruir: sin él, un frame
-      // ya encolado intenta dibujar sobre un contexto nulo al recrear el
-      // gráfico en el mismo canvas.
+      // `stop()` + `destroy()` seguros para recrear en el mismo canvas.
       for (const key of ['pnlChartInstance', 'topChartInstance']) {
-        const chart = this[key];
-        if (!chart) {
-          continue;
-        }
-
-        if (typeof chart.stop === 'function') {
-          chart.stop();
-        }
-        chart.destroy();
-        this[key] = null;
+        this[key] = destroyChartSafe(this[key]);
       }
     },
 
     renderCharts() {
+      if (this.isUnmounted) {
+        return;
+      }
+
       this.destroyCharts();
 
       const ChartConstructor = typeof window !== 'undefined' ? window.Chart : null;
@@ -761,24 +747,27 @@ export const CoordinatorUnitEconomicsBiTab = {
 
       this.chartUnavailable = false;
 
-      if (hasPnl && pnlCanvas) {
-        this.pnlChartInstance = new ChartConstructor(pnlCanvas, this.buildPnlChartConfig());
-      }
+      try {
+        if (hasPnl && pnlCanvas) {
+          this.pnlChartInstance = markRaw(
+            new ChartConstructor(pnlCanvas, this.buildPnlChartConfig())
+          );
+        }
 
-      if (hasTop && topCanvas) {
-        this.topChartInstance = new ChartConstructor(topCanvas, this.buildTopChartConfig());
+        if (hasTop && topCanvas) {
+          this.topChartInstance = markRaw(
+            new ChartConstructor(topCanvas, this.buildTopChartConfig())
+          );
+        }
+      } catch (error) {
+        this.destroyCharts();
+        this.chartUnavailable = true;
       }
     },
 
     buildPnlChartConfig() {
-      const fontFamily = this.tokenFont();
-      const muted = this.tokenColor('--color-ink-muted');
-      const grid = this.tokenColor('--color-hairline');
-      const surface = this.tokenColor('--color-surface-card');
-      const primary = this.tokenColor('--color-primary');
-      const error = this.tokenColor('--color-error');
-
-      const colors = this.pnlRows.map((row) => (row.value < 0 ? error : primary));
+      const tokens = getChartThemeTokens();
+      const colors = this.pnlRows.map((row) => (row.value < 0 ? tokens.crimson : tokens.slate));
 
       return {
         type: 'bar',
@@ -791,7 +780,7 @@ export const CoordinatorUnitEconomicsBiTab = {
               backgroundColor: colors,
               borderColor: colors,
               borderWidth: 1,
-              borderRadius: 4,
+              borderRadius: 6,
               maxBarThickness: 76
             }
           ]
@@ -802,45 +791,31 @@ export const CoordinatorUnitEconomicsBiTab = {
           animation: false,
           plugins: {
             legend: { display: false },
-            tooltip: {
-              backgroundColor: surface,
-              titleColor: muted,
-              bodyColor: muted,
-              borderColor: grid,
-              borderWidth: 1,
+            tooltip: buildChartTooltipOptions({
               callbacks: {
                 label: (context) => `${context.dataset.label}: ${this.formatCurrency(context.raw)}`
               }
-            }
+            })
           },
           scales: {
-            x: {
-              ticks: { color: muted, font: { family: fontFamily, size: 12 } },
+            x: buildChartAxisOptions({
               grid: { display: false }
-            },
-            y: {
+            }),
+            y: buildChartAxisOptions({
               // Sin `beginAtZero`: el coste técnico y el margen admiten negativos (Q1).
               beginAtZero: false,
               ticks: {
-                color: muted,
-                font: { family: fontFamily, size: 12 },
                 callback: (value) => this.formatCurrency(value)
-              },
-              grid: { color: grid }
-            }
+              }
+            })
           }
         }
       };
     },
 
     buildTopChartConfig() {
-      const fontFamily = this.tokenFont();
-      const muted = this.tokenColor('--color-ink-muted');
-      const grid = this.tokenColor('--color-hairline');
-      const surface = this.tokenColor('--color-surface-card');
-      const barColor = this.topMode === 'best'
-        ? this.tokenColor('--color-success-text')
-        : this.tokenColor('--color-error');
+      const tokens = getChartThemeTokens();
+      const barColor = this.topMode === 'best' ? tokens.sage : tokens.crimson;
 
       return {
         type: 'bar',
@@ -853,7 +828,7 @@ export const CoordinatorUnitEconomicsBiTab = {
               backgroundColor: barColor,
               borderColor: barColor,
               borderWidth: 1,
-              borderRadius: 4,
+              borderRadius: 6,
               maxBarThickness: 28
             }
           ]
@@ -865,37 +840,29 @@ export const CoordinatorUnitEconomicsBiTab = {
           animation: false,
           plugins: {
             legend: { display: false },
-            tooltip: {
-              backgroundColor: surface,
-              titleColor: muted,
-              bodyColor: muted,
-              borderColor: grid,
-              borderWidth: 1,
+            tooltip: buildChartTooltipOptions({
               callbacks: {
                 label: (context) => {
                   const row = this.topRows[context.dataIndex] || {};
                   return `${this.formatCurrency(context.raw)} · ${this.formatPercent(row.net_margin_pct)}`;
                 }
               }
-            }
+            })
           },
           scales: {
-            x: {
+            x: buildChartAxisOptions({
               // El cero es la referencia del margen: sin él, una máquina de
               // 149,50 € parece casi igual a otra de 214,50 €. Los márgenes
               // negativos siguen visibles por debajo de cero.
               beginAtZero: true,
               ticks: {
-                color: muted,
-                font: { family: fontFamily, size: 12 },
                 callback: (value) => this.formatCurrency(value)
-              },
-              grid: { color: grid }
-            },
-            y: {
-              ticks: { color: muted, font: { family: fontFamily, size: 12 }, autoSkip: false },
-              grid: { display: false }
-            }
+              }
+            }),
+            y: buildChartAxisOptions({
+              grid: { display: false },
+              ticks: { autoSkip: false }
+            })
           }
         }
       };
@@ -908,7 +875,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px;"
       >
         <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-ink-secondary);">
-          <span>📅 Desde</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="calendar" size="sm" /> Desde</span>
           <input
             type="date"
             v-model="filters.from"
@@ -918,7 +885,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         </label>
 
         <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-ink-secondary);">
-          <span>📅 Hasta</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="calendar" size="sm" /> Hasta</span>
           <input
             type="date"
             v-model="filters.to"
@@ -928,7 +895,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         </label>
 
         <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-ink-secondary);">
-          <span>🗺️ Zona</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="globe" size="sm" /> Zona</span>
           <select
             v-model="filters.zone_id"
             data-testid="ueb-filter-zone"
@@ -941,7 +908,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         </label>
 
         <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-ink-secondary);">
-          <span>🏢 Sede</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="building" size="sm" /> Sede</span>
           <select
             v-model="filters.location_id"
             data-testid="ueb-filter-location"
@@ -955,7 +922,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         </label>
 
         <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-ink-secondary);">
-          <span>🧊 Tipología</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="snowflake" size="sm" /> Tipología</span>
           <select
             v-model="filters.machine_type"
             data-testid="ueb-filter-machine-type"
@@ -967,7 +934,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         </label>
 
         <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-ink-secondary);">
-          <span>🚦 Estado</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="ban" size="sm" /> Estado</span>
           <select
             v-model="filters.profitability_status"
             data-testid="ueb-filter-profitability"
@@ -985,8 +952,8 @@ export const CoordinatorUnitEconomicsBiTab = {
           :disabled="isBusy"
           @click="applyFilters"
         >
-          <span v-if="isLoading">⏳ Calculando…</span>
-          <span v-else>🔎 Aplicar filtros</span>
+          <span v-if="isLoading"><VgIcon name="clock" size="sm" /> Calculando…</span>
+          <span v-else><VgIcon name="filter" size="sm" /> Aplicar filtros</span>
         </button>
 
         <button
@@ -997,7 +964,7 @@ export const CoordinatorUnitEconomicsBiTab = {
           @click="exportCsv"
           title="Descarga autenticada del CSV de cinco secciones con UTF-8 BOM"
         >
-          <span>📥 Exportar CSV</span>
+          <span><VgIcon name="download" size="sm" /> Exportar CSV</span>
         </button>
       </div>
 
@@ -1038,7 +1005,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         data-testid="ueb-sanitary-banner"
         style="padding: 12px 16px; background-color: var(--color-error-bg); color: var(--color-error-text); border: 1px solid var(--color-error-border); border-radius: var(--radius-card); font-size: 13px;"
       >
-        <strong>🛡️ Alerta sanitaria:</strong> {{ sanitaryAlertMessage }}
+        <strong><VgIcon name="shield-check" size="sm" /> Alerta sanitaria:</strong> {{ sanitaryAlertMessage }}
       </div>
 
       <div
@@ -1046,7 +1013,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         data-testid="ueb-pending-banner"
         style="padding: 12px 16px; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); border-radius: var(--radius-card); font-size: 13px;"
       >
-        <strong>💰 Bolsas pendientes de arqueo:</strong> {{ pendingBannerMessage }}
+        <strong><VgIcon name="coins" size="sm" /> Bolsas pendientes de arqueo:</strong> {{ pendingBannerMessage }}
       </div>
 
       <div
@@ -1054,7 +1021,7 @@ export const CoordinatorUnitEconomicsBiTab = {
         data-testid="ueb-silent-banner"
         style="padding: 12px 16px; background-color: var(--color-primary-subtle); color: var(--color-info-text); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); font-size: 13px;"
       >
-        <strong>🕵️ Activas sin movimientos:</strong> {{ silentBannerMessage }}
+        <strong><VgIcon name="eye" size="sm" /> Activas sin movimientos:</strong> {{ silentBannerMessage }}
       </div>
 
       <!-- Tarjetas KPI del P&L -->
@@ -1242,7 +1209,7 @@ export const CoordinatorUnitEconomicsBiTab = {
                     v-if="hasDexResetWarning(row)"
                     data-testid="ueb-dex-warning"
                     style="display: inline-block; margin: 2px 0; padding: 2px 8px; border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); color: var(--color-warning-text); font-size: 11px; font-weight: 600;"
-                  >⚠️ .dex con reinicio</span>
+                  ><VgIcon name="alert-triangle" size="sm" /> .dex con reinicio</span>
                 </td>
                 <td style="padding: 6px 8px; border-bottom: 1px solid var(--color-hairline); color: var(--color-slate);">{{ recommendationLabel(row) }}</td>
               </tr>

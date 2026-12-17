@@ -116,10 +116,10 @@ assert('1.6 C1: an open incident shows a lock chip and suppresses the lift actio
   tabSource.includes("data-testid=\"'spoilage-open-incident-' + machine.machine_code\"")
     && tabSource.includes('v-if="machine.has_open_incident"')
     && tabSource.includes('v-if="!machine.has_open_incident"')
-    && tabSource.includes('🔒 Bloqueada por avería abierta'));
+    && tabSource.includes('Bloqueada por avería abierta'));
 
 assert('1.7 The lift action carries the exact normative label and class ladder',
-  tabSource.includes('☣️ Emitir Acta y Levantar Cuarentena')
+  tabSource.includes('Emitir Acta y Levantar Cuarentena')
     && /class="vg-btn vg-btn-sm vg-btn-primary"/.test(tabSource));
 
 assert('1.8 The six filters are bound to the documented query keys',
@@ -132,13 +132,13 @@ assert('1.9 The date range is validated before querying',
     && tabSource.includes('no puede ser posterior'));
 
 assert('1.10 The CSV export keeps its label and delegates to the coordinator endpoint',
-  tabSource.includes('📥 Exportar CSV APPCC')
+  tabSource.includes('Exportar CSV APPCC')
     && tabSource.includes('exportCoordinatorSanitarySpoilageCsv'));
 
 assert('1.11 Row actions use the wrapping group and the exact C5 labels',
-  tabSource.includes('class="vg-row-actions"')
-    && tabSource.includes('📄 Acta A4')
-    && tabSource.includes('💶 Ajustar coste')
+    tabSource.includes('class="vg-row-actions"')
+  && tabSource.includes('Acta A4')
+  && tabSource.includes('Ajustar coste')
     && tabSource.includes('v-if="recordCanAdjust(record)"'));
 
 assert('1.12 The adjustment modal shows units, current cost, amount and reason',
@@ -492,6 +492,33 @@ assert('3.11 The empty method uses the approved wording and hides its internal c
     && flat(liftSource).includes('Los lotes se registrarán de oficio como «Sin stock afectado» y el método como «No aplicable (máquina vacía)».')
     && !flat(liftSource).includes('«SIN_STOCK_AFECTADO»'));
 
+let officialActCalls = 0;
+const originalOfficialAct = api.technician.getSanitarySpoilageOfficialAct;
+api.technician.getSanitarySpoilageOfficialAct = async () => {
+  officialActCalls++;
+  return { data: { record_code: 'ACTA-TEST' } };
+};
+const actOpenVm = {
+  ...SanitarySpoilageOfficialActModal.data(),
+  modelValue: true,
+  recordId: 37764,
+  act: null,
+  $emit: () => {}
+};
+Object.assign(actOpenVm, SanitarySpoilageOfficialActModal.methods);
+for (const [key, getter] of Object.entries(SanitarySpoilageOfficialActModal.computed)) {
+  Object.defineProperty(actOpenVm, key, { get: typeof getter === 'function' ? getter : getter.get });
+}
+await SanitarySpoilageOfficialActModal.watch.loadKey.handler.call(actOpenVm, actOpenVm.loadKey);
+assert('3.12 Opening the official act modal fires one request and uses a single load watcher',
+  officialActCalls === 1
+    && actOpenVm.loadedAct?.record_code === 'ACTA-TEST'
+    && !('modelValue' in SanitarySpoilageOfficialActModal.watch)
+    && !('recordId' in SanitarySpoilageOfficialActModal.watch));
+actOpenVm.modelValue = false;
+assert('3.13 A closed official act modal has an empty load key', actOpenVm.loadKey === '');
+api.technician.getSanitarySpoilageOfficialAct = originalOfficialAct;
+
 // ─── 4. App Shell registration ───────────────────────────────────────────────
 
 console.log('\n--- 4. Service worker App Shell (RF-01.2) ---\n');
@@ -601,6 +628,23 @@ assert('6.6 The tab keeps the 8 px card radius and the 4 px control radius vocab
     && stylesSource.includes('var(--radius-card)')
     && stylesSource.includes('var(--radius-interactive)'));
 
+assert('6.7 The lift modal and official act register VgIcon and contain no emoji',
+  SanitarySpoilageLiftModal.components?.VgIcon?.name === 'VgIcon'
+    && SanitarySpoilageOfficialActModal.components?.VgIcon?.name === 'VgIcon'
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(liftSource + actSource));
+
+assert('6.8 Screen chrome uses VgIcon and the A4 print rules stay intact',
+  liftSource.includes('<VgIcon name="ban"')
+    && liftSource.includes('<VgIcon name="check-circle"')
+    && liftSource.includes('<VgIcon name="clock"')
+    && liftSource.includes('<VgIcon name="alert-triangle"')
+    && liftSource.includes('<VgIcon name="info"')
+    && liftSource.includes('<VgIcon name="file-text"')
+    && actSource.includes('<VgIcon name="printer"')
+    && actSource.includes('<VgIcon name="clock"')
+    && actSource.includes('@media print')
+    && actSource.includes('size: A4'));
+
 // ─── 7. Seed evidence assets ─────────────────────────────────────────────────
 
 console.log('\n--- 7. Seed evidence assets (Módulo 29) ---\n');
@@ -623,6 +667,24 @@ const extractSeedEvidenceUrls = (source) => [
   .sort();
 const seedSqlUrls = extractSeedEvidenceUrls(seedSqlSource);
 const seedRunnerUrls = extractSeedEvidenceUrls(seedRunnerSource);
+
+assert('6.9 The spoilage table compacts columns and pins the actions with a scroll hint',
+  tabSource.includes('spoilage-scroll-hint')
+  && tabSource.includes('vg-spoilage-table__actions')
+  && stylesSource.includes('.vg-spoilage-table th.vg-spoilage-table__actions')
+  && stylesSource.includes('.vg-table-scroll-hint')
+  && /@media \(max-width: 1350px\)[\s\S]*?\.vg-spoilage-table td\.vg-spoilage-table__actions[\s\S]*?position:\s*sticky/.test(stylesSource));
+
+assert('6.10 Mobile spoilage layout orders historical records above quarantine and uses 2-column compact KPIs/filters',
+  tabSource.includes('vg-spoilage-panel--quarantine')
+  && tabSource.includes('vg-spoilage-panel--records')
+  && /@media \(max-width: 1023px\)[\s\S]*?\.vg-spoilage-panel--records\s*\{\s*order:\s*2;/.test(stylesSource)
+  && /@media \(max-width: 1023px\)[\s\S]*?\.vg-spoilage-kpi-grid\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(stylesSource)
+  && /@media \(max-width: 1023px\)[\s\S]*?\.vg-spoilage-filters\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(stylesSource));
+
+assert('6.11 Official act meta grid adapts to narrow screens so labels never overlap',
+  /\.vg-spoilage-act-sheet__meta\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(88px,\s*1fr\)\)/.test(actSource)
+  && /\.vg-spoilage-act-sheet__meta-label\s*\{[^}]*overflow-wrap:\s*break-word/.test(actSource));
 
 assert('7.1 The three seeded evidence photos exist in the versioned assets tree',
   seedEvidencePaths.every((path) => existsSync(path)),

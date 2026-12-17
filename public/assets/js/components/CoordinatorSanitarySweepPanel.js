@@ -31,8 +31,11 @@
  * hexadecimal: el color entra siempre por token (`var(--color-...)`) o por variante de botón.
  */
 
+import { VgIcon } from './VgIcon.js';
+
 export const CoordinatorSanitarySweepPanel = {
   name: 'CoordinatorSanitarySweepPanel',
+  components: { VgIcon },
   props: {
     /**
      * Payload de `GET /api/coordinator/sanitary-sweep/contention` (`data` del sobre), o `null`
@@ -190,7 +193,7 @@ export const CoordinatorSanitarySweepPanel = {
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
           <div>
             <strong style="font-family: var(--font-display); font-size: 18px; color: var(--color-ink); display: block;">
-              🩺 Barrido Sanitario · Contención de fila
+              <VgIcon name="shield-check" size="sm" /> Barrido Sanitario · Contención de fila
             </strong>
             <span style="font-size: 13px; color: var(--color-ink-muted);">
               Visibilidad operativa del proceso de fondo que activa la cuarentena sin intento de cierre (RF-03.5.1 / RF-07).
@@ -204,7 +207,7 @@ export const CoordinatorSanitarySweepPanel = {
               @click="requestRefresh"
               data-testid="sweep-visibility-refresh"
             >
-              🔄 Actualizar
+              <VgIcon name="refresh-cw" size="sm" /> Actualizar
             </button>
           </div>
         </div>
@@ -228,14 +231,14 @@ export const CoordinatorSanitarySweepPanel = {
         style="border-radius: var(--radius-card, 8px); padding: 14px 18px; margin-bottom: 20px;"
       >
         <strong style="display: block; margin-bottom: 4px;">
-          {{ requiresAttention ? '🚨 Alerta de escalado' : 'ℹ️ Estado de la contención' }}
+          <VgIcon :name="requiresAttention ? 'alert-triangle' : 'info'" size="sm" /> {{ requiresAttention ? 'Alerta de escalado' : 'Estado de la contención' }}
         </strong>
         <span data-testid="sweep-escalation-label" style="font-size: 13px;">{{ bannerLabel }}</span>
       </div>
 
       <div class="card shadow-sm" style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); background-color: var(--color-surface-card); padding: 16px; margin-bottom: 20px;">
         <strong style="font-family: var(--font-display); font-size: 15px; color: var(--color-ink); display: block; margin-bottom: 8px;">
-          ⏱️ Latido del barrido
+          <VgIcon name="clock" size="sm" /> Latido del barrido
         </strong>
         <span
           data-testid="sweep-heartbeat"
@@ -284,7 +287,7 @@ export const CoordinatorSanitarySweepPanel = {
 
       <div class="card shadow-sm" style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); background-color: var(--color-surface-card); padding: 16px;">
         <strong style="font-family: var(--font-display); font-size: 15px; color: var(--color-ink); display: block; margin-bottom: 4px;">
-          📌 Expedientes aplazados ahora mismo
+          <VgIcon name="clipboard" size="sm" /> Expedientes aplazados ahora mismo
         </strong>
         <span style="font-size: 13px; color: var(--color-ink-muted);">
           El aplazamiento no es un fallo del barrido: otro escritor del parque sostiene la fila de esa máquina. El barrido lo reintenta en la pasada siguiente y el rastro de cuarentena sigue siendo único.

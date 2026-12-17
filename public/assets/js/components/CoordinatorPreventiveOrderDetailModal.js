@@ -34,6 +34,7 @@
  */
 
 import { api } from '../api.js';
+import { VgIcon } from './VgIcon.js';
 import {
   getCertificateStatusBadge,
   getChecklistItemBadge,
@@ -46,6 +47,7 @@ import {
 
 export const CoordinatorPreventiveOrderDetailModal = {
   name: 'CoordinatorPreventiveOrderDetailModal',
+  components: { VgIcon },
   props: {
     /**
      * Visibilidad de la ficha, controlada por la bandeja de órdenes preventivas.
@@ -415,20 +417,20 @@ export const CoordinatorPreventiveOrderDetailModal = {
           aria-labelledby="preventive-detail-title"
           tabindex="-1"
           data-testid="preventive-detail-modal"
-          style="position: relative; background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); box-shadow: var(--shadow-modal, 0 12px 32px rgba(0, 0, 0, 0.12)); width: min(1080px, 100%); height: min(88vh, 820px); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; outline: none;"
+          style="position: relative; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); box-shadow: var(--shadow-modal, 0 12px 32px rgba(0, 0, 0, 0.12)); width: min(1080px, 100%); height: min(88vh, 820px); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; outline: none;"
         >
           <!-- CABECERA FIJA (RF-PD-02.1) -->
           <header
             class="modal-header preventive-detail-header"
             data-testid="preventive-detail-header"
-            style="flex: 0 0 auto; gap: 12px; background-color: #ffffff;"
+            style="flex: 0 0 auto; gap: 12px; background-color: var(--color-surface-card);"
           >
             <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap;">
               <h2
                 id="preventive-detail-title"
                 class="preventive-code"
                 data-testid="preventive-detail-code"
-                style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 20px; font-weight: 500; color: var(--color-ink, #000000); margin: 0; white-space: nowrap;"
+                style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 20px; font-weight: 500; color: var(--color-ink); margin: 0; white-space: nowrap;"
               >
                 {{ headerOrderCode }}
               </h2>
@@ -436,7 +438,7 @@ export const CoordinatorPreventiveOrderDetailModal = {
                 v-if="isLoading"
                 class="detail-loading-chip"
                 data-testid="preventive-detail-loading-chip"
-                style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 500; color: var(--color-ink-muted, #6c7e9d);"
+                style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 500; color: var(--color-ink-muted);"
               >
                 Cargando ficha…
               </span>
@@ -446,12 +448,13 @@ export const CoordinatorPreventiveOrderDetailModal = {
                   data-testid="preventive-detail-status-badge"
                   :style="{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '12px', fontWeight: '600', backgroundColor: statusBadge.bg, color: statusBadge.color, border: '1px solid ' + statusBadge.bg, borderRadius: 'var(--radius-interactive, 4px)', padding: '3px 8px' }"
                 >
-                  {{ statusBadge.icon }} {{ statusBadge.label }}
+                  <VgIcon v-if="statusBadge.vgIcon" :name="statusBadge.vgIcon" size="sm" />
+                  <span>{{ statusBadge.label }}</span>
                 </span>
                 <span
                   class="badge badge-order-type"
                   data-testid="preventive-detail-order-type"
-                  style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 500; background-color: var(--color-canvas, #f9fafb); color: var(--color-ink-secondary, #434c5f); border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); padding: 3px 8px;"
+                  style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 500; background-color: var(--color-canvas); color: var(--color-ink-secondary); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); padding: 3px 8px;"
                 >
                   Tipo: {{ orderTypeLabel }}
                 </span>
@@ -459,9 +462,9 @@ export const CoordinatorPreventiveOrderDetailModal = {
                   v-if="hasQuarantine"
                   class="badge badge-quarantine"
                   data-testid="preventive-detail-quarantine-chip"
-                  style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; background-color: var(--color-error-bg, #fddfdf); color: var(--color-error-text, #b91c1c); border: 1px solid var(--color-error, #ff5757); border-radius: var(--radius-interactive, 4px); padding: 3px 8px;"
+                  style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; background-color: var(--color-error-bg); color: var(--color-error-text); border: 1px solid var(--color-error); border-radius: var(--radius-interactive, 4px); padding: 3px 8px;"
                 >
-                  🚫 Cuarentena sanitaria
+                  <VgIcon name="ban" size="sm" /><span>Cuarentena sanitaria</span>
                 </span>
               </template>
             </div>
@@ -479,7 +482,7 @@ export const CoordinatorPreventiveOrderDetailModal = {
               <!--
                 El glifo de cierre lo aporta el pseudo-elemento ::before de la clase
                 compartida .vg-btn-close (design-tokens.css): el botón se deja vacío para
-                no duplicar la ✕ (una sola aspa en la cabecera). La caja y el tono son
+                no duplicar el aspa de cierre (una sola en la cabecera). La caja y el tono son
                 los del sistema: un mando de icono fantasma, como cualquier otro cierre.
               -->
               <button
@@ -496,13 +499,13 @@ export const CoordinatorPreventiveOrderDetailModal = {
           <main
             class="modal-body modal-body-scrollable preventive-detail-body"
             data-testid="preventive-detail-body"
-            style="background-color: var(--color-canvas, #f9fafb);"
+            style="background-color: var(--color-canvas);"
           >
             <div
               v-if="isLoading && !detail"
               class="detail-feedback"
               data-testid="preventive-detail-loading"
-              style="padding: 48px 20px; text-align: center; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted, #6c7e9d);"
+              style="padding: 48px 20px; text-align: center; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted);"
             >
               Cargando el expediente de la orden preventiva…
             </div>
@@ -511,9 +514,9 @@ export const CoordinatorPreventiveOrderDetailModal = {
               v-else-if="errorMessage"
               class="detail-feedback detail-error"
               data-testid="preventive-detail-error"
-              style="padding: 32px 20px; text-align: center; border: 1px solid var(--color-error, #ff5757); border-radius: var(--radius-card, 8px); background-color: var(--color-error-bg, #fddfdf);"
+              style="padding: 32px 20px; text-align: center; border: 1px solid var(--color-error); border-radius: var(--radius-card, 8px); background-color: var(--color-error-bg);"
             >
-              <p style="margin: 0 0 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-error-text, #b91c1c);">
+              <p style="margin: 0 0 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-error-text);">
                 {{ errorMessage }}
               </p>
               <button
@@ -532,12 +535,12 @@ export const CoordinatorPreventiveOrderDetailModal = {
                 v-if="hasQuarantine"
                 class="quarantine-banner"
                 data-testid="quarantine-banner"
-                style="background-color: var(--color-error-bg, #fddfdf); border: 1px solid var(--color-error, #ff5757); border-radius: var(--radius-card, 8px); padding: 14px 16px; margin-bottom: 16px;"
+                style="background-color: var(--color-error-bg); border: 1px solid var(--color-error); border-radius: var(--radius-card, 8px); padding: 14px 16px; margin-bottom: 16px;"
               >
-                <strong style="display: block; font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 15px; font-weight: 500; color: var(--color-error-text, #b91c1c); margin-bottom: 4px;">
-                  🚫 Cuarentena sanitaria activada por esta inspección
+                <strong style="display: block; font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 15px; font-weight: 500; color: var(--color-error-text); margin-bottom: 4px;">
+                  <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="ban" size="md" /> Cuarentena sanitaria activada por esta inspección</span>
                 </strong>
-                <p style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-error-text, #b91c1c); line-height: 1.45;">
+                <p style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-error-text); line-height: 1.45;">
                   Por imperativo del Artículo II de la Constitución (Seguridad Alimentaria), la máquina queda fuera de servicio hasta superar la reinspección sanitaria obligatoria.
                 </p>
               </section>
@@ -550,35 +553,35 @@ export const CoordinatorPreventiveOrderDetailModal = {
               >
                 <div
                   class="info-card"
-                  style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px;"
+                  style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px;"
                 >
-                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 8px;">
-                    🏢 Ubicación y Centro
+                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 8px;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="building" size="md" /> Ubicación y Centro</span>
                   </h3>
-                  <p data-testid="location-name" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p data-testid="location-name" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     <strong>Sede:</strong> {{ location.name || 'No especificada' }}
                     <span v-if="location.site_code">({{ location.site_code }})</span>
                   </p>
-                  <p v-if="location.address" data-testid="location-address" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p v-if="location.address" data-testid="location-address" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     <strong>Dirección:</strong> {{ location.address }}
                   </p>
                 </div>
 
                 <div
                   class="info-card"
-                  style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px;"
+                  style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px;"
                 >
-                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 8px;">
-                    🎰 Máquina
+                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 8px;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="package" size="md" /> Máquina</span>
                   </h3>
-                  <p data-testid="machine-code" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p data-testid="machine-code" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     <strong>Código:</strong> {{ machine.code || 'No especificado' }}
                     <span v-if="machine.model">· {{ machine.model }}</span>
                   </p>
-                  <p data-testid="machine-type" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p data-testid="machine-type" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     <strong>Tipo:</strong> {{ machine.machine_type_label || machine.machine_type || 'No especificado' }}
                   </p>
-                  <p v-if="machine.floor_wing" data-testid="machine-floor-wing" style="margin: 0 0 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p v-if="machine.floor_wing" data-testid="machine-floor-wing" style="margin: 0 0 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     <strong>Ubicación física:</strong> {{ machine.floor_wing }}
                   </p>
                   <div style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -586,9 +589,9 @@ export const CoordinatorPreventiveOrderDetailModal = {
                       v-if="machine.has_perishables"
                       class="perishable-warning"
                       data-testid="machine-perishable"
-                      style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; background-color: var(--color-error-bg, #fddfdf); color: var(--color-error-text, #b91c1c); border: 1px solid var(--color-error, #ff5757); border-radius: var(--radius-interactive, 4px); padding: 4px 8px;"
+                      style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; background-color: var(--color-error-bg); color: var(--color-error-text); border: 1px solid var(--color-error); border-radius: var(--radius-interactive, 4px); padding: 4px 8px;"
                     >
-                      ❄️ Alimentos Perecederos (Inspección cada 15 días)
+                      <VgIcon name="snowflake" size="sm" /><span>Alimentos Perecederos (Inspección cada 15 días)</span>
                     </span>
                     <span
                       v-if="sanitaryBadge"
@@ -596,7 +599,8 @@ export const CoordinatorPreventiveOrderDetailModal = {
                       data-testid="machine-sanitary-status"
                       :style="{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '12px', fontWeight: '600', backgroundColor: sanitaryBadge.bg, color: sanitaryBadge.color, borderRadius: 'var(--radius-interactive, 4px)', padding: '4px 8px' }"
                     >
-                      {{ sanitaryBadge.icon }} {{ sanitaryBadge.label }}
+                      <VgIcon v-if="sanitaryBadge.vgIcon" :name="sanitaryBadge.vgIcon" size="sm" />
+                      <span>{{ sanitaryBadge.label }}</span>
                     </span>
                   </div>
                 </div>
@@ -611,28 +615,29 @@ export const CoordinatorPreventiveOrderDetailModal = {
                 <div
                   class="validity-monitor-card"
                   data-testid="validity-monitor"
-                  style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px;"
+                  style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px;"
                 >
-                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 10px;">
-                    ⏱️ Vigencia Sanitaria de la Orden
+                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 10px;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="clock" size="md" /> Vigencia Sanitaria de la Orden</span>
                   </h3>
                   <span
                     v-if="validityBadge"
                     data-testid="validity-badge"
                     :style="{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '13px', fontWeight: '700', backgroundColor: validityBadge.bg, color: validityBadge.color, borderRadius: 'var(--radius-interactive, 4px)', padding: '4px 10px' }"
                   >
-                    {{ validityBadge.icon }} {{ validityBadge.label }}
+                    <VgIcon v-if="validityBadge.vgIcon" :name="validityBadge.vgIcon" size="sm" />
+                    <span>{{ validityBadge.label }}</span>
                   </span>
-                  <p v-if="daysRemainingLabel" data-testid="validity-days" style="margin: 10px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 15px; font-weight: 600; color: var(--color-ink-slate, #2c333f);">
+                  <p v-if="daysRemainingLabel" data-testid="validity-days" style="margin: 10px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 15px; font-weight: 600; color: var(--color-ink-slate);">
                     {{ daysRemainingLabel }}
                   </p>
-                  <p data-testid="validity-valid-until" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                  <p data-testid="validity-valid-until" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                     Fecha límite de vigencia: {{ formatDate(validity.valid_until) }}
                   </p>
-                  <p v-if="validity.balance_label" data-testid="validity-balance" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                  <p v-if="validity.balance_label" data-testid="validity-balance" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                     {{ validity.balance_label }}
                   </p>
-                  <p data-testid="validity-scheduled" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                  <p data-testid="validity-scheduled" style="margin: 6px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                     Programada para el {{ formatDate(order.scheduled_date) }}
                   </p>
                 </div>
@@ -640,17 +645,17 @@ export const CoordinatorPreventiveOrderDetailModal = {
                 <div
                   class="info-card"
                   data-testid="section-technician"
-                  style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px;"
+                  style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px;"
                 >
-                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 10px;">
-                    👤 Técnico Inspector
+                  <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 10px;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="user" size="md" /> Técnico Inspector</span>
                   </h3>
-                  <p v-if="technician.assigned" data-testid="technician-summary" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p v-if="technician.assigned" data-testid="technician-summary" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     {{ technician.name }}
                     <span v-if="technician.operator_code">({{ technician.operator_code }})</span>
                   </p>
-                  <p v-else data-testid="technician-pending" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; font-weight: 600; color: var(--color-warning-text, #92400e);">
-                    ⏳ Pendiente de asignación técnica.
+                  <p v-else data-testid="technician-pending" style="margin: 0; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; font-weight: 600; color: var(--color-warning-text);">
+                    <VgIcon name="clock" size="sm" /> Pendiente de asignación técnica.
                   </p>
                 </div>
               </section>
@@ -659,10 +664,10 @@ export const CoordinatorPreventiveOrderDetailModal = {
               <section
                 class="info-card detail-section"
                 data-testid="section-inspection"
-                style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
+                style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
-                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 10px;">
-                  🧪 Resultado de la Inspección
+                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 10px;">
+                  <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="thermometer" size="md" /> Resultado de la Inspección</span>
                 </h3>
                 <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px;">
                   <span
@@ -670,25 +675,26 @@ export const CoordinatorPreventiveOrderDetailModal = {
                     data-testid="inspection-result"
                     :style="{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '13px', fontWeight: '700', backgroundColor: resultBadge.bg, color: resultBadge.color, borderRadius: 'var(--radius-interactive, 4px)', padding: '4px 10px' }"
                   >
-                    {{ order.result_label || resultBadge.label }}
+                    <VgIcon v-if="resultBadge.vgIcon" :name="resultBadge.vgIcon" size="sm" />
+                    <span>{{ order.result_label || resultBadge.label }}</span>
                   </span>
-                  <span v-else data-testid="inspection-result-pending" style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d);">
+                  <span v-else data-testid="inspection-result-pending" style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted);">
                     Sin dictamen registrado todavía.
                   </span>
-                  <span v-if="order.temperature_measured !== null && order.temperature_measured !== undefined" data-testid="inspection-temperature" style="font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
-                    🌡️ Temperatura de sonda: <strong>{{ formatTemperature(order.temperature_measured) }}</strong>
+                  <span v-if="order.temperature_measured !== null && order.temperature_measured !== undefined" data-testid="inspection-temperature" style="font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
+                    <VgIcon name="thermometer" size="sm" /> Temperatura de sonda: <strong>{{ formatTemperature(order.temperature_measured) }}</strong>
                   </span>
                 </div>
-                <p v-if="order.started_at" data-testid="inspection-started" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                <p v-if="order.started_at" data-testid="inspection-started" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                   <strong>Inicio de inspección:</strong> {{ formatDateTime(order.started_at) }}
                 </p>
-                <p v-if="order.completed_at" data-testid="inspection-completed" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                <p v-if="order.completed_at" data-testid="inspection-completed" style="margin: 0 0 4px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                   <strong>Finalización:</strong> {{ formatDateTime(order.completed_at) }}
                 </p>
-                <p v-if="order.notes" data-testid="inspection-notes" style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f); line-height: 1.5;">
+                <p v-if="order.notes" data-testid="inspection-notes" style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate); line-height: 1.5;">
                   {{ order.notes }}
                 </p>
-                <p v-if="order.cancellation_reason" data-testid="inspection-cancellation" style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-error-text, #b91c1c); line-height: 1.45;">
+                <p v-if="order.cancellation_reason" data-testid="inspection-cancellation" style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-error-text); line-height: 1.45;">
                   <strong>Motivo de cancelación lógica:</strong> {{ order.cancellation_reason }}
                 </p>
               </section>
@@ -697,19 +703,19 @@ export const CoordinatorPreventiveOrderDetailModal = {
               <section
                 class="info-card detail-section"
                 data-testid="section-checklist"
-                style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
+                style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
-                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 10px;">
-                  ✅ Checklist Normativo de la Inspección
+                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 10px;">
+                  <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="check-circle" size="md" /> Checklist Normativo de la Inspección</span>
                 </h3>
 
                 <template v-if="hasChecklist">
                   <div
-                    class="checklist-summary"
+                    class="checklist-summary vg-inline-note"
                     data-testid="checklist-summary"
-                    style="display: flex; flex-wrap: wrap; gap: 14px; padding: 10px 12px; margin-bottom: 12px; background-color: var(--color-canvas, #f9fafb); border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary, #434c5f);"
+                    style="display: flex; flex-wrap: wrap; gap: 14px; padding: 10px 12px; margin-bottom: 12px; background-color: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary);"
                   >
-                    <span data-testid="checklist-compliance">Cumplimiento: <strong style="color: var(--color-ink-slate, #2c333f);">{{ checklist.compliance_percent }}%</strong></span>
+                    <span data-testid="checklist-compliance">Cumplimiento: <strong style="color: var(--color-ink-slate);">{{ checklist.compliance_percent }}%</strong></span>
                     <span data-testid="checklist-total">Ítems: <strong>{{ checklistTotals.total }}</strong></span>
                     <span data-testid="checklist-pass">Conformes: <strong>{{ checklistTotals.pass }}</strong></span>
                     <span data-testid="checklist-warn">Observaciones: <strong>{{ checklistTotals.warn }}</strong></span>
@@ -729,27 +735,28 @@ export const CoordinatorPreventiveOrderDetailModal = {
                       class="checklist-item"
                       data-testid="checklist-item"
                       :data-item-code="item.item_code"
-                      style="border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); padding: 10px 12px;"
+                      style="border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); padding: 10px 12px;"
                     >
                       <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
                         <div style="min-width: 0;">
-                          <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-ink-slate, #2c333f);">
+                          <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-ink-slate);">
                             {{ item.item_description }}
                           </div>
                           <div
-                            :style="{ fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '11px', fontWeight: '600', marginTop: '2px', color: item.is_critical ? 'var(--color-error-text, #b91c1c)' : 'var(--color-ink-muted, #6c7e9d)' }"
+                            :style="{ fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '11px', fontWeight: '600', marginTop: '2px', color: item.is_critical ? 'var(--color-error-text)' : 'var(--color-ink-muted)' }"
                           >
-                            {{ item.is_critical ? '⚠️ Ítem crítico' : 'Ítem secundario' }} · {{ item.item_code }}
+                            <span v-if="item.is_critical" style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="alert-triangle" size="sm" /> Ítem crítico</span><span v-else>Ítem secundario</span> · {{ item.item_code }}
                           </div>
                         </div>
                         <span
                           :data-testid="'checklist-item-status-' + item.item_code"
                           :style="{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '12px', fontWeight: '700', backgroundColor: item.badge.bg, color: item.badge.color, borderRadius: 'var(--radius-interactive, 4px)', padding: '3px 8px', flex: '0 0 auto' }"
                         >
-                          {{ item.badge.icon }} {{ item.badge.label }}
+                          <VgIcon v-if="item.badge.vgIcon" :name="item.badge.vgIcon" size="sm" />
+                          <span>{{ item.badge.label }}</span>
                         </span>
                       </div>
-                      <p v-if="item.observations" :data-testid="'checklist-item-observations-' + item.item_code" style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f); line-height: 1.45;">
+                      <p v-if="item.observations" :data-testid="'checklist-item-observations-' + item.item_code" style="margin: 8px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary); line-height: 1.45;">
                         {{ item.observations }}
                       </p>
                       <div v-if="item.photo_url" style="margin-top: 8px;">
@@ -758,14 +765,14 @@ export const CoordinatorPreventiveOrderDetailModal = {
                           :src="item.photo_url"
                           alt="Evidencia gráfica del ítem del checklist"
                           :data-testid="'checklist-item-photo-' + item.item_code"
-                          style="max-width: 150px; max-height: 110px; object-fit: cover; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); cursor: zoom-in; background-color: var(--color-canvas, #f9fafb);"
+                          style="max-width: 150px; max-height: 110px; object-fit: cover; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); cursor: zoom-in; background-color: var(--color-canvas);"
                           @click="openPhotoZoom(item)"
                           @error="handlePhotoError(item.item_code)"
                         />
                         <span
                           v-else
                           :data-testid="'checklist-item-photo-fallback-' + item.item_code"
-                          style="display: inline-flex; align-items: center; justify-content: center; width: 150px; height: 70px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted, #6c7e9d); background-color: var(--color-canvas, #f9fafb); border: 1px dashed var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); text-align: center; padding: 8px;"
+                          style="display: inline-flex; align-items: center; justify-content: center; width: 150px; height: 70px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted); background-color: var(--color-canvas); border: 1px dashed var(--color-hairline); border-radius: var(--radius-interactive, 4px); text-align: center; padding: 8px;"
                         >
                           Evidencia gráfica no disponible
                         </span>
@@ -774,23 +781,24 @@ export const CoordinatorPreventiveOrderDetailModal = {
                   </ul>
                 </template>
 
-                <p v-else data-testid="checklist-empty" style="margin: 0; padding: 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d); background-color: var(--color-canvas, #f9fafb); border: 1px dashed var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px);">
-                  Sin checklist registrado: la inspección todavía no se ha ejecutado en campo.
-                </p>
+                <div v-else class="vg-empty-state" data-testid="checklist-empty">
+                  <span class="vg-empty-state__icon"><VgIcon name="clipboard" size="lg" /></span>
+                  <p class="vg-empty-state__desc">Sin checklist registrado: la inspección todavía no se ha ejecutado en campo.</p>
+                </div>
               </section>
 
               <!-- 6. Avería Correctiva Vinculada (RF-PD-07, Art. V.2) -->
               <section
                 class="info-card detail-section"
                 data-testid="section-linked-incident"
-                style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
+                style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
-                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 10px;">
-                  🔧 Avería Correctiva Vinculada
+                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 10px;">
+                  <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="wrench" size="md" /> Avería Correctiva Vinculada</span>
                 </h3>
 
                 <template v-if="linkedIncident">
-                  <p data-testid="linked-incident-summary" style="margin: 0 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f); line-height: 1.6;">
+                  <p data-testid="linked-incident-summary" style="margin: 0 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate); line-height: 1.6;">
                     <strong>Ticket:</strong> {{ linkedIncident.ticket_code }} ·
                     <strong>Estado:</strong> {{ linkedIncident.status_label }} ·
                     <strong>Urgencia:</strong> {{ linkedIncident.urgency_label }}
@@ -802,37 +810,38 @@ export const CoordinatorPreventiveOrderDetailModal = {
                     data-testid="btn-open-incident-detail"
                     @click="openLinkedIncidentDetail"
                   >
-                    🔍 Ver ficha de avería
+                    <VgIcon name="search" size="sm" /> Ver ficha de avería
                   </button>
                 </template>
 
-                <p v-else data-testid="linked-incident-empty" style="margin: 0; padding: 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d); background-color: var(--color-canvas, #f9fafb); border: 1px dashed var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px);">
-                  Esta inspección no abrió ninguna avería correctiva vinculada.
-                </p>
+                <div v-else class="vg-empty-state" data-testid="linked-incident-empty">
+                  <span class="vg-empty-state__icon"><VgIcon name="file-text" size="lg" /></span>
+                  <p class="vg-empty-state__desc">Esta inspección no abrió ninguna avería correctiva vinculada.</p>
+                </div>
               </section>
 
               <!-- 7. Certificado Sanitario Vinculado (RF-PD-08, Art. V.4) -->
               <section
                 class="info-card detail-section"
                 data-testid="section-certificate"
-                style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
+                style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
-                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 10px;">
-                  📜 Certificado Sanitario Vinculado
+                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 10px;">
+                  <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="file-text" size="md" /> Certificado Sanitario Vinculado</span>
                 </h3>
 
                 <template v-if="certificate">
-                  <p data-testid="certificate-summary" style="margin: 0 0 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate, #2c333f);">
+                  <p data-testid="certificate-summary" style="margin: 0 0 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-slate);">
                     <strong>Certificado:</strong> {{ certificate.certificate_code }} ·
                     <strong>Dictamen:</strong> {{ certificate.result_label || certificate.result }}
                   </p>
-                  <p data-testid="certificate-validity" style="margin: 0 0 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                  <p data-testid="certificate-validity" style="margin: 0 0 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                     Inspeccionado el {{ formatDate(certificate.inspection_date) }} · vigente hasta el {{ formatDate(certificate.valid_until) }}
                   </p>
-                  <p data-testid="certificate-temperature" style="margin: 0 0 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                  <p data-testid="certificate-temperature" style="margin: 0 0 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                     Temperatura certificada: <strong>{{ formatTemperature(certificate.temperature_measured) }}</strong>
                   </p>
-                  <p data-testid="certificate-inspector" style="margin: 0 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary, #434c5f);">
+                  <p data-testid="certificate-inspector" style="margin: 0 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-secondary);">
                     Inspector: {{ certificate.inspector?.name }} <span v-if="certificate.inspector?.operator_code">({{ certificate.inspector.operator_code }})</span>
                   </p>
                   <span
@@ -840,23 +849,25 @@ export const CoordinatorPreventiveOrderDetailModal = {
                     data-testid="certificate-status"
                     :style="{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontFamily: 'var(--font-body, Inter, sans-serif)', fontSize: '12px', fontWeight: '700', backgroundColor: certificateBadge.bg, color: certificateBadge.color, borderRadius: 'var(--radius-interactive, 4px)', padding: '3px 8px' }"
                   >
-                    {{ certificateBadge.label }}
+                    <VgIcon v-if="certificateBadge.vgIcon" :name="certificateBadge.vgIcon" size="sm" />
+                    <span>{{ certificateBadge.label }}</span>
                   </span>
                 </template>
 
-                <p v-else data-testid="certificate-empty" style="margin: 0; padding: 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d); background-color: var(--color-canvas, #f9fafb); border: 1px dashed var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px);">
-                  La máquina no dispone de certificado sanitario emitido.
-                </p>
+                <div v-else class="vg-empty-state" data-testid="certificate-empty">
+                  <span class="vg-empty-state__icon"><VgIcon name="file-text" size="lg" /></span>
+                  <p class="vg-empty-state__desc">La máquina no dispone de certificado sanitario emitido.</p>
+                </div>
               </section>
 
               <!-- 8. Trazabilidad de Auditoría (RF-PD-09, Art. III) -->
               <section
                 class="info-card detail-section"
                 data-testid="section-audit-trail"
-                style="background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
+                style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 16px 20px; margin-bottom: 16px;"
               >
-                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink, #000000); margin: 0 0 10px;">
-                  🛡️ Trazabilidad de Auditoría
+                <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 500; color: var(--color-ink); margin: 0 0 10px;">
+                  <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="shield-check" size="md" /> Trazabilidad de Auditoría</span>
                 </h3>
 
                 <ol
@@ -870,22 +881,23 @@ export const CoordinatorPreventiveOrderDetailModal = {
                     :key="event.action + '-' + index"
                     class="audit-event"
                     data-testid="audit-event"
-                    style="display: flex; align-items: flex-start; gap: 10px; border-left: 2px solid var(--color-primary, #2560ff); padding-left: 10px;"
+                    style="display: flex; align-items: flex-start; gap: 10px; border-left: 2px solid var(--color-primary); padding-left: 10px;"
                   >
                     <div>
-                      <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-ink-slate, #2c333f);">
+                      <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-ink-slate);">
                         {{ event.action_label }}
                       </div>
-                      <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted, #6c7e9d);">
+                      <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted);">
                         {{ formatDateTime(event.created_at) }} · {{ event.user_name }} ({{ event.user_role }})
                       </div>
                     </div>
                   </li>
                 </ol>
 
-                <p v-else data-testid="audit-empty" style="margin: 0; padding: 12px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d); background-color: var(--color-canvas, #f9fafb); border: 1px dashed var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px);">
-                  Sin eventos de auditoría registrados para esta orden.
-                </p>
+                <div v-else class="vg-empty-state" data-testid="audit-empty">
+                  <span class="vg-empty-state__icon"><VgIcon name="clipboard" size="lg" /></span>
+                  <p class="vg-empty-state__desc">Sin eventos de auditoría registrados para esta orden.</p>
+                </div>
               </section>
 
               <!-- 9. Visor Integrado de Evidencias (RF-PD-05.1, RNF-PD-06) -->
@@ -909,26 +921,27 @@ export const CoordinatorPreventiveOrderDetailModal = {
                   style="position: absolute; top: 16px; right: 16px;"
                   @click="closePhotoZoom"
                 >
-                  ✕ Cerrar vista
+                  <VgIcon name="x" size="sm" /> Cerrar vista
                 </button>
               </div>
             </template>
 
-            <p
+            <div
               v-else
-              class="detail-feedback"
+              class="detail-feedback vg-empty-state"
               data-testid="preventive-detail-empty"
-              style="padding: 48px 20px; text-align: center; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted, #6c7e9d);"
             >
-              Seleccione una orden de la bandeja para inspeccionar su expediente preventivo.
-            </p>
+              <span class="vg-empty-state__icon"><VgIcon name="search" size="lg" /></span>
+              <p class="vg-empty-state__title">Sin orden seleccionada</p>
+              <p class="vg-empty-state__desc">Seleccione una orden de la bandeja para inspeccionar su expediente preventivo.</p>
+            </div>
           </main>
 
           <!-- PIE DE ACCIONES FIJO (RNF-PD-03) -->
           <footer
             class="modal-footer preventive-detail-footer"
             data-testid="preventive-detail-footer"
-            style="flex: 0 0 auto; display: flex; justify-content: flex-end; gap: 8px; background-color: #ffffff; border-top: 1px solid var(--color-hairline, #c8cfda); padding: 12px 20px;"
+            style="flex: 0 0 auto; display: flex; justify-content: flex-end; gap: 8px; background-color: var(--color-surface-card); border-top: 1px solid var(--color-hairline); padding: 12px 20px;"
           >
             <button
               type="button"

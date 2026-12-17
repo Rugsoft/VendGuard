@@ -233,9 +233,10 @@ assert('1.5 Declara los tres eventos del diálogo',
 assert('1.6 Publica una plantilla de render',
   typeof CoordinatorNotificationCenterModal.template === 'string'
     && CoordinatorNotificationCenterModal.template.length > 2000);
-assert('1.7 Importa el cliente HTTP compartido y ningún otro módulo',
+assert('1.7 Importa el cliente HTTP compartido y VgIcon como únicas dependencias',
   /^import \{ api \} from '\.\.\/api\.js';$/m.test(COMPONENT_SOURCE)
-    && (COMPONENT_SOURCE.match(/^import /gm) || []).length === 1);
+    && /^import \{ VgIcon \} from '\.\/VgIcon\.js';$/m.test(COMPONENT_SOURCE)
+    && (COMPONENT_SOURCE.match(/^import /gm) || []).length === 2);
 
 // ---------------------------------------------------------------------
 // GRUPO 2: Accesibilidad, cierre y ciclo de vida
@@ -397,15 +398,15 @@ assert('4.2 La URL inválida explica el motivo y marca aria-invalid',
   template.includes('data-testid="webhook-url-error"')
     && template.includes(':aria-invalid="webhookUrlError !== \'\''));
 assert('4.3 El botón de prueba de conexión y el de guardado se gatean con los computed',
-  template.includes('🔌 Probar conexión')
+  template.includes('Probar conexión')
     && template.includes('data-testid="btn-test-webhook"')
     && template.includes(':disabled="!canTestWebhook"')
     && template.includes('data-testid="btn-save-webhook"')
     && template.includes(':disabled="!canSaveWebhook"'));
 assert('4.4 El diagnóstico de la prueba se pinta con su resultado',
   template.includes('data-testid="webhook-test-result"')
-    && template.includes('✅ Conexión verificada en {{ testResult.durationMs }} ms')
-    && template.includes('⚠️ La prueba de conexión falló'));
+    && template.includes('Conexión verificada en {{ testResult.durationMs }} ms')
+    && template.includes('La prueba de conexión falló'));
 assert('4.5 La relación de técnicos de guardia incluye la advertencia de lista vacía',
   template.includes('data-testid="on-call-technicians"')
     && template.includes('data-testid="on-call-empty-state"')

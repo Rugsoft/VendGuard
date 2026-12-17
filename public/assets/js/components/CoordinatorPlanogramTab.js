@@ -21,6 +21,7 @@
 
 import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 export const PRODUCT_CATEGORIES = [
   { value: 'COLD_DRINK', label: 'Bebida fría', units: ['UNIT'], directRetail: true },
@@ -65,7 +66,7 @@ const blankSlotForm = () => ({
 
 export const CoordinatorPlanogramTab = {
   name: 'CoordinatorPlanogramTab',
-  components: { ModalDialog },
+  components: { ModalDialog, VgIcon },
   data() {
     return {
       activeSection: 'catalog',
@@ -641,29 +642,33 @@ export const CoordinatorPlanogramTab = {
   },
   template: `
     <div class="coordinator-planogram-tab" style="padding-top: 8px;" data-testid="planogram-panel">
-      <div class="vg-action-group" style="margin-bottom: 16px; gap: 8px;">
+      <div class="vg-action-group vg-subtabs-scroll" role="tablist" aria-label="Vistas de planogramas" style="margin-bottom: 16px; gap: 8px;">
         <button
           type="button"
           class="vg-btn"
+          role="tab"
+          :aria-selected="activeSection === 'catalog'"
           :class="activeSection === 'catalog' ? 'vg-btn-primary' : 'vg-btn-secondary'"
           @click="activeSection = 'catalog'"
           data-testid="planogram-subtab-catalog"
         >
-          🍫 Catálogo de Productos y Consumibles
+          <VgIcon name="package" size="sm" /> Catálogo de Productos y Consumibles
         </button>
         <button
           type="button"
           class="vg-btn"
+          role="tab"
+          :aria-selected="activeSection === 'planogram'"
           :class="activeSection === 'planogram' ? 'vg-btn-primary' : 'vg-btn-secondary'"
           @click="activeSection = 'planogram'"
           data-testid="planogram-subtab-matrix"
         >
-          🗄️ Planograma por Máquina (Matriz de Carriles)
+          <VgIcon name="warehouse" size="sm" /> Planograma por Máquina (Matriz de Carriles)
         </button>
       </div>
 
-      <div v-if="productError" class="vg-alert vg-alert-error" style="margin-bottom: 14px;">⚠️ {{ productError }}</div>
-      <div v-if="productSuccess" class="vg-alert" style="margin-bottom: 14px; background-color: var(--color-success-bg); color: var(--color-success-text); border-color: var(--color-success);">✅ {{ productSuccess }}</div>
+      <div v-if="productError" class="vg-alert vg-alert-error" style="margin-bottom: 14px;"><VgIcon name="alert-triangle" size="sm" /> {{ productError }}</div>
+      <div v-if="productSuccess" class="vg-alert" style="margin-bottom: 14px; background-color: var(--color-success-bg); color: var(--color-success-text); border-color: var(--color-success);"><VgIcon name="check-circle" size="sm" /> {{ productSuccess }}</div>
 
       <!-- ── Catálogo maestro ─────────────────────────────────────────── -->
       <section v-if="activeSection === 'catalog'" data-testid="planogram-catalog-section">
@@ -716,7 +721,7 @@ export const CoordinatorPlanogramTab = {
               </select>
             </div>
             <button type="button" class="vg-btn vg-btn-primary" @click="openProductModal()" data-testid="planogram-new-product">
-              ＋ Nuevo producto
+              <VgIcon name="plus" size="sm" /> Nuevo producto
             </button>
           </div>
         </div>
@@ -742,7 +747,7 @@ export const CoordinatorPlanogramTab = {
                 <td style="font-family: var(--font-body); font-weight: 600; white-space: nowrap;">{{ product.sku }}</td>
                 <td>
                   <div style="font-weight: 600; color: var(--color-slate);">{{ product.name }}</div>
-                  <span v-if="product.requires_cold_chain" style="font-size: var(--font-size-caption); color: var(--color-info-text);">❄️ Cadena de frío</span>
+                  <span v-if="product.requires_cold_chain" style="font-size: var(--font-size-caption); color: var(--color-info-text);"><VgIcon name="snowflake" size="sm" /> Cadena de frío</span>
                 </td>
                 <td>{{ categoryLabel(product.category) }}<br><span style="color: var(--color-ink-muted);">{{ unitTypeLabel(product.unit_type) }}</span></td>
                 <td style="white-space: nowrap;">{{ formatMoney(product.unit_cost_eur) }}</td>
@@ -812,8 +817,8 @@ export const CoordinatorPlanogramTab = {
           </div>
         </div>
 
-        <div v-if="planogramError" class="vg-alert vg-alert-error" style="margin-bottom: 14px;">⚠️ {{ planogramError }}</div>
-        <div v-if="planogramSuccess" class="vg-alert" style="margin-bottom: 14px; background-color: var(--color-success-bg); color: var(--color-success-text); border-color: var(--color-success);">✅ {{ planogramSuccess }}</div>
+        <div v-if="planogramError" class="vg-alert vg-alert-error" style="margin-bottom: 14px;"><VgIcon name="alert-triangle" size="sm" /> {{ planogramError }}</div>
+        <div v-if="planogramSuccess" class="vg-alert" style="margin-bottom: 14px; background-color: var(--color-success-bg); color: var(--color-success-text); border-color: var(--color-success);"><VgIcon name="check-circle" size="sm" /> {{ planogramSuccess }}</div>
 
         <div v-if="!selectedMachine" class="vg-card" style="padding: 36px; text-align: center; color: var(--color-ink-muted);">
           Selecciona una máquina para consultar o editar su matriz de carriles.
@@ -830,9 +835,9 @@ export const CoordinatorPlanogramTab = {
               </div>
             </div>
             <div class="vg-action-group" style="gap: 8px;">
-              <button type="button" class="vg-btn vg-btn-secondary" @click="showPresetModal = true" data-testid="planogram-apply-preset">⚡ Aplicar Plantilla del Modelo</button>
-              <button type="button" class="vg-btn vg-btn-secondary" @click="openCloneModal" data-testid="planogram-clone">📋 Clonar desde otra Máquina</button>
-              <button type="button" class="vg-btn vg-btn-primary" @click="openSlotModal()" data-testid="planogram-add-slot">＋ Añadir carril</button>
+              <button type="button" class="vg-btn vg-btn-secondary" @click="showPresetModal = true" data-testid="planogram-apply-preset"><VgIcon name="zap" size="sm" /> Aplicar Plantilla del Modelo</button>
+              <button type="button" class="vg-btn vg-btn-secondary" @click="openCloneModal" data-testid="planogram-clone"><VgIcon name="clipboard" size="sm" /> Clonar desde otra Máquina</button>
+              <button type="button" class="vg-btn vg-btn-primary" @click="openSlotModal()" data-testid="planogram-add-slot"><VgIcon name="plus" size="sm" /> Añadir carril</button>
             </div>
           </div>
 
@@ -842,11 +847,11 @@ export const CoordinatorPlanogramTab = {
               <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); font-weight: 500;">{{ planogramSummary.active_slots_count }}</div>
             </div>
             <div class="vg-card" style="padding: 12px 14px;">
-              <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted); text-transform: uppercase;">🔴 Agotados</div>
+              <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted); text-transform: uppercase;"><VgIcon name="alert-triangle" size="sm" /> Agotados</div>
               <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); font-weight: 500; color: var(--color-error-text);">{{ planogramSummary.stockout_slots_count }}</div>
             </div>
             <div class="vg-card" style="padding: 12px 14px;">
-              <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted); text-transform: uppercase;">🟡 Bajo umbral</div>
+              <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted); text-transform: uppercase;"><VgIcon name="alert-triangle" size="sm" /> Bajo umbral</div>
               <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); font-weight: 500; color: var(--color-warning-text);">{{ planogramSummary.low_stock_slots_count }}</div>
             </div>
             <div class="vg-card" style="padding: 12px 14px;">
@@ -875,8 +880,8 @@ export const CoordinatorPlanogramTab = {
                   <td>
                     <div style="font-weight: 600;">{{ slot.product_name }}</div>
                     <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">{{ slot.product_sku }}</div>
-                    <span v-if="slot.requires_cold_chain" style="font-size: var(--font-size-caption); color: var(--color-info-text);">❄️ Cadena de frío</span>
-                    <span v-if="slot.product_is_active === false" style="margin-left: 6px; font-size: var(--font-size-caption); color: var(--color-error-text);">⚠️ Producto dado de baja (Sustituir)</span>
+                    <span v-if="slot.requires_cold_chain" style="font-size: var(--font-size-caption); color: var(--color-info-text);"><VgIcon name="snowflake" size="sm" /> Cadena de frío</span>
+                    <span v-if="slot.product_is_active === false" style="margin-left: 6px; font-size: var(--font-size-caption); color: var(--color-error-text);"><VgIcon name="alert-triangle" size="sm" /> Producto dado de baja (Sustituir)</span>
                   </td>
                   <td>{{ categoryLabel(slot.category || slot.product_category) }}</td>
                   <td style="min-width: 150px;">
@@ -917,7 +922,7 @@ export const CoordinatorPlanogramTab = {
           data-testid="planogram-product-form-error"
           style="margin-bottom: 14px;"
         >
-          ⚠️ {{ productFormError }}
+          <VgIcon name="alert-triangle" size="sm" /> {{ productFormError }}
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
           <div>
@@ -960,7 +965,7 @@ export const CoordinatorPlanogramTab = {
           <div style="display: flex; align-items: flex-end; padding-bottom: 4px;">
             <label style="display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-body); font-size: var(--font-size-body-sm); color: var(--color-slate);">
               <input v-model="productForm.requires_cold_chain" type="checkbox" />
-              ❄️ Exige cadena de frío
+              <VgIcon name="snowflake" size="sm" /> Exige cadena de frío
             </label>
           </div>
           <div>
@@ -1038,7 +1043,7 @@ export const CoordinatorPlanogramTab = {
 
       <!-- Modal de clonación -->
       <ModalDialog v-model="showCloneModal" title="Clonar desde otra máquina" subtitle="Los productos dados de baja se omiten y se informan al terminar (QA 3)." size="md">
-        <div v-if="cloneError" class="vg-alert vg-alert-error" style="margin-bottom: 12px;">⚠️ {{ cloneError }}</div>
+        <div v-if="cloneError" class="vg-alert vg-alert-error" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ cloneError }}</div>
         <div style="display: grid; gap: 12px;">
           <div>
             <label class="vg-label" for="clone-source">Máquina origen</label>

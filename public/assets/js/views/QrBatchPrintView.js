@@ -10,9 +10,13 @@
  */
 
 import { api } from '../api.js';
+import { VgIcon } from '../components/VgIcon.js';
 
 export const QrBatchPrintView = {
   name: 'QrBatchPrintView',
+  components: {
+    VgIcon
+  },
   props: {
     locationId: {
       type: [Number, String],
@@ -90,7 +94,7 @@ export const QrBatchPrintView = {
       <!-- Barra de Herramientas Superior (Oculta en Impresión) -->
       <div class="qr-batch-toolbar no-print" data-testid="batch-toolbar">
         <div class="qr-batch-info">
-          <h2>📄 Lote de Etiquetas de Sede (A4)</h2>
+          <h2><VgIcon name="file-text" size="sm" /> Lote de Etiquetas de Sede (A4)</h2>
           <p v-if="location">
             <strong>{{ location.name }}</strong> ({{ location.site_code }}) • {{ totalMachines }} máquinas activas
           </p>
@@ -113,7 +117,7 @@ export const QrBatchPrintView = {
             @click="triggerPrint"
             data-testid="btn-print-batch"
           >
-            🖨️ Imprimir Lote A4
+            <VgIcon name="printer" size="sm" /> Imprimir Lote A4
           </button>
         </div>
       </div>

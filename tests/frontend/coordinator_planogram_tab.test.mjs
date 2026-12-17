@@ -527,7 +527,7 @@ async function runTests() {
   await component.submitClone();
   const cloneCall = calls.find((call) => call.method === 'clonePlanogram');
   assert('4.6 Clonar envía origen y modo de stock', Boolean(cloneCall) && cloneCall.sourceMachineId === 12 && cloneCall.mode === 'ZERO');
-  assert('4.7 La insignia de baja usa el copy canónico', CoordinatorPlanogramTab.template.includes('⚠️ Producto dado de baja (Sustituir)'));
+  assert('4.7 La insignia de baja usa el copy canónico', CoordinatorPlanogramTab.template.includes('<VgIcon name="alert-triangle" size="sm" /> Producto dado de baja (Sustituir)'));
 
   // ─────────────────────────────────────────────────────────────────────
   // 5. Integración en el panel y sistema de diseño
@@ -555,6 +555,12 @@ async function runTests() {
     'applyPlanogramPreset',
     'clonePlanogram'
   ].every((method) => typeof api.coordinator[method] === 'function'));
+  assert(
+    '5.9 La barra de subpestañas usa vg-subtabs-scroll para desplazarse en móvil sin desbordar',
+    CoordinatorPlanogramTab.template.includes('vg-action-group vg-subtabs-scroll')
+      && CoordinatorPlanogramTab.template.includes('role="tablist"')
+      && CoordinatorPlanogramTab.template.includes('role="tab"')
+  );
 
   console.log('\n======================================================================');
   if (failures === 0) {

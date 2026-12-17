@@ -486,9 +486,12 @@ assert(
   '5.2 Las etapas de alerta muestran la etiqueta y el icono del dominio',
   getWearAlertStageBadge('WARNING_90').label === 'Aviso al 90 %'
     && getWearAlertStageBadge('WARNING_90').icon === '🟡'
+    && getWearAlertStageBadge('WARNING_90').vgIcon === 'alert-triangle'
     && getWearAlertStageBadge('DEFERRED_MANUAL_ONLY').label === 'Diferido a gestión manual'
     && getWearAlertStageBadge('NO_CYCLE_SOURCE').icon === '❓'
+    && getWearAlertStageBadge('NO_CYCLE_SOURCE').vgIcon === 'info'
     && getWearAlertStageBadge('OK').label === 'Sin alerta'
+    && getWearAlertStageBadge('OK').vgIcon === 'check-circle'
 );
 assert(
   '5.3 Los dictámenes, fuentes y resetes conservan el vocabulario del backend',
@@ -496,12 +499,22 @@ assert(
     && getWearItemOutcomeBadge('RESOLVED_EXTERNALLY').label === 'Resuelto externamente'
     && getUsageReadingSourceBadge('MANUAL_RESTOCKER').label === 'Lectura manual del Reponedor'
     && getUsageReadingSourceBadge('DEX_AUDIT').icon === '📄'
+    && getUsageReadingSourceBadge('DEX_AUDIT').vgIcon === 'file-text'
     && getWearResetSourceBadge('COORDINATOR_MANUAL_RESET').label === 'Reseteo manual de Coordinación'
+    && getWearResetSourceBadge('COORDINATOR_MANUAL_RESET').vgIcon === 'bar-chart'
 );
 assert(
   '5.4 Un código no catalogado se pinta sin desaparecer de la interfaz',
   getWearAlertStageBadge('UNKNOWN_STAGE').label === 'UNKNOWN_STAGE'
     && getWearItemOutcomeBadge(null).label === 'Sin definir'
+);
+assert(
+  '5.5 El puente vgIcon acompaña a icon sin sustituirlo en PreventiveLabels',
+  getWearAlertStageBadge('WARNING_90').icon === '🟡'
+    && getWearAlertStageBadge('WARNING_90').vgIcon === 'alert-triangle'
+    && getUsageReadingSourceBadge('DEX_AUDIT').icon === '📄'
+    && getUsageReadingSourceBadge('DEX_AUDIT').vgIcon === 'file-text'
+    && getWearAlertStageBadge('UNKNOWN_STAGE').vgIcon === null
 );
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -510,7 +523,7 @@ console.log('\n--- 6. App Shell v37 y precache de la consola (Art. IV) ---');
 const swSource = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
 assert(
   '6.1 El App Shell sube a v39 y precachea la cola de desgaste',
-  /const CACHE_NAME = 'vendguard-app-shell-v41'/.test(swSource)
+  /const CACHE_NAME = 'vendguard-app-shell-v42'/.test(swSource)
     && swSource.includes("'/assets/js/utils/UsageWearOfflineQueue.js'")
 );
 assert(

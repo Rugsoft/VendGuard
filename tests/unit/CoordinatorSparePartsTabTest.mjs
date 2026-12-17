@@ -32,6 +32,7 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import fs from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { CoordinatorSparePartsTab } from '../../public/assets/js/components/CoordinatorSparePartsTab.js';
 
@@ -402,13 +403,45 @@ assert('6.6 handleOpenAnalytics emite evento open-analytics para cambio de pesta
 
 // 6.4 Verificación de tokens visuales en el template
 const templateStr = CoordinatorSparePartsTab.template;
-assert('6.7 Template incluye color primario #2560ff (Azul eléctrico Docker)', templateStr.includes('#2560ff'));
-assert('6.8 Template incluye radio conservador de 4px en botones e inputs', templateStr.includes('4px'));
-assert('6.9 Template incluye radio de 8px en tarjetas y modales', templateStr.includes('8px'));
+assert('6.7 Template usa el token primario interactivo --color-primary sin hex', templateStr.includes('var(--color-primary)') && !templateStr.includes('#2560ff'));
+assert('6.8 Template usa el radio interactivo tokenizado en botones e inputs', templateStr.includes('var(--radius-interactive)'));
+assert('6.9 Template usa el radio de tarjeta tokenizado en tarjetas y modales', templateStr.includes('var(--radius-card)'));
 assert('6.10 Template incluye data-testid para automatización de pruebas',
   templateStr.includes('data-testid="spare-parts-search-input"') &&
   templateStr.includes('data-testid="btn-open-create-part"') &&
   templateStr.includes('data-testid="spare-part-modal"'));
+
+// =========================================================================
+// BLOQUE 7: T-M45-07 · Paridad Estudio Cálido
+// =========================================================================
+console.log('\n--- BLOQUE 7: T-M45-07 · Tokens, VgIcon y primitivas ---');
+
+const sourceStr = fs.readFileSync(new URL('../../public/assets/js/components/CoordinatorSparePartsTab.js', import.meta.url), 'utf8');
+const emojiPattern = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
+assert('7.1 El componente registra VgIcon y lo usa en la plantilla',
+  CoordinatorSparePartsTab.components?.VgIcon !== undefined &&
+  templateStr.includes('<VgIcon'));
+assert('7.2 El componente queda sin literales hex ni emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(sourceStr) && !emojiPattern.test(templateStr));
+assert('7.3 Los botones usan variantes .vg-btn y los grupos .vg-action-group/.vg-row-actions',
+  templateStr.includes('vg-btn vg-btn-secondary') &&
+  templateStr.includes('vg-btn vg-btn-primary') &&
+  templateStr.includes('vg-action-group') &&
+  templateStr.includes('vg-row-actions'));
+assert('7.4 Las tablas y estados vacíos usan primitivas .vg-table-wrap, .vg-table y .vg-empty-state',
+  templateStr.includes('vg-table-wrap') &&
+  templateStr.includes('vg-table') &&
+  templateStr.includes('vg-empty-state'));
+assert('7.5 Los estilos de categoría devuelven tokens semánticos',
+  tab.getCategoryBadgeStyle('HYDRAULIC').includes('var(--color-info-bg)') &&
+  tab.getCategoryBadgeStyle('THERMAL').includes('var(--color-warning-bg)') &&
+  tab.getCategoryBadgeStyle('PAYMENT_SYSTEM').includes('var(--color-success-bg)'));
+const stylesStr = fs.readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
+assert('7.6 En móvil los KPIs de catálogo forman rejilla 2x2 y compactan barra y filtros',
+  templateStr.includes('vg-spare-parts-kpis') &&
+  templateStr.includes('vg-spare-parts-toolbar') &&
+  templateStr.includes('vg-spare-parts-filters') &&
+  /@media \(max-width: 1023px\)[\s\S]*?\.vg-spare-parts-kpis\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(stylesStr));
 
 console.log('\n======================================================================');
 console.log(` RESULTADOS TEST: ${assertions} aserciones ejecutadas.`);

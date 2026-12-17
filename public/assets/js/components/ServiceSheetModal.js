@@ -26,6 +26,7 @@
 import { api } from '../api.js';
 import { formatDateTime as formatDateTimeShared } from '../utils/DateTimeFormat.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 /** Etiqueta normativa del bloque de firma (Q8, RD-15). */
 export const SERVICE_SHEET_LABEL = 'Firma manuscrita digitalizada';
@@ -42,7 +43,8 @@ export const SERVICE_SHEET_ABSENCE_LABEL = 'Responsable ausente en la sede';
 export const ServiceSheetModal = {
   name: 'ServiceSheetModal',
   components: {
-    ModalDialog
+    ModalDialog,
+    VgIcon
   },
   props: {
     modelValue: {
@@ -242,7 +244,7 @@ export const ServiceSheetModal = {
             :disabled="isLoading || !document"
             @click="print"
           >
-            🖨️ Imprimir / guardar como PDF
+            <VgIcon name="printer" size="sm" /> Imprimir / guardar como PDF
           </button>
         </div>
 
@@ -255,7 +257,7 @@ export const ServiceSheetModal = {
         </div>
 
         <div v-else-if="isHistorical" class="vg-service-sheet__notice" role="note" data-testid="service-sheet-historical">
-          ⚠️ Albarán histórico: documenta la intervención del {{ interventionDate }}. No es el estado actual de la avería.
+          <VgIcon name="alert-triangle" size="sm" /> Albarán histórico: documenta la intervención del {{ interventionDate }}. No es el estado actual de la avería.
         </div>
 
         <article v-if="document" class="vg-service-sheet__paper" data-testid="service-sheet-paper">

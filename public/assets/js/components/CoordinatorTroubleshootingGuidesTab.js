@@ -36,6 +36,7 @@
 
 import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 /** Categorías canónicas del contrato (`incident_category`). */
 const CATEGORY_OPTIONS = Object.freeze([
@@ -85,7 +86,8 @@ function emptyForm() {
 export const CoordinatorTroubleshootingGuidesTab = {
   name: 'CoordinatorTroubleshootingGuidesTab',
   components: {
-    ModalDialog
+    ModalDialog,
+    VgIcon
   },
   data() {
     return {
@@ -635,11 +637,11 @@ export const CoordinatorTroubleshootingGuidesTab = {
            las tarjetas KPI, la toolbar y la tabla conservan su layout. -->
 
       <div v-if="errorMessage" class="vg-guides-tab__alert vg-guides-tab__alert--error" role="alert">
-        <span>⚠️ {{ errorMessage }}</span>
+        <span><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
         <button type="button" class="vg-btn vg-btn-sm vg-btn-ghost vg-btn-ghost-danger" @click="errorMessage = ''">Descartar</button>
       </div>
       <div v-if="successMessage" class="vg-guides-tab__alert vg-guides-tab__alert--success" role="status">
-        <span>✅ {{ successMessage }}</span>
+        <span><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</span>
         <button type="button" class="vg-btn vg-btn-sm vg-btn-ghost vg-btn-ghost-success" @click="successMessage = ''">Descartar</button>
       </div>
 
@@ -678,7 +680,7 @@ export const CoordinatorTroubleshootingGuidesTab = {
       <section class="vg-guides-tab__toolbar" aria-label="Filtros del catálogo de guías">
         <div class="vg-guides-tab__toolbar-head">
           <div>
-            <h2 class="vg-guides-tab__title">📖 Guías de Diagnóstico</h2>
+            <h2 class="vg-guides-tab__title"><VgIcon name="file-text" /> Guías de Diagnóstico</h2>
             <p class="vg-guides-tab__subtitle">Diagnósticos por modelo, conmutador de categoría y cobertura del parque.</p>
           </div>
           <button
@@ -784,7 +786,7 @@ export const CoordinatorTroubleshootingGuidesTab = {
               <td>
                 <div class="vg-guides-tab__guide-cell">
                   <span>{{ guide.title }}</span>
-                  <span v-if="guide.breakdown_type === 'TEMPERATURE_COLD'" class="vg-chip vg-chip-danger">❄️ Frío</span>
+                  <span v-if="guide.breakdown_type === 'TEMPERATURE_COLD'" class="vg-chip vg-chip-danger"><VgIcon name="snowflake" size="sm" /> Frío</span>
                 </div>
               </td>
               <td>{{ (guide.recommended_spare_part_ids || []).length }}</td>
@@ -958,7 +960,7 @@ export const CoordinatorTroubleshootingGuidesTab = {
               data-testid="guide-inactive-parts-warning"
             >
               <span>
-                ⚠️ Esta guía conserva {{ inactiveRecommendedParts.length }}
+                <VgIcon name="alert-triangle" size="sm" /> Esta guía conserva {{ inactiveRecommendedParts.length }}
                 {{ inactiveRecommendedParts.length === 1 ? 'repuesto inactivo' : 'repuestos inactivos' }}.
                 <template v-if="partsTouched">Al guardar, se retirarán de la guía.</template>
                 <template v-else>Se conservarán mientras no modifiques la lista.</template>

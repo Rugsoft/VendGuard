@@ -546,7 +546,7 @@ async function runTests() {
     '6.3 El Service Worker precachea los dos componentes y sube a v40',
     swSource.includes('/assets/js/components/LocationServiceHistoryTab.js')
       && swSource.includes('/assets/js/components/SiteMonthlySlaReportModal.js')
-      && /const CACHE_NAME = 'vendguard-app-shell-v41'/.test(swSource)
+      && /const CACHE_NAME = 'vendguard-app-shell-v42'/.test(swSource)
   );
   assert(
     '6.4 La impresión A4 cubre el informe y no deja páginas en blanco',

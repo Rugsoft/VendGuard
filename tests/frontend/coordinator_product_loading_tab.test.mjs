@@ -887,7 +887,7 @@ async function runTests() {
   })());
   assert(
     '1.6 Un destinatario ausente muestra el aviso C2',
-    component.restockerWarning(orders[3]) === '⚠️ Destinatario actualmente ausente'
+    component.restockerWarning(orders[3]) === 'Destinatario actualmente ausente'
   );
   assert(
     '1.7 El semáforo de estados usa clases del sistema',
@@ -938,7 +938,7 @@ async function runTests() {
   await absentComponent.loadProposal();
   assert(
     '2.5b La propuesta de un ausente muestra la alerta C2',
-    absentComponent.proposalRecipientWarning === '⚠️ Destinatario actualmente ausente'
+    absentComponent.proposalRecipientWarning === 'Destinatario actualmente ausente'
       && absentComponent.proposal?.restocker?.is_currently_absent === true
       && CoordinatorProductLoadingTab.template.includes('product-loading-proposal-absent-warning')
   );
@@ -1145,7 +1145,7 @@ async function runTests() {
   assert(
     '6.8 El Service Worker precachea el componente nuevo',
     swSource.includes('/assets/js/components/CoordinatorProductLoadingTab.js')
-      && swSource.includes('vendguard-app-shell-v41')
+      && swSource.includes('vendguard-app-shell-v42')
   );
 
   const apiMethods = [
@@ -1289,6 +1289,14 @@ async function runTests() {
     emittedEvents.length === 1
       && emittedEvents[0].event === 'open-incident-detail'
       && emittedEvents[0].payload === 77
+  );
+
+  assert(
+    '7.14 La columna ESTADO usa etiqueta corta en una línea y conserva el texto completo en title',
+    visitsComponent.visitStatusShortLabel({ status: 'COMPLETED', status_label: 'Completada' }) === 'Completada'
+      && visitsComponent.visitStatusShortLabel({ status: 'ABORTED_THERMAL_BREACH', status_label: 'Abortada por temperatura' }) === 'Abortada'
+      && CoordinatorProductLoadingTab.template.includes('vg-visit-status-badge')
+      && CoordinatorProductLoadingTab.template.includes(':title="visit.status_label"')
   );
 
   visitsComponent.showVisitDetailModal = false;
@@ -1463,6 +1471,14 @@ async function runTests() {
   assert(
     '8.17 El módulo no ofrece ninguna operación de borrado',
     !calls.some((call) => String(call.method).toLowerCase().includes('delete'))
+  );
+  assert(
+    '8.18 La barra de subpestañas usa vg-subtabs-scroll y compactación móvil de cabecera, KPIs y filtros',
+    CoordinatorProductLoadingTab.template.includes('vg-loading-header')
+      && CoordinatorProductLoadingTab.template.includes('vg-subtabs-scroll')
+      && CoordinatorProductLoadingTab.template.includes('role="tablist"')
+      && CoordinatorProductLoadingTab.template.includes('vg-loading-kpis')
+      && CoordinatorProductLoadingTab.template.includes('vg-loading-filters')
   );
 
   console.log('\n======================================================================');

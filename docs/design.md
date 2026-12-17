@@ -26,7 +26,7 @@ seo:
     - "VendGuard"
     - "Sistema de Diseño"
     - "Estudio Cálido"
-  lastUpdated: "2026-12-15"
+  lastUpdated: "2026-12-16"
 
 colors:
   primary: "#3e5673"
@@ -62,6 +62,13 @@ colors:
   error-text: "#8c2d27"
   danger: "#9e2f29"
   danger-border: "#7d221d"
+  chart-slate: "#4d6889"
+  chart-sage: "#557a61"
+  chart-ochre: "#a67432"
+  chart-lavender: "#6f628c"
+  chart-crimson: "#a83c35"
+  chart-neutral: "#858d99"
+  chart-line: "#2f3947"
 
 typography:
   display-xl:
@@ -244,6 +251,22 @@ Las paletas de insignias (`BADGE_URGENCY_PALETTE`, `BADGE_STATUS_PALETTE` y `AMB
 
 Los filos pastel de la tabla son decorativos; los bordes activos de controles y alertas usan tonos accesibles (>= 3:1): Ink Muted (`#5e6776`) en `.vg-input`, `.vg-select`, `.vg-textarea` y `.vg-btn-secondary`; Primary (`#3e5673`) en el borde activo de la barra lateral; y Warning Text (`#785525`) en el banner de espera prolongada, la insignia de pausa y los botones de aviso (`vg-btn-warning` y `vg-btn-warning-soft`).
 
+### Paleta de gráficas y visualización de datos (`--color-chart-*`, M45)
+
+Los tonos pastel de fondo de tarjetas e insignias son demasiado claros para barras o líneas de datos. `design-tokens.css` declara 7 tokens dedicados `--color-chart-*` en la misma gama editorial empolvada de «Estudio Cálido», todos por encima del umbral WCAG 1.4.11 (`>= 3,0:1`) tanto sobre tarjetas blancas (`#ffffff`) como sobre el lienzo cálido (`#f8f7f5`). Son la fuente única de verdad: ningún archivo JavaScript de gráficas o mapas declara colores hex de respaldo.
+
+| Token | Valor | vs `#ffffff` | vs `#f8f7f5` | Uso semántico |
+| :--- | :--- | :---: | :---: | :--- |
+| `--color-chart-slate` | `#4d6889` | 5,74:1 | 5,36:1 | Serie primaria, barras *vital few* Pareto, déficit/stockout BI, incidencias ordinarias en el Mapa |
+| `--color-chart-sage` | `#557a61` | 4,84:1 | 4,52:1 | Serie positiva / rentabilidad, cumplimiento preventivo en el Mapa |
+| `--color-chart-ochre` | `#a67432` | 4,07:1 | 3,80:1 | Merma comercial, caducidad, paradas sin asignar en el Mapa |
+| `--color-chart-lavender` | `#6f628c` | 5,52:1 | 5,16:1 | Serie categórica secundaria / desglose auxiliar |
+| `--color-chart-crimson` | `#a83c35` | 6,24:1 | 5,83:1 | **Art. II:** merma térmica APPCC, déficit vampiro (`< 0`), línea umbral 80/20, críticas en el Mapa |
+| `--color-chart-neutral` | `#858d99` | 3,35:1 | 3,13:1 | Barras *trivial many* Pareto, serie comparativa secundaria neutra |
+| `--color-chart-line` | `#2f3947` | 11,69:1 | 10,91:1 | Línea de `% acumulado` en Pareto y trazos de referencia de alta legibilidad |
+
+El carmesí de gráficas (`--color-chart-crimson`) se reserva a la seguridad alimentaria del Artículo II, al déficit negativo y al umbral 80/20; el resto de series usan pizarra, salvia, ocre, lavanda o neutro. `ChartTheme.js` lee estos tokens vía `getComputedStyle` y `WcagContrastTest.mjs` (Grupo 7) verifica su contraste.
+
 ## Tipografía
 
 - **DM Sans** (`--font-display`) para titulares y cifras de visualización: escala display `48 / 40 / 32 / 24px` con peso 600 y tracking ligeramente negativo.
@@ -292,6 +315,17 @@ Los tonos se declaran como variantes y se leen de los tokens semánticos:
 
 **Grupos de acciones (`vg-action-group` / `vg-row-actions`).** Todo grupo de botones de fila, barra o pestaña envuelve sus controles (`flex-wrap: wrap`, `max-width: 100%`) y cada botón conserva su ancho natural en una sola línea (`flex-shrink: 0`, `white-space: nowrap`). Una fila nunca depende de tener pocos controles.
 
+### Primitivas de paridad de subpestañas (M45)
+
+`styles.css` define un conjunto sobrio de clases reutilizables para las subpestañas internas y los modales de Coordinación, sin rediseñar el layout y con todos los valores tomados de los tokens:
+
+- **Cabecera de subpestaña** — `.vg-subtab-header` es una fila flex que envuelve (`justify-content: space-between`, `align-items: flex-start`, `gap: var(--spacing-md)`, `margin-bottom: var(--spacing-base)`). `.vg-subtab-title` usa DM Sans 18px/600 en `--color-ink` con icono `<VgIcon>` alineado; `.vg-subtab-subtitle` usa Inter 14px en `--color-ink-secondary`; `.vg-subtab-actions` agrupa controles con `flex-wrap: wrap` y `gap: var(--spacing-sm)`.
+- **Tabla secundaria** — `.vg-table-wrap` aporta el contenedor con scroll horizontal, borde hairline, radio `--radius-card` y fondo `--color-surface-card`. `.vg-table` ocupa el 100 %, colapsa bordes, pinta la cabecera en `--color-surface-1`, separa filas con divisores horizontales hairline (sin rejillas verticales) y realza la fila en hover con `--color-canvas`. `.vg-num` aplica `font-variant-numeric: tabular-nums` y `white-space: nowrap` a importes, porcentajes, contadores y códigos.
+- **Estado vacío** — `.vg-empty-state` centra el contenido sobre `--color-surface-card` con borde discontinuo `--color-hairline-soft` y radio `--radius-card`. Sus piezas son `.vg-empty-state__icon` (icono `--color-ink-muted` sobre `--color-surface-1`, radio `--radius-interactive`), `.vg-empty-state__title` (DM Sans 18px en `--color-ink`), `.vg-empty-state__desc` (Inter 14px en `--color-ink-secondary`, ancho máximo 52ch) y `.vg-empty-state__action` (acciones agrupadas y centradas).
+- **Nota inline y sección de modal** — `.vg-inline-note` es una caja informativa sobre `--color-surface-1` con borde hairline; `.vg-modal-section` agrupa contenido de modal sobre `--color-surface-card` con borde hairline. Ambas usan radio `--radius-card` y texto Inter 14px.
+
+Estas primitivas conviven con las guardas `.vg-triage-*` (Triaje y Avisos) y `.vg-action-group` / `.vg-row-actions` sin modificarlas.
+
 ## Iconografía y accesibilidad
 
 - La UI de Coordinación en el alcance del Módulo 44 sustituye emojis por iconos SVG lineales nativos (`public/assets/js/components/VgIcon.js`, `viewBox="0 0 24 24"`, `stroke="currentColor"`, `stroke-width="1.5"`, `aria-hidden="true"`) en tamaños `sm` 15px, `md` 18px y `lg` 20px.
@@ -311,4 +345,4 @@ Los tonos se declaran como variantes y se leen de los tokens semánticos:
 
 ## Ámbito por oleadas
 
-El Módulo 44 (Oleada 1) implanta «Estudio Cálido» como sistema base unificado y rediseña la consola de Coordinación. Las vistas de *Portal de Sede*, *Técnico de Ruta*, *Reponedor* y páginas públicas heredan pasivamente los tokens CSS sin cambiar su estructura (Oleadas 2–5). Las tres hojas de impresión A4 (`qr-print.css`, `metrics-print.css`, `service-sheet.css`) permanecen intactas en blanco técnico para papel, y el barrido interno de emojis de los 32 subcomponentes de Coordinación y las series de `Chart.js` quedan reservados a la sub-oleada M45.
+El Módulo 44 (Oleada 1) implanta «Estudio Cálido» como sistema base unificado y rediseña la consola de Coordinación. Las vistas de *Portal de Sede*, *Técnico de Ruta*, *Reponedor* y páginas públicas heredan pasivamente los tokens CSS sin cambiar su estructura (Oleadas 2–5). Las tres hojas de impresión A4 (`qr-print.css`, `metrics-print.css`, `service-sheet.css`) permanecen intactas en blanco técnico para papel. La sub-oleada M45 ya está completada: se implantaron y certificaron el barrido interno de emojis de los 32 subcomponentes de Coordinación, la migración a tokens y `<VgIcon>` y las series de `Chart.js` con `ChartTheme.js`.

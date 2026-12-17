@@ -127,7 +127,15 @@ assert('2.1 ModalDialog defines name "ModalDialog"', ModalDialog.name === 'Modal
 assert('2.2 ModalDialog template contains role="dialog"', ModalDialog.template.includes('role="dialog"'));
 assert('2.3 ModalDialog template contains aria-modal="true"', ModalDialog.template.includes('aria-modal="true"'));
 assert('2.4 ModalDialog template binds :aria-labelledby', ModalDialog.template.includes(':aria-labelledby="titleId"'));
-assert('2.5 ModalDialog template applies 8px card border-radius', ModalDialog.template.includes('border-radius: var(--radius-card, 8px)'));
+assert('2.5 ModalDialog template applies 8px card border-radius', ModalDialog.template.includes('border-radius: var(--radius-card)'));
+assert('2.5b ModalDialog template uses tokens without hex fallbacks',
+  !/#[0-9a-fA-F]{3,8}\b/.test(ModalDialog.template)
+    && ModalDialog.template.includes('var(--color-surface-card)')
+    && ModalDialog.template.includes('var(--color-hairline)')
+    && ModalDialog.template.includes('var(--color-ink)')
+    && ModalDialog.template.includes('var(--color-ink-muted)')
+    && ModalDialog.template.includes('var(--color-slate)')
+    && ModalDialog.template.includes('var(--color-canvas)'));
 
 // Helper to evaluate ModalDialog computed properties
 function evalModal(size) {

@@ -233,7 +233,7 @@ export const CoordinatorMetricsView = {
       
       <!-- Barra Superior de Control y Período: se oculta en las pestañas con
            barra de filtros y CSV propios (reposición y rentabilidad). -->
-      <div v-if="activeSubTab !== 'restocking-bi' && activeSubTab !== 'unit-economics-bi'" style="background: var(--color-surface-card); border-radius: 8px; border: 1px solid var(--color-hairline); padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
+      <div v-if="activeSubTab !== 'restocking-bi' && activeSubTab !== 'unit-economics-bi'" class="vg-metrics-toolbar" style="background: var(--color-surface-card); border-radius: 8px; border: 1px solid var(--color-hairline); padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
         
         <!-- Selector de Período -->
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
@@ -298,7 +298,7 @@ export const CoordinatorMetricsView = {
       </div>
 
       <!-- Pestañas de Navegación de Métricas: envuelven en pantallas medianas -->
-      <div class="vg-action-group" style="border-bottom: 2px solid var(--color-hairline); padding-bottom: 2px;">
+      <div class="vg-action-group vg-subtabs-scroll" style="border-bottom: 2px solid var(--color-hairline); padding-bottom: 2px;">
         <button
           type="button"
           class="vg-btn vg-btn-tab"
@@ -454,7 +454,7 @@ export const CoordinatorMetricsView = {
                 :key="row.stars"
                 style="display: flex; align-items: center; gap: 10px;"
               >
-                <span style="width: 48px; font-size: 12px; color: var(--color-slate);">{{ row.stars }} ★</span>
+                <span style="width: 48px; font-size: 12px; color: var(--color-slate); display: inline-flex; align-items: center; gap: 4px;">{{ row.stars }} <VgIcon name="star" size="sm" /></span>
                 <div style="flex: 1; height: 8px; background-color: var(--color-canvas); border-radius: var(--radius-interactive, 4px); overflow: hidden;">
                   <div :style="{ width: csatBarWidth(row.responses), height: '100%', backgroundColor: 'var(--color-primary)' }"></div>
                 </div>

@@ -19,6 +19,7 @@
 import { api } from '../api.js';
 
 import { CoordinatorPreventiveOrderDetailModal } from './CoordinatorPreventiveOrderDetailModal.js';
+import { VgIcon } from './VgIcon.js';
 import {
   getOrderResultBadge,
   getOrderStatusBadge,
@@ -28,7 +29,8 @@ import {
 export const CoordinatorPreventiveOrdersTab = {
   name: 'CoordinatorPreventiveOrdersTab',
   components: {
-    CoordinatorPreventiveOrderDetailModal
+    CoordinatorPreventiveOrderDetailModal,
+    VgIcon
   },
   emits: ['order-assigned', 'order-cancelled', 'order-created', 'open-incident-detail'],
   data() {
@@ -472,18 +474,19 @@ export const CoordinatorPreventiveOrdersTab = {
   template: `
     <div class="vg-preventive-orders-tab" style="display: flex; flex-direction: column; gap: 20px;">
       <!-- 1. Cabecera y Barra de Filtros / Acciones -->
-      <div style="background: #ffffff; padding: 20px; border-radius: var(--radius-card, 8px); border: 1px solid var(--color-border, #e2e8f0); box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 16px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+      <div class="vg-card" style="padding: 20px; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 16px;">
+        <div class="vg-subtab-header" style="margin-bottom: 0; align-items: center;">
           <div>
-            <h3 style="margin: 0 0 4px; font-size: 18px; font-family: var(--font-display, 'DM Sans', sans-serif); color: var(--color-ink, #1e293b);">
-              📋 Órdenes de Mantenimiento Preventivo
+            <h3 class="vg-subtab-title">
+              <VgIcon name="clipboard" size="lg" />
+              <span>Órdenes de Mantenimiento Preventivo</span>
             </h3>
-            <p style="margin: 0; font-size: 13px; color: var(--color-ink-muted, #64748b);">
+            <p class="vg-subtab-subtitle">
               Gestión centralizada de revisiones periódicas, asignación técnica y cancelaciones lógicas (RF-PREV-02, Art. III).
             </p>
           </div>
 
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <div class="vg-subtab-actions">
             <button
               type="button"
               class="vg-btn vg-btn-primary"
@@ -491,7 +494,8 @@ export const CoordinatorPreventiveOrdersTab = {
               @click="handleGenerateDue"
               data-testid="btn-orders-generate-due"
             >
-              ⚡ Generar Preventivos (5d)
+              <VgIcon name="zap" size="sm" />
+              <span>Generar Preventivos (5d)</span>
             </button>
 
             <button
@@ -500,7 +504,8 @@ export const CoordinatorPreventiveOrdersTab = {
               @click="openCreateModal"
               data-testid="btn-create-order"
             >
-              ➕ Nueva Orden Manual
+              <VgIcon name="plus" size="sm" />
+              <span>Nueva Orden Manual</span>
             </button>
 
             <button
@@ -510,41 +515,39 @@ export const CoordinatorPreventiveOrdersTab = {
               @click="loadOrders"
               title="Recargar órdenes"
             >
-              🔄
+              <VgIcon name="refresh-cw" size="sm" />
             </button>
           </div>
         </div>
 
         <!-- Barra de Filtros -->
-        <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0;">
+        <div class="vg-inline-note" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; background-color: var(--color-surface-1); padding: 12px;">
           <!-- Filtro por Estado -->
           <div style="display: flex; flex-direction: column; gap: 4px; min-width: 170px;">
-            <label style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;">Estado</label>
+            <label style="font-size: 11px; font-weight: 700; color: var(--color-ink-muted); text-transform: uppercase;">Estado</label>
             <select
               v-model="filterStatus"
               @change="loadOrders"
               class="vg-input"
-              style="height: 36px; padding: 0 8px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 13px;"
               data-testid="filter-status"
             >
               <option value="">Todos los estados</option>
-              <option value="PENDING_ASSIGNMENT">⏳ Pendiente Asignación</option>
-              <option value="SCHEDULED">📅 Programada</option>
-              <option value="IN_INSPECTION">🔍 En Inspección</option>
-              <option value="COMPLETED">✅ Completada</option>
-              <option value="EXPIRED">🔴 Vencida</option>
-              <option value="CANCELLED">✕ Cancelada</option>
+              <option value="PENDING_ASSIGNMENT">Pendiente Asignación</option>
+              <option value="SCHEDULED">Programada</option>
+              <option value="IN_INSPECTION">En Inspección</option>
+              <option value="COMPLETED">Completada</option>
+              <option value="EXPIRED">Vencida</option>
+              <option value="CANCELLED">Cancelada</option>
             </select>
           </div>
 
           <!-- Filtro por Sede -->
           <div style="display: flex; flex-direction: column; gap: 4px; min-width: 180px;">
-            <label style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;">Sede / Edificio</label>
+            <label style="font-size: 11px; font-weight: 700; color: var(--color-ink-muted); text-transform: uppercase;">Sede / Edificio</label>
             <select
               v-model="filterLocationId"
               @change="loadOrders"
               class="vg-input"
-              style="height: 36px; padding: 0 8px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 13px;"
               data-testid="filter-location"
             >
               <option value="">Todas las sedes</option>
@@ -556,13 +559,12 @@ export const CoordinatorPreventiveOrdersTab = {
 
           <!-- Buscador por Texto -->
           <div style="display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 200px;">
-            <label style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;">Búsqueda</label>
+            <label style="font-size: 11px; font-weight: 700; color: var(--color-ink-muted); text-transform: uppercase;">Búsqueda</label>
             <input
               type="text"
               v-model="filterSearch"
-              placeholder="Buscar por código (PREV-, VEND-), modelo, sede..."
+              placeholder="Buscar código, modelo o sede..."
               class="vg-input"
-              style="height: 36px; padding: 0 10px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 13px;"
               @keyup.enter="loadOrders"
               data-testid="filter-search"
             />
@@ -571,40 +573,51 @@ export const CoordinatorPreventiveOrdersTab = {
       </div>
 
       <!-- Alertas de éxito y error -->
-      <div v-if="successMessage" style="background: #dcfce7; border: 1px solid #86efac; color: #166534; padding: 12px 16px; border-radius: var(--radius-interactive, 4px); font-size: 14px; display: flex; justify-content: space-between; align-items: center;">
-        <span>✅ {{ successMessage }}</span>
+      <div v-if="successMessage" class="vg-inline-note" style="background-color: var(--color-success-bg); border-color: var(--color-success-border); color: var(--color-success-text); display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+        <span style="display: inline-flex; align-items: center; gap: 6px;">
+          <VgIcon name="check-circle" size="sm" />
+          {{ successMessage }}
+        </span>
         <button
           type="button"
           class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-success"
           @click="successMessage = ''"
           title="Cerrar el aviso"
-        >✕</button>
+        ><VgIcon name="x" size="sm" /></button>
       </div>
 
-      <div v-if="errorMessage" style="background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 12px 16px; border-radius: var(--radius-interactive, 4px); font-size: 14px; display: flex; justify-content: space-between; align-items: center;">
-        <span>⚠️ {{ errorMessage }}</span>
+      <div v-if="errorMessage" class="vg-inline-note" style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+        <span style="display: inline-flex; align-items: center; gap: 6px;">
+          <VgIcon name="alert-triangle" size="sm" />
+          {{ errorMessage }}
+        </span>
         <button
           type="button"
           class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-danger"
           @click="errorMessage = ''"
           title="Cerrar el aviso"
-        >✕</button>
+        ><VgIcon name="x" size="sm" /></button>
       </div>
 
+      <p class="vg-table-scroll-hint" data-testid="orders-scroll-hint">Desliza horizontalmente para ver más columnas →</p>
+
       <!-- 2. Tabla de Órdenes Preventivas -->
-      <div style="background: #ffffff; border-radius: var(--radius-card, 8px); border: 1px solid var(--color-border, #e2e8f0); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-        <div v-if="isLoading" style="text-align: center; padding: 40px; color: #64748b;">
-          ⏳ Cargando órdenes preventivas...
+      <div class="vg-table-wrap vg-preventive-orders-wrap" style="box-shadow: var(--shadow-card);">
+        <div v-if="isLoading" style="text-align: center; padding: 40px; color: var(--color-ink-muted); display: flex; flex-direction: column; align-items: center; gap: 8px;">
+          <VgIcon name="clock" size="lg" />
+          <span>Cargando órdenes preventivas...</span>
         </div>
 
-        <div v-else-if="filteredOrders.length === 0" style="text-align: center; padding: 40px; color: #64748b;" data-testid="orders-empty">
-          📭 No se encontraron órdenes preventivas que coincidan con los filtros seleccionados.
+        <div v-else-if="filteredOrders.length === 0" class="vg-empty-state" data-testid="orders-empty">
+          <span class="vg-empty-state__icon"><VgIcon name="clipboard" size="lg" /></span>
+          <p class="vg-empty-state__title">Sin órdenes preventivas</p>
+          <p class="vg-empty-state__desc">No se encontraron órdenes preventivas que coincidan con los filtros seleccionados.</p>
         </div>
 
-        <div v-else style="overflow-x: auto;">
-          <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;" data-testid="orders-table">
+        <div v-else>
+          <table class="vg-table vg-preventive-orders-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;" data-testid="orders-table">
             <thead>
-              <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #475569; font-weight: 700;">
+              <tr style="background: var(--color-surface-1); border-bottom: 2px solid var(--color-hairline-soft); color: var(--color-ink-secondary); font-weight: 700;">
                 <th style="padding: 12px 16px;">Código</th>
                 <th style="padding: 12px 16px;">Máquina / Tipo</th>
                 <th style="padding: 12px 16px;">Sede / Ubicación</th>
@@ -620,39 +633,40 @@ export const CoordinatorPreventiveOrdersTab = {
               <tr
                 v-for="order in filteredOrders"
                 :key="order.id"
-                style="border-bottom: 1px solid #e2e8f0; transition: background 0.15s ease;"
-                :style="{ background: order.status === 'EXPIRED' ? '#fff5f5' : order.is_quarantine_triggered ? '#fdf2f8' : 'transparent' }"
+                style="border-bottom: 1px solid var(--color-hairline); transition: background 0.15s ease;"
+                :style="{ background: order.status === 'EXPIRED' ? 'var(--color-error-bg)' : order.is_quarantine_triggered ? 'var(--color-error-bg)' : 'var(--color-surface-card)' }"
                 data-testid="order-row"
               >
                 <!-- Código de Orden -->
-                <td style="padding: 12px 16px; font-weight: 700; color: #1e293b;">
+                <td class="font-monospace" style="padding: 12px 16px; font-weight: 700; color: var(--color-ink);">
                   {{ order.order_code }}
                 </td>
 
                 <!-- Máquina / Tipo -->
                 <td style="padding: 12px 16px;">
-                  <div style="font-weight: 600; color: #0f172a;">
+                  <div style="font-weight: 600; color: var(--color-ink);">
                     {{ order.machine?.code || ('ID #' + order.machine_id) }}
                   </div>
-                  <div style="font-size: 12px; color: #64748b;">
+                  <div style="font-size: 12px; color: var(--color-ink-muted);">
                     {{ order.machine?.model || '' }}
                   </div>
                   <!-- Distintivo Perecedero (Art. II) -->
                   <span
                     v-if="order.machine?.is_perishable || order.machine?.machine_type === 'PERISHABLE_FOOD'"
-                    style="display: inline-block; font-size: 10px; font-weight: bold; background: #fee2e2; color: #991b1b; padding: 1px 6px; border-radius: 4px; margin-top: 2px;"
+                    style="display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: bold; background: var(--color-error-bg); color: var(--color-error-text); border: 1px solid var(--color-error-border); padding: 1px 6px; border-radius: var(--radius-badge); margin-top: 2px;"
                     title="Alimento Perecedero - Prioridad Máxima (Art. II)"
                   >
-                    🥩 Perecedero
+                    <VgIcon name="snowflake" size="sm" />
+                    <span>Perecedero</span>
                   </span>
                 </td>
 
                 <!-- Sede / Ubicación -->
                 <td style="padding: 12px 16px;">
-                  <div style="font-weight: 500; color: #1e293b;">
+                  <div style="font-weight: 500; color: var(--color-ink);">
                     {{ order.location?.name || ('Sede #' + order.location_id) }}
                   </div>
-                  <div style="font-size: 12px; color: #64748b;">
+                  <div style="font-size: 12px; color: var(--color-ink-muted);">
                     {{ order.location?.floor_wing || order.machine?.floor_wing || '' }}
                   </div>
                 </td>
@@ -664,7 +678,7 @@ export const CoordinatorPreventiveOrdersTab = {
                       background: getStatusBadge(order.status).bg,
                       color: getStatusBadge(order.status).color,
                       padding: '4px 8px',
-                      borderRadius: '12px',
+                      borderRadius: 'var(--radius-badge)',
                       fontSize: '11px',
                       fontWeight: '700',
                       display: 'inline-flex',
@@ -672,31 +686,38 @@ export const CoordinatorPreventiveOrdersTab = {
                       gap: '4px'
                     }"
                   >
-                    <span>{{ getStatusBadge(order.status).icon }}</span>
-                    {{ getStatusBadge(order.status).label }}
+                    <VgIcon v-if="getStatusBadge(order.status).vgIcon" :name="getStatusBadge(order.status).vgIcon" size="sm" />
+                    <span>{{ getStatusBadge(order.status).label }}</span>
                   </span>
                 </td>
 
                 <!-- Tipo Orden -->
-                <td style="padding: 12px 16px; color: #475569;">
+                <td style="padding: 12px 16px; color: var(--color-ink-secondary);">
                   {{ getOrderTypeLabel(order.order_type) }}
                 </td>
 
                 <!-- Fechas -->
                 <td style="padding: 12px 16px; font-size: 12px;">
-                  <div>📅 {{ order.scheduled_date || 'Sin fecha' }}</div>
-                  <div style="color: #64748b;">⏰ Límite: {{ order.due_date || 'N/A' }}</div>
+                  <div style="display: inline-flex; align-items: center; gap: 4px;">
+                    <VgIcon name="calendar" size="sm" />
+                    <span>{{ order.scheduled_date || 'Sin fecha' }}</span>
+                  </div>
+                  <div style="color: var(--color-ink-muted); display: inline-flex; align-items: center; gap: 4px;">
+                    <VgIcon name="clock" size="sm" />
+                    <span>Límite: {{ order.due_date || 'N/A' }}</span>
+                  </div>
                 </td>
 
                 <!-- Técnico Asignado -->
                 <td style="padding: 12px 16px;">
-                  <div v-if="order.technician?.name || order.assigned_technician_id" style="font-weight: 500; color: #1e293b;">
-                    👤 {{ order.technician?.name || ('Técnico #' + order.assigned_technician_id) }}
-                    <span v-if="order.technician?.operator_code" style="font-size: 11px; color: #64748b; margin-left: 4px;">
+                  <div v-if="order.technician?.name || order.assigned_technician_id" style="font-weight: 500; color: var(--color-ink); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;">
+                    <VgIcon name="user" size="sm" />
+                    <span>{{ order.technician?.name || ('Técnico #' + order.assigned_technician_id) }}</span>
+                    <span v-if="order.technician?.operator_code" style="font-size: 11px; color: var(--color-ink-muted); margin-left: 4px;">
                       ({{ order.technician.operator_code }})
                     </span>
                   </div>
-                  <div v-else style="font-style: italic; color: #94a3b8; font-size: 12px;">
+                  <div v-else style="font-style: italic; color: var(--color-ink-muted); font-size: 12px;">
                     Sin asignar
                   </div>
                 </td>
@@ -709,14 +730,18 @@ export const CoordinatorPreventiveOrdersTab = {
                       background: getResultBadge(order.result).bg,
                       color: getResultBadge(order.result).color,
                       padding: '3px 8px',
-                      borderRadius: '4px',
+                      borderRadius: 'var(--radius-badge)',
                       fontSize: '11px',
-                      fontWeight: '700'
+                      fontWeight: '700',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px'
                     }"
                   >
-                    {{ getResultBadge(order.result).label }}
+                    <VgIcon v-if="getResultBadge(order.result).vgIcon" :name="getResultBadge(order.result).vgIcon" size="sm" />
+                    <span>{{ getResultBadge(order.result).label }}</span>
                   </span>
-                  <span v-else style="color: #94a3b8; font-size: 12px;">—</span>
+                  <span v-else style="color: var(--color-ink-muted); font-size: 12px;">—</span>
                 </td>
 
                 <!-- Acciones: grupo envolvente. La celda forzaba una sola línea
@@ -734,7 +759,8 @@ export const CoordinatorPreventiveOrdersTab = {
                     title="Abrir la ficha integral de la orden preventiva"
                     data-testid="btn-view-order-detail"
                   >
-                    🔍 Ver detalle
+                    <VgIcon name="search" size="sm" />
+                    <span>Ver detalle</span>
                   </button>
 
                   <!-- Botón Asignar / Reasignar (RF-PREV-02): una orden con técnico vivo
@@ -747,7 +773,8 @@ export const CoordinatorPreventiveOrdersTab = {
                     :title="hasAssignedTechnician(order) ? 'Reasignar técnica o reprogramar la fecha de la orden' : 'Asignar o reprogramar técnico'"
                     data-testid="btn-assign-order"
                   >
-                    {{ hasAssignedTechnician(order) ? '🔁 Reasignar' : '👤 Asignar' }}
+                    <VgIcon :name="hasAssignedTechnician(order) ? 'refresh-cw' : 'user'" size="sm" />
+                    <span>{{ hasAssignedTechnician(order) ? 'Reasignar' : 'Asignar' }}</span>
                   </button>
 
                   <!-- Botón Cancelar Lógico (Art. III) -->
@@ -759,7 +786,8 @@ export const CoordinatorPreventiveOrdersTab = {
                     title="Cancelar orden con justificación histórica"
                     data-testid="btn-cancel-order"
                   >
-                    ✕ Cancelar
+                    <VgIcon name="x" size="sm" />
+                    <span>Cancelar</span>
                   </button>
                   </div>
                 </td>
@@ -787,36 +815,38 @@ export const CoordinatorPreventiveOrdersTab = {
         style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px;"
         data-testid="modal-assign"
       >
-        <div style="background: #ffffff; width: 100%; max-width: 480px; border-radius: 8px; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h3 style="margin: 0; font-size: 18px; color: #1e293b;">
-              {{ hasAssignedTechnician(selectedOrderToAssign) ? '🔁 Reasignar Orden Preventiva' : '👤 Asignar Orden Preventiva' }}
+        <div class="vg-modal-section" style="background-color: var(--color-surface-card); width: 100%; max-width: 480px; padding: 24px; box-shadow: var(--shadow-modal); display: flex; flex-direction: column; gap: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <h3 style="margin: 0; font-size: 18px; color: var(--color-ink); display: inline-flex; align-items: center; gap: 6px;">
+              <VgIcon :name="hasAssignedTechnician(selectedOrderToAssign) ? 'refresh-cw' : 'user'" size="md" />
+              <span>{{ hasAssignedTechnician(selectedOrderToAssign) ? 'Reasignar Orden Preventiva' : 'Asignar Orden Preventiva' }}</span>
             </h3>
             <button
               type="button"
               class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-muted"
               @click="closeAssignModal"
               title="Cerrar el diálogo"
-            >✕</button>
+              aria-label="Cerrar el diálogo"
+            ><VgIcon name="x" size="sm" /></button>
           </div>
 
-          <p style="margin: 0; font-size: 13px; color: #64748b;">
+          <p style="margin: 0; font-size: 13px; color: var(--color-ink-muted);">
             {{ hasAssignedTechnician(selectedOrderToAssign) ? 'Reasignación' : 'Asignación' }} de la orden
             <strong>{{ selectedOrderToAssign?.order_code }}</strong> para la máquina
             <strong>{{ selectedOrderToAssign?.machine?.code || ('ID #' + selectedOrderToAssign?.machine_id) }}</strong>.
           </p>
 
-          <div v-if="assignError" style="background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 10px; border-radius: 4px; font-size: 13px;">
-            ⚠️ {{ assignError }}
+          <div v-if="assignError" class="vg-inline-note" style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); display: flex; align-items: center; gap: 6px;">
+            <VgIcon name="alert-triangle" size="sm" />
+            <span>{{ assignError }}</span>
           </div>
 
           <!-- Selector de Técnico -->
           <div style="display: flex; flex-direction: column; gap: 6px;">
-            <label style="font-size: 13px; font-weight: 600; color: #334155;">Técnico de Ruta Responsable *</label>
+            <label style="font-size: 13px; font-weight: 600; color: var(--color-ink-secondary);">Técnico de Ruta Responsable *</label>
             <select
               v-model="assignForm.technician_id"
               class="vg-input"
-              style="height: 38px; padding: 0 10px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 14px;"
               data-testid="select-assign-tech"
             >
               <option value="">Seleccione un técnico...</option>
@@ -828,19 +858,18 @@ export const CoordinatorPreventiveOrdersTab = {
 
           <!-- Fecha Programada -->
           <div style="display: flex; flex-direction: column; gap: 6px;">
-            <label style="font-size: 13px; font-weight: 600; color: #334155;">Fecha de Visita Programada *</label>
+            <label style="font-size: 13px; font-weight: 600; color: var(--color-ink-secondary);">Fecha de Visita Programada *</label>
             <input
               type="date"
               v-model="assignForm.scheduled_date"
               class="vg-input"
-              style="height: 38px; padding: 0 10px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 14px;"
               data-testid="input-assign-date"
             />
           </div>
 
           <!-- Motivo de la reasignación (EARS 2.6): obligatorio sólo al cambiar de técnico -->
           <div v-if="isAssignReassignment()" style="display: flex; flex-direction: column; gap: 6px;">
-            <label for="assign-reassignment-reason" style="font-size: 13px; font-weight: 600; color: #b91c1c;">
+            <label for="assign-reassignment-reason" style="font-size: 13px; font-weight: 600; color: var(--color-error-text);">
               Motivo justificado de la reasignación * <span style="font-weight: 400;">(queda en el historial inmutable, Art. III)</span>
             </label>
             <textarea
@@ -849,10 +878,10 @@ export const CoordinatorPreventiveOrdersTab = {
               class="vg-input"
               rows="2"
               placeholder="Ej: Baja médica de la técnica previa; el recorrido se reasigna para no retrasar la inspección sanitaria."
-              style="padding: 8px 10px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 13px; resize: vertical;"
+              style="resize: vertical;"
               data-testid="assign-reassignment-reason"
             ></textarea>
-            <small style="font-size: 11px; color: #64748b;">Mínimo 10 caracteres reales (EARS 2.6).</small>
+            <small style="font-size: 11px; color: var(--color-ink-muted);">Mínimo 10 caracteres reales (EARS 2.6).</small>
           </div>
 
           <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px;">
@@ -886,38 +915,42 @@ export const CoordinatorPreventiveOrdersTab = {
         style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px;"
         data-testid="modal-cancel"
       >
-        <div style="background: #ffffff; width: 100%; max-width: 480px; border-radius: 8px; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h3 style="margin: 0; font-size: 18px; color: #991b1b; display: flex; align-items: center; gap: 6px;">
-              <span>✕</span> Cancelar Orden Preventiva
+        <div class="vg-modal-section" style="background-color: var(--color-surface-card); width: 100%; max-width: 480px; padding: 24px; box-shadow: var(--shadow-modal); display: flex; flex-direction: column; gap: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <h3 style="margin: 0; font-size: 18px; color: var(--color-error-text); display: inline-flex; align-items: center; gap: 6px;">
+              <VgIcon name="x" size="md" />
+              <span>Cancelar Orden Preventiva</span>
             </h3>
             <button
               type="button"
               class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-muted"
               @click="closeCancelModal"
               title="Cerrar el diálogo"
-            >✕</button>
+              aria-label="Cerrar el diálogo"
+            ><VgIcon name="x" size="sm" /></button>
           </div>
 
-          <div style="background: #f8fafc; border-left: 4px solid #0284c7; padding: 10px 14px; font-size: 12px; color: #334155; border-radius: 2px;">
-            ℹ️ <strong>Inviolabilidad de Datos (Art. III):</strong> La orden no se eliminará físicamente de la base de datos.
-            Quedará registrada lógicamente como <code>CANCELLED</code> preservando su trazabilidad histórica completa.
+          <div class="vg-inline-note" style="background-color: var(--color-info-bg); border-color: var(--color-info-border); color: var(--color-info-text); display: flex; align-items: flex-start; gap: 6px;">
+            <VgIcon name="info" size="sm" />
+            <span><strong>Inviolabilidad de Datos (Art. III):</strong> La orden no se eliminará físicamente de la base de datos.
+            Quedará registrada lógicamente como <code>CANCELLED</code> preservando su trazabilidad histórica completa.</span>
           </div>
 
-          <div v-if="cancelError" style="background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 10px; border-radius: 4px; font-size: 13px;">
-            ⚠️ {{ cancelError }}
+          <div v-if="cancelError" class="vg-inline-note" style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); display: flex; align-items: center; gap: 6px;">
+            <VgIcon name="alert-triangle" size="sm" />
+            <span>{{ cancelError }}</span>
           </div>
 
           <!-- Motivo de cancelación obligatorio -->
           <div style="display: flex; flex-direction: column; gap: 6px;">
-            <label style="font-size: 13px; font-weight: 600; color: #334155;">
+            <label style="font-size: 13px; font-weight: 600; color: var(--color-ink-secondary);">
               Motivo Justificado de Cancelación * (ej: traslado físico de máquina, baja de centro)
             </label>
             <textarea
               v-model="cancelForm.reason"
               rows="3"
               class="vg-input"
-              style="padding: 8px 10px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 13px; resize: vertical;"
+              style="resize: vertical;"
               placeholder="Describa de forma detallada el motivo por el cual se anula esta orden preventiva..."
               data-testid="input-cancel-reason"
             ></textarea>
@@ -954,30 +987,32 @@ export const CoordinatorPreventiveOrdersTab = {
         style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px;"
         data-testid="modal-create"
       >
-        <div style="background: #ffffff; width: 100%; max-width: 500px; border-radius: 8px; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h3 style="margin: 0; font-size: 18px; color: #1e293b;">
-              ➕ Nueva Orden Preventiva Manual
+        <div class="vg-modal-section" style="background-color: var(--color-surface-card); width: 100%; max-width: 500px; padding: 24px; box-shadow: var(--shadow-modal); display: flex; flex-direction: column; gap: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <h3 style="margin: 0; font-size: 18px; color: var(--color-ink); display: inline-flex; align-items: center; gap: 6px;">
+              <VgIcon name="plus" size="md" />
+              <span>Nueva Orden Preventiva Manual</span>
             </h3>
             <button
               type="button"
               class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-muted"
               @click="closeCreateModal"
               title="Cerrar el diálogo"
-            >✕</button>
+              aria-label="Cerrar el diálogo"
+            ><VgIcon name="x" size="sm" /></button>
           </div>
 
-          <div v-if="createError" style="background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 10px; border-radius: 4px; font-size: 13px;">
-            ⚠️ {{ createError }}
+          <div v-if="createError" class="vg-inline-note" style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); display: flex; align-items: center; gap: 6px;">
+            <VgIcon name="alert-triangle" size="sm" />
+            <span>{{ createError }}</span>
           </div>
 
           <!-- Selector de Máquina -->
           <div style="display: flex; flex-direction: column; gap: 6px;">
-            <label style="font-size: 13px; font-weight: 600; color: #334155;">Máquina Dispensadora *</label>
+            <label style="font-size: 13px; font-weight: 600; color: var(--color-ink-secondary);">Máquina Dispensadora *</label>
             <select
               v-model="createForm.machine_id"
               class="vg-input"
-              style="height: 38px; padding: 0 10px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 14px;"
               data-testid="select-create-machine"
             >
               <option value="">Seleccione una máquina...</option>
@@ -989,11 +1024,10 @@ export const CoordinatorPreventiveOrdersTab = {
 
           <!-- Tipo de Orden -->
           <div style="display: flex; flex-direction: column; gap: 6px;">
-            <label style="font-size: 13px; font-weight: 600; color: #334155;">Tipo de Orden</label>
+            <label style="font-size: 13px; font-weight: 600; color: var(--color-ink-secondary);">Tipo de Orden</label>
             <select
               v-model="createForm.order_type"
               class="vg-input"
-              style="height: 38px; padding: 0 10px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 14px;"
             >
               <option value="MANUAL_EXTRA">Extraordinaria</option>
               <option value="ROUTINE">Rutinaria</option>
@@ -1004,32 +1038,29 @@ export const CoordinatorPreventiveOrdersTab = {
           <!-- Fechas -->
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             <div style="display: flex; flex-direction: column; gap: 6px;">
-              <label style="font-size: 13px; font-weight: 600; color: #334155;">Fecha Programada</label>
+              <label style="font-size: 13px; font-weight: 600; color: var(--color-ink-secondary);">Fecha Programada</label>
               <input
                 type="date"
                 v-model="createForm.scheduled_date"
                 class="vg-input"
-                style="height: 38px; padding: 0 10px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 14px;"
               />
             </div>
             <div style="display: flex; flex-direction: column; gap: 6px;">
-              <label style="font-size: 13px; font-weight: 600; color: #334155;">Fecha Límite</label>
+              <label style="font-size: 13px; font-weight: 600; color: var(--color-ink-secondary);">Fecha Límite</label>
               <input
                 type="date"
                 v-model="createForm.due_date"
                 class="vg-input"
-                style="height: 38px; padding: 0 10px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 14px;"
               />
             </div>
           </div>
 
           <!-- Técnico Asignado (Opcional) -->
           <div style="display: flex; flex-direction: column; gap: 6px;">
-            <label style="font-size: 13px; font-weight: 600; color: #334155;">Técnico Asignado (Opcional)</label>
+            <label style="font-size: 13px; font-weight: 600; color: var(--color-ink-secondary);">Técnico Asignado (Opcional)</label>
             <select
               v-model="createForm.assigned_technician_id"
               class="vg-input"
-              style="height: 38px; padding: 0 10px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 14px;"
             >
               <option value="">Dejar pendiente de asignación</option>
               <option v-for="t in technicians" :key="t.id" :value="t.id">
@@ -1040,12 +1071,12 @@ export const CoordinatorPreventiveOrdersTab = {
 
           <!-- Notas -->
           <div style="display: flex; flex-direction: column; gap: 6px;">
-            <label style="font-size: 13px; font-weight: 600; color: #334155;">Notas Operativas</label>
+            <label style="font-size: 13px; font-weight: 600; color: var(--color-ink-secondary);">Notas Operativas</label>
             <textarea
               v-model="createForm.notes"
               rows="2"
               class="vg-input"
-              style="padding: 8px 10px; border-radius: 4px; border: 1px solid #cbd5e1; font-size: 13px; resize: vertical;"
+              style="resize: vertical;"
               placeholder="Instrucciones especiales para la inspección preventiva..."
             ></textarea>
           </div>

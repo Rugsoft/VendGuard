@@ -43,6 +43,7 @@ function read(relativePath) {
 }
 
 const view = read('public/assets/js/views/CoordinatorDashboardView.js');
+const styles = read('public/assets/css/styles.css');
 const serviceWorker = read('public/sw.js');
 const template = view.slice(view.indexOf('template: `'));
 const loginIndex = template.indexOf('v-if="!isAuthenticated"');
@@ -207,6 +208,19 @@ assert(
     && template.includes('@click="toggleSidebar"')
 );
 
+assert(
+  '1.14 The sidebar compacts its navigation, fits the brand and shows a scroll hint on short viewports',
+  sidebarTemplate.includes('vg-sidebar__nav-wrap')
+    && sidebarTemplate.includes('vg-sidebar__footer-text')
+    && sidebarTemplate.includes('vg-sidebar__footer-name')
+    && !sidebarTemplate.includes('style="padding: 4px 6px; font-size: 12px;')
+    && styles.includes('.vg-sidebar__nav-wrap::after')
+    && styles.includes('@media (max-height: 820px)')
+    && styles.includes('scrollbar-width: thin')
+    && /@media \(min-width: 1024px\)[\s\S]*?\.vg-btn\.vg-sidebar-item\s*\{[^}]*min-height:\s*32px/.test(styles)
+    && /\.vg-sidebar__brand\s*\{[^}]*gap:\s*var\(--spacing-xs\)[^}]*padding:\s*0 var\(--spacing-sm\)/.test(styles)
+);
+
 const metrics = read('public/assets/js/views/CoordinatorMetricsView.js');
 const metricsTabButtons = (metrics.match(/@click="activeSubTab = '/g) || []).length;
 assert(
@@ -220,6 +234,18 @@ assert(
     && !/\p{Extended_Pictographic}/u.test(metrics)
     && !/#[0-9a-fA-F]{3,8}\b/.test(metrics),
   `tab buttons: ${metricsTabButtons}`
+);
+
+assert(
+  '1.16 The mobile subtab bars scroll horizontally and keep the first table in the first viewport',
+  template.includes('vg-subtabs-card')
+    && template.includes('vg-subtabs-scroll')
+    && template.includes('vg-subtabs-label')
+    && template.includes('vg-subtabs-note')
+    && metrics.includes('vg-subtabs-scroll')
+    && styles.includes('.vg-subtabs-scroll')
+    && styles.includes('.vg-preventive-orders-tab > .vg-card')
+    && /@media \(max-width: 1023px\)[\s\S]*?\.vg-subtabs-scroll\s*\{[^}]*overflow-x:\s*auto/.test(styles)
 );
 
 const preventiveStart = template.indexOf('vg-preventive-management-container');
@@ -255,6 +281,31 @@ assert(
     && !/\p{Extended_Pictographic}/u.test(shellMarkup)
     && !/#[0-9a-fA-F]{3,8}\b/.test(shellMarkup),
   `shell markup length: ${shellMarkup.length}`
+);
+
+const machinesSrc = readFileSync(
+  new URL('../../public/assets/js/components/AdminMachinesTab.js', import.meta.url),
+  'utf8'
+);
+const usersSrc = readFileSync(
+  new URL('../../public/assets/js/components/AdminUsersTab.js', import.meta.url),
+  'utf8'
+);
+const locationsSrc = readFileSync(
+  new URL('../../public/assets/js/components/AdminLocationsTab.js', import.meta.url),
+  'utf8'
+);
+const ordersSrc = readFileSync(
+  new URL('../../public/assets/js/components/CoordinatorPreventiveOrdersTab.js', import.meta.url),
+  'utf8'
+);
+assert(
+  '1.17 Mobile drawer fits the full brand and mobile search inputs use concise placeholders',
+  /@media \(max-width: 1023px\)[\s\S]*?\.vg-sidebar\s*\{[^}]*width:\s*290px;/.test(styles)
+    && machinesSrc.includes('placeholder="Buscar máquina o sede..."')
+    && usersSrc.includes('placeholder="Buscar nombre, correo o tel..."')
+    && locationsSrc.includes('placeholder="Buscar sede o dirección..."')
+    && ordersSrc.includes('placeholder="Buscar código, modelo o sede..."')
 );
 
 console.log(`\n${assertions - failures}/${assertions} assertions passed.`);

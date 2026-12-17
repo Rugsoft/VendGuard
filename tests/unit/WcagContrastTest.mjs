@@ -22,6 +22,8 @@
  *     6. Los bordes activos de controles y alertas (>= 3:1, RNF-01): ámbar técnico,
  *        `.vg-input/.vg-select/.vg-textarea`, `.vg-btn-secondary`, botones de aviso y
  *        borde activo/hover de la barra lateral, resueltos contra el CSS real.
+ *     7. Los 7 tokens `--color-chart-*` de la paleta de gráficas (M45, RF-01.1)
+ *        contra `#ffffff` y `#f8f7f5` (>= 3:1, WCAG 1.4.11).
  *
  * Qué NO mide, y por qué
  *   Los filos decorativos de las insignias (1,1-1,6:1). WCAG 1.4.11 se aplica a los
@@ -48,6 +50,11 @@ import {
   getSanitaryStatusBadge,
   getOrderStatusBadge
 } from '../../public/assets/js/utils/PreventiveLabels.js';
+
+import {
+  AUDIT_ACTION_CATALOG,
+  getAuditActionBadge
+} from '../../public/assets/js/utils/AuditActionLabels.js';
 
 let assertions = 0;
 let failures = 0;
@@ -144,6 +151,13 @@ for (const [key, tokens] of Object.entries(BADGE_STATUS_PALETTE)) collect('STATU
 for (const key of Object.keys(MACHINE_SANITARY_STATUSES)) collect('SANITARY', key, getSanitaryStatusBadge(key));
 for (const key of Object.keys(PREVENTIVE_ORDER_STATUSES)) collect('ORDER', key, getOrderStatusBadge(key));
 
+const AUDIT_TONES = ['neutral', 'success', 'danger', 'warning', 'info', 'primary', 'purple'];
+const auditBadges = AUDIT_TONES.map((tone) => {
+  const entry = AUDIT_ACTION_CATALOG.find((item) => item.tone === tone);
+  return entry ? getAuditActionBadge(entry.code) : null;
+});
+AUDIT_TONES.forEach((tone, index) => collect('AUDIT', tone, auditBadges[index]));
+
 // La pareja del sistema de diseño que pinta la cabecera del modal de pausa.
 const warningBg = cssToken('--color-warning-bg');
 const warningText = cssToken('--color-warning-text');
@@ -186,13 +200,13 @@ const bySource = textPairs.reduce((acc, pair) => {
   return acc;
 }, {});
 
-assert('2.1 Se miden las cinco familias de tokens de estado, sin dejar ninguna fuera',
-  ['AMBER', 'URGENCY', 'STATUS', 'SANITARY', 'ORDER', 'DESIGN_TOKEN'].every((source) => bySource[source] > 0),
+assert('2.1 Se miden las seis familias de tokens de estado, sin dejar ninguna fuera',
+  ['AMBER', 'URGENCY', 'STATUS', 'SANITARY', 'ORDER', 'AUDIT', 'DESIGN_TOKEN'].every((source) => bySource[source] > 0),
   `familias medidas: ${JSON.stringify(bySource)}`);
 
 // Guardian de mantenimiento: si aparece una pareja nueva sin medición, este número cambia y
 // la aserción obliga a revisarla en lugar de dejarla pasar en silencio.
-const EXPECTED_PAIR_COUNT = 26;
+const EXPECTED_PAIR_COUNT = 33;
 assert('2.2 Ninguna pareja nueva entra en el sistema sin pasar por esta medición',
   textPairs.length === EXPECTED_PAIR_COUNT,
   `parejas medidas: ${textPairs.length} · esperadas: ${EXPECTED_PAIR_COUNT}`);
@@ -210,6 +224,12 @@ assert('2.4 Las paletas de estado consumen exclusivamente tokens var(--color-*) 
   paletteValues.length > 0
     && paletteValues.every((value) => /^var\(--color-[a-z0-9-]+\)$/.test(value) && resolveTokenValue(value) !== value),
   `valores no tokenizados: ${JSON.stringify(paletteValues.filter((v) => !/^var\(--color-[a-z0-9-]+\)$/.test(v) || resolveTokenValue(v) === v))}`);
+
+assert('2.5 Los 7 tonos de AuditActionLabels declaran tokens var(--color-*) sin hex',
+  auditBadges.length === 7
+    && auditBadges.every((badge) => badge && [badge.bg, badge.color, badge.border]
+      .every((value) => /^var\(--color-[a-z0-9-]+\)$/.test(value))),
+  `tonos medidos: ${JSON.stringify(auditBadges)}`);
 
 // ─── Grupo 3: Umbral AA de texto normal ───────────────────────────────────────
 console.log('\n--- Grupo 3: Umbral AA de texto normal ---');
@@ -354,6 +374,44 @@ const focusOutlineRatio = focusOutlineToken
 assert('6.6 El anillo de foco visible de la consola supera 3:1 sobre el lienzo',
   focusOutlineToken !== null && focusOutlineRatio !== null && focusOutlineRatio >= AA_NON_TEXT,
   `token=${focusOutlineToken || 'no encontrado'} · ratio=${formatRatio(focusOutlineRatio)}`);
+
+// ─── Grupo 7: Tokens de gráficas --color-chart-* (>= 3:1, WCAG 1.4.11) ──────
+console.log('\n--- Grupo 7: Paleta de gráficas --color-chart-* (>= 3:1, WCAG 1.4.11) ---');
+
+const CHART_TOKENS = [
+  ['--color-chart-slate', 'Serie primaria / barras vital few / incidencias ordinarias'],
+  ['--color-chart-sage', 'Serie positiva / cumplimiento preventivo'],
+  ['--color-chart-ochre', 'Merma comercial / caducidad / paradas sin asignar'],
+  ['--color-chart-lavender', 'Serie categórica secundaria'],
+  ['--color-chart-crimson', 'Art. II: merma térmica APPCC, déficit, umbral 80/20, críticas'],
+  ['--color-chart-neutral', 'Barras trivial many / serie comparativa neutra'],
+  ['--color-chart-line', 'Línea de % acumulado y trazos de referencia']
+];
+
+const CHART_BACKDROPS = [
+  ['#ffffff', 'tarjetas'],
+  ['#f8f7f5', 'lienzo']
+];
+
+const resolvedChartTokens = CHART_TOKENS.map(([token, role]) => ({
+  token,
+  role,
+  hex: cssToken(token)
+}));
+
+assert('7.1 Los 7 tokens --color-chart-* se declaran en design-tokens.css con un hex de 6 dígitos',
+  resolvedChartTokens.length === 7
+    && resolvedChartTokens.every(({ hex }) => typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex)),
+  `medidos: ${resolvedChartTokens.filter(({ hex }) => !hex).map(({ token }) => token).join(', ') || 'ninguno'}`);
+
+for (const { token, role, hex } of resolvedChartTokens) {
+  for (const [backdrop, surfaceLabel] of CHART_BACKDROPS) {
+    const ratio = hex ? contrastRatio(hex, backdrop) : null;
+    assert(`7.2 ${token} (${role}) supera 3:1 sobre ${surfaceLabel} (${backdrop})`,
+      ratio !== null && ratio >= AA_NON_TEXT,
+      ratio === null ? 'token no declarado en design-tokens.css' : `ratio medido: ${ratio.toFixed(2)}:1`);
+  }
+}
 
 // Informe de la medición completa, para que el resultado sea auditable desde el log.
 console.log('\n[INFORME] Ratios medidos (texto sobre fondo):');

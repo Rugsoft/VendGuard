@@ -31,6 +31,7 @@ globalThis.window = {
   open: () => {}
 };
 
+import fs from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { AuditLogViewer } from '../../public/assets/js/components/AuditLogViewer.js';
 import { AUDIT_ACTION_CATALOG } from '../../public/assets/js/utils/AuditActionLabels.js';
@@ -136,6 +137,7 @@ const instance = {
   formatEntityName: AuditLogViewer.methods.formatEntityName,
   openEventDetail: AuditLogViewer.methods.openEventDetail,
   closeEventDetail: AuditLogViewer.methods.closeEventDetail,
+  handleKeydown: AuditLogViewer.methods.handleKeydown,
   applyFilters: AuditLogViewer.methods.applyFilters,
   resetFilters: AuditLogViewer.methods.resetFilters,
   fetchAuditEvents: AuditLogViewer.methods.fetchAuditEvents,
@@ -168,11 +170,11 @@ console.log('\n--- 2. Formateo de Acciones y Entidades ---');
 
 const badgeResolve = instance.formatActionBadge('RESOLVE_INCIDENT');
 assert('2.1 RESOLVE_INCIDENT tiene etiqueta amigable en español', badgeResolve.label === 'Resolución de Avería');
-assert('2.2 RESOLVE_INCIDENT usa fondo verde (#dcfce7)', badgeResolve.bg === '#dcfce7');
+assert('2.2 RESOLVE_INCIDENT usa el token de éxito (--color-success-bg)', badgeResolve.bg === 'var(--color-success-bg)');
 
 const badgeAssign = instance.formatActionBadge('INCIDENT_ASSIGNED');
 assert('2.3 INCIDENT_ASSIGNED tiene etiqueta amigable', badgeAssign.label === 'Asignación de Técnico');
-assert('2.3b INCIDENT_ASSIGNED usa el tono morado de asignación (#f3e8ff)', badgeAssign.bg === '#f3e8ff');
+assert('2.3b INCIDENT_ASSIGNED usa el tono lavanda de asignación (--color-pastel-lavender-bg)', badgeAssign.bg === 'var(--color-pastel-lavender-bg)');
 
 const entityTicket = instance.formatEntityName('TICKET', 4);
 assert('2.4 Entidad TICKET formateada como "Avería #4"', entityTicket === 'Avería #4');
@@ -193,6 +195,17 @@ assert('3.4 Captura obligatoria de piezas sustituidas (Art. V.1)', instance.sele
 
 instance.closeEventDetail();
 assert('3.5 Modal de detalle cerrado correctamente', instance.showDetailModal === false && instance.selectedEvent === null);
+
+instance.openEventDetail(mockAuditEvents[0]);
+instance.handleKeydown({ key: 'Enter' });
+assert('3.6 Una tecla distinta de Escape mantiene abierto el modal', instance.showDetailModal === true);
+instance.handleKeydown({ key: 'Escape' });
+assert('3.7 Escape cierra el modal de detalle JSON', instance.showDetailModal === false && instance.selectedEvent === null);
+assert('3.8 El visor registra y retira el listener de teclado',
+  typeof AuditLogViewer.mounted === 'function'
+    && typeof AuditLogViewer.beforeUnmount === 'function'
+    && AuditLogViewer.mounted.toString().includes("addEventListener('keydown', this.handleKeydown)")
+    && AuditLogViewer.beforeUnmount.toString().includes("removeEventListener('keydown', this.handleKeydown)"));
 
 // -------------------------------------------------------------
 // 4. Filtros reactivos y Paginación
@@ -259,7 +272,7 @@ assert('6.6 Una acción desconocida conserva distintivo legible en lugar de desa
 
 assert('6.7 REOPEN_TICKET usa la etiqueta acordada y el tono de aviso',
   instance.formatActionBadge('REOPEN_TICKET').label === 'Reapertura de Ticket'
-  && instance.formatActionBadge('REOPEN_TICKET').bg === '#fef3c7');
+  && instance.formatActionBadge('REOPEN_TICKET').bg === 'var(--color-warning-bg)');
 
 const entityCodes = Object.keys(instance.entityOptions);
 assert('6.8 El filtro de entidad ofrece los tipos del enum de audit_log',
@@ -274,6 +287,44 @@ assert('6.9 El formateador de entidad usa la etiqueta en español también para 
 
 assert('6.10 Cada entrada del catálogo declara tono y grupo no vacíos',
   AUDIT_ACTION_CATALOG.every((entry) => entry.tone.trim() !== '' && entry.group.trim() !== ''));
+
+const allBadges = AUDIT_ACTION_CATALOG.map((entry) => instance.formatActionBadge(entry.code));
+assert('6.11 Todas las insignias del catálogo usan tokens var(--color-*) sin hex',
+  allBadges.every((badge) => [badge.bg, badge.color, badge.border]
+    .every((value) => /^var\(--color-[a-z0-9-]+\)$/.test(value))));
+
+// -------------------------------------------------------------
+// 7. T-M45-07 · Paridad Estudio Cálido
+// -------------------------------------------------------------
+console.log('\n--- 7. T-M45-07 · Tokens, VgIcon y primitivas ---');
+
+const auditSource = fs.readFileSync(new URL('../../public/assets/js/components/AuditLogViewer.js', import.meta.url), 'utf8');
+const auditStyles = fs.readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
+const auditTemplate = AuditLogViewer.template;
+const auditButtons = auditTemplate.match(/<button[\s\S]*?>/g) || [];
+const emojiPattern = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
+
+assert('7.1 AuditLogViewer registra VgIcon y lo usa en la plantilla',
+  AuditLogViewer.components?.VgIcon !== undefined && auditTemplate.includes('<VgIcon'));
+assert('7.2 AuditLogViewer queda sin literales hex ni emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(auditSource) && !emojiPattern.test(auditTemplate));
+assert('7.3 Todos los botones de AuditLogViewer usan variantes .vg-btn',
+  auditButtons.length > 0 && auditButtons.every((button) => button.includes('vg-btn')));
+assert('7.4 AuditLogViewer usa las primitivas .vg-table-wrap, .vg-table y .vg-empty-state',
+  auditTemplate.includes('vg-table-wrap') &&
+  auditTemplate.includes('vg-table') &&
+  auditTemplate.includes('vg-empty-state'));
+assert('7.5 AuditLogViewer elimina manejadores inline con hex',
+  !auditTemplate.includes('onmouseover=') && !auditTemplate.includes('onmouseout='));
+assert('7.6 Los filtros de auditoría usan la clase de ancho natural',
+  auditTemplate.includes('audit-log-filters') &&
+  (auditTemplate.match(/audit-filter-control/g) || []).length === 4);
+assert('7.7 El botón Ver JSON conserva la etiqueta en una línea',
+  auditTemplate.includes('audit-json-button') &&
+  auditStyles.includes('.audit-filter-control') &&
+  auditStyles.includes('width: auto;') &&
+  auditStyles.includes('.audit-json-button') &&
+  auditStyles.includes('white-space: nowrap;'));
 
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions} aserciones superadas exitosamente (100% PASS).`);

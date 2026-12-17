@@ -20,11 +20,13 @@
 
 import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 export const QrLabelModal = {
   name: 'QrLabelModal',
   components: {
-    ModalDialog
+    ModalDialog,
+    VgIcon
   },
   props: {
     modelValue: {
@@ -68,25 +70,26 @@ export const QrLabelModal = {
     modalSubtitle() {
       if (!this.machineCodeDisplay) return 'Configuración de Etiqueta Adhesiva';
       return `Máquina [${this.machineCodeDisplay}] · ${this.locationData?.name || ''}`;
+    },
+    loadKey() {
+      if (!this.modelValue) return '';
+      const id = this.effectiveMachineId;
+      return id ? String(id) : '';
     }
   },
   watch: {
-    modelValue(newVal) {
-      if (newVal && this.effectiveMachineId) {
-        this.fetchLabelData();
-      } else if (!newVal) {
-        this.resetState();
+    loadKey: {
+      immediate: true,
+      handler(key) {
+        if (key !== '') {
+          this.fetchLabelData();
+        }
       }
     },
-    effectiveMachineId(newVal) {
-      if (this.modelValue && newVal) {
-        this.fetchLabelData();
+    modelValue(newVal) {
+      if (!newVal) {
+        this.resetState();
       }
-    }
-  },
-  mounted() {
-    if (this.modelValue && this.effectiveMachineId) {
-      this.fetchLabelData();
     }
   },
   methods: {
@@ -237,7 +240,7 @@ export const QrLabelModal = {
               justify-content: center;
               align-items: center;
               min-height: 100vh;
-              background-color: #ffffff;
+              background-color: white;
             }
             .label-wrapper {
               width: 100%;
@@ -277,7 +280,7 @@ export const QrLabelModal = {
   template: `
     <ModalDialog
       :model-value="modelValue"
-      title="🏷️ Etiqueta con Código QR"
+      title="Etiqueta con Código QR"
       :subtitle="modalSubtitle"
       size="lg"
       @update:model-value="$emit('update:modelValue', $event)"
@@ -334,7 +337,7 @@ export const QrLabelModal = {
                 id="qr-phone-input"
                 v-model="supportPhone"
                 type="tel"
-                class="form-control"
+                class="vg-input"
                 placeholder="600 000 000"
                 data-testid="phone-input"
               />
@@ -345,14 +348,14 @@ export const QrLabelModal = {
                 :disabled="isApplyingPhone || !supportPhone.trim()"
                 data-testid="btn-apply-phone"
               >
-                {{ isApplyingPhone ? '...' : 'Actualizar' }}
+                <span>{{ isApplyingPhone ? '...' : 'Actualizar' }}</span>
               </button>
             </div>
           </div>
 
           <!-- Casilla de Verificación para Persistencia Maestra en Sede (EARS 1.3) -->
           <div class="form-check" style="margin-bottom: 12px;">
-            <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; cursor: pointer; color: var(--color-slate, #2c333f);">
+            <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; cursor: pointer; color: var(--color-ink-secondary);">
               <input
                 type="checkbox"
                 v-model="updateLocationPhone"
@@ -363,41 +366,42 @@ export const QrLabelModal = {
             </label>
           </div>
 
-          <div v-if="saveSuccessNotice" class="alert-success" style="font-size: 12px; padding: 6px 10px;" data-testid="save-success">
-            ✓ Teléfono maestro de la sede actualizado correctamente en la base de datos.
+          <div v-if="saveSuccessNotice" class="alert-success" style="font-size: 12px; padding: 6px 10px; display: flex; align-items: center; gap: 6px;" data-testid="save-success">
+            <VgIcon name="check-circle" size="sm" />
+            <span>Teléfono maestro de la sede actualizado correctamente en la base de datos.</span>
           </div>
 
           <!-- Botones de Acción: Impresión y Descarga SVG (EARS 2.1, 2.3) -->
           <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px;">
             <button
               type="button"
-              class="vg-btn vg-btn-primary"
-              style="width: 100%; height: 42px; font-size: 14px; font-weight: 600;"
+              class="vg-btn vg-btn-primary vg-btn-lg w-100"
               @click="printSingleLabel"
               data-testid="btn-print-single"
             >
-              🖨️ Imprimir Etiqueta
+              <VgIcon name="printer" size="sm" />
+              <span>Imprimir Etiqueta</span>
             </button>
 
             <button
               type="button"
-              class="vg-btn vg-btn-secondary"
-              style="width: 100%; height: 38px; font-size: 13px; font-weight: 600;"
+              class="vg-btn vg-btn-secondary w-100"
               @click="openScanMode"
               :disabled="!svgContent"
               data-testid="btn-scan-mode"
             >
-              🔍 Modo escaneo (pantalla completa)
+              <VgIcon name="search" size="sm" />
+              <span>Modo escaneo (pantalla completa)</span>
             </button>
 
             <button
               type="button"
-              class="vg-btn vg-btn-secondary"
-              style="width: 100%; height: 38px; font-size: 13px; font-weight: 600;"
+              class="vg-btn vg-btn-secondary w-100"
               @click="downloadSvg"
               data-testid="btn-download-svg"
             >
-              💾 Descargar Archivo Vectorial (.SVG)
+              <VgIcon name="download" size="sm" />
+              <span>Descargar Archivo Vectorial (.SVG)</span>
             </button>
           </div>
         </div>
@@ -417,7 +421,8 @@ export const QrLabelModal = {
         @click="closeScanMode"
         data-testid="btn-scan-close"
       >
-        ✕ Cerrar
+        <VgIcon name="x" size="sm" />
+        <span>Cerrar</span>
       </button>
 
       <div

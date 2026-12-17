@@ -327,7 +327,7 @@ assert(
 assert(
   '2.4 La propuesta publica referencias, unidades y la alerta de ausencia',
   tab.proposalUnits(PROPOSAL) === 8
-    && COORDINATOR_SOURCE.includes('⚠️ Destinatario actualmente ausente / inactivo')
+    && COORDINATOR_SOURCE.includes('Destinatario actualmente ausente / inactivo')
     && COORDINATOR_SOURCE.includes('data-testid="coord-restock-absent-warning"')
 );
 

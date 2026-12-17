@@ -16,6 +16,7 @@
  */
 
 import { api } from '../api.js';
+import { VgIcon } from './VgIcon.js';
 import {
   AUDIT_ENTITY_LABELS,
   getAuditActionBadge,
@@ -25,6 +26,7 @@ import {
 
 export const AuditLogViewer = {
   name: 'AuditLogViewer',
+  components: { VgIcon },
   data() {
     return {
       events: [],
@@ -49,6 +51,14 @@ export const AuditLogViewer = {
   },
   mounted() {
     this.fetchAuditEvents();
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('keydown', this.handleKeydown);
+    }
+  },
+  beforeUnmount() {
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('keydown', this.handleKeydown);
+    }
   },
   computed: {
     /** Grouped catalogue of real audit actions (utils/AuditActionLabels.js). */
@@ -127,6 +137,11 @@ export const AuditLogViewer = {
       this.selectedEvent = null;
       this.showDetailModal = false;
     },
+    handleKeydown(event) {
+      if (event?.key === 'Escape' && this.showDetailModal) {
+        this.closeEventDetail();
+      }
+    },
     /**
      * Badge of an action. Delegates to the shared catalogue so a row badge and the
      * filter option of the same action can never disagree (RF-05, EARS 5.5).
@@ -163,41 +178,44 @@ export const AuditLogViewer = {
     }
   },
   template: `
-    <div class="vg-audit-viewer-card" style="background: #ffffff; border-radius: 8px; border: 1px solid #c8cfda; box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden;">
+    <div class="vg-audit-viewer-card vg-card" style="background: var(--color-surface-card); border-radius: var(--radius-card); border: 1px solid var(--color-hairline); box-shadow: var(--shadow-card); overflow: hidden;">
       
       <!-- Cabecera de la Sección y Botón CSV -->
-      <div style="padding: 16px 20px; border-bottom: 1px solid #c8cfda; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: #ffffff;">
+      <div class="vg-subtab-header" style="padding: 16px 20px; border-bottom: 1px solid var(--color-hairline); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: var(--color-surface-card);">
         <div>
-          <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #000000; display: flex; align-items: center; gap: 8px;">
-            <span>🛡️ Registro Inmutable de Auditoría</span>
-            <span style="font-size: 11px; padding: 2px 6px; background: #f1f5f9; color: #475569; border-radius: 4px; border: 1px solid #cbd5e1; font-weight: 600;">Append-Only (Art. III.3)</span>
+          <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--color-ink); display: flex; align-items: center; gap: 8px;">
+            <VgIcon name="shield-check" size="sm" />
+            <span>Registro Inmutable de Auditoría</span>
+            <span class="vg-chip" style="font-size: 11px; padding: 2px 6px; background: var(--color-neutral-bg); color: var(--color-ink-secondary); border-radius: var(--radius-interactive); border: 1px solid var(--color-neutral-border); font-weight: 600;">Append-Only (Art. III.3)</span>
           </h3>
-          <p style="margin: 4px 0 0 0; font-size: 12px; color: #6c7e9d;">
+          <p class="vg-audit-subtitle" style="margin: 4px 0 0 0; font-size: 12px; color: var(--color-ink-muted);">
             Trazabilidad permanente de todas las intervenciones técnicas, cambios de estado y modificaciones del parque.
           </p>
         </div>
 
-        <div style="display: flex; gap: 8px; align-items: center;">
+        <div class="vg-action-group" style="display: flex; gap: 8px; align-items: center;">
           <button
             type="button"
+            class="vg-btn vg-btn-secondary"
             @click="downloadAuditCsv"
-            style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #ffffff; border: 1px solid #c8cfda; border-radius: 4px; font-size: 13px; font-weight: 600; color: #2c333f; cursor: pointer; transition: all 0.2s ease;"
             title="Exportar archivo CSV con codificación UTF-8 BOM"
           >
-            <span>📥 Exportar CSV</span>
-            <span v-if="totalRecords > 10000" style="font-size: 10px; color: #b91c1c; font-weight: 700;" title="Tope de seguridad alcanzado">(Tope 10k)</span>
+            <VgIcon name="download" size="sm" />
+            <span>Exportar CSV</span>
+            <span v-if="totalRecords > 10000" style="font-size: 10px; color: var(--color-error-text); font-weight: 700;" title="Tope de seguridad alcanzado">(Tope 10k)</span>
           </button>
         </div>
       </div>
 
       <!-- Barra de Filtros de Auditoría -->
-      <div style="padding: 14px 20px; border-bottom: 1px solid #c8cfda; background: #f9fafb; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+      <div class="audit-log-filters" style="padding: 14px 20px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
         
         <!-- Filtro Entidad -->
         <select
           v-model="filterEntityType"
           @change="applyFilters"
-          style="padding: 6px 10px; font-size: 13px; border: 1px solid #c8cfda; border-radius: 4px; background: #ffffff; color: #2c333f;"
+          class="vg-input audit-filter-control"
+          style="padding: 6px 10px; font-size: 13px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card); color: var(--color-ink);"
         >
           <option value="">Todas las Entidades</option>
           <option
@@ -211,7 +229,8 @@ export const AuditLogViewer = {
         <select
           v-model="filterAction"
           @change="applyFilters"
-          style="padding: 6px 10px; font-size: 13px; border: 1px solid #c8cfda; border-radius: 4px; background: #ffffff; color: #2c333f;"
+          class="vg-input audit-filter-control"
+          style="padding: 6px 10px; font-size: 13px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card); color: var(--color-ink);"
         >
           <option value="">Todas las Acciones</option>
           <optgroup
@@ -233,7 +252,8 @@ export const AuditLogViewer = {
           v-model="filterEntityId"
           placeholder="ID Entidad..."
           @keyup.enter="applyFilters"
-          style="width: 100px; padding: 6px 10px; font-size: 13px; border: 1px solid #c8cfda; border-radius: 4px; background: #ffffff;"
+          class="vg-input"
+          style="width: 100px; padding: 6px 10px; font-size: 13px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
         />
 
         <!-- Filtro Rango de Fechas -->
@@ -242,21 +262,23 @@ export const AuditLogViewer = {
           v-model="filterFrom"
           @change="applyFilters"
           title="Fecha Desde"
-          style="padding: 5px 8px; font-size: 12px; border: 1px solid #c8cfda; border-radius: 4px; background: #ffffff;"
+          class="vg-input audit-filter-control"
+          style="padding: 5px 8px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
         />
-        <span style="font-size: 12px; color: #6c7e9d;">a</span>
+        <span style="font-size: 12px; color: var(--color-ink-muted);">a</span>
         <input
           type="date"
           v-model="filterTo"
           @change="applyFilters"
           title="Fecha Hasta"
-          style="padding: 5px 8px; font-size: 12px; border: 1px solid #c8cfda; border-radius: 4px; background: #ffffff;"
+          class="vg-input audit-filter-control"
+          style="padding: 5px 8px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
         />
 
         <button
           type="button"
+          class="vg-btn vg-btn-primary"
           @click="applyFilters"
-          style="padding: 6px 12px; background: #2560ff; color: #ffffff; border: none; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer;"
         >
           Filtrar
         </button>
@@ -264,34 +286,34 @@ export const AuditLogViewer = {
         <button
           v-if="hasActiveFilters"
           type="button"
+          class="vg-btn vg-btn-secondary"
           @click="resetFilters"
-          style="padding: 6px 10px; background: transparent; border: 1px solid #c8cfda; border-radius: 4px; font-size: 13px; color: #6c7e9d; cursor: pointer;"
         >
           Limpiar
         </button>
       </div>
 
       <!-- Alerta si supera los 10.000 registros -->
-      <div v-if="totalRecords > 10000" style="padding: 8px 20px; background: #fffbeb; border-bottom: 1px solid #fef3c7; color: #92400e; font-size: 12px; display: flex; align-items: center; gap: 8px;">
-        <span>⚠️</span>
+      <div v-if="totalRecords > 10000" class="vg-alert vg-alert-warning vg-inline-note" style="padding: 8px 20px; border-bottom: 1px solid var(--color-warning-border); color: var(--color-warning-text); font-size: 12px; display: flex; align-items: center; gap: 8px;">
+        <VgIcon name="alert-triangle" size="sm" />
         <span>El registro supera los 10.000 eventos ({{ totalRecords }} totales). La exportación CSV descargará los 10.000 más recientes. Por favor acote sus filtros de fecha para mayor precisión.</span>
       </div>
 
       <!-- Mensaje de Error -->
-      <div v-if="errorMessage" style="padding: 16px 20px; background: #fee2e2; color: #b91c1c; font-size: 13px; border-bottom: 1px solid #fca5a5;">
+      <div v-if="errorMessage" class="vg-alert vg-alert-error vg-inline-note" style="padding: 16px 20px; font-size: 13px; border-bottom: 1px solid var(--color-error-border);">
         {{ errorMessage }}
       </div>
 
       <!-- Estado de Carga -->
-      <div v-if="isLoading" style="padding: 40px; text-align: center; color: #2560ff; font-weight: 600;">
+      <div v-if="isLoading" class="vg-empty-state" style="padding: 40px; text-align: center; color: var(--color-primary); font-weight: 600;">
         Cargando eventos de auditoría inmutable...
       </div>
 
       <!-- Tabla de Eventos -->
-      <div v-else style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+      <div v-else class="vg-table-wrap">
+        <table class="vg-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
           <thead>
-            <tr style="background: #ffffff; border-bottom: 2px solid #c8cfda; color: #434c5f;">
+            <tr style="background: var(--color-surface-card); border-bottom: 2px solid var(--color-hairline); color: var(--color-ink-secondary);">
               <th style="padding: 12px 16px; font-weight: 700; width: 80px;">Evento #</th>
               <th style="padding: 12px 16px; font-weight: 700; width: 150px;">Fecha y Hora</th>
               <th style="padding: 12px 16px; font-weight: 700; width: 140px;">Entidad</th>
@@ -302,54 +324,54 @@ export const AuditLogViewer = {
           </thead>
           <tbody>
             <tr v-if="events.length === 0">
-              <td colspan="6" style="padding: 32px; text-align: center; color: #6c7e9d;">
-                No se encontraron eventos de auditoría para los criterios seleccionados.
+              <td colspan="6" style="padding: 32px; text-align: center;">
+                <div class="vg-empty-state">No se encontraron eventos de auditoría para los criterios seleccionados.</div>
               </td>
             </tr>
 
             <tr
               v-for="ev in events"
               :key="ev.id"
-              style="border-bottom: 1px solid #efefef; transition: background 0.15s ease;"
-              onmouseover="this.style.backgroundColor='#f9fafb'"
-              onmouseout="this.style.backgroundColor='#ffffff'"
+              style="border-bottom: 1px solid var(--color-hairline-soft); transition: background 0.15s ease;"
             >
-              <td style="padding: 12px 16px; font-family: monospace; color: #6c7e9d;">
+              <td style="padding: 12px 16px; font-family: monospace; color: var(--color-ink-muted);">
                 #{{ ev.id }}
               </td>
-              <td style="padding: 12px 16px; font-size: 12px; color: #2c333f; white-space: nowrap;">
+              <td style="padding: 12px 16px; font-size: 12px; color: var(--color-ink); white-space: nowrap;">
                 {{ ev.timestamp }}
               </td>
-              <td style="padding: 12px 16px; font-weight: 600; color: #000000;">
+              <td style="padding: 12px 16px; font-weight: 600; color: var(--color-ink);">
                 {{ formatEntityName(ev.entity_type, ev.entity_id) }}
               </td>
               <td style="padding: 12px 16px;">
                 <span
-                  :style="{ display: 'inline-block', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', backgroundColor: formatActionBadge(ev.action).bg, color: formatActionBadge(ev.action).color, border: '1px solid ' + formatActionBadge(ev.action).border }"
+                  :style="{ display: 'inline-block', padding: '3px 8px', borderRadius: 'var(--radius-interactive)', fontSize: '11px', fontWeight: '700', backgroundColor: formatActionBadge(ev.action).bg, color: formatActionBadge(ev.action).color, border: '1px solid ' + formatActionBadge(ev.action).border }"
                 >
                   {{ formatActionBadge(ev.action).label }}
                 </span>
                 
                 <!-- Resumen de diagnóstico rápido si es resolución -->
-                <div v-if="ev.details && ev.details.diagnosis" style="font-size: 11px; color: #434c5f; margin-top: 4px;">
-                  🩺 <em>{{ ev.details.diagnosis }}</em>
+                <div v-if="ev.details && ev.details.diagnosis" style="font-size: 11px; color: var(--color-ink-secondary); margin-top: 4px; display: flex; align-items: center; gap: 4px;">
+                  <VgIcon name="clipboard" size="sm" />
+                  <em>{{ ev.details.diagnosis }}</em>
                 </div>
               </td>
               <td style="padding: 12px 16px;">
-                <div style="font-weight: 600; color: #000000;">
+                <div style="font-weight: 600; color: var(--color-ink);">
                   {{ ev.user?.name || 'Sistema / QR Público' }}
                 </div>
-                <div style="font-size: 11px; color: #6c7e9d; margin-top: 2px;">
+                <div style="font-size: 11px; color: var(--color-ink-muted); margin-top: 2px;">
                   Rol: {{ ev.user?.role || 'SYSTEM' }}
                 </div>
               </td>
               <td style="padding: 12px 16px; text-align: right;">
                 <button
                   type="button"
+                  class="vg-btn vg-btn-sm vg-btn-primary-outline audit-json-button"
                   @click="openEventDetail(ev)"
-                  style="padding: 4px 8px; font-size: 12px; font-weight: 600; background: #e5f2fc; color: #2560ff; border: 1px solid #bfdbfe; border-radius: 4px; cursor: pointer;"
                 >
-                  Ver JSON 🔍
+                  <VgIcon name="search" size="sm" />
+                  Ver JSON
                 </button>
               </td>
             </tr>
@@ -358,29 +380,27 @@ export const AuditLogViewer = {
       </div>
 
       <!-- Paginación Reactiva -->
-      <div style="padding: 14px 20px; border-top: 1px solid #c8cfda; background: #f9fafb; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
-        <div style="font-size: 12px; color: #6c7e9d;">
+      <div style="padding: 14px 20px; border-top: 1px solid var(--color-hairline); background: var(--color-canvas); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+        <div style="font-size: 12px; color: var(--color-ink-muted);">
           Mostrando página <strong>{{ currentPage }}</strong> de <strong>{{ totalPages }}</strong> (Total: <strong>{{ totalRecords }}</strong> eventos registrados)
         </div>
 
-        <div style="display: flex; gap: 6px; align-items: center;">
+        <div class="vg-action-group" style="display: flex; gap: 6px; align-items: center;">
           <button
             type="button"
+            class="vg-btn vg-btn-sm vg-btn-secondary"
             :disabled="currentPage <= 1 || isLoading"
             @click="fetchAuditEvents(currentPage - 1)"
-            style="padding: 5px 12px; font-size: 12px; font-weight: 600; border: 1px solid #c8cfda; border-radius: 4px; background: #ffffff; color: #2c333f; cursor: pointer;"
-            :style="{ opacity: currentPage <= 1 ? 0.5 : 1, cursor: currentPage <= 1 ? 'not-allowed' : 'pointer' }"
           >
-            ← Anterior
+            Anterior
           </button>
           <button
             type="button"
+            class="vg-btn vg-btn-sm vg-btn-secondary"
             :disabled="currentPage >= totalPages || isLoading"
             @click="fetchAuditEvents(currentPage + 1)"
-            style="padding: 5px 12px; font-size: 12px; font-weight: 600; border: 1px solid #c8cfda; border-radius: 4px; background: #ffffff; color: #2c333f; cursor: pointer;"
-            :style="{ opacity: currentPage >= totalPages ? 0.5 : 1, cursor: currentPage >= totalPages ? 'not-allowed' : 'pointer' }"
           >
-            Siguiente →
+            Siguiente
           </button>
         </div>
       </div>
@@ -388,28 +408,29 @@ export const AuditLogViewer = {
       <!-- Modal de Inspección de Evento y Payload JSON -->
       <div
         v-if="showDetailModal && selectedEvent"
-        style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 20px;"
+        class="vg-modal-backdrop"
+        style="position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 20px;"
       >
-        <div style="background: #ffffff; border-radius: 8px; max-width: 650px; width: 100%; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(0,0,0,0.15); overflow: hidden;">
+        <div class="vg-modal" style="background: var(--color-surface-card); border-radius: var(--radius-card); max-width: 650px; width: 100%; max-height: 85vh; display: flex; flex-direction: column; box-shadow: var(--shadow-modal); overflow: hidden;">
           
           <!-- Encabezado Modal -->
-          <div style="padding: 16px 20px; border-bottom: 1px solid #c8cfda; display: flex; justify-content: space-between; align-items: center; background: #f9fafb;">
-            <h4 style="margin: 0; font-size: 15px; font-weight: 700; color: #000000;">
-              🔍 Evento de Auditoría #{{ selectedEvent.id }}
+          <div class="vg-subtab-header" style="padding: 16px 20px; border-bottom: 1px solid var(--color-hairline); display: flex; justify-content: space-between; align-items: center; background: var(--color-canvas);">
+            <h4 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--color-ink); display: flex; align-items: center; gap: 8px;">
+              <VgIcon name="search" size="sm" />
+              Evento de Auditoría #{{ selectedEvent.id }}
             </h4>
             <button
               type="button"
+              class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-close"
               @click="closeEventDetail"
-              style="background: transparent; border: none; font-size: 18px; color: #6c7e9d; cursor: pointer;"
-            >
-              ✕
-            </button>
+              aria-label="Cerrar"
+            ></button>
           </div>
 
           <!-- Contenido Modal -->
           <div style="padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; font-size: 13px;">
             
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f1f5f9; padding: 12px; border-radius: 6px;">
+            <div class="vg-modal-section" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--color-neutral-bg); padding: 12px; border-radius: var(--radius-interactive);">
               <div><strong>Marca de Tiempo:</strong> {{ selectedEvent.timestamp }}</div>
               <div><strong>Entidad:</strong> {{ formatEntityName(selectedEvent.entity_type, selectedEvent.entity_id) }}</div>
               <div><strong>Acción:</strong> {{ selectedEvent.action }}</div>
@@ -417,9 +438,10 @@ export const AuditLogViewer = {
             </div>
 
             <!-- Resumen Técnico de Intervención (Constitución Art. V.1) -->
-            <div v-if="selectedEvent.details && (selectedEvent.details.diagnosis || selectedEvent.details.solution)" style="background: #fffbf0; border: 1px solid #fef3c7; border-radius: 6px; padding: 12px;">
-              <div style="font-weight: 700; color: #92400e; margin-bottom: 6px;">
-                📋 Datos Técnicos de Resolución Obligatorios (Art. III.3 / Art. V.1)
+            <div v-if="selectedEvent.details && (selectedEvent.details.diagnosis || selectedEvent.details.solution)" class="vg-alert vg-alert-warning vg-inline-note" style="border-radius: var(--radius-interactive); padding: 12px;">
+              <div style="font-weight: 700; color: var(--color-warning-text); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                <VgIcon name="clipboard" size="sm" />
+                Datos Técnicos de Resolución Obligatorios (Art. III.3 / Art. V.1)
               </div>
               <div v-if="selectedEvent.details.diagnosis" style="margin-bottom: 4px;">
                 <strong>Diagnóstico:</strong> {{ selectedEvent.details.diagnosis }}
@@ -437,20 +459,20 @@ export const AuditLogViewer = {
 
             <!-- Payload JSON Íntegro -->
             <div>
-              <div style="font-weight: 700; color: #434c5f; margin-bottom: 6px;">
+              <div style="font-weight: 700; color: var(--color-ink-secondary); margin-bottom: 6px;">
                 Payload JSON Inmutable:
               </div>
-              <pre style="background: #1e293b; color: #f8fafc; padding: 12px; border-radius: 6px; font-size: 11px; overflow-x: auto; max-height: 250px; font-family: monospace;">{{ JSON.stringify(selectedEvent, null, 2) }}</pre>
+              <pre style="background: var(--color-ink); color: var(--color-surface-card); padding: 12px; border-radius: var(--radius-interactive); font-size: 11px; overflow-x: auto; max-height: 250px; font-family: monospace;">{{ JSON.stringify(selectedEvent, null, 2) }}</pre>
             </div>
 
           </div>
 
           <!-- Pie del Modal -->
-          <div style="padding: 12px 20px; border-top: 1px solid #c8cfda; background: #f9fafb; text-align: right;">
+          <div style="padding: 12px 20px; border-top: 1px solid var(--color-hairline); background: var(--color-canvas); text-align: right;">
             <button
               type="button"
+              class="vg-btn vg-btn-primary"
               @click="closeEventDetail"
-              style="padding: 6px 14px; background: #2560ff; color: #ffffff; border: none; border-radius: 4px; font-weight: 600; cursor: pointer;"
             >
               Cerrar
             </button>

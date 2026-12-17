@@ -29,12 +29,13 @@
 import { api } from '../api.js';
 import { computeTileWindow, buildMapTiles, projectToWindow } from '../utils/Mercator.js';
 import { mapZoomPanState, MapZoomPanMethods } from '../utils/MapZoomPan.js';
+import { VgIcon } from './VgIcon.js';
 
 const MARKER_COLORS = {
-  critical: '#e02424',
-  ordinary: '#2560ff',
-  preventive: '#38bd7d',
-  unassigned: '#f8b60f'
+  critical: 'var(--color-chart-crimson)',
+  ordinary: 'var(--color-chart-slate)',
+  preventive: 'var(--color-chart-sage)',
+  unassigned: 'var(--color-chart-ochre)'
 };
 
 /**
@@ -89,6 +90,7 @@ export {
 
 export const CoordinatorTerritorialMapTab = {
   name: 'CoordinatorTerritorialMapTab',
+  components: { VgIcon },
   props: {
     /**
      * Currently signed-in coordinator, used to authorize the assignment flow (RF-MAP-09).
@@ -626,15 +628,15 @@ export const CoordinatorTerritorialMapTab = {
   template: `
   <div class="territorial-map-tab">
     <div class="d-flex justify-content-between align-items-center mb-2">
-      <h5 class="fw-bold mb-0">🗺️ Mapa Territorial de Averías</h5>
+      <h5 class="fw-bold mb-0" style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="map" size="md" /> Mapa Territorial de Averías</h5>
       <button type="button" class="vg-btn vg-btn-sm vg-btn-primary-outline" data-testid="btn-refresh-territorial" @click="loadTerritorialData()" :disabled="isLoading">
         <span v-if="isLoading" class="spinner-border spinner-border-sm me-1" role="status"></span>
-        🔄 Actualizar
+        <VgIcon name="refresh-cw" size="sm" /> Actualizar
       </button>
     </div>
 
     <div v-if="errorMessage" class="alert alert-danger py-2 small" role="alert">
-      ⚠️ {{ errorMessage }}
+      <span><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
     </div>
 
     <!-- Reactive triage filters (RF-MAP-09) -->
@@ -757,10 +759,10 @@ export const CoordinatorTerritorialMapTab = {
               <circle :r="markerRadius" :fill="siteColor(site)" class="territorial-marker-circle" />
               <circle v-if="isUnassignedSite(site)" :r="markerRadius * 1.5" class="territorial-marker-unassigned-ring" />
               <text :y="-(markerRadius + 1.9)" text-anchor="middle" class="territorial-marker-badge">{{ sitePendingCount(site) }}</text>
-              <text v-if="site.is_multi_technician" :y="markerRadius + 3.4" text-anchor="middle" class="territorial-marker-multi-badge">👥</text>
+              <text v-if="site.is_multi_technician" :y="markerRadius + 3.4" text-anchor="middle" class="territorial-marker-multi-badge">MT</text>
             </g>
             </svg>
-            <div class="territorial-map-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+            <div class="territorial-map-attribution">(c) <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
             <div class="territorial-map-controls">
               <button type="button" class="vg-btn vg-btn-icon vg-btn-secondary territorial-map-btn" data-testid="btn-zoom-in" :disabled="view.scale >= zoomMaxScale" @click="zoomIn" aria-label="Acercar el mapa">+</button>
               <button type="button" class="vg-btn vg-btn-icon vg-btn-secondary territorial-map-btn" data-testid="btn-zoom-out" :disabled="view.scale <= zoomMinScale" @click="zoomOut" aria-label="Alejar el mapa">−</button>
@@ -768,10 +770,10 @@ export const CoordinatorTerritorialMapTab = {
             </div>
           </div>
           <div class="territorial-map-legend small">
-            <span><i class="route-dot" style="background:#e02424"></i> Crítica (perecederos)</span>
-            <span><i class="route-dot" style="background:#2560ff"></i> Ordinaria</span>
-            <span><i class="route-dot" style="background:#38bd7d"></i> Preventiva</span>
-            <span><i class="route-dot" style="background:#f8b60f"></i> Sin asignar</span>
+            <span><i class="route-dot" style="background: var(--color-chart-crimson)"></i> Crítica (perecederos)</span>
+            <span><i class="route-dot" style="background: var(--color-chart-slate)"></i> Ordinaria</span>
+            <span><i class="route-dot" style="background: var(--color-chart-sage)"></i> Preventiva</span>
+            <span><i class="route-dot" style="background: var(--color-chart-ochre)"></i> Sin asignar</span>
             <span v-if="selectedZone" data-testid="territorial-zone-legend">
               <i class="route-dot" :style="{ background: selectedZone.color_hex }"></i> {{ selectedZone.name }}
             </span>
@@ -793,10 +795,10 @@ export const CoordinatorTerritorialMapTab = {
               <strong>{{ site.name }}</strong>
               <small class="text-muted d-block">{{ site.address }}</small>
               <small class="d-block" style="color: var(--color-ink-muted);" data-testid="territorial-site-zone">
-                🗺️ {{ siteZoneName(site) }}
+                <VgIcon name="map-pin" size="sm" /> {{ siteZoneName(site) }}
               </small>
               <small class="d-block" :class="{ 'text-danger fw-bold': site.is_multi_technician }">
-                <template v-if="site.is_multi_technician">👥 {{ technicianNames(site) }}</template>
+                <template v-if="site.is_multi_technician"><VgIcon name="users" size="sm" /> {{ technicianNames(site) }}</template>
                 <template v-else-if="site.assigned_technicians && site.assigned_technicians.length > 0">{{ technicianNames(site) }}</template>
                 <template v-else>Sin asignar</template>
               </small>

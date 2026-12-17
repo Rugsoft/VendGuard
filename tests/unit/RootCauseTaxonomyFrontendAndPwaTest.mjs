@@ -39,6 +39,7 @@ import {
   normalizeSnapshot
 } from '../../public/assets/js/utils/OfflineStorage.js';
 import { OfflineSyncManager } from '../../public/assets/js/utils/OfflineSyncManager.js';
+import { CoordinatorRootCauseParetoTab } from '../../public/assets/js/components/CoordinatorRootCauseParetoTab.js';
 
 const PROJECT_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PUBLIC_ROOT = join(PROJECT_ROOT, 'public');
@@ -241,6 +242,13 @@ assert(
   })()
 );
 
+const rootCauseCatalogSource = readPublic('/assets/js/components/CoordinatorRootCauseCatalogModal.js');
+assert(
+  '1.5 El campo «Nombre vigente» del catálogo ocupa toda la fila para no cortar el nombre',
+  /<label class="vg-taxonomy-field vg-taxonomy-field--wide" :for="'catalog-cause-name-' \+ cause\.id">/.test(rootCauseCatalogSource)
+    && /<label class="vg-taxonomy-field vg-taxonomy-field--wide" :for="'catalog-cause-description-' \+ cause\.id">/.test(rootCauseCatalogSource)
+);
+
 console.log('\n--- 2. Transporte offline de la taxonomía (RF-03, C5, EARS 03.3) ---');
 
 const preserved = normalizeSnapshot(bootstrap(), null);
@@ -431,10 +439,127 @@ assert(
     && paretoSource.includes('data-testid="pareto-export-csv"')
 );
 assert(
-  '4.6 Los colores del gráfico se resuelven desde tokens CSS computados, sin literales hexadecimales',
-  paretoSource.includes('getComputedStyle')
-    && paretoSource.includes('--color-primary')
+  '4.6 El gráfico consume ChartTheme.js, markRaw y destroyChartSafe sin literales hexadecimales',
+  paretoSource.includes("from '../utils/ChartTheme.js'")
+    && paretoSource.includes('getChartThemeTokens')
+    && paretoSource.includes('buildChartTooltipOptions')
+    && paretoSource.includes('buildChartAxisOptions')
+    && paretoSource.includes('buildChartLegendOptions')
+    && paretoSource.includes('destroyChartSafe')
+    && paretoSource.includes('markRaw(')
+    && paretoSource.includes('chartUnavailable = true')
+    && !paretoSource.includes('tokenColor(')
+    && !paretoSource.includes('tokenFont(')
     && !/#[0-9a-fA-F]{3,8}\b/.test(paretoSource)
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(paretoSource)
+);
+
+console.log('\n--- 4b. Gráfica Pareto: ChartTheme, markRaw y degradación Q3 ---');
+
+const paretoTokens = {
+  '--color-chart-slate': 'token-chart-slate',
+  '--color-chart-sage': 'token-chart-sage',
+  '--color-chart-ochre': 'token-chart-ochre',
+  '--color-chart-lavender': 'token-chart-lavender',
+  '--color-chart-crimson': 'token-chart-crimson',
+  '--color-chart-neutral': 'token-chart-neutral',
+  '--color-chart-line': 'token-chart-line',
+  '--color-ink': 'token-ink',
+  '--color-ink-secondary': 'token-ink-secondary',
+  '--color-ink-muted': 'token-muted',
+  '--color-hairline': 'token-hairline',
+  '--color-hairline-soft': 'token-hairline-soft',
+  '--color-surface-card': 'token-surface',
+  '--font-body': 'token-font'
+};
+globalThis.document = { documentElement: {} };
+globalThis.getComputedStyle = () => ({
+  getPropertyValue: (name) => paretoTokens[name] ?? ''
+});
+globalThis.window = {
+  ...(globalThis.window || {}),
+  getComputedStyle: globalThis.getComputedStyle
+};
+
+class FakeParetoChart {
+  constructor(canvas, config) {
+    this.canvas = canvas;
+    this.config = config;
+    this.destroyed = false;
+    this.events = [];
+    FakeParetoChart.instances.push(this);
+  }
+
+  stop() {
+    this.events.push('stop');
+  }
+
+  destroy() {
+    this.destroyed = true;
+    this.events.push('destroy');
+  }
+}
+FakeParetoChart.instances = [];
+
+function buildParetoInstance() {
+  const instance = { ...CoordinatorRootCauseParetoTab.data(), chartInstance: null };
+  Object.assign(instance, CoordinatorRootCauseParetoTab.methods);
+  for (const [key, getter] of Object.entries(CoordinatorRootCauseParetoTab.computed || {})) {
+    Object.defineProperty(instance, key, { configurable: true, get: getter });
+  }
+  instance.$refs = { paretoChartCanvas: { name: 'pareto' } };
+  instance.$nextTick = async () => {};
+  instance.report = {
+    filters: {},
+    available_filters: { manufacturers: [], models_by_manufacturer: {}, models: [] },
+    summary: { classified_incidents_count: 3, vital_few_causes_count: 1, total_causes_with_incidents: 2 },
+    items: [
+      { root_cause_id: 1, root_cause_code: 'RC-01', incident_count: 6, cumulative_percentage: 60, is_vital_few: true },
+      { root_cause_id: 2, root_cause_code: 'RC-02', incident_count: 4, cumulative_percentage: 100, is_vital_few: false }
+    ]
+  };
+  return instance;
+}
+
+globalThis.window.Chart = FakeParetoChart;
+const paretoInstance = buildParetoInstance();
+paretoInstance.renderChart();
+const paretoChart = FakeParetoChart.instances[0];
+assert(
+  '4.7 La gráfica Pareto usa tokens de ChartTheme, radio 6px, leyenda/tooltip claros y markRaw',
+  FakeParetoChart.instances.length === 1
+    && paretoInstance.chartUnavailable === false
+    && paretoChart?.config?.data?.datasets[0]?.borderRadius === 6
+    && paretoChart?.config?.data?.datasets[0]?.backgroundColor?.join(',') === 'token-chart-slate,token-chart-neutral'
+    && paretoChart?.config?.data?.datasets[1]?.borderColor === 'token-chart-line'
+    && paretoChart?.config?.data?.datasets[1]?.pointBorderColor === 'token-surface'
+    && paretoChart?.config?.data?.datasets[2]?.borderColor === 'token-chart-crimson'
+    && paretoChart?.config?.data?.datasets[2]?.borderDash?.join(',') === '6,4'
+    && paretoChart?.config?.options?.plugins?.tooltip?.backgroundColor === 'token-surface'
+    && paretoChart?.config?.options?.plugins?.tooltip?.borderColor === 'token-hairline-soft'
+    && paretoChart?.config?.options?.plugins?.legend?.labels?.usePointStyle === true
+    && paretoChart?.config?.options?.plugins?.legend?.labels?.font?.family === 'token-font'
+    && paretoChart?.config?.options?.scales?.yCount?.ticks?.color === 'token-muted'
+    && paretoChart?.config?.options?.scales?.yCount?.ticks?.font?.family === 'token-font'
+    && paretoChart?.config?.options?.scales?.yCount?.ticks?.precision === 0
+    && paretoInstance.chartInstance === paretoChart
+    && paretoChart?.__v_skip === true
+);
+
+class ThrowingParetoChart {
+  constructor() {
+    throw new Error('Contexto 2D no disponible');
+  }
+}
+const previousChart = paretoInstance.chartInstance;
+globalThis.window.Chart = ThrowingParetoChart;
+paretoInstance.renderChart();
+assert(
+  '4.8 Un fallo de new Chart(...) activa chartUnavailable y destruye la instancia previa',
+  paretoInstance.chartUnavailable === true
+    && previousChart?.destroyed === true
+    && previousChart?.events?.join('>').startsWith('stop>destroy')
+    && paretoInstance.chartInstance === null
 );
 
 console.log('\n--- 5. Opacidad de taxonomía en Sede, QR y Albarán A4 (Art. V.4, QA 5) ---');
@@ -456,6 +581,12 @@ privacySurfaces.forEach((surface, index) => {
     match?.[0] ?? ''
   );
 });
+
+const stylesCss = readPublic('/assets/css/styles.css');
+assert(
+  '5.5 El campo de nombre de solución en el catálogo ocupa toda la fila para evitar truncados',
+  /\.vg-taxonomy-catalog__solution\s*>\s*\.vg-taxonomy-input\s*\{[^}]*grid-column:\s*1\s*\/\s*-1;/.test(stylesCss)
+);
 
 console.log('\n======================================================================');
 console.log(` Total Aserciones: ${assertions} | Exitosas: ${assertions - failures} | Fallidas: ${failures}`);

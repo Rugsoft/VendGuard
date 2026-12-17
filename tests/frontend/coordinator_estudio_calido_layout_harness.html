@@ -8,6 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/assets/css/design-tokens.css">
   <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/metrics-print.css">
   <style>
     html, body { margin: 0; padding: 0; min-height: 100%; scrollbar-width: none; }
     html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -17,6 +18,7 @@
 </head>
 <body>
   <div id="app"></div>
+  <script src="/assets/js/vendor/chart.umd.min.js"></script>
   <script type="module">
     import * as Vue from '/assets/js/vendor/vue.esm-browser.prod.js';
     window.Vue = Vue;
@@ -158,6 +160,590 @@
     ]);
 
     const clone = (value) => JSON.parse(JSON.stringify(value));
+    const jsonResponse = (payload) => new Response(JSON.stringify(payload), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+    const requestUrl = (input) => (typeof input === 'string' ? input : input.url);
+
+    const buildSummary = () => ({
+      period: {
+        key: 'last_30_days',
+        from: '2026-11-17 00:00:00',
+        to: '2026-12-16 23:59:59'
+      },
+      kpis: {
+        mttr_global_minutes: 165,
+        mttr_global_formatted: '2h 45m',
+        mttr_global_hours: 2.8,
+        total_tickets_created: 50,
+        total_tickets_resolved: 42,
+        resolution_rate_percentage: 84.0,
+        active_backlog: 8,
+        critical_sla_breaches: 1
+      },
+      sla_alerts: {
+        perishable_food: {
+          sla_target_hours: 4.0,
+          current_mttr_hours: 1.8,
+          is_breached: false,
+          status: 'COMPLIANT'
+        },
+        general: {
+          sla_target_hours: 24.0,
+          current_mttr_hours: 2.8,
+          is_breached: false,
+          status: 'COMPLIANT'
+        }
+      }
+    });
+
+    const buildBreakdown = () => ({
+      by_location: [
+        {
+          location_id: 1,
+          site_code: 'SEDE-BCN-01',
+          location_name: 'Hospital del Mar - Edificio Central',
+          is_active: true,
+          tickets_resolved: 28,
+          mttr_formatted: '2h 45m',
+          mttr_hours: 2.8,
+          sla_status: 'COMPLIANT'
+        }
+      ],
+      by_category: [
+        {
+          category: 'TEMPERATURE_COLD',
+          tickets_resolved: 10,
+          mttr_formatted: '1h 45m'
+        }
+      ]
+    });
+
+    const buildRestockingReport = () => ({
+      filters: {
+        from: '2026-11-17',
+        to: '2026-12-16',
+        zone_id: null,
+        location_id: null,
+        restocker_id: null,
+        timezone: 'Europe/Madrid'
+      },
+      available_filters: {
+        zones: [
+          { id: 1, code: 'ZN-NORTE', name: 'Zona Norte · Barcelona Litoral', is_active: true }
+        ],
+        locations: [
+          { id: 3, site_code: 'HOSP-01', name: 'Hospital Universitario Central · Ala Este', zone_id: 1, is_active: true }
+        ],
+        restockers: [
+          { id: 7, operator_code: 'REP-01', name: 'Lucía Navarro de la Fuente', is_active: true }
+        ]
+      },
+      summary: {
+        completed_visits_count: 20,
+        clean_in_stock_visits_count: 17,
+        stockout_visits_count: 3,
+        visit_in_stock_rate_pct: 85.0,
+        visit_stockout_rate_pct: 15.0,
+        thermal_aborted_visits_count: 1,
+        audited_slots_count: 64,
+        stockout_slots_count: 5,
+        slot_stockout_rate_pct: 7.81,
+        low_threshold_slots_count: 9,
+        oversized_machines_count: 1,
+        commercial_spoilage_eur: 42.3,
+        commercial_spoilage_units: 18,
+        thermal_spoilage_eur: 31.5,
+        thermal_spoilage_units: 9,
+        total_spoilage_eur: 73.8,
+        cash_reconciled_ok_count: 15,
+        cash_discrepancy_flagged_count: 1,
+        cash_reconciled_count: 16,
+        cash_pending_audit_count: 2,
+        cash_accuracy_rate_pct: 93.75,
+        l1_resolved_count: 4,
+        escalated_to_sat_count: 2
+      },
+      spoilage_comparison: {
+        commercial_fefo_expired: { units: 15, loss_eur: 34.8 },
+        commercial_damaged: { units: 3, loss_eur: 7.5 },
+        commercial_total: { units: 18, loss_eur: 42.3 },
+        thermal_haccp: {
+          segmentable: true,
+          non_segmentable_reason: null,
+          non_segmentable_message: null,
+          records_count: 2,
+          units: 9,
+          loss_eur: 31.5
+        }
+      },
+      charts: {
+        spoilage_bars: {
+          labels: ['Caducidad FEFO', 'Dañado en ruta', 'Avería Térmica APPCC'],
+          keys: ['commercial_fefo_expired', 'commercial_damaged', 'thermal_haccp'],
+          eur_values: [34.8, 7.5, 31.5],
+          unit_values: [15, 3, 9],
+          thermal_segmentable: true
+        },
+        top_critical_stockout: {
+          by_machine: [
+            { id: 5, code: 'MAQ-HOSP-02', label: 'MAQ-HOSP-02 · Hospital Universitario Central · Ala Este', is_active: true, stockout_slots_count: 3, audited_slots_count: 12, slot_stockout_rate_pct: 25.0 },
+            { id: 6, code: 'MAQ-DIAG-17', label: 'MAQ-DIAG-17 · Centro Comercial Diagonal · Planta -1', is_active: true, stockout_slots_count: 4, audited_slots_count: 20, slot_stockout_rate_pct: 20.0 }
+          ],
+          by_product: [
+            { id: 3, code: 'SAND-MIXTO-01', label: 'SAND-MIXTO-01 · Sándwich Mixto Fresco', is_active: true, stockout_slots_count: 3, audited_slots_count: 10, slot_stockout_rate_pct: 30.0 }
+          ]
+        },
+        top_critical_expiry: {
+          by_machine: [
+            { id: 5, code: 'MAQ-HOSP-02', label: 'MAQ-HOSP-02 · Hospital Universitario Central · Ala Este', is_active: true, expired_units: 9, added_units: 36, expiry_rate_pct: 20.0, is_oversized_planogram: true }
+          ],
+          by_product: [
+            { id: 3, code: 'SAND-MIXTO-01', label: 'SAND-MIXTO-01 · Sándwich Mixto Fresco', is_active: true, expired_units: 9, added_units: 36, expiry_rate_pct: 20.0 }
+          ]
+        }
+      },
+      by_machine: [
+        {
+          machine_id: 5, machine_code: 'MAQ-HOSP-02', machine_type: 'PERISHABLE_FOOD',
+          location_id: 3, location_name: 'Hospital Universitario Central · Ala Este',
+          zone_id: 1, zone_name: 'Zona Norte · Barcelona Litoral', is_active: true,
+          completed_visits_count: 6, clean_in_stock_visits_count: 4, visit_in_stock_rate_pct: 66.67,
+          thermal_aborted_visits_count: 1, audited_slots_count: 12, stockout_slots_count: 3,
+          slot_stockout_rate_pct: 25.0, low_threshold_slots_count: 2, added_units: 36,
+          expired_units: 9, damaged_units: 1, expired_loss_eur: 22.5, damaged_loss_eur: 2.5,
+          commercial_spoilage_loss_eur: 25.0, expiry_rate_pct: 20.0, is_oversized_planogram: true,
+          thermal_spoilage_units: 9, thermal_spoilage_loss_eur: 31.5
+        }
+      ],
+      by_product: [
+        {
+          product_id: 3, sku: 'SAND-MIXTO-01', name: 'Sándwich Mixto Fresco de pavo y queso',
+          category: 'PERISHABLE_FOOD', is_active: true, audited_slots_count: 10,
+          stockout_slots_count: 3, slot_stockout_rate_pct: 30.0, low_threshold_slots_count: 1,
+          added_units: 36, expired_units: 9, damaged_units: 0, expired_loss_eur: 22.5,
+          damaged_loss_eur: 0.0, commercial_spoilage_loss_eur: 22.5, expiry_rate_pct: 20.0
+        }
+      ],
+      by_restocker: [
+        {
+          restocker_id: 7, operator_code: 'REP-01', name: 'Lucía Navarro de la Fuente', is_active: true,
+          completed_visits_count: 14, thermal_aborted_visits_count: 1, valid_shifts_count: 5,
+          machines_per_shift: 2.8, machines_per_shift_na_reason: null, avg_stop_duration_minutes: 18.5,
+          l1_resolved_count: 3, escalated_to_sat_count: 1, reconciled_ok_count: 11,
+          discrepancy_flagged_count: 1, pending_audit_count: 1, cash_accuracy_rate_pct: 91.67,
+          total_abs_discrepancy_eur: 2.4, expired_units: 10, damaged_units: 2, commercial_spoilage_loss_eur: 27.8
+        }
+      ]
+    });
+
+    const buildUnitEconomicsReport = () => ({
+      filters: {
+        from: '2026-11-17',
+        to: '2026-12-16',
+        zone_id: null,
+        location_id: null,
+        machine_type: null,
+        profitability_status: null
+      },
+      available_filters: {
+        zones: [
+          { id: 1, code: 'ZN-NORTE', name: 'Zona Norte · Barcelona Litoral', is_active: true }
+        ],
+        locations: [
+          { id: 3, site_code: 'HOSP-01', name: 'Hospital Universitario Central · Ala Este', zone_id: 1, is_active: true }
+        ],
+        machine_types: ['HOT_DRINKS', 'COLD_DRINKS', 'SNACKS', 'PERISHABLE_FOOD', 'COMBO'],
+        profitability_statuses: ['NO_AUDIT', 'DEFICIT_VAMPIRE', 'WATCHLIST', 'PROFITABLE']
+      },
+      summary: {
+        machines_count: 4,
+        reconciled_collections_count: 3,
+        vampire_machines_count: 1,
+        watchlist_machines_count: 0,
+        profitable_machines_count: 2,
+        no_audit_machines_count: 1,
+        pending_vault_collections_count: 3,
+        silent_active_machines_count: 4,
+        sanitary_alert_machines_count: 2,
+        vault_revenue_eur: 300,
+        loaded_product_cost_eur: 120,
+        sat_replaced_parts_cost_eur: 50,
+        workshop_net_savings_eur: 10,
+        net_technical_cost_eur: 40,
+        digital_refunds_paid_eur: 5,
+        total_net_costs_eur: 165,
+        net_operating_margin_eur: 135,
+        net_margin_pct: 45,
+        commercial_spoilage_eur: 12,
+        sanitary_spoilage_eur: 7,
+        batch_recall_spoilage_eur: 3,
+        total_spoilage_leakage_eur: 22,
+        cash_discrepancy_net_eur: -1.5,
+        cash_discrepancy_abs_eur: 2.5
+      },
+      charts: {
+        pnl_decomposition: {
+          labels: ['Ingresos Cámara', 'Producto Cargado', 'Coste Técnico Neto', 'Reintegros Digitales', 'Margen Operativo Neto'],
+          keys: ['vault_revenue_eur', 'loaded_product_cost_eur', 'net_technical_cost_eur', 'digital_refunds_paid_eur', 'net_operating_margin_eur'],
+          values: [300, 120, -10, 5, -25]
+        },
+        top_machines: {
+          worst: [
+            { machine_id: 2, machine_code: 'MAQ-DIAG-17', net_operating_margin_eur: -25, net_margin_pct: -20, profitability_status: 'DEFICIT_VAMPIRE' },
+            { machine_id: 3, machine_code: 'MAQ-NORTE-03', net_operating_margin_eur: 75, net_margin_pct: 100, profitability_status: 'PROFITABLE' }
+          ],
+          best: [
+            { machine_id: 1, machine_code: 'MAQ-HOSP-02', net_operating_margin_eur: 80, net_margin_pct: 80, profitability_status: 'PROFITABLE' }
+          ]
+        }
+      },
+      by_machine: [
+        {
+          machine_id: 1, machine_code: 'MAQ-HOSP-02', machine_type: 'SNACKS', model: 'VendMax 500',
+          location_id: 3, location_name: 'Hospital Universitario Central · Ala Este', location_is_active: true,
+          zone_id: 1, zone_name: 'Zona Norte · Barcelona Litoral', zone_is_active: true, is_active: true,
+          profitability_status: 'PROFITABLE', is_vampire: false, recommendation_code: 'NONE', recommendation_label: '—',
+          sanitary_status: 'QUARANTINE', has_sanitary_alert: true, reconciled_collections_count: 1,
+          pending_vault_collections_count: 0, vault_revenue_eur: 100, loaded_product_cost_eur: 20,
+          sat_replaced_parts_cost_eur: 0, workshop_net_savings_eur: 0, net_technical_cost_eur: 0,
+          digital_refunds_paid_eur: 0, total_net_costs_eur: 20, net_operating_margin_eur: 80,
+          net_margin_pct: 80, commercial_spoilage_eur: 0, sanitary_spoilage_eur: 7,
+          batch_recall_spoilage_eur: 3, total_spoilage_leakage_eur: 10,
+          cash_discrepancy_net_eur: 0, cash_discrepancy_abs_eur: 0,
+          dex_reference_sales_eur: 105, dex_vs_vault_gap_eur: 5, dex_has_counter_reset_warning: true
+        },
+        {
+          machine_id: 2, machine_code: 'MAQ-DIAG-17', machine_type: 'COLD_DRINKS', model: 'ChillMax',
+          location_id: 8, location_name: 'Sede Sin Zona · Centro Comercial Diagonal', location_is_active: true,
+          zone_id: null, zone_name: null, zone_is_active: true, is_active: true,
+          profitability_status: 'DEFICIT_VAMPIRE', is_vampire: true,
+          recommendation_code: 'REVIEW_TECHNICAL_COSTS', recommendation_label: 'Revisar coste técnico / amortización',
+          sanitary_status: null, has_sanitary_alert: false, reconciled_collections_count: 1,
+          pending_vault_collections_count: 0, vault_revenue_eur: 125, loaded_product_cost_eur: 100,
+          sat_replaced_parts_cost_eur: 50, workshop_net_savings_eur: 0, net_technical_cost_eur: 50,
+          digital_refunds_paid_eur: 0, total_net_costs_eur: 150, net_operating_margin_eur: -25,
+          net_margin_pct: -20, commercial_spoilage_eur: 0, sanitary_spoilage_eur: 0,
+          batch_recall_spoilage_eur: 0, total_spoilage_leakage_eur: 0,
+          cash_discrepancy_net_eur: 0, cash_discrepancy_abs_eur: 0,
+          dex_reference_sales_eur: null, dex_vs_vault_gap_eur: null, dex_has_counter_reset_warning: false
+        }
+      ],
+      by_model: [
+        {
+          model: 'VendMax 500', machines_count: 2, vampire_machines_count: 0,
+          watchlist_machines_count: 0, profitable_machines_count: 2, no_audit_machines_count: 0,
+          reconciled_collections_count: 2, vault_revenue_eur: 175, total_net_costs_eur: 20,
+          net_operating_margin_eur: 155, net_margin_pct: 88.57
+        },
+        {
+          model: 'ChillMax', machines_count: 1, vampire_machines_count: 1,
+          watchlist_machines_count: 0, profitable_machines_count: 0, no_audit_machines_count: 0,
+          reconciled_collections_count: 1, vault_revenue_eur: 125, total_net_costs_eur: 150,
+          net_operating_margin_eur: -25, net_margin_pct: -20
+        }
+      ],
+      by_location: [
+        {
+          location_id: 3, location_name: 'Hospital Universitario Central · Ala Este', is_active: true,
+          machines_count: 2, vampire_machines_count: 0, watchlist_machines_count: 0,
+          profitable_machines_count: 2, no_audit_machines_count: 0,
+          reconciled_collections_count: 2, vault_revenue_eur: 175, total_net_costs_eur: 20,
+          net_operating_margin_eur: 155, net_margin_pct: 88.57
+        },
+        {
+          location_id: 8, location_name: 'Sede Sin Zona · Centro Comercial Diagonal', is_active: true,
+          machines_count: 1, vampire_machines_count: 1, watchlist_machines_count: 0,
+          profitable_machines_count: 0, no_audit_machines_count: 0,
+          reconciled_collections_count: 1, vault_revenue_eur: 125, total_net_costs_eur: 150,
+          net_operating_margin_eur: -25, net_margin_pct: -20
+        }
+      ],
+      by_zone: [
+        {
+          zone_id: 1, zone_name: 'Zona Norte · Barcelona Litoral', is_active: true,
+          machines_count: 2, vampire_machines_count: 0, watchlist_machines_count: 0,
+          profitable_machines_count: 2, no_audit_machines_count: 0,
+          reconciled_collections_count: 2, vault_revenue_eur: 175, total_net_costs_eur: 20,
+          net_operating_margin_eur: 155, net_margin_pct: 88.57
+        },
+        {
+          zone_id: null, zone_name: 'Sin zona', is_active: true,
+          machines_count: 1, vampire_machines_count: 1, watchlist_machines_count: 0,
+          profitable_machines_count: 0, no_audit_machines_count: 0,
+          reconciled_collections_count: 1, vault_revenue_eur: 125, total_net_costs_eur: 150,
+          net_operating_margin_eur: -25, net_margin_pct: -20
+        }
+      ]
+    });
+
+    const buildParetoReport = () => ({
+      filters: { from: '2026-09-18', to: '2026-12-16' },
+      available_filters: {
+        manufacturers: ['VendMax'],
+        models_by_manufacturer: { VendMax: ['VendMax Frío 500'] },
+        models: ['VendMax Frío 500']
+      },
+      summary: {
+        classified_incidents_count: 12,
+        unclassified_historical_count: 2,
+        total_incidents_in_period: 14,
+        vital_few_causes_count: 2,
+        total_causes_with_incidents: 3,
+        total_replaced_parts_units: 12,
+        total_replaced_parts_cost_eur: 268
+      },
+      items: [
+        {
+          root_cause_id: 1, rank: 1, root_cause_code: 'RC-TEMP-01', root_cause_name: 'Compresor bloqueado',
+          category_label: 'Refrigeración', incident_count: 6, percentage: 50,
+          cumulative_percentage: 50, is_vital_few: true,
+          top_solution: { code: 'SOL-01', name: 'Sustituir compresor', applications_count: 5 },
+          affected_manufacturer_model: 'VendMax Frío 500', avg_mttr_hours: 2.5,
+          replaced_parts_units: 8, replaced_parts_cost_eur: 228
+        },
+        {
+          root_cause_id: 2, rank: 2, root_cause_code: 'RC-ELEC-02', root_cause_name: 'Fusible abierto',
+          category_label: 'Alimentación', incident_count: 4, percentage: 33.33,
+          cumulative_percentage: 83.33, is_vital_few: true,
+          top_solution: { code: 'SOL-02', name: 'Cambiar fusible', applications_count: 4 },
+          affected_manufacturer_model: 'VendMax Frío 500', avg_mttr_hours: 1.2,
+          replaced_parts_units: 4, replaced_parts_cost_eur: 40
+        },
+        {
+          root_cause_id: 3, rank: 3, root_cause_code: 'RC-MEC-03', root_cause_name: 'Atasco de monedas',
+          category_label: 'Pago', incident_count: 2, percentage: 16.67,
+          cumulative_percentage: 100, is_vital_few: false,
+          top_solution: null, affected_manufacturer_model: '—', avg_mttr_hours: 0.8,
+          replaced_parts_units: 0, replaced_parts_cost_eur: 0
+        }
+      ]
+    });
+
+    const buildLocations = () => ([
+      { id: 11, site_code: 'SEDE-BCN-01', name: 'Hospital Universitario Central · Ala Este', zone_id: 1, is_active: true },
+      { id: 12, site_code: 'SEDE-BCN-02', name: 'Residencial Norte · Portal B', zone_id: 1, is_active: true },
+      { id: 13, site_code: 'SEDE-BCN-03', name: 'Centro Comercial Diagonal · Planta -1', zone_id: 2, is_active: true }
+    ]);
+
+    const buildZones = () => ([
+      { id: 1, code: 'ZN-NORTE', name: 'Zona Norte · Barcelona Litoral', color_hex: '#3e5673', is_active: true },
+      { id: 2, code: 'ZN-ESTE', name: 'Zona Este · Diagonal Mar', color_hex: '#7a8f6b', is_active: true }
+    ]);
+
+    const buildMapSites = () => ([
+      {
+        location_id: 11, site_code: 'SEDE-BCN-01', name: 'Hospital Universitario Central · Ala Este',
+        address: 'Passeig Marítim 25, Barcelona', latitude: 41.385312, longitude: 2.193245,
+        max_urgency: 'CRITICAL', has_perishable_risk: true, total_incidents: 1, total_preventives: 1,
+        assigned_technicians: [{ id: 9, name: 'Jordi Técnico de Ruta', operator_code: 'OP-02' }],
+        is_multi_technician: false, has_unassigned: false, incidents_summary: []
+      },
+      {
+        location_id: 12, site_code: 'SEDE-BCN-02', name: 'Residencial Norte · Portal B',
+        address: 'Avinguda Diagonal 211, Barcelona', latitude: 41.403629, longitude: 2.189512,
+        max_urgency: 'HIGH', has_perishable_risk: false, total_incidents: 2, total_preventives: 0,
+        assigned_technicians: [
+          { id: 9, name: 'Jordi Técnico de Ruta', operator_code: 'OP-02' },
+          { id: 8, name: 'Laia Técnica de Ruta', operator_code: 'OP-03' }
+        ],
+        is_multi_technician: true, has_unassigned: false, incidents_summary: []
+      },
+      {
+        location_id: 13, site_code: 'SEDE-BCN-03', name: 'Centro Comercial Diagonal · Planta -1',
+        address: 'Avinguda Diagonal 3, Barcelona', latitude: 41.392, longitude: 2.164,
+        max_urgency: 'MEDIUM', has_perishable_risk: false, total_incidents: 1, total_preventives: 0,
+        assigned_technicians: [], is_multi_technician: false, has_unassigned: true, incidents_summary: []
+      }
+    ]);
+
+    const buildSparePartsAnalytics = () => ({
+      period_days: 90,
+      total_parts_replaced: 18,
+      total_parts_cost: 512.40,
+      top_replaced_parts: [
+        {
+          part_code: 'VALV-SOL-01', name: 'Electroválvula 24V Ceme 2 Vías', category: 'HYDRAULIC',
+          units_installed: 8, accumulated_cost: 228.00, destinations: { DESGUACE: 6, TALLER: 2 }
+        },
+        {
+          part_code: 'SOND-NTC-02', name: 'Sonda Temperatura NTC 10K', category: 'THERMAL',
+          units_installed: 5, accumulated_cost: 71.00, destinations: { DESGUACE: 5, TALLER: 0 }
+        },
+        {
+          part_code: 'BOM-ULK-03', name: 'Bomba Ulka EX5 230V', category: 'HYDRAULIC',
+          units_installed: 4, accumulated_cost: 128.00, destinations: { DESGUACE: 1, TALLER: 3 }
+        },
+        {
+          part_code: 'OUT_OF_CATALOG', name: 'Relé de estado sólido 40A', category: 'OTHER',
+          units_installed: 1, accumulated_cost: 0.00, destinations: { DESGUACE: 1, TALLER: 0 }
+        }
+      ],
+      costs_by_machine_model: [
+        { model: 'Sanden Vendo G-Drink', machines_count: 2, units_replaced: 10, total_cost: 285.00 },
+        { model: 'Necta Krea', machines_count: 1, units_replaced: 8, total_cost: 227.40 }
+      ],
+      costs_by_location: [
+        { location_id: 1, location_name: 'Hospital del Mar', units_replaced: 12, total_cost: 340.00 },
+        { location_id: 2, location_name: 'Campus Nord UPC', units_replaced: 6, total_cost: 172.40 }
+      ],
+      chronic_failure_alerts: [
+        {
+          machine_id: 1, machine_code: 'VEND-0101', machine_model: 'Sanden Vendo G-Drink',
+          location_name: 'Hospital del Mar', part_code: 'VALV-SOL-01',
+          part_name: 'Electroválvula 24V Ceme 2 Vías', replacements_in_period: 4, threshold: 3,
+          severity: 'WARNING', warning_message: 'Componente con Fallo Recurrente / Prematuro (4 sustituciones en 65 días)',
+          first_replacement_at: '2026-07-01 09:00:00', last_replacement_at: '2026-09-04 11:30:00'
+        },
+        {
+          machine_id: 2, machine_code: 'VEND-0102', machine_model: 'Necta Krea',
+          location_name: 'Campus Nord UPC', part_code: 'BOM-ULK-03',
+          part_name: 'Bomba Ulka EX5 230V', replacements_in_period: 5, threshold: 3,
+          severity: 'CRITICAL', warning_message: 'Componente con Fallo Recurrente / Prematuro (5 sustituciones en 45 días)',
+          first_replacement_at: '2026-07-20 10:00:00', last_replacement_at: '2026-09-03 14:00:00'
+        }
+      ]
+    });
+
+    const buildPendingReviews = () => ([
+      {
+        request_id: 101, incident_id: 5, ticket_code: 'INC-2026-0005', machine_code: 'VEND-0101',
+        machine_model: 'Sanden Vendo G-Drink', location_name: 'Hospital del Mar',
+        technician_name: 'Carlos Técnico',
+        custom_part_description: 'Termostato bimetálico de rearme manual para caldera',
+        requested_at: '2026-09-27 15:30:00', incident_status: 'PAUSED_PARTS'
+      }
+    ]);
+
+    const buildAuditEvents = () => ({
+      page: 1,
+      limit: 25,
+      total_records: 3,
+      total_pages: 1,
+      items: [
+        {
+          id: 128, timestamp: '2026-09-23 10:15:30', entity_type: 'TICKET', entity_id: 4,
+          action: 'RESOLVE_INCIDENT', user: { id: 2, name: 'Jordi Técnico Ruta BCN', role: 'TECHNICIAN' },
+          details: {
+            previous_status: 'IN_PROGRESS', new_status: 'RESOLVED',
+            diagnosis: 'Sensor térmico NTC descalibrado', solution: 'Sustitución sonda NTC',
+            parts_replaced: ['Sonda térmica NTC Sanden', 'Conector estanco IP67']
+          }
+        },
+        {
+          id: 127, timestamp: '2026-09-23 09:20:00', entity_type: 'TICKET', entity_id: 4,
+          action: 'INCIDENT_ASSIGNED', user: { id: 2, name: 'Jordi Técnico Ruta BCN', role: 'TECHNICIAN' },
+          details: { previous_status: 'REGISTERED', new_status: 'ASSIGNED' }
+        },
+        {
+          id: 126, timestamp: '2026-09-23 08:30:00', entity_type: 'MACHINE', entity_id: 1,
+          action: 'MACHINE_UPDATED', user: { id: 1, name: 'Sara Coordinadora', role: 'COORDINATOR' },
+          details: { field_changed: 'floor_wing', old_value: 'Planta 1', new_value: 'Planta Baja Entrada' }
+        }
+      ]
+    });
+
+    const buildPreventiveDashboard = () => ({
+      summary: {
+        total_machines: 142,
+        status_green: 118,
+        status_yellow: 14,
+        status_red: 6,
+        status_quarantine: 2,
+        status_seasonal_pause: 2,
+        compliance_rate_percent: 83.1
+      },
+      urgent_actions: {
+        quarantine_machines: [
+          {
+            machine_id: 14, machine_code: 'VEND-0101', model: 'Sanden Vendo G-Drink',
+            location_name: 'Hospital del Mar', floor_wing: 'Planta Baja - Urgencias',
+            quarantine_reason: 'Rotura de frío: 6.8 °C (> 4.0 °C)',
+            active_incident_code: 'INC-2026-0091', since: '2026-09-27T10:30:00Z'
+          }
+        ],
+        expired_orders_count: 6,
+        due_soon_orders_count: 14
+      }
+    });
+
+    const buildDetailFixture = () => ({
+      incident: {
+        id: 1,
+        ticket_code: 'INC-2026-0001',
+        status: 'PENDING_PARTS',
+        status_label: 'Pendiente de repuestos',
+        urgency: 'CRITICAL',
+        urgency_label: 'Crítica',
+        is_reopened: true,
+        reopened_at: '2026-10-02 11:30:00',
+        reopened_reason: 'La máquina volvió a fallar 2 horas después de la reparación del técnico.',
+        description: 'El compresor no arranca y los sándwiches superan los 9°C.',
+        report_channel: 'QR_CODE',
+        photo_url: null,
+        created_at: '2026-10-01 08:15:00',
+        updated_at: '2026-10-02 12:00:00'
+      },
+      location: {
+        id: 11,
+        name: 'Hospital del Mar',
+        code: 'SEDE-BCN-01',
+        address: 'Passeig Marítim 25-29, Barcelona',
+        floor_zone: 'Planta 1 - Urgencias',
+        has_physical_reception: true
+      },
+      machine: {
+        id: 10,
+        code: 'VEND-0101',
+        model: 'FAS Perla Fast Cold',
+        manufacturer: null,
+        type: 'PERISHABLE_FOOD',
+        type_label: 'Alimentos perecederos (Sándwiches y lácteos frescos)',
+        has_perishables: true
+      },
+      technician: {
+        assigned: true,
+        technician_id: 4,
+        name: 'Jordi Cruz',
+        operator_code: 'OP-BCN-04',
+        assigned_at: '2026-10-01 08:30:00',
+        assigned_by_name: 'Coordinación Central',
+        reassignment_reason: null
+      },
+      timeline: {
+        created_at: '2026-10-01 08:15:00',
+        assigned_at: '2026-10-01 08:30:00',
+        started_at: '2026-10-01 09:10:00',
+        paused_at: '2026-10-01 09:45:00',
+        resolved_at: null,
+        closed_at: null,
+        time_to_assign_minutes: 15,
+        time_to_first_response_minutes: 55,
+        total_elapsed_minutes: 1665
+      },
+      sla: {
+        has_sla_limit: true,
+        sla_limit_hours: 4,
+        is_active_countdown: true,
+        is_breached: true,
+        minutes_remaining: -65,
+        historical_balance: 'SLA superado hace 1 h 5 min',
+        sla_target_at: '2026-10-01 12:15:00'
+      },
+      technical_intervention: {
+        pause: { is_paused: true, reason: 'Fallo del compresor.', requested_parts: [] },
+        resolution: {
+          is_resolved: false, diagnosis: null, corrective_action: null,
+          replaced_parts_declared: false, replaced_parts: [], total_parts_cost: 0
+        },
+        cancellation: { is_cancelled: false, cancelled_at: null, cancelled_by_name: null, reason: null }
+      },
+      comments: [],
+      refund: { has_refund: false },
+      permissions: { can_assign: true, can_reassign: false, can_cancel: true, can_add_comment: true }
+    });
+
     const state = {
       incidents: createFixture(),
       failNext: false,
@@ -193,6 +779,237 @@
       items: [],
       pagination: { total: 0, limit: 1, offset: 0 }
     });
+
+    window.fetch = async (input, init = {}) => {
+      const url = requestUrl(input);
+      const method = (init.method ?? 'GET').toUpperCase();
+
+      if (url.includes('/coordinator/metrics/restocking')) {
+        return jsonResponse({ success: true, data: buildRestockingReport() });
+      }
+      if (url.includes('/coordinator/metrics/unit-economics')) {
+        return jsonResponse({ success: true, data: buildUnitEconomicsReport() });
+      }
+      if (url.includes('/coordinator/metrics/root-causes-pareto')) {
+        return jsonResponse({ success: true, data: buildParetoReport() });
+      }
+      if (url.includes('/coordinator/metrics/summary')) {
+        return jsonResponse({ success: true, data: buildSummary() });
+      }
+      if (url.includes('/coordinator/metrics/breakdown')) {
+        return jsonResponse({ success: true, data: buildBreakdown() });
+      }
+      if (url.includes('/coordinator/metrics/csat')) {
+        return jsonResponse({
+          success: true,
+          data: { summary: { responses: 0, average: null, distribution: {} }, by_site: [], by_technician: [], monthly_trend: [] }
+        });
+      }
+      if (url.includes('/coordinator/metrics')) {
+        return jsonResponse({ success: true, data: buildSummary() });
+      }
+      if (url.includes('/coordinator/map/active-incidents')) {
+        return jsonResponse({ success: true, data: { locations: buildMapSites() } });
+      }
+      if (url.includes('/coordinator/zones')) {
+        return jsonResponse({ success: true, data: { zones: buildZones(), unassigned_locations_count: 0 } });
+      }
+      if (url.includes('/coordinator/locations')) {
+        return jsonResponse({ success: true, data: buildLocations() });
+      }
+      if (url.includes('/coordinator/technicians/quadrants')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            technicians: [
+              { technician_id: 8, name: 'Laia Técnica de Ruta' },
+              { technician_id: 9, name: 'Jordi Técnico de Ruta' }
+            ]
+          }
+        });
+      }
+      if (url.includes('/coordinator/spare-parts/analytics')) {
+        return jsonResponse({ success: true, data: buildSparePartsAnalytics() });
+      }
+      if (url.includes('/coordinator/spare-parts/requests/pending-review')) {
+        return jsonResponse({ success: true, data: buildPendingReviews() });
+      }
+      if (url.includes('/coordinator/spare-parts/models')) {
+        return jsonResponse({ success: true, data: ['Sanden Vendo G-Drink', 'Necta Krea'] });
+      }
+      if (url.includes('/coordinator/spare-parts')) {
+        return jsonResponse({
+          success: true,
+          data: [
+            {
+              id: 1,
+              code: 'VALV-SOL-01',
+              name: 'Electroválvula de agua fría',
+              manufacturer: 'CEME',
+              category: 'HYDRAULIC',
+              reference_cost: 24.5,
+              compatible_models: ['Sanden Vendo G-Drink'],
+              is_active: true
+            }
+          ]
+        });
+      }
+      if (url.includes('/coordinator/audit-log')) {
+        return jsonResponse({ success: true, data: buildAuditEvents() });
+      }
+      if (url.includes('/coordinator/preventive/orders')) {
+        return jsonResponse({
+          success: true,
+          data: [
+            {
+              id: 1, order_code: 'ORD-PREV-2026-0001', machine_id: 1,
+              machine: { code: 'VEND-0101', model: 'Sanden Vendo G-Drink', is_perishable: true, machine_type: 'PERISHABLE_FOOD', floor_wing: 'Planta Baja - Urgencias' },
+              location_id: 11, location: { name: 'Hospital del Mar', floor_wing: 'Planta Baja - Urgencias' },
+              status: 'PENDING_ASSIGNMENT', order_type: 'ROUTINE',
+              scheduled_date: '2026-12-20', due_date: '2026-12-22', technician: null, result: null
+            },
+            {
+              id: 2, order_code: 'ORD-PREV-2026-0002', machine_id: 2,
+              machine: { code: 'VEND-0102', model: 'Necta Krea', is_perishable: false, machine_type: 'COFFEE', floor_wing: 'Planta 1 - Hall' },
+              location_id: 12, location: { name: 'Campus Nord UPC', floor_wing: 'Planta 1 - Hall' },
+              status: 'COMPLETED', order_type: 'ROUTINE',
+              scheduled_date: '2026-12-10', due_date: '2026-12-12',
+              technician: { name: 'Laia Técnica de Ruta', operator_code: 'OP-BCN-01' }, result: 'CONFORME'
+            }
+          ]
+        });
+      }
+      if (url.includes('/coordinator/preventive/dashboard')) {
+        return jsonResponse({ success: true, data: buildPreventiveDashboard() });
+      }
+      if (url.includes('/coordinator/sanitary-spoilage-records')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            kpis: {
+              active_quarantined_machines_count: 0,
+              total_records_count: 2,
+              total_discarded_units_count: 12,
+              total_estimated_loss_eur: 45.5
+            },
+            active_quarantined_machines: [],
+            records: [
+              {
+                id: 1, record_code: 'ACTA-MERMA-2026-0001', certificate_code: 'CERT-2026-0101',
+                created_at: '2026-12-14 10:40:00', machine_code: 'VEND-0101',
+                machine_model: 'Sanden Vendo G-Drink', location_name: 'Hospital del Mar',
+                quarantine_origin: 'THERMAL_BREAK', discarded_units_count: 8,
+                affected_batch_codes: ['LOTE-1', 'LOTE-2'], disposal_method: 'INCINERATION',
+                technician_name: 'Laia Técnica de Ruta', estimated_merchandise_loss_eur: 32.5,
+                loss_adjusted_by_name: null, temperature_max_c: 9.2, temperature_min_c: 5.1
+              },
+              {
+                id: 2, record_code: 'ACTA-MERMA-2026-0002', certificate_code: 'CERT-2026-0102',
+                created_at: '2026-12-13 09:15:00', machine_code: 'VEND-0102',
+                machine_model: 'Necta Krea', location_name: 'Campus Nord UPC',
+                quarantine_origin: 'EXPIRY', discarded_units_count: 4,
+                affected_batch_codes: ['LOTE-3'], disposal_method: 'ORGANIC',
+                technician_name: 'Jordi Técnico de Ruta', estimated_merchandise_loss_eur: 13.0,
+                loss_adjusted_by_name: null, temperature_max_c: 4.0, temperature_min_c: 3.2
+              }
+            ]
+          }
+        });
+      }
+      if (url.includes('/coordinator/incidents/') && url.includes('/detail')) {
+        return jsonResponse({ success: true, data: buildDetailFixture() });
+      }
+      if (url.includes('/troubleshooting-guides/by-model')) {
+        return jsonResponse({ success: true, data: { guides: [], sanitary_cold_warning_for_machine: false } });
+      }
+      if (url.includes('/coordinator/root-causes')) {
+        return jsonResponse({ success: true, data: { items: [] } });
+      }
+      if (url.includes('/coordinator/machines')) {
+        return jsonResponse({
+          success: true,
+          data: [
+            {
+              id: 1, code: 'VEND-0101', model: 'Sanden Vendo G-Drink',
+              machine_type: 'PERISHABLE_FOOD', location_id: 11,
+              location_name: 'Hospital del Mar', location_site_code: 'SEDE-BCN-01',
+              floor_wing: 'Planta Baja - Urgencias', notes: 'Máquina de bebidas frías',
+              is_active: true, has_active_ticket: false, is_in_warranty: false
+            },
+            {
+              id: 2, code: 'VEND-0102', model: 'Necta Krea',
+              machine_type: 'HOT_DRINKS', location_id: 12,
+              location_name: 'Campus Nord UPC', location_site_code: 'SEDE-BCN-02',
+              floor_wing: 'Planta 1 - Hall', notes: '',
+              is_active: true, has_active_ticket: false, is_in_warranty: false
+            }
+          ]
+        });
+      }
+      if (url.includes('/coordinator/product-loading-orders')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            kpis: {
+              pending_picking_count: 1,
+              dispatched_count: 1,
+              confirmed_in_route_count: 1,
+              reconciled_today_count: 0
+            },
+            orders: [
+              {
+                id: 1,
+                order_code: 'OC-2026-001',
+                restocker_name: 'Lucía Reponedora BCN',
+                status: 'PENDING_PICKING',
+                status_label: 'En preparación',
+                active_items_count: 3,
+                total_requested_qty: 24,
+                total_dispatched_qty: 0,
+                created_at: '2026-12-16 08:00:00'
+              }
+            ]
+          }
+        });
+      }
+      if (url.includes('/coordinator/restocker-van-stocks')) {
+        return jsonResponse({ success: true, data: { kpis: {}, stocks: [] } });
+      }
+      if (url.includes('/coordinator/restock-visits')) {
+        return jsonResponse({ success: true, data: { kpis: {}, visits: [] } });
+      }
+      if (url.includes('/coordinator/cash-collections')) {
+        return jsonResponse({ success: true, data: { kpis: {}, collections: [] } });
+      }
+      if (url.includes('/coordinator/products')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            products: [],
+            kpis: {
+              total_products: 0,
+              active_products: 0,
+              cold_chain_products: 0,
+              consumable_and_ingredient_products: 0
+            }
+          }
+        });
+      }
+      if (url.includes('/coordinator/users')) {
+        return jsonResponse({
+          success: true,
+          data: [
+            { id: 8, name: 'Laia Técnica de Ruta', email: 'laia.ruta@vendguard.internal', role: 'TECHNICIAN', is_active: true, active_assigned_incidents_count: 1, warranty_incidents_count: 1, is_on_call: true, telegram_linked: true },
+            { id: 9, name: 'Lucía Reponedora BCN', email: 'lucia.repostaje@vendguard.internal', role: 'RESTOCKER', is_active: true },
+            { id: 10, name: 'Sara Coordinadora', email: 'coordinacion@vendguard.internal', role: 'COORDINATOR', is_active: true }
+          ]
+        });
+      }
+
+      return jsonResponse({ success: true, data: {} });
+    };
+
+    api.setToken('harness-coordinator-token');
 
     store.state.user = {
       id: 1,
@@ -282,7 +1099,8 @@
       shellPresent: document.querySelector('.vg-coord-shell') !== null,
       triageTablePresent: document.querySelector('.vg-triage-table') !== null,
       bannerPresent: document.querySelector('.vg-sla-alert-banner') !== null,
-      kpiCards: document.querySelectorAll('[data-testid="triage-kpi-grid"] .vg-btn.vg-kpi-card').length
+      kpiCards: document.querySelectorAll('[data-testid="triage-kpi-grid"] .vg-btn.vg-kpi-card').length,
+      chartEngine: typeof window.Chart === 'function'
     };
     window.__harnessReady = true;
   </script>

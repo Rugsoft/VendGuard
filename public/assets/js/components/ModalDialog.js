@@ -198,24 +198,24 @@ export const ModalDialog = {
           aria-modal="true"
           :aria-labelledby="titleId"
           tabindex="-1"
-          style="background-color: #ffffff; border-radius: var(--radius-card, 8px); box-shadow: var(--shadow-modal, 0 12px 32px rgba(0, 0, 0, 0.15)); width: 100%; max-height: 90vh; display: flex; flex-direction: column; border: 1px solid var(--color-hairline, #c8cfda); outline: none; overflow: hidden;"
+          style="background-color: var(--color-surface-card); border-radius: var(--radius-card); box-shadow: var(--shadow-modal); width: 100%; max-height: 90vh; display: flex; flex-direction: column; border: 1px solid var(--color-hairline); outline: none; overflow: hidden;"
           :style="{ maxWidth: maxWidthPx }"
         >
           <!-- Header -->
           <div
-            style="padding: 16px 20px; border-bottom: 1px solid var(--color-hairline, #c8cfda); display: flex; align-items: flex-start; justify-content: space-between; background-color: #ffffff;"
+            style="padding: 16px 20px; border-bottom: 1px solid var(--color-hairline); display: flex; align-items: flex-start; justify-content: space-between; background-color: var(--color-surface-card);"
           >
             <div>
               <slot name="header">
                 <h3
                   :id="titleId"
-                  style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 18px; font-weight: 600; color: var(--color-ink, #000000); margin: 0;"
+                  style="font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--color-ink); margin: 0;"
                 >
                   {{ title }}
                 </h3>
                 <p
                   v-if="subtitle"
-                  style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d); margin: 4px 0 0 0;"
+                  style="font-family: var(--font-body); font-size: 13px; color: var(--color-ink-muted); margin: 4px 0 0 0;"
                 >
                   {{ subtitle }}
                 </p>
@@ -233,7 +233,7 @@ export const ModalDialog = {
 
           <!-- Body / Content -->
           <div
-            style="padding: 20px; overflow-y: auto; flex: 1 1 auto; font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-slate, #2c333f); line-height: 1.5;"
+            style="padding: 20px; overflow-y: auto; flex: 1 1 auto; font-family: var(--font-body); font-size: 14px; color: var(--color-slate); line-height: 1.5;"
           >
             <slot></slot>
           </div>
@@ -241,7 +241,7 @@ export const ModalDialog = {
           <!-- Footer (Optional) -->
           <div
             v-if="$slots.footer"
-            style="padding: 12px 20px; border-top: 1px solid var(--color-hairline, #c8cfda); background-color: #fafbfc; display: flex; align-items: center; justify-content: flex-end; gap: 10px;"
+            style="padding: 12px 20px; border-top: 1px solid var(--color-hairline); background-color: var(--color-canvas); display: flex; align-items: center; justify-content: flex-end; gap: 10px;"
           >
             <slot name="footer"></slot>
           </div>

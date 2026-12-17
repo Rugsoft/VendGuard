@@ -140,6 +140,9 @@ assert('1.8 Dogma Vanilla: todos los imports son relativos al proyecto',
   importedModules.length > 0 && importedModules.every((specifier) => specifier.startsWith('./') || specifier.startsWith('../')),
   `imports reales: ${JSON.stringify(importedModules)}`);
 
+assert('1.9 Registra VgIcon para los iconos del hilo',
+  IncidentCommentThreadModal.components?.VgIcon?.name === 'VgIcon');
+
 // ─── Grupo 2: Cabecera contextual fija (RF-01.4) ────────────────────────────
 console.log('\n--- Grupo 2: Cabecera contextual fija (RF-01.4) ---');
 
@@ -175,18 +178,18 @@ assert('2.7 El cuerpo declara scroll vertical independiente',
   /data-testid="incident-comment-body"[^>]*overflow-y: auto/.test(template)
     && /data-testid="incident-comment-body"[^>]*min-height: 0/.test(template));
 
-assert('2.8 El cuerpo se apoya en el lienzo del sistema (canvas #f9fafb)',
-  /data-testid="incident-comment-body"[^>]*background-color: var\(--color-canvas, #f9fafb\)/.test(template));
+assert('2.8 El cuerpo se apoya en el lienzo del sistema (--color-canvas)',
+  /data-testid="incident-comment-body"[^>]*background-color: var\(--color-canvas\)/.test(template));
 
 assert('2.9 El pie es fijo y ofrece la acción de cierre',
   /data-testid="incident-comment-footer"\s*\n?\s*style="flex: 0 0 auto/.test(template.replace(/\s+style=/g, ' style='))
     && template.includes('data-testid="incident-comment-footer-close"'));
 
-assert('2.10 El marco usa los tokens Docker de tarjeta, borde y radios (docs/design.md)',
-  template.includes('border-radius: var(--radius-card, 8px)')
-    && template.includes('border: 1px solid var(--color-hairline, #c8cfda)')
-    && template.includes('border-radius: var(--radius-interactive, 4px)')
-    && template.includes("var(--font-body, Inter, sans-serif)"));
+assert('2.10 El marco usa los tokens de tarjeta, borde y radios sin fallbacks hex',
+  template.includes('border-radius: var(--radius-card)')
+    && template.includes('border: 1px solid var(--color-hairline)')
+    && template.includes('border-radius: var(--radius-interactive)')
+    && template.includes('var(--font-body)'));
 
 // ─── Grupo 4: Cabecera reactiva antes de que el hilo esté cargado ────────────
 console.log('\n--- Grupo 4: Cabecera reactiva y datos del expediente ---');
@@ -346,6 +349,10 @@ assert('7.3 El diálogo declara su rol accesible y el bloqueo de scroll del fond
   template.includes('role="dialog"')
     && template.includes('aria-modal="true"')
     && componentSource.includes("document.body.style.overflow = isOpen ? 'hidden' : ''"));
+
+assert('7.4 El componente queda sin emojis ni hex y usa tokens del sistema',
+  !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(componentSource)
+    && !/#[0-9a-fA-F]{3,8}\b/.test(componentSource));
 
 // ---------------------------------------------------------------------
 // 8. RNF-03 · Cabecera responsive para uso a una mano en pantallas estrechas
