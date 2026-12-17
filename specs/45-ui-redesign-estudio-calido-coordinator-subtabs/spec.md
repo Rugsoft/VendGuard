@@ -1,14 +1,14 @@
 # ESPECIFICACIÓN FUNCIONAL: PARIDAD «ESTUDIO CÁLIDO» EN SUBCOMPONENTES DE COORDINACIÓN Y GRÁFICAS CHART.JS (OLEADA 1b)
 
-**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)  
-**Módulo:** 45 · Paridad Visual «Estudio Cálido» en Subcomponentes Internos de Coordinación, Modales y Gráficas `Chart.js` (Oleada 1b)  
-**Documento Canónico:** `specs/45-ui-redesign-estudio-calido-coordinator-subtabs/spec.md` (y su espejo `specs/functional/ui_redesign_estudio_calido_coordinator_subtabs_spec.md`)  
-**Contrato Técnico Asociado:** [`specs/technical/ui_redesign_estudio_calido_subtabs_contract.md`](../technical/ui_redesign_estudio_calido_subtabs_contract.md)  
-**Rama de Trabajo:** `re-design-coordinator-subtabs` (creada desde `new-design`)  
-**Versión:** 1.2 · Cierre Completo de Desambiguación (`Q1`–`Q6`) y Auditoría QA Profunda (`QA-1`–`QA-9`)  
-**Estado:** Especificación Funcional v1.2 aprobada por el Product Owner el 2026-12-16 · Puerta de Aprobación SDD Fase 2 superada  
-**Fecha:** Diciembre 2026  
-**Origen:** Hoja de ruta [`docs/roadmap_rediseno_estudio_calido.md`](../../docs/roadmap_rediseno_estudio_calido.md) (`O1B`) y definición funcional consensuada con el Product Owner (Enfoque A + 4 criterios de diseño *Operate*)  
+**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)
+**Módulo:** 45 · Paridad Visual «Estudio Cálido» en Subcomponentes Internos de Coordinación, Modales y Gráficas `Chart.js` (Oleada 1b)
+**Documento Canónico:** `specs/45-ui-redesign-estudio-calido-coordinator-subtabs/spec.md` (y su espejo `specs/functional/ui_redesign_estudio_calido_coordinator_subtabs_spec.md`)
+**Contrato Técnico Asociado:** [`specs/technical/ui_redesign_estudio_calido_subtabs_contract.md`](../technical/ui_redesign_estudio_calido_subtabs_contract.md)
+**Rama de Trabajo:** `re-design-coordinator-subtabs` (creada desde `new-design`)
+**Versión:** 1.2 · Cierre Completo de Desambiguación (`Q1`–`Q6`) y Auditoría QA Profunda (`QA-1`–`QA-9`)
+**Estado:** Especificación Funcional v1.2 aprobada por el Product Owner el 2026-12-16 · Puerta de Aprobación SDD Fase 2 superada
+**Fecha:** Diciembre 2026
+**Origen:** Hoja de ruta [`docs/roadmap_rediseno_estudio_calido.md`](../../docs/roadmap_rediseno_estudio_calido.md) (`O1B`) y definición funcional consensuada con el Product Owner (Enfoque A + 4 criterios de diseño *Operate*)
 **Alineación Constitucional:**
 - **Art. I (Supremacía SDD e inadmisibilidad de código simulado):** Ninguna línea de código productivo (`src/`, `public/`), prueba (`tests/`), plan (`plan.md`, `tasks.md`) ni documento ODD (`odd/tasks/`) se modificará antes de la aprobación expresa de esta especificación por parte del Product Owner (Puerta SDD Fase 2). Todos los subcomponentes, tablas, modales y gráficas continúan consumiendo los datos reales de la API PostgreSQL/Supabase sin *mocks*, stubs ni atajos simulados.
 - **Art. II (Precaución y prioridad sanitaria absoluta):** Las alertas de rotura de cadena de frío, cuarentenas sanitarias, mermas APPCC, retiradas de lote y brechas SLA críticas conservan máxima prominencia visual en carmesí contenido de alto contraste (`--color-error-text: #8c2d27` sobre `--color-error-bg: #fceceb` con borde `--color-error-border: #c95b54`, y `--color-chart-crimson: #a83c35` con contraste `6,24:1` en gráficas `Chart.js` y mapa territorial).
@@ -115,28 +115,28 @@ Completar la **paridad visual «Estudio Cálido»** en todo el canal de Coordina
 ## 3. Historias de Usuario
 
 ### HU-01: Coherencia Visual «Estudio Cálido» en Todas las Subpestañas y Modales
-> **Como** Coordinador del Servicio (`COORDINATOR`),  
-> **quiero** que todas las subpestañas de Flota, Planogramas, Cargas y Rutas, Preventivo, Repuestos, Taller, Auditoría, Administración y sus modales compartan exactamente la paleta, bordes hairline, tipografía e iconografía SVG lineal de *Triaje y Avisos*,  
+> **Como** Coordinador del Servicio (`COORDINATOR`),
+> **quiero** que todas las subpestañas de Flota, Planogramas, Cargas y Rutas, Preventivo, Repuestos, Taller, Auditoría, Administración y sus modales compartan exactamente la paleta, bordes hairline, tipografía e iconografía SVG lineal de *Triaje y Avisos*,
 > **para** trabajar en toda la consola sin saltos visuales ni restos del diseño azul eléctrico y emojis heredados.
 
 ### HU-02: Lectura Clara y Accesible en Gráficas `Chart.js` y Mapa Territorial
-> **Como** Coordinador del Servicio (`COORDINATOR`),  
-> **quiero** que los gráficos de Pareto 80/20, BI de Reposición, Unit Economics BI y la leyenda del Mapa Territorial usen la paleta pastel empolvada de «Estudio Cálido» con suficiente contraste y tooltips legibles,  
+> **Como** Coordinador del Servicio (`COORDINATOR`),
+> **quiero** que los gráficos de Pareto 80/20, BI de Reposición, Unit Economics BI y la leyenda del Mapa Territorial usen la paleta pastel empolvada de «Estudio Cálido» con suficiente contraste y tooltips legibles,
 > **para** distinguir de un vistazo categorías ordinarias, alertas sanitarias térmicas (Art. II) y umbrales críticos sin perder legibilidad ni estabilidad al cambiar de pestaña.
 
 ### HU-03: Tablas Secundarias, Cabeceras y Estados Vacíos Predecibles
-> **Como** Coordinador del Servicio (`COORDINATOR`),  
-> **quiero** que las tablas secundarias alineen sus cifras con tipografía tabular, tengan cabeceras limpias sin rejillas ruidosas y muestren estados vacíos claros cuando no haya registros,  
+> **Como** Coordinador del Servicio (`COORDINATOR`),
+> **quiero** que las tablas secundarias alineen sus cifras con tipografía tabular, tengan cabeceras limpias sin rejillas ruidosas y muestren estados vacíos claros cuando no haya registros,
 > **para** escanear listados de repuestos, órdenes preventivas, auditoría y liquidaciones con el mismo ritmo visual que la tabla de Triaje.
 
 ### HU-04: Continuidad de Componentes Compartidos e Impresión A4
-> **Como** usuario de Sede, Técnico de Campo o Coordinador que imprime actas, albaranes o lotes QR,  
-> **quiero** que los modales compartidos y las vistas de impresión sigan funcionando exactamente igual en pantalla y en papel A4,  
+> **Como** usuario de Sede, Técnico de Campo o Coordinador que imprime actas, albaranes o lotes QR,
+> **quiero** que los modales compartidos y las vistas de impresión sigan funcionando exactamente igual en pantalla y en papel A4,
 > **para** que la limpieza visual en Coordinación no rompa ningún documento oficial ni flujo de campo.
 
 ### HU-05: Gobernanza Automática de Deuda Cromática y Cero Emojis
-> **Como** equipo de ingeniería y QA de VendGuard,  
-> **quiero** reducir el techo de `DesignTokenDebtRatchetTest.mjs` por debajo de `904` literales, añadir una guarda automática contra emojis en el canal de Coordinación y validar el contraste `--color-chart-*` en `WcagContrastTest.mjs`,  
+> **Como** equipo de ingeniería y QA de VendGuard,
+> **quiero** reducir el techo de `DesignTokenDebtRatchetTest.mjs` por debajo de `904` literales, añadir una guarda automática contra emojis en el canal de Coordinación y validar el contraste `--color-chart-*` en `WcagContrastTest.mjs`,
 > **para** impedir regresiones visuales en futuras funcionalidades sobre Coordinación.
 
 ---
@@ -186,7 +186,7 @@ Completar la **paridad visual «Estudio Cálido»** en todo el canal de Coordina
 ## 6. Fronteras Explícitas Fuera de Alcance (*Non-Goals*, Art. VI)
 
 Quedan expresamente **fuera** del alcance de este Módulo 45:
-1. Cualquier cambio en backend PHP (`src/`), endpoints REST, contratos JSON o esquema PostgreSQL/Supabase (cero DDL).
+1. Cualquier cambio en backend PHP (`src/`), endpoints REST, contratos JSON o esquema PostgreSQL/Supabase (cero DDL). *Excepción documentada (H-45-UI-06):* `src/Core/Domain/Service/NativeSvgQrRenderer.php` retira los emojis de las etiquetas SVG del QR; no altera endpoints, contratos JSON ni DDL.
 2. Rediseño estructural o reorganización de layout, columnas o flujos de pestañas y modales internos (M45 aplica exclusivamente **paridad de sistema visual**).
 3. Rediseño de las vistas exclusivas de Oleadas 2–5: `LocationPortalView.js`, `MachineCard.js`, `LocationServiceHistoryTab.js`, `LocationRefundsTab.js`, `SiteSanitaryStatusTab.js`, `SiteGlobalCertificateModal.js`, `SiteMonthlySlaReportModal.js`, `TechnicianRouteView.js`, `TechnicianMetricsView.js`, `TechnicianPreventiveRouteTab.js`, `TechnicianVanStockPanel.js`, `RestockerRouteView.js`, `QrReportView.js` y `PublicRefundTrackingView.js`.
 4. Eliminación de `MACHINE_TYPE_ICONS` / `INCIDENT_CATEGORIES.icon` en `IncidentStatusPermissions.js` o de la propiedad heredada `.icon` en `PreventiveLabels.js` (permanecen para no romper Oleadas 2–5 hasta su respectiva oleada).

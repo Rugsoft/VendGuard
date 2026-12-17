@@ -1,9 +1,9 @@
 # Plan de Tareas de Implementación (`tasks.md`): Paridad «Estudio Cálido» en Subcomponentes de Coordinación y Gráficas `Chart.js` (`45-ui-redesign-estudio-calido-coordinator-subtabs`)
 
-**Módulo:** `45-ui-redesign-estudio-calido-coordinator-subtabs` (Oleada 1b · Enfoque A en 3 Bloques)  
+**Módulo:** `45-ui-redesign-estudio-calido-coordinator-subtabs` (Oleada 1b · Enfoque A en 3 Bloques)
 **Versión:** 1.2 (Alineado con `spec.md` v1.2, `plan.md` v1.2 y contrato técnico v1.2: `D1`–`D5`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-9`)<br>
 **Estado:** v1.2 · Puerta SDD Fase 2 superada · Cerrado (`10/10` tareas; salvedad de herramienta en DoD 5 / RF-06.3 documentada en `T-M45-09`)<br>
-**Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG AA / 1.4.11 y Deuda Cromática  
+**Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG AA / 1.4.11 y Deuda Cromática
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
 ---

@@ -1,6 +1,6 @@
 # Feature: Paridad «Estudio Cálido» en Subcomponentes Internos de Coordinación y Gráficas Chart.js (Módulo 45 · Oleada 1b)
 
-**Rama:** `re-design-coordinator-subtabs` (creada desde `new-design`) · **Entrega:** 10 tareas (`T-M45-01` a `T-M45-10`, Enfoque A en 3 bloques) · **Batería:** `php tests/run_all.php` y pruebas unitarias/Chromium.  
+**Rama:** `re-design-coordinator-subtabs` (creada desde `new-design`) · **Entrega:** 10 tareas (`T-M45-01` a `T-M45-10`, Enfoque A en 3 bloques) · **Batería:** `php tests/run_all.php` y pruebas unitarias/Chromium.
 **Fuente de verdad:** [`specs/45-ui-redesign-estudio-calido-coordinator-subtabs/spec.md`](../../specs/45-ui-redesign-estudio-calido-coordinator-subtabs/spec.md) `v1.2` (`D1`–`D5`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-9`), [`plan.md`](../../specs/45-ui-redesign-estudio-calido-coordinator-subtabs/plan.md) `v1.2`, [`tasks.md`](../../specs/45-ui-redesign-estudio-calido-coordinator-subtabs/tasks.md) `v1.2`, espejo [`ui_redesign_estudio_calido_coordinator_subtabs_spec.md`](../../specs/functional/ui_redesign_estudio_calido_coordinator_subtabs_spec.md) y contrato técnico [`ui_redesign_estudio_calido_subtabs_contract.md`](../../specs/technical/ui_redesign_estudio_calido_subtabs_contract.md).
 
 ## Specs

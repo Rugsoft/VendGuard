@@ -1,10 +1,10 @@
 # Plan de Implementación Técnica: Paridad «Estudio Cálido» en Subcomponentes de Coordinación y Gráficas `Chart.js` (`45-ui-redesign-estudio-calido-coordinator-subtabs`)
 
-**Módulo:** `45-ui-redesign-estudio-calido-coordinator-subtabs` (Oleada 1b · Paridad Visual en Subcomponentes Internos, Modales y Gráficas `Chart.js`)  
+**Módulo:** `45-ui-redesign-estudio-calido-coordinator-subtabs` (Oleada 1b · Paridad Visual en Subcomponentes Internos, Modales y Gráficas `Chart.js`)
 **Versión:** 1.2 (Alineado con `spec.md` v1.2: `D1`–`D5`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-9`)<br>
 **Estado:** Plan Técnico v1.2 · Puerta SDD Fase 2 superada · Listo para Ejecución SDD (Fases 3–4)<br>
-**Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)  
-**Especificación Funcional:** [`specs/45-ui-redesign-estudio-calido-coordinator-subtabs/spec.md`](./spec.md) (`v1.2`) · [`specs/functional/ui_redesign_estudio_calido_coordinator_subtabs_spec.md`](../functional/ui_redesign_estudio_calido_coordinator_subtabs_spec.md)  
+**Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)
+**Especificación Funcional:** [`specs/45-ui-redesign-estudio-calido-coordinator-subtabs/spec.md`](./spec.md) (`v1.2`) · [`specs/functional/ui_redesign_estudio_calido_coordinator_subtabs_spec.md`](../functional/ui_redesign_estudio_calido_coordinator_subtabs_spec.md)
 **Contrato Técnico:** [`specs/technical/ui_redesign_estudio_calido_subtabs_contract.md`](../technical/ui_redesign_estudio_calido_subtabs_contract.md) (`v1.2`)
 
 ---

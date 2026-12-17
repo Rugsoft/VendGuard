@@ -1,11 +1,11 @@
 # CONTRATO TÉCNICO: PARIDAD «ESTUDIO CÁLIDO» EN SUBCOMPONENTES DE COORDINACIÓN Y GRÁFICAS CHART.JS (MÓDULO 45)
 
-**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)  
-**Módulo:** 45 · Paridad Visual «Estudio Cálido» en Subcomponentes Internos de Coordinación, Modales y Gráficas `Chart.js` (Oleada 1b)  
-**Especificación Funcional:** [`specs/45-ui-redesign-estudio-calido-coordinator-subtabs/spec.md`](../45-ui-redesign-estudio-calido-coordinator-subtabs/spec.md)  
-**Versión:** 1.2 · Actualizado con Resoluciones `Q1`–`Q6` y Auditoría QA Profunda (`QA-1`–`QA-9`)  
-**Estado:** Contrato Técnico v1.2 aprobado por el Product Owner el 2026-12-16 · Puerta de Aprobación SDD Fase 2 superada  
-**Fecha:** Diciembre 2026  
+**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)
+**Módulo:** 45 · Paridad Visual «Estudio Cálido» en Subcomponentes Internos de Coordinación, Modales y Gráficas `Chart.js` (Oleada 1b)
+**Especificación Funcional:** [`specs/45-ui-redesign-estudio-calido-coordinator-subtabs/spec.md`](../45-ui-redesign-estudio-calido-coordinator-subtabs/spec.md)
+**Versión:** 1.2 · Actualizado con Resoluciones `Q1`–`Q6` y Auditoría QA Profunda (`QA-1`–`QA-9`)
+**Estado:** Contrato Técnico v1.2 aprobado por el Product Owner el 2026-12-16 · Puerta de Aprobación SDD Fase 2 superada
+**Fecha:** Diciembre 2026
 
 ---
 
