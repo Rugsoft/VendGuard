@@ -237,7 +237,7 @@ export const CoordinatorFleetTab = {
             v-model="searchQuery"
             type="text"
             class="vg-input"
-            placeholder="Buscar por código (ej: VEND-0101), modelo o planta..."
+            placeholder="Buscar código, modelo o planta..."
             style="height: 34px; font-size: 13px;"
           />
         </div>

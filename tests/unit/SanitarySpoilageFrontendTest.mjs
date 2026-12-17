@@ -682,6 +682,10 @@ assert('6.10 Mobile spoilage layout orders historical records above quarantine a
   && /@media \(max-width: 1023px\)[\s\S]*?\.vg-spoilage-kpi-grid\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(stylesSource)
   && /@media \(max-width: 1023px\)[\s\S]*?\.vg-spoilage-filters\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(stylesSource));
 
+assert('6.11 Official act meta grid adapts to narrow screens so labels never overlap',
+  /\.vg-spoilage-act-sheet__meta\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(88px,\s*1fr\)\)/.test(actSource)
+  && /\.vg-spoilage-act-sheet__meta-label\s*\{[^}]*overflow-wrap:\s*break-word/.test(actSource));
+
 assert('7.1 The three seeded evidence photos exist in the versioned assets tree',
   seedEvidencePaths.every((path) => existsSync(path)),
   seedEvidencePaths.filter((path) => !existsSync(path)).join(', '));

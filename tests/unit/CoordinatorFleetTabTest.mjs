@@ -234,6 +234,10 @@ async function runTests() {
   assert('5.4 El buscador de máquinas deja sitio al placeholder completo',
     fleetTemplate.includes('flex: 1 1 320px; max-width: 420px;'));
 
+  assert('5.5 El buscador usa un placeholder conciso que cabe en móvil',
+    fleetTemplate.includes('placeholder="Buscar código, modelo o planta..."')
+    && !fleetTemplate.includes('Buscar por código (ej: VEND-0101)'));
+
   // =====================================================================
   // Resumen Final
   // =====================================================================

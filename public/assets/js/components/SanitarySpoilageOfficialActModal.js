@@ -58,7 +58,7 @@ const PRINT_STYLES = `
 }
 .vg-spoilage-act-sheet__meta {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
   gap: 8px;
   border: 1px solid var(--color-hairline);
   border-radius: 4px;
@@ -71,6 +71,7 @@ const PRINT_STYLES = `
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-ink-muted);
+  overflow-wrap: break-word;
 }
 .vg-spoilage-act-sheet__meta-value {
   font-size: 12px;
