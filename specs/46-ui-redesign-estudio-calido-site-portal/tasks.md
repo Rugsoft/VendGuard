@@ -1,0 +1,154 @@
+# Plan de Tareas de Implementación (`tasks.md`): Rediseño «Estudio Cálido» del Portal de Sede B2B (`46-ui-redesign-estudio-calido-site-portal`)
+
+**Módulo:** `46-ui-redesign-estudio-calido-site-portal` (Oleada 2 · Enfoque A en 3 Bloques)
+**Versión:** 1.4 (Alineado con `spec.md` v1.4, `plan.md` v1.4 y contrato técnico v1.4: `D1`–`D5`, `C1`–`C6`, `Q1`–`Q8`, `QA-1`–`QA-15`)<br>
+**Estado:** v1.4 · Puerta SDD Fase 2 superada · Pendiente de ejecución (`0/9` tareas)<br>
+**Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG AA y Deuda Cromática
+**Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
+
+---
+
+## Resumen de Fases y Grafo de Dependencias
+
+```mermaid
+flowchart LR
+    T1["T-M46-01: VgIcon (61),\nIncidentStatusPermissions y sw v43"] --> T2["T-M46-02: App.js, AppNavbar.js\ny styles.css (cáscara + print certs)"]
+    T2 --> T3["T-M46-03: LocationPortalView\ny MachineCard (Art. II + Q4/Q5/Q8)"]
+    T3 --> T4["T-M46-04: SiteSanitaryStatusTab\ny 2 Certificados (Escape/Reintentar)"]
+    T4 --> T5["T-M46-05: IncidentReportModal,\nImagePreview, Reopen y Ratchet <= 531"]
+    T5 --> T6["T-M46-06: 4 Superficies 0-Hex\n(Refunds, History, SLA, CSAT)"]
+    T6 --> T7["T-M46-07: Guarda Cero Emojis (12)\ny docs/design.md"]
+    T7 --> T8["T-M46-08: Certificación Chromium\n4 Viewports + E1..E4"]
+    T8 --> T9["T-M46-09: Batería Global,\nSHA-256 y Trazabilidad"]
+```
+
+| Tarea | Bloque | Descripción Resumida | Estado |
+| :--- | :---: | :--- | :---: |
+| **`T-M46-01`** | B1 | `VgIcon.js` (`59` → `61`: `coffee`, `cup-soda`), puente `IncidentStatusPermissions.js` (`MACHINE_TYPE_VG_ICONS` + `vgIcon`), `public/sw.js` → `v43` y suites `VgIconTest.mjs`, `IncidentStatusPermissionsUtilTest.mjs`, `OfflinePwaAssetsAndUiGuardTest.mjs` + suites congeladas | ⏳ Pendiente |
+| **`T-M46-02`** | B1 | Cáscara consolidada `App.js` + `AppNavbar.js` (`isSiteAuthenticated`, sin píldora duplicada, `.vg-navbar__action-btn` `>= 44 px` en `<= 640 px`, cierre de credenciales) y reglas `styles.css` (`.vg-location-portal-*`, tira `360 px`, `.vg-machine-card*`, `.vg-csat-star--active`, `@media print` `.vg-cert-printable-container`) | ⏳ Pendiente |
+| **`T-M46-03`** | B1 | Rediseño editorial `LocationPortalView.js` (`51` hex, `10` em → `0`; State A, cabecera única, 4 pestañas subrayadas, error inline `Q4`/`E1`, `btn-clear-machines-filter` `Q8`, deep link `E3`) y `MachineCard.js` (`31` hex, `7` em → `0`; 3 zonas, `cardBorderColor` determinista, corrección `isPerishable`, prioridad Art. II `Q5`) + alineación de suites | ⏳ Pendiente |
+| **`T-M46-04`** | B2 | Migración `SiteSanitaryStatusTab.js` (`92` hex, `17` em → `0`; primitivas M45, tabla 7 cols `.vg-table-wrap`, `SEASONAL_PAUSE`/`DESCONOCIDO` neutros, error inline `Q4`/`E1`, `btn-clear-sanitary-filter` `Q8`), `SanitaryCertificateModal.js` (`53` hex, `4` em → `0`) y `SiteGlobalCertificateModal.js` (`55` hex, `7` em → `0`, `Escape` + *Reintentar* + guarda `E2`, A4 intacto) + `SiteSanitaryComponentsTest.mjs` | ⏳ Pendiente |
+| **`T-M46-05`** | B2 | Migración `IncidentReportModal.js` (`49` hex, `5` em → `0`), `ImagePreview.js` (`17` hex → `0`, Art. V.5, `QA-10`) y `ReopenTicketModal.js` (`24` hex, `2` em → `0`) + rebaja `CEILING <= 531` en `DesignTokenDebtRatchetTest.mjs` + `auditoria_arquitectura_triage.md` §6 + `ReopenTicketModalTest.mjs` | ⏳ Pendiente |
+| **`T-M46-06`** | B3 | Barrido `0` emojis y paridad M45 en las 4 superficies ya en `0` hex: `LocationRefundsTab.js` (`3` em → `0`, error inline `Q4`), `LocationServiceHistoryTab.js` (`3` em → `0`), `SiteMonthlySlaReportModal.js` (`3` em → `0`) y `SatisfactionSurveyModal.js` (`1` `★` → `<VgIcon name="star">` relleno + `.vg-textarea`, `QA-12`) + alineación de suites | ⏳ Pendiente |
+| **`T-M46-07`** | B3 | Creación de `tests/unit/LocationPortalZeroEmojiGuardTest.mjs` (12 archivos exclusivos, auto-pruebas sintéticas, no-consumo `.icon`/`MACHINE_TYPE_ICONS`, exclusión `PendingInfoPauseModal.js`) y actualización de `docs/design.md` (cierre Oleada 2) | ⏳ Pendiente |
+| **`T-M46-08`** | B3 | Suite Chromium dedicada en 4 viewports (`site_portal_estudio_calido_layout_harness.html`, `SitePortalEstudioCalidoLayoutBrowserRunner.mjs`, `SitePortalEstudioCalidoLayoutBrowserTest.php`) cubriendo State A, 4 pestañas, modales, `@media print` `.vg-cert-printable-container` y `E1`–`E4` | ⏳ Pendiente |
+| **`T-M46-09`** | B3 | Batería global `php tests/run_all.php`, actualización SHA-256 (`UnitEconomicsBiConstitutionalTest.php`), `DocMetricsGuard` (`README.md`, `docs/features_pendientes.md`), auditoría `0` DDL / `0` deps / `0` cambios `src/`, y `traceability-matrix.md` | ⏳ Pendiente |
+
+---
+
+## Detalle de Tareas
+
+- [ ] **T-M46-01 · Ampliación de `VgIcon.js` (`59` → `61`), puente `IncidentStatusPermissions.js` y PWA `sw.js` `v43`**
+  - **Requisitos:** `RF-04.1`, `RF-06.1`, `RF-06.2`, `RNF-02`, `D4`, `C4`, `Q2`, `QA-1`, `QA-2`.
+  - **Ficheros:**
+    - Modificar: `public/assets/js/components/VgIcon.js`, `public/assets/js/utils/IncidentStatusPermissions.js`, `public/sw.js`.
+    - Test (modificar): `tests/unit/VgIconTest.mjs`, `tests/unit/IncidentStatusPermissionsUtilTest.mjs`, `tests/unit/OfflinePwaAssetsAndUiGuardTest.mjs` y las 9 suites congeladas de versión SW (`batch_recall_modals.test.mjs`, `coordinator_product_loading_tab.test.mjs`, `restocker_route_view.test.mjs`, `restocking_bi_tab.test.mjs`, `site_service_history_tab.test.mjs`, `unit_economics_bi_tab.test.mjs`, `eva_dts_offline_queue.test.mjs`, `N8nChatScopeTest.mjs`, `usage_wear_offline_queue.test.mjs`).
+  - **Interfaces:**
+    - `VgIcon.js` conserva los 59 nombres M44–M45 en cabeza y añade `coffee` y `cup-soda` al final (`61` iconos).
+    - `IncidentStatusPermissions.js` exporta `MACHINE_TYPE_VG_ICONS` (`HOT_DRINKS: 'coffee'`, `COLD_DRINKS: 'cup-soda'`, `SNACKS: 'package'`, `PERISHABLE_FOOD: 'snowflake'`, `COMBO: 'layout-grid'`) y añade `vgIcon` en `INCIDENT_CATEGORIES`, manteniendo intactos `MACHINE_TYPE_ICONS` e `INCIDENT_CATEGORIES.icon`.
+    - `public/sw.js` eleva `CACHE_NAME` a `'vendguard-app-shell-v43'`.
+  - **Alcance TDD:**
+    - RED: actualizar `VgIconTest.mjs` (`M46_ICON_NAMES`, longitud `61`), añadir aserciones en `IncidentStatusPermissionsUtilTest.mjs` para `MACHINE_TYPE_VG_ICONS` y `vgIcon`, y actualizar `OfflinePwaAssetsAndUiGuardTest.mjs` (2.3b `v43`) + las 9 suites congeladas a `v43`; observar fallo antes de editar producción.
+    - GREEN: implementar los 2 iconos en `VgIcon.js`, el puente en `IncidentStatusPermissions.js` y `v43` en `public/sw.js`.
+  - **Verificación:** `node tests/unit/VgIconTest.mjs`, `node tests/unit/IncidentStatusPermissionsUtilTest.mjs`, `node tests/unit/OfflinePwaAssetsAndUiGuardTest.mjs`, `node --check public/assets/js/components/VgIcon.js public/assets/js/utils/IncidentStatusPermissions.js public/sw.js`, y las 9 suites congeladas.
+
+- [ ] **T-M46-02 · Cáscara consolidada (`App.js`, `AppNavbar.js`) y reglas CSS del Portal de Sede (`styles.css`)**
+  - **Requisitos:** `RF-01.1`, `RF-01.2`, `RF-01.3`, `RF-05.1`, `RNF-01`, `RNF-03`, `RNF-05`, `D1`, `C2`, `Q1`, `Q6`, `QA-3`, `QA-4`, `QA-11`, `QA-12`, `QA-13`.
+  - **Ficheros:**
+    - Modificar: `public/assets/js/App.js`, `public/assets/js/components/AppNavbar.js`, `public/assets/css/styles.css`.
+  - **Interfaces:**
+    - `App.js`: añade `isSiteAuthenticated()`, oculta `.vg-profile-bar` cuando `currentView === 'portal' && isSiteAuthenticated`, pasa `:current-view="currentView"` y `:show-credentials-guide="showCredentialsGuide"` + `@switch-view` / `@toggle-credentials` a `AppNavbar`, despliega `.vg-profile-guide` bajo `AppNavbar` y pone `this.showCredentialsGuide = false` en `handleLogout()` y `switchView()`.
+    - `AppNavbar.js`: oculta su píldora redundante `SEDE-BCN-01` cuando `isSiteSession`, aloja `profile-credentials-toggle` y `profile-view-select`, sustituye `height: 32px` inline por `.vg-navbar__action-btn` y envuelve los textos de *Ayuda* y *Credenciales demo* en `.vg-navbar__compact-label` manteniendo `aria-label`, `title` y clases vigiladas por `MobileShellLayoutGuardTest.mjs`.
+    - `styles.css`: añade `.vg-navbar__action-btn`, `.vg-navbar__compact-label` (`>= 44 × 44 px` en `<= 640 px`), ajuste móvil de `.vg-location-portal-header__actions`, retira el `display: grid` de `.vg-location-portal-tabs` en `<= 640 px` (manteniendo fila única desplazable y `.vg-location-portal-tabs .vg-btn`), añade `.vg-machine-card*`, `.vg-machine-secondary-compact`, `.vg-csat-star--active` y el bloque `@media print` para `.vg-cert-printable-container` (patrón `.vg-picking-sheet`).
+  - **Alcance TDD:**
+    - RED: verificar que `MobileShellLayoutGuardTest.mjs` y `LegacyButtonPaletteRetirementTest.mjs` sirven de guarda base antes y después de la edición, y comprobar la ausencia de `@media print` para `.vg-cert-printable-container`.
+    - GREEN: implementar cambios en `App.js`, `AppNavbar.js` y `styles.css` con `0` hex y `0` emojis.
+  - **Verificación:** `node tests/unit/MobileShellLayoutGuardTest.mjs`, `node tests/unit/LegacyButtonPaletteRetirementTest.mjs`, `node tests/unit/WcagContrastTest.mjs`, `node tests/unit/DesignTokenDebtRatchetTest.mjs`, `node tests/unit/FrontendTemplateCompileTest.mjs`.
+
+- [ ] **T-M46-03 · Rediseño editorial de `LocationPortalView.js` y `MachineCard.js` (`0` hex / `0` emojis)**
+  - **Requisitos:** `RF-01`, `RF-02`, `RF-04.2`, `RF-05.2`, `RNF-01`, `RNF-03`, `RNF-04`, `D1`, `D2`, `C1`, `C5`, `C6`, `Q4`, `Q5`, `Q8`, `QA-4`, `QA-5`, `QA-7`, `QA-8`, `QA-13`, `QA-15`.
+  - **Ficheros:**
+    - Modificar: `public/assets/js/views/LocationPortalView.js`, `public/assets/js/components/MachineCard.js`.
+    - Test (modificar): `tests/unit/LocationPortalViewTest.php`, `tests/unit/LocationPortalViewTest.mjs`, `tests/unit/LocationPortalPendingInfoBannerTest.mjs`, `tests/unit/MachineCardSanitaryQuarantineTest.mjs`.
+  - **Interfaces:**
+    - `LocationPortalView.js`: registra `<VgIcon>`, elimina los `51` hex y `10` emojis, aplica State A editorial, cabecera única sin `btn-role-guide-location`, 4 pestañas `.vg-btn.vg-btn-tab` subrayadas, banner inline `Q4`/`E1` preservando máquinas y filtros activos, `.vg-empty-state` con `btn-clear-machines-filter` (`Q8`) y continuidad de `openDeepLinkedIncident()` (`E3`).
+    - `MachineCard.js`: registra `<VgIcon>`, elimina los `31` hex y `7` emojis, estructura en 3 zonas, `cardBorderColor` determinista sin fallbacks hex (`'var(--color-urgency-critical)'` en cuarentena/bloqueo 72 h/`CRITICAL`, `'var(--color-warning-text)'` en `PENDING_INFO`, `'var(--color-info-border)'` en avería ordinaria, `'var(--color-success-border)'` en garantía 48 h, `'var(--color-hairline)'` en operativa), `typeInfo` con `MACHINE_TYPE_VG_ICONS` sin rojo en perecederas sanas, `v-else-if="!isSanitaryQuarantine"` suprimiendo píldora *Operativa* bajo cuarentena + bloque secundario compacto (`Q5`), y preservación exacta de marcadores y aislamiento Art. V.4 (`QA-8`).
+  - **Alcance TDD:**
+    - RED: actualizar `LocationPortalViewTest.php`, `LocationPortalViewTest.mjs`, `LocationPortalPendingInfoBannerTest.mjs` y `MachineCardSanitaryQuarantineTest.mjs` (solo aserciones visuales legacy + nuevas pruebas `Q4`, `Q5`, `Q8`, `E1`, preservando L174 y L198–224 en cuarentena); confirmar fallo antes de editar los componentes.
+    - GREEN: migrar `LocationPortalView.js` y `MachineCard.js` cumpliendo todos los criterios.
+  - **Verificación:** `php tests/unit/LocationPortalViewTest.php`, `node tests/unit/LocationPortalViewTest.mjs`, `node tests/unit/LocationPortalPendingInfoBannerTest.mjs`, `node tests/unit/MachineCardSanitaryQuarantineTest.mjs`, `node tests/unit/MachineCardCommentsBadgeTest.mjs`, `node tests/unit/TieredSlaFrontendTest.mjs`, `node tests/unit/OpportunisticFrontendIntegrationTest.mjs`, `node tests/unit/FrontendTemplateCompileTest.mjs`.
+
+- [ ] **T-M46-04 · Migración de `SiteSanitaryStatusTab.js`, `SanitaryCertificateModal.js` y `SiteGlobalCertificateModal.js`**
+  - **Requisitos:** `RF-03.1`, `RF-03.3`, `RF-04.2`, `RF-05.1`, `RF-05.2`, `RNF-01`, `RNF-04`, `D3`, `C1`, `C3`, `Q4`, `Q7`, `Q8`, `QA-5`, `QA-6`, `QA-11`, `QA-12`, `QA-15`.
+  - **Ficheros:**
+    - Modificar: `public/assets/js/components/SiteSanitaryStatusTab.js`, `public/assets/js/components/SanitaryCertificateModal.js`, `public/assets/js/components/SiteGlobalCertificateModal.js`.
+    - Test (modificar): `tests/unit/SiteSanitaryComponentsTest.mjs`.
+  - **Interfaces:**
+    - `SiteSanitaryStatusTab.js`: `92` hex / `17` emojis → `0`; `.vg-subtab-header`, KPIs `tabular-nums` con hairline, dictamen global salvia/carmesí en sentence case, `getSemaphoreMeta` con `vgIcon` (tono neutro para `SEASONAL_PAUSE` y `DESCONOCIDO`, `QA-12`), tabla de 7 columnas completa en `.vg-table-wrap`, aviso error inline `Q4`/`E1` y `.vg-empty-state` con `btn-clear-sanitary-filter` (`Q8`).
+    - `SanitaryCertificateModal.js` y `SiteGlobalCertificateModal.js`: `53`+`55` hex / `4`+`7` emojis → `0`; cierre por `Escape` (limpieza de listener), botón *Reintentar* en error, guarda `E2` contra respuestas tardías (`Q7`, `QA-15`), preservando `id="printable-sanitary-cert"`, `id="printable-global-cert"`, `.vg-cert-printable-container`, `window.print()`, textos A4 (`QA-6`, `QA-11`) y Art. V.4.
+  - **Alcance TDD:**
+    - RED: actualizar `SiteSanitaryComponentsTest.mjs` (L231, L233, L340 para esperar `vgIcon` y tokens, más casos `Q4`, `Q7`, `Q8`, `E2` preservando L286–292 y L346–353) y confirmar fallo.
+    - GREEN: migrar los 3 componentes con `0` hex y `0` emojis.
+  - **Verificación:** `node tests/unit/SiteSanitaryComponentsTest.mjs`, `node tests/unit/PreventiveTabsTest.mjs`, `node tests/unit/FrontendTemplateCompileTest.mjs`, `node tests/unit/LegacyButtonPaletteRetirementTest.mjs`.
+
+- [ ] **T-M46-05 · Migración de `IncidentReportModal.js`, `ImagePreview.js` y `ReopenTicketModal.js` + Trinquete `<= 531`**
+  - **Requisitos:** `RF-03.3`, `RF-04.2`, `RF-05.2`, `RNF-04`, `D3`, `D4`, `C1`, `QA-5`, `QA-10`.
+  - **Ficheros:**
+    - Modificar: `public/assets/js/components/IncidentReportModal.js`, `public/assets/js/components/ImagePreview.js`, `public/assets/js/components/ReopenTicketModal.js`, `specs/technical/auditoria_arquitectura_triage.md` (§6).
+    - Test (modificar): `tests/unit/DesignTokenDebtRatchetTest.mjs` (`CEILING = 531`), `tests/unit/ReopenTicketModalTest.mjs` (y verificación de `LocationPortalAccessConfirmationAndSealedNoticeTest.mjs`, `RootCauseTaxonomyFrontendAndPwaTest.mjs`).
+  - **Interfaces:**
+    - `IncidentReportModal.js` (`49` hex, `5` emojis → `0`) consume `vgIcon` de `INCIDENT_CATEGORIES`, usa `.vg-modal-section`, `.vg-inline-note`, `.vg-btn`, `<VgIcon>` y preserva Art. V.5 + envío de buzón oficial.
+    - `ImagePreview.js` (`17` hex → `0`) migra a tokens «Estudio Cálido» y `.vg-btn` preservando previsualización y validaciones `5 MB` / formatos seguros (`QA-10`).
+    - `ReopenTicketModal.js` (`24` hex, `2` emojis → `0`) migra a `.vg-modal-section`, `.vg-btn` y `<VgIcon>`, preservando la ventana de 48 h.
+    - `DesignTokenDebtRatchetTest.mjs`: rebaja `CEILING` de `903` a **`<= 531`**.
+  - **Alcance TDD:**
+    - RED: fijar `CEILING = 531` en `DesignTokenDebtRatchetTest.mjs` (observar fallo `> 531`) y verificar aserciones en `ReopenTicketModalTest.mjs`.
+    - GREEN: migrar `IncidentReportModal.js`, `ImagePreview.js` y `ReopenTicketModal.js`, confirmar `0` hex en los 12 archivos exclusivos y `DesignTokenDebtRatchetTest.mjs` en verde (`<= 531`), actualizando `auditoria_arquitectura_triage.md` §6.
+  - **Verificación:** `node tests/unit/DesignTokenDebtRatchetTest.mjs`, `node tests/unit/ReopenTicketModalTest.mjs`, `node tests/unit/LocationPortalAccessConfirmationAndSealedNoticeTest.mjs`, `node tests/unit/RootCauseTaxonomyFrontendAndPwaTest.mjs`, `node tests/unit/FrontendTemplateCompileTest.mjs`.
+
+- [ ] **T-M46-06 · Barrido de emojis y paridad M45 en las 4 superficies ya en `0` hex**
+  - **Requisitos:** `RF-03.2`, `RF-03.3`, `RF-04.2`, `RF-05.1`, `RF-05.2`, `RNF-01`, `RNF-04`, `D3`, `C1`, `C3`, `Q4`, `QA-5`, `QA-6`, `QA-12`.
+  - **Ficheros:**
+    - Modificar: `public/assets/js/components/LocationRefundsTab.js` (`3` em → `0`), `public/assets/js/components/LocationServiceHistoryTab.js` (`3` em → `0`), `public/assets/js/components/SiteMonthlySlaReportModal.js` (`3` em → `0`), `public/assets/js/components/SatisfactionSurveyModal.js` (`1` `★` → `0`).
+    - Test (modificar): `tests/unit/LocationRefundsTabTest.mjs`, `tests/frontend/site_service_history_tab.test.mjs`.
+  - **Interfaces:**
+    - `LocationRefundsTab.js`: primitivas M45, `<VgIcon>`, error inline `Q4` preservando reintegros visibles, teclado PIN intacto.
+    - `LocationServiceHistoryTab.js` y `SiteMonthlySlaReportModal.js`: `<VgIcon>`, primitivas M45, `data-testid="report-print"`, `window.print()` y `service-sheet.css` intactos.
+    - `SatisfactionSurveyModal.js`: `<VgIcon name="star" size="sm" />` con clase `.vg-csat-star--active` para `value <= rating`, y `<textarea>` con clase `.vg-textarea` (`QA-12`).
+  - **Alcance TDD:**
+    - RED: actualizar `site_service_history_tab.test.mjs` L536 y comprobar si `LocationRefundsTabTest.mjs` espera emojis; añadir comprobación `Q4` en `LocationRefundsTabTest.mjs`.
+    - GREEN: migrar los 4 componentes dejando `0` emojis ejecutables y `0` hex.
+  - **Verificación:** `node tests/unit/LocationRefundsTabTest.mjs`, `node tests/frontend/site_service_history_tab.test.mjs`, `node tests/unit/FrontendTemplateCompileTest.mjs`, `node tests/unit/WcagContrastTest.mjs`.
+
+- [ ] **T-M46-07 · Guarda automática `LocationPortalZeroEmojiGuardTest.mjs` y sincronización de `docs/design.md`**
+  - **Requisitos:** `RF-06.1`, `RF-06.2`, `D4`, `D5`, `C1`, `C4`, `QA-10`, `QA-14`.
+  - **Ficheros:**
+    - Crear: `tests/unit/LocationPortalZeroEmojiGuardTest.mjs`.
+    - Modificar: `docs/design.md` (sección *Ámbito por oleadas* documentando el cierre de M46, `QA-11` y `CEILING <= 531`).
+  - **Interfaces:**
+    - `LocationPortalZeroEmojiGuardTest.mjs`: escanea los **12 archivos exclusivos** del Portal de Sede (excluyendo comentarios JS y excluyendo explícitamente `PendingInfoPauseModal.js`, `QA-14`), prohíbe `\p{Extended_Pictographic}|★|✕|✓|✗|✘`, prohíbe consumir `.icon` o `MACHINE_TYPE_ICONS` de `IncidentStatusPermissions.js`, e incluye auto-pruebas sintéticas de precisión.
+  - **Alcance TDD:**
+    - RED: ejecutar la nueva guarda verificando su comportamiento y auto-pruebas sintéticas.
+    - GREEN: confirmar `0` glifos en los 12 archivos y actualizar `docs/design.md`.
+  - **Verificación:** `node tests/unit/LocationPortalZeroEmojiGuardTest.mjs`, `node tests/unit/CoordinatorZeroEmojiGuardTest.mjs`, `node tests/unit/DesignTokenDebtRatchetTest.mjs`.
+
+- [ ] **T-M46-08 · Certificación visual Chromium multi-viewport para M46 (`4 viewports` + `E1`–`E4`)**
+  - **Requisitos:** `RF-05.1`, `RF-06.2`, `RNF-01`, `RNF-03`, `RNF-05`, `D5`, `Q3`, `QA-3`, `QA-4`, `QA-6`, `QA-11`, `QA-15`.
+  - **Ficheros:**
+    - Crear: `tests/frontend/site_portal_estudio_calido_layout_harness.html`, `tests/Support/SitePortalEstudioCalidoLayoutBrowserRunner.mjs`, `tests/integration/SitePortalEstudioCalidoLayoutBrowserTest.php`.
+  - **Interfaces:**
+    - Harness local sin red externa que monta `App` / `LocationPortalView` con datos locales de Sede, cubriendo: Login State A, State B autenticado (barra superior consolidada con botones compactos `>= 44 px` bajo `640 px`, cabecera única, 4 pestañas en una fila desplazable a `360 px`), las 4 pestañas (incluyendo tabla de 7 cols de Control Higiénico en `.vg-table-wrap`), apertura/cierre `Escape` de certificado + verificación `@media print` de `.vg-cert-printable-container`, error `Q4 + Q8` (`E1`), deep link `?site=...&ticket=...` (`E3`), modal `refund-pin-modal` en `360 × 800 px` y aviso error archivo `> 5 MB` Art. V.5 (`E4`) en `1440×900`, `1280×720`, `768×1024` y `360×800`.
+    - Mantiene intacta `tests/integration/SiteServiceHistoryLayoutBrowserTest.php` (`Q3`).
+  - **Alcance TDD:**
+    - RED/GREEN: escribir harness, runner y wrapper PHP; si Chromium detecta cualquier overflow, error de consola, objetivo táctil `< 44 px` o emoji en `innerText`, corregir en el mismo ciclo hasta pasar al 100 %.
+  - **Verificación:** `php tests/integration/SitePortalEstudioCalidoLayoutBrowserTest.php`, `php tests/integration/SiteServiceHistoryLayoutBrowserTest.php`.
+
+- [ ] **T-M46-09 · Batería global, huellas SHA-256, `DocMetricsGuard` y matriz de trazabilidad**
+  - **Requisitos:** `RF-05`, `RF-06.2`, `RNF-02`, `RNF-04`, `RNF-06`, `DoD 1`–`DoD 5`, `Art. I`–`Art. VII`.
+  - **Ficheros:**
+    - Crear: `specs/46-ui-redesign-estudio-calido-site-portal/traceability-matrix.md`.
+    - Modificar (si aplica tras los cambios en `LocationPortalView.js` y nuevas suites): `tests/integration/UnitEconomicsBiConstitutionalTest.php`, `README.md`, `docs/features_pendientes.md`.
+  - **Alcance TDD:**
+    - RED: ejecutar `php tests/run_all.php` detectando eventuales desajustes de huella SHA-256 o `DocMetricsGuard`.
+    - GREEN: sincronizar SHA-256 de `LocationPortalView.js` y cifras de suites en `README.md` / `docs/features_pendientes.md`, verificar `0` cambios en `src/` y `database/`, `0` DDL, `0` dependencias externas, y entregar `traceability-matrix.md` + re-ejecutar `php tests/run_all.php` al 100 % en verde.
+  - **Verificación:** `php tests/run_all.php`, `node --check`, `php -l`, `git diff --check`, `git diff --stat new-design..HEAD`.
