@@ -533,7 +533,8 @@ async function runTests() {
     '6.1 LocationPortalView registra la cuarta pestaña y su componente',
     LocationPortalView.components?.LocationServiceHistoryTab === LocationServiceHistoryTab
       && LocationPortalView.template.includes('data-testid="location-portal-tab-history"')
-      && LocationPortalView.template.includes('🏛️ Histórico y Albaranes')
+      && LocationPortalView.template.includes('Histórico y Albaranes')
+      && LocationPortalView.template.includes('<VgIcon name="clock"')
       && LocationPortalView.template.includes('<LocationServiceHistoryTab />')
   );
   assert(

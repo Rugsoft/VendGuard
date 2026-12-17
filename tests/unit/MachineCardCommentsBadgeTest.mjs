@@ -48,6 +48,7 @@ const { LocationPortalView } = await import('../../public/assets/js/views/Locati
 
 const cardSource = fs.readFileSync(CARD_PATH, 'utf8');
 const portalSource = fs.readFileSync(PORTAL_PATH, 'utf8');
+const designTokensSource = fs.readFileSync(path.resolve(HERE, '../../public/assets/css/design-tokens.css'), 'utf8');
 const cardTemplate = String(MachineCard.template || '');
 const portalTemplate = String(LocationPortalView.template || '');
 
@@ -104,9 +105,9 @@ assert('1.2 La insignia es un botón interactivo real, no un adorno estático',
   /<button[\s\S]{0,600}vg-conversation-badge[\s\S]{0,900}@click="handleOpenComments"/.test(cardTemplate),
   'El botón de la insignia debe enlazar @click="handleOpenComments".');
 
-assert('1.3 La insignia incorpora el icono SVG de diálogo',
-  cardTemplate.includes('M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'),
-  'Se esperaba el trazado SVG del bocadillo de conversación.');
+assert('1.3 La insignia incorpora el icono VgIcon de diálogo',
+  cardTemplate.includes('<VgIcon name="message-square"'),
+  'Se esperaba el icono lineal message-square en la insignia.');
 
 assert('1.4 La insignia rotula la acción en castellano',
   cardTemplate.includes('Conversación'),
@@ -128,9 +129,11 @@ assert('1.7 La insignia se ofrece en avería en curso y en garantía de 48h (RF-
     && cardTemplate.includes('hasActiveIncident && isUnderWarranty'),
   'La conversación debe poder abrirse tanto en avería activa como en la ventana de garantía.');
 
-assert('1.8 La insignia respeta el radio interactivo de 4px del sistema de diseño (RNF-04)',
-  /vg-conversation-badge[\s\S]{0,400}var\(--radius-interactive, 4px\)/.test(cardTemplate),
-  'Se esperaba `--radius-interactive, 4px` en la insignia.');
+assert('1.8 La insignia respeta el radio interactivo de 8px del sistema de diseño (RNF-04)',
+  /<button[\s\S]{0,300}class="vg-btn[^"]*vg-conversation-badge/.test(cardTemplate)
+    && /\.vg-btn\s*\{[^}]*border-radius:\s*var\(--radius-interactive\)/s.test(designTokensSource)
+    && !/class="[^"]*vg-conversation-badge"[^>]*border-radius/.test(cardTemplate),
+  'Se esperaba la geometría del botón .vg-btn con --radius-interactive.');
 
 // ─── Grupo 2: Contador segregado sólo de comentarios públicos (Art. V.4) ─────
 console.log('\n--- Grupo 2: Contador segregado exclusivamente público (Art. V.4, RNF-01) ---');
