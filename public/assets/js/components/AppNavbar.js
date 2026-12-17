@@ -28,9 +28,19 @@ export const AppNavbar = {
     appName: {
       type: String,
       default: 'VendGuard'
+    },
+    /** Vista activa compartida con la cáscara para el selector de perfil de Sede (M46, Q1). */
+    currentView: {
+      type: String,
+      default: 'portal'
+    },
+    /** Estado del panel de credenciales demo desplegado bajo la barra (M46, Q1). */
+    showCredentialsGuide: {
+      type: Boolean,
+      default: false
     }
   },
-  emits: ['logout', 'navigate-home', 'logout-blocked'],
+  emits: ['logout', 'navigate-home', 'logout-blocked', 'switch-view', 'toggle-credentials'],
   data() {
     return {
       /** Resumen de la cola del técnico para la guardia de salida (`EARS 06.1`). */
@@ -183,7 +193,7 @@ export const AppNavbar = {
   template: `
     <header
       class="vg-navbar"
-      :class="{ 'vg-navbar--field-session': isFieldSession }"
+      :class="{ 'vg-navbar--field-session': isFieldSession, 'vg-navbar--site-session': isSiteSession }"
       style="background-color: var(--color-surface-card); border-bottom: 1px solid var(--color-hairline); position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card);"
     >
       <!-- Loading progress indicator bar -->
@@ -223,25 +233,37 @@ export const AppNavbar = {
           v-if="isAuthenticated"
           class="vg-navbar__actions"
         >
-          <!-- Site Session Context (Location Responsible) -->
+          <!-- Site Session Compact Controls (Q1: site identity lives once in the portal header; no duplicated SEDE pill) -->
           <div
             v-if="isSiteSession && location"
-            class="vg-navbar__session"
-            style="background-color: var(--color-surface-1); padding: 4px 10px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline);"
+            class="vg-navbar__site-controls"
+            :data-site-code="location.site_code"
           >
-            <span
-              class="vg-navbar__session-role"
-              style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; font-weight: 700; background-color: var(--color-primary); color: var(--color-surface-card); padding: 2px 6px; border-radius: var(--radius-badge);"
+            <select
+              class="vg-input vg-navbar__profile-select"
+              :value="currentView"
+              aria-label="Perfil activo"
+              data-testid="profile-view-select"
+              @change="$emit('switch-view', $event.target.value)"
             >
-              {{ location.site_code }}
-            </span>
-            <span
-              class="vg-navbar__session-label"
-              style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 500; color: var(--color-slate); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
-              :title="location.name"
+              <option value="portal">1. Responsable Sede</option>
+              <option value="coordinator">2. Coordinador</option>
+              <option value="technician">3. Técnico Móvil</option>
+              <option value="restocker">4. Reponedor</option>
+            </select>
+            <button
+              type="button"
+              class="vg-btn vg-btn-secondary vg-navbar__action-btn"
+              data-testid="profile-credentials-toggle"
+              :aria-expanded="showCredentialsGuide ? 'true' : 'false'"
+              aria-controls="profile-credentials-guide"
+              aria-label="Credenciales demo"
+              :title="showCredentialsGuide ? 'Ocultar credenciales demo' : 'Ver credenciales demo'"
+              @click="$emit('toggle-credentials')"
             >
-              {{ location.name }}
-            </span>
+              <VgIcon name="key" size="sm" />
+              <span class="vg-navbar__compact-label">{{ showCredentialsGuide ? 'Ocultar credenciales demo' : 'Ver credenciales demo' }}</span>
+            </button>
           </div>
 
           <!-- Internal User Context (Coordinator / Field Technician) -->
@@ -275,22 +297,20 @@ export const AppNavbar = {
             :href="quickGuideUrl"
             target="_blank"
             rel="noopener"
-            class="vg-btn vg-btn-secondary"
-            style="height: 32px; padding: 0 10px; font-size: 13px; border-radius: var(--radius-interactive); display: inline-flex; align-items: center; gap: 6px; text-decoration: none;"
+            class="vg-btn vg-btn-secondary vg-navbar__action-btn"
             :title="'Abrir guía rápida para ' + (isSiteSession ? 'Responsable de Sede' : roleLabel)"
             aria-label="Abrir guía rápida por rol en formato A4"
             data-testid="navbar-btn-role-guide"
           >
             <VgIcon name="book-open" size="sm" />
-            <span style="font-size: 12px;">Ayuda</span>
+            <span class="vg-navbar__compact-label">Ayuda</span>
           </a>
 
           <!-- Logout Button (8px interactive radius) -->
           <button
             type="button"
-            class="vg-btn vg-btn-secondary"
+            class="vg-btn vg-btn-secondary vg-navbar__action-btn"
             @click="handleLogout"
-            style="height: 32px; padding: 0 12px; font-size: 13px; border-radius: var(--radius-interactive); display: inline-flex; align-items: center; gap: 6px; cursor: pointer;"
             title="Cerrar sesión activa"
           >
             <VgIcon name="log-out" size="sm" />

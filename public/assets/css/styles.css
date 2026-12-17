@@ -274,6 +274,60 @@
   }
 }
 
+/* Impresión A4 de los certificados sanitarios del Portal de Sede (M46, QA-11):
+   replica el patrón `.vg-picking-sheet` para que `window.print()` deje solo el
+   certificado visible sobre papel blanco y oculte la barra de acciones. */
+@media print {
+  .vg-cert-printable-container,
+  .vg-cert-printable-container * {
+    visibility: visible;
+  }
+
+  .vg-cert-printable-container {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: var(--color-surface-card) !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .vg-cert-printable-container .no-print,
+  .vg-cert-printable-container button {
+    display: none !important;
+  }
+
+  body:has(.vg-cert-printable-container) .vg-modal-backdrop,
+  body:has(.vg-cert-printable-container) .vg-modal {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+    backdrop-filter: none !important;
+    transform: none !important;
+  }
+
+  body:has(.vg-cert-printable-container) > *:not(:has(.vg-cert-printable-container)):not(.vg-cert-printable-container),
+  body:has(.vg-cert-printable-container) *:has(.vg-cert-printable-container)
+    > *:not(:has(.vg-cert-printable-container)):not(.vg-cert-printable-container) {
+    display: none !important;
+  }
+}
+
 /* =====================================================================
  * Módulo 25 · Taxonomía de Causas Raíz y Pareto 80/20
  *
@@ -1939,6 +1993,55 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   gap: 6px;
 }
 
+/* M46 · Tarjeta de máquina en 3 zonas, acentos laterales de estado y estrellas CSAT */
+.vg-machine-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow var(--transition-base), border-color var(--transition-base);
+}
+
+.vg-machine-card:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.vg-machine-card--accent-critical {
+  border-left: 3px solid var(--color-urgency-critical);
+}
+
+.vg-machine-card--accent-warning {
+  border-left: 3px solid var(--color-warning-text);
+}
+
+.vg-machine-card--accent-info {
+  border-left: 3px solid var(--color-info-border);
+}
+
+.vg-machine-card--accent-success {
+  border-left: 3px solid var(--color-success-border);
+}
+
+.vg-machine-secondary-compact {
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+}
+
+.vg-csat-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-ink-muted);
+}
+
+.vg-csat-star--active svg {
+  fill: currentColor;
+  color: var(--color-warning-text);
+}
+
 .vg-portal-incident-sla {
   margin-top: 0;
   margin-bottom: 12px;
@@ -2039,6 +2142,58 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 
 .vg-navbar__session-label {
   min-width: 0;
+}
+
+.vg-navbar__site-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.vg-navbar__profile-select {
+  height: 32px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 var(--spacing-sm);
+  font-size: var(--font-size-body-sm);
+}
+
+.vg-navbar__action-btn {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  border-radius: var(--radius-interactive);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .vg-navbar--site-session .vg-navbar__action-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 var(--spacing-sm);
+    justify-content: center;
+  }
+
+  .vg-navbar--site-session .vg-navbar__compact-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .vg-navbar--site-session .vg-navbar__profile-select {
+    flex: 1 1 160px;
+    width: auto;
+    min-width: 0;
+  }
 }
 
 .vg-profile-bar__inner {
@@ -2543,6 +2698,9 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
 }
 
 .vg-location-portal-header__identity {
@@ -2586,9 +2744,9 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 /*
  * Portal de sede · Pestañas de sección.
  *
- * A 360 px los botones se encogían y el texto se partía dentro de los
- * 36 px de alto. En móvil se usa una rejilla de dos columnas con anchos
- * uniformes; en escritorio se conserva una sola fila con scroll horizontal.
+ * En escritorio y móvil (también a 360 px) se conserva una sola fila con
+ * scroll horizontal y botones `flex: 0 0 auto; white-space: nowrap;`, sin
+ * apilar las pestañas ni partir su texto (M46, QA-4).
  */
 .vg-location-portal-tabs {
   display: flex;
@@ -2628,34 +2786,21 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   }
 
   .vg-location-portal-header__actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
     width: 100%;
     gap: 8px;
   }
 
   .vg-location-portal-header__action {
+    flex: 1 1 auto;
+    justify-content: center;
     height: auto;
     min-height: 36px;
     padding: 6px 8px;
     font-size: 12px;
     line-height: 1.2;
-  }
-
-  .vg-location-portal-tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    overflow-x: visible;
-  }
-
-  .vg-location-portal-tabs .vg-btn {
-    width: 100%;
-    height: auto !important;
-    min-height: 44px;
-    padding: 8px 10px !important;
-    white-space: normal;
-    line-height: 1.25;
   }
 }
 
