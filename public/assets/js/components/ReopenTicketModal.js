@@ -1,28 +1,30 @@
 /**
  * VendGuard - ReopenTicketModal Component (ReopenTicketModal.js)
- * 
+ *
  * Warranty Reopening Dialog (RF-09, EARS 9.1, 9.2, 9.3, T-36).
- * 
+ *
  * Features:
  * 1. Checks 48-hour warranty window since resolution date (EARS 9.1).
  * 2. If < 48h: prompts for mandatory reason, sends POST /api/incidents/{ticket_code}/reopen,
  *    unassigns technician and moves incident to coordinator triage queue.
  * 3. If > 48h: informs user that warranty expired and prompts for new ticket creation (EARS 9.2).
  * 4. Handles chronic incident limit (max 2 reopenings, 3rd blocked as chronic) (EARS 9.3).
- * 5. Uses ModalDialog (WAI-ARIA, 8px radius) and Docker design tokens.
+ * 5. Uses ModalDialog (WAI-ARIA) and «Estudio Cálido» M45 primitives (M46 / D3).
  */
 
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { ModalDialog } from './ModalDialog.js';
 import { IncidentBadge } from './IncidentBadge.js';
+import { VgIcon } from './VgIcon.js';
 import { INCIDENT_STATUSES, isResolvedStatus } from '../utils/IncidentStatusPermissions.js';
 
 export const ReopenTicketModal = {
   name: 'ReopenTicketModal',
   components: {
     ModalDialog,
-    IncidentBadge
+    IncidentBadge,
+    VgIcon
   },
   props: {
     modelValue: {
@@ -161,24 +163,26 @@ export const ReopenTicketModal = {
         <!-- =============================================================== -->
         <div
           v-if="isChronicBlocked"
-          style="background-color: #fee2e2; border: 1px solid #f87171; border-radius: var(--radius-interactive, 4px); padding: 16px; margin-bottom: 16px;"
+          class="vg-modal-section"
+          role="alert"
+          style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); margin-bottom: var(--spacing-base);"
         >
-          <div style="display: flex; align-items: flex-start; gap: 10px;">
-            <span style="font-size: 24px;" aria-hidden="true">🚫</span>
+          <div style="display: flex; align-items: flex-start; gap: var(--spacing-sm);">
+            <VgIcon name="ban" size="lg" />
             <div>
-              <strong style="color: #991b1b; font-size: 15px; font-family: var(--font-display, 'DM Sans', sans-serif); display: block; margin-bottom: 4px;">
+              <strong style="color: var(--color-error-text); font-size: var(--font-size-body-md); font-family: var(--font-display); display: block; margin-bottom: var(--spacing-xs);">
                 Expediente Bloqueado: Avería Crónica
               </strong>
-              <p style="color: #7f1d1d; font-size: 13px; margin: 0 0 10px 0; line-height: 1.4;">
+              <p style="color: var(--color-error-text); font-size: var(--font-size-body-sm); margin: 0 0 var(--spacing-sm) 0; line-height: 1.4;">
                 Esta máquina ha superado el límite de <strong>2 reaperturas sucesivas</strong>. Para garantizar una auditoría técnica en profundidad de la máquina, no es posible reabrirla automáticamente desde este portal.
               </p>
-              <div style="font-size: 13px; font-weight: 600; color: #991b1b;">
+              <div style="font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-error-text);">
                 Por favor, contacte directamente con el servicio de coordinación telefónico o de guardia.
               </div>
             </div>
           </div>
 
-          <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+          <div style="display: flex; justify-content: flex-end; margin-top: var(--spacing-base);">
             <button
               type="button"
               class="vg-btn vg-btn-secondary"
@@ -194,21 +198,23 @@ export const ReopenTicketModal = {
         <!-- =============================================================== -->
         <div
           v-else-if="!isWarrantyActive"
-          style="background-color: #fffbeb; border: 1px solid #fef3c7; border-radius: var(--radius-interactive, 4px); padding: 16px; margin-bottom: 16px;"
+          class="vg-modal-section"
+          role="alert"
+          style="background-color: var(--color-warning-bg); border-color: var(--color-warning-border); color: var(--color-warning-text); margin-bottom: var(--spacing-base);"
         >
-          <div style="display: flex; align-items: flex-start; gap: 10px;">
-            <span style="font-size: 24px;" aria-hidden="true">⏱️</span>
+          <div style="display: flex; align-items: flex-start; gap: var(--spacing-sm);">
+            <VgIcon name="clock" size="lg" />
             <div>
-              <strong style="color: #92400e; font-size: 15px; font-family: var(--font-display, 'DM Sans', sans-serif); display: block; margin-bottom: 4px;">
+              <strong style="color: var(--color-warning-text); font-size: var(--font-size-body-md); font-family: var(--font-display); display: block; margin-bottom: var(--spacing-xs);">
                 Ventana de Garantía Expirada (> 48 horas)
               </strong>
-              <p style="color: #78350f; font-size: 13px; margin: 0 0 12px 0; line-height: 1.4;">
+              <p style="color: var(--color-warning-text); font-size: var(--font-size-body-sm); margin: 0 0 var(--spacing-md) 0; line-height: 1.4;">
                 Han transcurrido más de 48 horas desde que esta avería fue dada por resuelta. Conforme a las normas operativas (RF-09), para una nueva visita debe registrarse un <strong>nuevo parte de avería independiente</strong>.
               </p>
             </div>
           </div>
 
-          <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px;">
+          <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--spacing-sm); margin-top: var(--spacing-md);">
             <button
               type="button"
               class="vg-btn vg-btn-secondary"
@@ -232,11 +238,13 @@ export const ReopenTicketModal = {
         <form v-else @submit.prevent="handleReopenSubmit">
           <!-- Active Warranty Information Banner -->
           <div
-            style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-interactive, 4px); padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;"
+            class="vg-inline-note"
+            style="background-color: var(--color-success-bg); border-color: var(--color-success-border); color: var(--color-success-text); padding: var(--spacing-md) var(--spacing-base); margin-bottom: var(--spacing-base); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-md);"
           >
             <div>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="color: #166534; font-weight: 700; font-size: 13px;">
+              <div style="display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacing-sm);">
+                <VgIcon name="check-circle" size="md" />
+                <span style="color: var(--color-success-text); font-weight: 700; font-size: var(--font-size-body-sm);">
                   Garantía de 48h Activa
                 </span>
                 <IncidentBadge
@@ -245,27 +253,27 @@ export const ReopenTicketModal = {
                   size="sm"
                 />
               </div>
-              <div style="font-size: 12px; color: #15803d; margin-top: 2px;">
+              <div style="font-size: var(--font-size-caption); color: var(--color-success-text); margin-top: var(--spacing-xs);">
                 La máquina fue reparada recientemente. Quedan aprox. <strong>{{ remainingWarrantyHours }} horas</strong> de ventana de garantía.
               </div>
             </div>
 
-            <div style="text-align: right; font-family: monospace; font-size: 12px; color: #166534; font-weight: 600;">
+            <div style="text-align: right; font-family: monospace; font-size: var(--font-size-caption); color: var(--color-success-text); font-weight: 600;">
               Ticket #{{ ticketCode }}
             </div>
           </div>
 
-          <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate, #2c333f); margin-bottom: 16px; line-height: 1.4;">
+          <p style="font-family: var(--font-body); font-size: var(--font-size-body-sm); color: var(--color-ink-secondary); margin-bottom: var(--spacing-base); line-height: 1.4;">
             Al reabrir la incidencia, el ticket pasará de inmediato a estado <strong>REABIERTA</strong>, se desasignará automáticamente al técnico previo para una nueva revisión objetiva y se elevará con prioridad urgente a coordinación (RF-09).
           </p>
 
           <!-- Reason field (Mandatory) -->
-          <div style="margin-bottom: 16px;">
+          <div style="margin-bottom: var(--spacing-base);">
             <label
               for="reopen-reason-input"
-              style="display: block; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f); margin-bottom: 6px;"
+              style="display: block; font-family: var(--font-body); font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink-secondary); margin-bottom: var(--spacing-xs);"
             >
-              ¿Por qué motivo persiste o se reproduce el fallo? <span style="color: #dc2626;">*</span>
+              ¿Por qué motivo persiste o se reproduce el fallo? <span style="color: var(--color-error-text);">*</span>
             </label>
             <textarea
               id="reopen-reason-input"
@@ -281,14 +289,15 @@ export const ReopenTicketModal = {
           <!-- Error Alert -->
           <div
             v-if="errorMessage"
-            style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 10px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 16px;"
+            class="vg-inline-note"
+            style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); font-size: var(--font-size-body-sm); margin-bottom: var(--spacing-base);"
             role="alert"
           >
             {{ errorMessage }}
           </div>
 
           <!-- Actions -->
-          <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--color-hairline, #c8cfda); padding-top: 16px;">
+          <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--spacing-sm); border-top: 1px solid var(--color-hairline); padding-top: var(--spacing-base);">
             <button
               type="button"
               class="vg-btn vg-btn-secondary"
@@ -299,10 +308,10 @@ export const ReopenTicketModal = {
             </button>
             <button
               type="submit"
-              class="vg-btn"
-              style="background-color: #dc2626; color: #ffffff; border-color: #b91c1c; border-radius: var(--radius-interactive, 4px);"
+              class="vg-btn vg-btn-primary"
               :disabled="isSubmitting || !reason.trim()"
             >
+              <VgIcon name="refresh-cw" size="sm" />
               <span v-if="!isSubmitting">Confirmar reapertura en garantía</span>
               <span v-else>Reabriendo ticket...</span>
             </button>
