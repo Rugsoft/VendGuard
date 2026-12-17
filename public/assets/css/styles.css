@@ -2139,6 +2139,11 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
     width: auto;
     min-width: 0;
   }
+
+  /* M46 · T-M46-08: objetivos táctiles del Portal de Sede >= 44 px en móvil. */
+  .vg-location-portal .vg-btn {
+    min-height: 44px;
+  }
 }
 
 .vg-profile-bar__inner {

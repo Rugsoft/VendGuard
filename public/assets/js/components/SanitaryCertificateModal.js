@@ -37,6 +37,7 @@ export const SanitaryCertificateModal = {
   data() {
     return {
       loading: false,
+      loadingMachineCode: '',
       error: '',
       cert: null,
       requestSeq: 0
@@ -95,8 +96,11 @@ export const SanitaryCertificateModal = {
         this.cancelPendingRequest();
       }
     },
-    machineCode() {
+    machineCode(newCode) {
       if (this.modelValue) {
+        // Al abrir el modal el padre actualiza código y visibilidad en el mismo tick:
+        // si la carga ya arrancó para este código no se cancela ni se duplica (E2).
+        if (this.loading && this.loadingMachineCode === newCode) return;
         this.cancelPendingRequest();
         this.initCertificate();
       }
@@ -148,6 +152,7 @@ export const SanitaryCertificateModal = {
     cancelPendingRequest() {
       this.requestSeq = (this.requestSeq || 0) + 1;
       this.loading = false;
+      this.loadingMachineCode = '';
     },
 
     async initCertificate() {
@@ -162,11 +167,12 @@ export const SanitaryCertificateModal = {
         return;
       }
 
-      if (this.loading) return;
+      if (this.loading && this.loadingMachineCode === this.machineCode) return;
 
       const requestId = (this.requestSeq || 0) + 1;
       this.requestSeq = requestId;
       this.loading = true;
+      this.loadingMachineCode = this.machineCode;
       try {
         const data = await api.site.getMachineCertificate(this.machineCode);
         if (requestId !== this.requestSeq) return;
@@ -177,6 +183,7 @@ export const SanitaryCertificateModal = {
       } finally {
         if (requestId === this.requestSeq) {
           this.loading = false;
+          this.loadingMachineCode = '';
         }
       }
     },
