@@ -1,7 +1,7 @@
 /**
  * VendGuard - LocationServiceHistoryTab (LocationServiceHistoryTab.js)
  *
- * Pestaña «🏛️ Histórico y Albaranes» del Portal de Sede (Módulo 43: RF-01,
+ * Pestaña «Histórico y Albaranes» del Portal de Sede (Módulo 43: RF-01,
  * RF-02, RF-04.2, RF-05, RF-06.2, D5, Q2, Q3, Q5, Q6, QA-1, QA-3, QA-4,
  * Art. II, Art. V.4, docs/design.md).
  *
@@ -28,6 +28,7 @@ import { api } from '../api.js';
 import { formatDateTime as formatDateTimeShared } from '../utils/DateTimeFormat.js';
 import { ServiceSheetModal } from './ServiceSheetModal.js';
 import { SiteMonthlySlaReportModal } from './SiteMonthlySlaReportModal.js';
+import { VgIcon } from './VgIcon.js';
 
 const PER_PAGE = 20;
 
@@ -70,6 +71,7 @@ function monthLabel(month) {
 export const LocationServiceHistoryTab = {
   name: 'LocationServiceHistoryTab',
   components: {
+    VgIcon,
     ServiceSheetModal,
     SiteMonthlySlaReportModal
   },
@@ -374,12 +376,15 @@ export const LocationServiceHistoryTab = {
   },
   template: `
     <section class="vg-sla-history" data-testid="location-service-history-tab">
-      <div class="vg-sla-history__header">
+      <div class="vg-sla-history__header vg-subtab-header">
         <div>
-          <h3 class="vg-sla-history__title">Histórico de actuaciones y SLA</h3>
-          <p class="vg-sla-history__hint">Lectura mensual del servicio técnico en esta sede. Sin costes ni datos internos.</p>
+          <h3 class="vg-sla-history__title vg-subtab-title">
+            <VgIcon name="clock" size="md" />
+            <span>Histórico de actuaciones y SLA</span>
+          </h3>
+          <p class="vg-sla-history__hint vg-subtab-subtitle">Lectura mensual del servicio técnico en esta sede. Sin costes ni datos internos.</p>
         </div>
-        <div class="vg-sla-history__actions">
+        <div class="vg-sla-history__actions vg-subtab-actions">
           <label class="vg-sla-history__field">
             <span>Mes</span>
             <select
@@ -400,28 +405,35 @@ export const LocationServiceHistoryTab = {
             :disabled="reportLoading"
             @click="openReport"
           >
-            🖨️ Informe Mensual SLA (A4)
+            <VgIcon name="printer" size="sm" />
+            <span>Informe Mensual SLA (A4)</span>
           </button>
         </div>
       </div>
 
       <div v-if="error" class="vg-sla-history__alert vg-sla-history__alert--error" role="alert" data-testid="history-error">
-        {{ error }}
-        <button type="button" class="vg-btn vg-btn-secondary" @click="loadHistory()">Reintentar</button>
+        <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="alert-triangle" size="sm" /> {{ error }}</span>
+        <button type="button" class="vg-btn vg-btn-secondary" @click="loadHistory()">
+          <VgIcon name="refresh-cw" size="sm" />
+          <span>Reintentar</span>
+        </button>
       </div>
       <div v-if="reportError" class="vg-sla-history__alert vg-sla-history__alert--error" role="alert" data-testid="history-report-error">
         {{ reportError }}
       </div>
 
       <div v-if="hasColdChainAlert" class="vg-sla-history__alert vg-sla-history__alert--sanitary" role="alert" data-testid="history-cold-chain-banner">
-        <strong>🌡️ Alerta sanitaria Art. II</strong>
+        <strong style="display: inline-flex; align-items: center; gap: 6px;">
+          <VgIcon name="thermometer" size="sm" />
+          <span>Alerta sanitaria Art. II</span>
+        </strong>
         <span>Hay {{ formatInteger(summary.cold_chain_breached_count) }} actuación(es) de cadena de frío fuera del techo de 240 min. Prioridad sanitaria.</span>
       </div>
 
       <div class="vg-sla-history__kpis" data-testid="history-kpi-cards">
         <article v-for="card in summaryCards" :key="card.key" class="vg-sla-history__kpi" :data-testid="'history-kpi-' + card.key">
           <span class="vg-sla-history__kpi-label">{{ card.label }}</span>
-          <strong class="vg-sla-history__kpi-value">{{ card.value }}</strong>
+          <strong class="vg-sla-history__kpi-value vg-num">{{ card.value }}</strong>
           <span class="vg-sla-history__kpi-hint">{{ card.hint }}</span>
         </article>
       </div>
@@ -466,13 +478,22 @@ export const LocationServiceHistoryTab = {
         <span>Incluir todos los meses</span>
       </label>
 
-      <div v-if="loading" class="vg-sla-history__empty" role="status" data-testid="history-loading">Cargando histórico…</div>
-      <div v-else-if="items.length === 0" class="vg-sla-history__empty" data-testid="history-empty">
-        No hay actuaciones con los filtros elegidos.
+      <div v-if="loading" class="vg-empty-state vg-sla-history__empty" role="status" data-testid="history-loading">
+        <div class="vg-empty-state__icon">
+          <VgIcon name="refresh-cw" size="md" />
+        </div>
+        <p class="vg-empty-state__desc">Cargando histórico…</p>
+      </div>
+      <div v-else-if="items.length === 0" class="vg-empty-state vg-sla-history__empty" data-testid="history-empty">
+        <div class="vg-empty-state__icon">
+          <VgIcon name="clipboard" size="md" />
+        </div>
+        <p class="vg-empty-state__title">Sin actuaciones</p>
+        <p class="vg-empty-state__desc">No hay actuaciones con los filtros elegidos.</p>
       </div>
 
-      <div v-else class="vg-sla-history__table-wrap">
-        <table class="vg-sla-history__table" data-testid="history-table">
+      <div v-else class="vg-sla-history__table-wrap vg-table-wrap">
+        <table class="vg-sla-history__table vg-table" data-testid="history-table">
           <thead>
             <tr>
               <th>Ticket</th>
@@ -516,7 +537,8 @@ export const LocationServiceHistoryTab = {
                   :disabled="!row.can_open_service_sheet"
                   @click="openServiceSheet(row)"
                 >
-                  📄 Albarán A4
+                  <VgIcon name="file-text" size="sm" />
+                  <span>Albarán A4</span>
                 </button>
               </td>
             </tr>

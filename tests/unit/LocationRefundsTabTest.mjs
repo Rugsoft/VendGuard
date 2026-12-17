@@ -11,6 +11,7 @@
  * - RF-REF-10: only anonymized claimant names are shown.
  */
 
+import { readFileSync } from 'node:fs';
 import { LocationRefundsTab } from '../../public/assets/js/components/LocationRefundsTab.js';
 import { api } from '../../public/assets/js/api.js';
 
@@ -257,6 +258,40 @@ assert('6.8 The eight refund statuses have a Spanish badge',
   ['PENDING_INSPECTION', 'DEPOSITED_AT_RECEPTION', 'VERIFIED_PENDING_PAYMENT',
     'REQUIRES_COORDINATOR_APPROVAL', 'PENDING_CONTACT', 'PAID_DIGITAL',
     'REFUNDED_IN_HAND', 'REJECTED'].every((status) => typeof statusProbe.statusMeta(status).label === 'string'));
+
+const refundsSource = readFileSync(new URL('../../public/assets/js/components/LocationRefundsTab.js', import.meta.url), 'utf8');
+assert('6.9 The tab uses <VgIcon>, M45 primitives and zero hex or emojis',
+  Boolean(LocationRefundsTab.components?.VgIcon)
+    && template.includes('vg-subtab-header')
+    && template.includes('vg-table-wrap')
+    && template.includes('vg-table')
+    && template.includes('vg-num')
+    && template.includes('vg-empty-state')
+    && template.includes('<VgIcon name="coins"')
+    && template.includes('<VgIcon name="refresh-cw"')
+    && template.includes('<VgIcon name="check-circle"')
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(refundsSource)
+    && !/#[0-9a-fA-F]{3,8}\b/.test(refundsSource));
+assert('6.10 A refresh failure preserves visible refunds and reports the error (Q4)', await (async () => {
+  const refreshTab = createTab();
+  const originalGet = api.site.getRefunds;
+  await refreshTab.loadRefunds();
+  api.site.getRefunds = async () => { throw new Error('Sede no disponible al refrescar.'); };
+  try {
+    await refreshTab.loadRefunds();
+    return refreshTab.refunds.length === 3
+      && refreshTab.readyForPickupCount === 1
+      && refreshTab.error === 'Sede no disponible al refrescar.'
+      && refreshTab.loading === false;
+  } finally {
+    api.site.getRefunds = originalGet;
+  }
+})());
+assert('6.11 Inline error banner with retry is shown above loaded refunds, full error only when empty (Q4)',
+  template.includes('v-if="error && hasRefunds"')
+    && template.includes('data-testid="location-refunds-inline-error"')
+    && template.includes('v-else-if="error && !hasRefunds"')
+    && /data-testid="location-refunds-inline-error"[\s\S]{0,900}@click="loadRefunds"/.test(template));
 
 // Summary
 console.log('\n======================================================================');

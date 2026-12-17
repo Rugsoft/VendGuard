@@ -21,6 +21,7 @@
  */
 
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 const STATUS_LABELS = Object.freeze({
   RESOLVED: 'Resuelta',
@@ -37,7 +38,8 @@ const SLA_LABELS = Object.freeze({
 export const SiteMonthlySlaReportModal = {
   name: 'SiteMonthlySlaReportModal',
   components: {
-    ModalDialog
+    ModalDialog,
+    VgIcon
   },
   props: {
     modelValue: {
@@ -154,15 +156,18 @@ export const SiteMonthlySlaReportModal = {
       <div class="vg-sla-report" data-testid="site-monthly-sla-report-modal">
         <div class="vg-sla-report__toolbar vg-sla-report__no-print">
           <button type="button" class="vg-btn vg-btn-primary" data-testid="report-print" :disabled="!report" @click="print">
-            🖨️ Imprimir / guardar como PDF
+            <VgIcon name="printer" size="sm" />
+            <span>Imprimir / guardar como PDF</span>
           </button>
         </div>
 
-        <div v-if="hasMixedTiers" class="vg-sla-report__warning" role="note" data-testid="report-mixed-tier-warning">
-          ⚠️ Este mes mezcla niveles contractuales. El SLA se calcula con el objetivo vigente de cada expediente.
+        <div v-if="hasMixedTiers" class="vg-sla-report__warning vg-inline-note" role="note" data-testid="report-mixed-tier-warning" style="display: flex; align-items: flex-start; gap: var(--spacing-sm); background-color: var(--color-warning-bg); border-color: var(--color-warning); color: var(--color-warning-text);">
+          <VgIcon name="alert-triangle" size="sm" />
+          <span>Este mes mezcla niveles contractuales. El SLA se calcula con el objetivo vigente de cada expediente.</span>
         </div>
-        <div v-if="isTruncated" class="vg-sla-report__warning" role="note" data-testid="report-truncated-warning">
-          ⚠️ El informe muestra las primeras {{ formatInteger(report?.interventions_limit || 200) }} intervenciones de {{ formatInteger(report?.interventions_total) }}. El resumen y el desglose por máquina cubren el mes completo.
+        <div v-if="isTruncated" class="vg-sla-report__warning vg-inline-note" role="note" data-testid="report-truncated-warning" style="display: flex; align-items: flex-start; gap: var(--spacing-sm); background-color: var(--color-warning-bg); border-color: var(--color-warning); color: var(--color-warning-text);">
+          <VgIcon name="alert-triangle" size="sm" />
+          <span>El informe muestra las primeras {{ formatInteger(report?.interventions_limit || 200) }} intervenciones de {{ formatInteger(report?.interventions_total) }}. El resumen y el desglose por máquina cubren el mes completo.</span>
         </div>
 
         <article v-if="report" class="vg-sla-report__paper">
@@ -208,11 +213,11 @@ export const SiteMonthlySlaReportModal = {
               <thead>
                 <tr>
                   <th>Máquina</th>
-                  <th class="vg-sla-report__num">Actuaciones</th>
-                  <th class="vg-sla-report__num">Cumplidas</th>
-                  <th class="vg-sla-report__num">Incumplidas</th>
-                  <th class="vg-sla-report__num">Frío incumplido</th>
-                  <th class="vg-sla-report__num">MTTR neto</th>
+                  <th class="vg-sla-report__num vg-num">Actuaciones</th>
+                  <th class="vg-sla-report__num vg-num">Cumplidas</th>
+                  <th class="vg-sla-report__num vg-num">Incumplidas</th>
+                  <th class="vg-sla-report__num vg-num">Frío incumplido</th>
+                  <th class="vg-sla-report__num vg-num">MTTR neto</th>
                 </tr>
               </thead>
               <tbody>
@@ -221,11 +226,11 @@ export const SiteMonthlySlaReportModal = {
                     {{ machine.machine_code }}
                     <span v-if="machine.machine_is_active === false" class="vg-sla-report__badge">Baja</span>
                   </td>
-                  <td class="vg-sla-report__num">{{ formatInteger(machine.resolved_count) }}</td>
-                  <td class="vg-sla-report__num">{{ formatInteger(machine.compliant_count) }}</td>
-                  <td class="vg-sla-report__num">{{ formatInteger(machine.breached_count) }}</td>
-                  <td class="vg-sla-report__num">{{ formatInteger(machine.cold_chain_breached_count) }}</td>
-                  <td class="vg-sla-report__num">{{ formatDuration(machine.avg_net_mttr_seconds) }}</td>
+                  <td class="vg-sla-report__num vg-num">{{ formatInteger(machine.resolved_count) }}</td>
+                  <td class="vg-sla-report__num vg-num">{{ formatInteger(machine.compliant_count) }}</td>
+                  <td class="vg-sla-report__num vg-num">{{ formatInteger(machine.breached_count) }}</td>
+                  <td class="vg-sla-report__num vg-num">{{ formatInteger(machine.cold_chain_breached_count) }}</td>
+                  <td class="vg-sla-report__num vg-num">{{ formatDuration(machine.avg_net_mttr_seconds) }}</td>
                 </tr>
               </tbody>
             </table>
