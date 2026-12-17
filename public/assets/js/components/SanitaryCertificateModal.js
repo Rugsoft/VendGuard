@@ -1,19 +1,24 @@
 /**
  * VendGuard - SanitaryCertificateModal (SanitaryCertificateModal.js)
- * 
+ *
  * Componente modal para visualización e impresión de Certificado Sanitario Oficial Individual (RF-PREV-07, EARS 7.1, 7.4).
  * Cumple con:
  * - RNF-03: Hoja de estilo nativa para impresión en formato estándar A4 (@media print).
  * - Art. V.4 / RNF-05: Privacidad innegociable de técnicos. Muestra exclusivamente Código de Operador Técnico Oficial (ej: OP-03)
  *   y nombre profesional, omitiendo cualquier dato sensible (DNI, teléfono personal).
+ * - M46 / Q7 / E2: cierre con Escape (listener limpiado al cerrar/desmontar), botón Reintentar y guarda ante
+ *   doble petición o respuestas tardías si el modal se cierra durante loading.
+ * - C3 / QA-11: acciones en pantalla con primitivas M45 y tokens; contenedor imprimible A4 preservado.
  * - Dogma Vanilla: Vue 3 ESM puro, sin dependencias externas.
  * - Dualismo Lingüístico: Código y atributos en inglés; textos, avisos y certificado en español.
  */
 
 import { api } from '../api.js';
+import { VgIcon } from './VgIcon.js';
 
 export const SanitaryCertificateModal = {
   name: 'SanitaryCertificateModal',
+  components: { VgIcon },
   props: {
     modelValue: {
       type: Boolean,
@@ -33,7 +38,8 @@ export const SanitaryCertificateModal = {
     return {
       loading: false,
       error: '',
-      cert: null
+      cert: null,
+      requestSeq: 0
     };
   },
   computed: {
@@ -82,11 +88,16 @@ export const SanitaryCertificateModal = {
   watch: {
     modelValue(newVal) {
       if (newVal) {
+        this.attachEscapeListener();
         this.initCertificate();
+      } else {
+        this.detachEscapeListener();
+        this.cancelPendingRequest();
       }
     },
     machineCode() {
       if (this.modelValue) {
+        this.cancelPendingRequest();
         this.initCertificate();
       }
     },
@@ -99,7 +110,46 @@ export const SanitaryCertificateModal = {
       }
     }
   },
+  mounted() {
+    if (this.modelValue) {
+      this.attachEscapeListener();
+    }
+  },
+  beforeUnmount() {
+    this.detachEscapeListener();
+    this.cancelPendingRequest();
+  },
   methods: {
+    attachEscapeListener() {
+      if (typeof document === 'undefined') return;
+      if (!this._escapeHandler) {
+        this._escapeHandler = (event) => this.onKeydown(event);
+      }
+      document.addEventListener('keydown', this._escapeHandler);
+    },
+
+    detachEscapeListener() {
+      if (typeof document === 'undefined') return;
+      if (this._escapeHandler) {
+        document.removeEventListener('keydown', this._escapeHandler);
+        this._escapeHandler = null;
+      }
+    },
+
+    onKeydown(event) {
+      if (event && event.key === 'Escape') {
+        if (typeof event.preventDefault === 'function') {
+          event.preventDefault();
+        }
+        this.close();
+      }
+    },
+
+    cancelPendingRequest() {
+      this.requestSeq = (this.requestSeq || 0) + 1;
+      this.loading = false;
+    },
+
     async initCertificate() {
       this.error = '';
       if (this.certificateData) {
@@ -112,15 +162,27 @@ export const SanitaryCertificateModal = {
         return;
       }
 
+      if (this.loading) return;
+
+      const requestId = (this.requestSeq || 0) + 1;
+      this.requestSeq = requestId;
       this.loading = true;
       try {
         const data = await api.site.getMachineCertificate(this.machineCode);
+        if (requestId !== this.requestSeq) return;
         this.cert = data;
       } catch (err) {
+        if (requestId !== this.requestSeq) return;
         this.error = err.message || 'No se pudo cargar el certificado sanitario de la máquina solicitada.';
       } finally {
-        this.loading = false;
+        if (requestId === this.requestSeq) {
+          this.loading = false;
+        }
       }
+    },
+
+    retryLoad() {
+      return this.initCertificate();
     },
 
     printCertificate() {
@@ -128,6 +190,8 @@ export const SanitaryCertificateModal = {
     },
 
     close() {
+      this.detachEscapeListener();
+      this.cancelPendingRequest();
       this.$emit('update:modelValue', false);
       this.$emit('close');
     }
@@ -136,49 +200,49 @@ export const SanitaryCertificateModal = {
     <div
       v-if="modelValue"
       class="vg-modal-backdrop"
-      style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; overflow-y: auto;"
+      style="padding: var(--spacing-base); overflow-y: auto;"
       @click.self="close"
     >
       <div
         class="vg-card vg-cert-printable-container"
         id="printable-sanitary-cert"
-        style="background: #ffffff; width: 100%; max-width: 820px; border-radius: var(--radius-card, 8px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); overflow: hidden; position: relative; margin: auto; max-height: 90vh; display: flex; flex-direction: column;"
+        style="width: 100%; max-width: 820px; margin: auto; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; position: relative; padding: 0;"
       >
         <!-- Modal Top Actions Bar (No print) -->
         <div
           class="no-print"
-          style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; background-color: #f8fafc; border-bottom: 1px solid var(--color-hairline, #c8cfda);"
+          style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-sm); padding: var(--spacing-sm) var(--spacing-md); background-color: var(--color-surface-1); border-bottom: 1px solid var(--color-hairline);"
         >
-          <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: #475569;">
+          <div style="font-family: var(--font-body); font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink-secondary);">
             Documento Oficial de Inspección Sanitaria (A4)
           </div>
-          <div style="display: flex; gap: 8px;">
+          <div style="display: flex; flex-wrap: wrap; gap: var(--spacing-sm);">
             <button
               v-if="cert && !error"
               type="button"
-              class="vg-btn vg-btn-primary"
-              style="font-size: 12px; height: 32px; padding: 0 12px; border-radius: var(--radius-interactive, 4px); display: inline-flex; align-items: center; gap: 6px;"
+              class="vg-btn vg-btn-primary vg-btn-sm"
               @click="printCertificate"
             >
-              <span>🖨️ Imprimir / Guardar PDF (A4)</span>
+              <VgIcon name="printer" size="sm" />
+              <span>Imprimir / Guardar PDF (A4)</span>
             </button>
             <button
               type="button"
-              class="vg-btn vg-btn-secondary"
-              style="font-size: 12px; height: 32px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
+              class="vg-btn vg-btn-secondary vg-btn-sm"
               @click="close"
             >
-              Cerrar
+              <VgIcon name="x-circle" size="sm" />
+              <span>Cerrar</span>
             </button>
           </div>
         </div>
 
         <!-- Scrollable Document Body -->
-        <div style="padding: 28px 32px; overflow-y: auto; flex: 1;">
+        <div style="padding: var(--spacing-lg); overflow-y: auto; flex: 1;">
           <!-- Loading State -->
-          <div v-if="loading" style="text-align: center; padding: 48px 16px;">
-            <div style="font-size: 24px; margin-bottom: 8px;">🔄</div>
-            <p style="font-family: var(--font-body, Inter, sans-serif); color: var(--color-slate, #2c333f); font-size: 14px;">
+          <div v-if="loading" style="text-align: center; padding: var(--spacing-3xl) var(--spacing-base);">
+            <VgIcon name="refresh-cw" size="lg" />
+            <p style="font-family: var(--font-body); color: var(--color-ink-secondary); font-size: var(--font-size-body-sm); margin-top: var(--spacing-sm);">
               Cargando certificado sanitario oficial...
             </p>
           </div>
@@ -186,36 +250,49 @@ export const SanitaryCertificateModal = {
           <!-- Error Alert -->
           <div
             v-else-if="error"
-            style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 16px 20px; border-radius: var(--radius-interactive, 4px); font-family: var(--font-body, Inter, sans-serif); font-size: 14px;"
             role="alert"
+            style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: var(--spacing-base); border-radius: var(--radius-card); font-family: var(--font-body); font-size: var(--font-size-body-sm);"
           >
-            <div style="font-weight: 700; margin-bottom: 4px;">Aviso Sanitario (Art. II / RF-PREV-07)</div>
+            <div style="display: flex; align-items: center; gap: var(--spacing-sm); font-weight: 700; margin-bottom: var(--spacing-xs);">
+              <VgIcon name="alert-triangle" size="md" />
+              <span>Aviso Sanitario (Art. II / RF-PREV-07)</span>
+            </div>
             <div>{{ error }}</div>
+            <button
+              type="button"
+              class="vg-btn vg-btn-secondary vg-btn-sm"
+              data-testid="btn-retry-sanitary-cert"
+              style="margin-top: var(--spacing-md);"
+              @click="retryLoad"
+            >
+              <VgIcon name="refresh-cw" size="sm" />
+              <span>Reintentar</span>
+            </button>
           </div>
 
           <!-- Certificate A4 Content -->
           <div
             v-else-if="cert"
             class="vg-cert-page"
-            style="border: 2px solid #0284c7; border-radius: 6px; padding: 24px 28px; background: #ffffff; color: #1e293b; font-family: 'Segoe UI', Arial, sans-serif;"
+            style="border: 2px solid var(--color-primary); border-radius: var(--radius-badge); padding: var(--spacing-lg); background-color: var(--color-surface-card); color: var(--color-ink); font-family: var(--font-body);"
           >
             <!-- Certificate Header -->
-            <div style="text-align: center; border-bottom: 2px solid #0284c7; padding-bottom: 16px; margin-bottom: 20px;">
-              <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px;">
-                <span style="font-size: 22px;">🛡️</span>
-                <span style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 18px; font-weight: 800; letter-spacing: 0.05em; color: #0369a1;">
+            <div style="text-align: center; border-bottom: 2px solid var(--color-primary); padding-bottom: var(--spacing-base); margin-bottom: var(--spacing-base);">
+              <div style="display: flex; align-items: center; justify-content: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-xs);">
+                <VgIcon name="shield-check" size="lg" />
+                <span style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; letter-spacing: 0.05em; color: var(--color-primary);">
                   VENDGUARD · PROTOCOLO HIGIÉNICO-SANITARIO
                 </span>
               </div>
-              <h1 style="margin: 0; color: #0f172a; font-size: 20px; font-weight: 800; text-transform: uppercase;">
+              <h1 style="margin: 0; color: var(--color-ink); font-size: var(--font-size-heading-lg); font-weight: 700; text-transform: uppercase;">
                 Certificado Oficial de Inspección y Aptitud Higiénica
               </h1>
-              <p style="margin: 6px 0 0; color: #64748b; font-size: 12px;">
+              <p style="margin: var(--spacing-xs) 0 0; color: var(--color-ink-muted); font-size: var(--font-size-caption);">
                 Conforme al Artículo II de la Constitución de VendGuard y Reglamentación Sanitaria Técnico-Vending
               </p>
-              
+
               <!-- Certificate Code Badge -->
-              <div style="margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; background: #e0f2fe; border: 1px solid #7dd3fc; border-radius: 20px; font-size: 13px; font-weight: 700; color: #0369a1;">
+              <div style="margin-top: var(--spacing-md); display: inline-flex; align-items: center; gap: var(--spacing-sm); padding: 4px 14px; background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); border-radius: var(--radius-badge); font-size: var(--font-size-body-sm); font-weight: 700; color: var(--color-info-text);">
                 <span>Nº REGISTRO:</span>
                 <span style="font-family: monospace;">{{ cert.certificate_code }}</span>
               </div>
@@ -223,20 +300,22 @@ export const SanitaryCertificateModal = {
               <!-- Suspended Warning Badge if applicable -->
               <div
                 v-if="isSuspended"
-                style="margin-top: 10px; background-color: #fee2e2; border: 1px solid #f87171; color: #b91c1c; padding: 8px 12px; border-radius: 4px; font-size: 12px; font-weight: 700;"
+                role="alert"
+                style="margin-top: var(--spacing-sm); background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--radius-badge); font-size: var(--font-size-caption); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: var(--spacing-xs);"
               >
-                ⚠️ ESTADO: CERTIFICADO SUSPENDIDO CAUTELARMENTE POR AVERÍA TÉCNICA SOBREVENIDA (EARS 7.3)
+                <VgIcon name="alert-triangle" size="sm" />
+                <span>ESTADO: CERTIFICADO SUSPENDIDO CAUTELARMENTE POR AVERÍA TÉCNICA SOBREVENIDA (EARS 7.3)</span>
               </div>
             </div>
 
             <!-- Two-Column Grid: Machine Data & Location/Inspection Data -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 20px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--spacing-base); margin-bottom: var(--spacing-base);">
               <!-- Machine Box -->
-              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px;">
-                <h3 style="margin: 0 0 10px; font-size: 13px; color: #0369a1; text-transform: uppercase; font-weight: 700; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">
+              <div style="background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-badge); padding: var(--spacing-md) var(--spacing-base);">
+                <h3 style="margin: 0 0 var(--spacing-sm); font-size: var(--font-size-body-sm); color: var(--color-primary); text-transform: uppercase; font-weight: 700; border-bottom: 1px solid var(--color-hairline); padding-bottom: 4px;">
                   1. Unidad Dispensadora
                 </h3>
-                <div style="font-size: 13px; line-height: 1.6;">
+                <div style="font-size: var(--font-size-body-sm); line-height: 1.6;">
                   <div><strong>Código de Máquina:</strong> <span style="font-family: monospace; font-weight: 700;">{{ cert.machine?.code }}</span></div>
                   <div><strong>Modelo:</strong> {{ cert.machine?.model || 'Estándar' }}</div>
                   <div><strong>Número de Serie:</strong> <span style="font-family: monospace;">{{ cert.machine?.serial_number || 'N/D' }}</span></div>
@@ -245,19 +324,19 @@ export const SanitaryCertificateModal = {
               </div>
 
               <!-- Location & Inspection Result Box -->
-              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px;">
-                <h3 style="margin: 0 0 10px; font-size: 13px; color: #0369a1; text-transform: uppercase; font-weight: 700; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">
+              <div style="background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-badge); padding: var(--spacing-md) var(--spacing-base);">
+                <h3 style="margin: 0 0 var(--spacing-sm); font-size: var(--font-size-body-sm); color: var(--color-primary); text-transform: uppercase; font-weight: 700; border-bottom: 1px solid var(--color-hairline); padding-bottom: 4px;">
                   2. Emplazamiento y Dictamen
                 </h3>
-                <div style="font-size: 13px; line-height: 1.6;">
+                <div style="font-size: var(--font-size-body-sm); line-height: 1.6;">
                   <div><strong>Centro / Sede:</strong> {{ cert.location?.name }}</div>
                   <div><strong>Dirección:</strong> {{ cert.location?.address }}</div>
                   <div>
                     <strong>Dictamen Oficial:</strong>
                     <span
                       :style="{
-                        fontWeight: '800',
-                        color: isConforme ? '#15803d' : '#b91c1c'
+                        fontWeight: '700',
+                        color: isConforme ? 'var(--color-success-text)' : 'var(--color-error-text)'
                       }"
                     >
                       {{ cert.result || (isConforme ? 'CONFORME' : 'NO_CONFORME') }}
@@ -274,15 +353,15 @@ export const SanitaryCertificateModal = {
             </div>
 
             <!-- Inspector Box (Art. V.4: Strict Operator Code) -->
-            <div style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 16px; margin-bottom: 20px;">
-              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px;">
+            <div style="background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-badge); padding: var(--spacing-md) var(--spacing-base); margin-bottom: var(--spacing-base);">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--spacing-sm); font-size: var(--font-size-body-sm);">
                 <div>
-                  <span style="color: #475569; font-weight: 600;">Inspector Técnico Habilitado:</span>
+                  <span style="color: var(--color-ink-secondary); font-weight: 600;">Inspector Técnico Habilitado:</span>
                   <span style="font-weight: 700; margin-left: 6px;">{{ inspectorName }}</span>
                 </div>
                 <div>
-                  <span style="color: #475569; font-weight: 600;">Código de Operador Oficial (Art. V.4):</span>
-                  <span style="font-family: monospace; font-weight: 800; background: #e2e8f0; padding: 2px 8px; border-radius: 4px; margin-left: 6px; color: #0f172a;">
+                  <span style="color: var(--color-ink-secondary); font-weight: 600;">Código de Operador Oficial (Art. V.4):</span>
+                  <span style="font-family: monospace; font-weight: 700; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); padding: 2px 8px; border-radius: var(--radius-badge); margin-left: 6px; color: var(--color-ink);">
                     {{ inspectorOperatorCode }}
                   </span>
                 </div>
@@ -290,30 +369,30 @@ export const SanitaryCertificateModal = {
             </div>
 
             <!-- Inspected Items Checklist Table -->
-            <div style="margin-bottom: 20px;">
-              <h3 style="margin: 0 0 8px; font-size: 13px; color: #0369a1; text-transform: uppercase; font-weight: 700;">
+            <div style="margin-bottom: var(--spacing-base);">
+              <h3 style="margin: 0 0 var(--spacing-sm); font-size: var(--font-size-body-sm); color: var(--color-primary); text-transform: uppercase; font-weight: 700;">
                 3. Puntos Críticos Verificados en Auditoría
               </h3>
-              <table style="width: 100%; border-collapse: collapse; font-size: 12px; background: #ffffff;">
+              <table style="width: 100%; border-collapse: collapse; font-size: var(--font-size-caption); background-color: var(--color-surface-card);">
                 <thead>
-                  <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
-                    <th style="padding: 8px 12px; text-align: left; color: #475569; font-weight: 600;">Punto de Control Higiénico / Técnico</th>
-                    <th style="padding: 8px 12px; text-align: right; color: #475569; font-weight: 600; width: 140px;">Resultado</th>
+                  <tr style="background-color: var(--color-surface-1); border-bottom: 2px solid var(--color-hairline);">
+                    <th style="padding: var(--spacing-sm) var(--spacing-md); text-align: left; color: var(--color-ink-secondary); font-weight: 600;">Punto de Control Higiénico / Técnico</th>
+                    <th style="padding: var(--spacing-sm) var(--spacing-md); text-align: right; color: var(--color-ink-secondary); font-weight: 600; width: 140px;">Resultado</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr
                     v-for="(item, idx) in (cert.inspected_items || [])"
                     :key="idx"
-                    style="border-bottom: 1px solid #e2e8f0;"
+                    style="border-bottom: 1px solid var(--color-hairline-soft);"
                   >
-                    <td style="padding: 7px 12px; color: #334155;">
+                    <td style="padding: 7px var(--spacing-md); color: var(--color-ink-secondary);">
                       {{ item.item || item.title || 'Punto de Verificación' }}
                     </td>
-                    <td style="padding: 7px 12px; text-align: right; font-weight: 700;">
+                    <td style="padding: 7px var(--spacing-md); text-align: right; font-weight: 700;">
                       <span
                         :style="{
-                          color: (item.status === 'PASS' || item.status === 'CONFORME') ? '#15803d' : (item.status === 'WARN' ? '#b45309' : '#b91c1c')
+                          color: (item.status === 'PASS' || item.status === 'CONFORME') ? 'var(--color-success-text)' : (item.status === 'WARN' ? 'var(--color-warning-text)' : 'var(--color-error-text)')
                         }"
                       >
                         {{ item.status === 'PASS' ? 'CONFORME' : (item.status === 'WARN' ? 'ADVERTENCIA' : item.status) }}
@@ -325,18 +404,18 @@ export const SanitaryCertificateModal = {
             </div>
 
             <!-- Validity and Legal Sign-off Footer -->
-            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; border-top: 2px solid #0284c7; padding-top: 14px; font-size: 12px;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--spacing-base); border-top: 2px solid var(--color-primary); padding-top: var(--spacing-md); font-size: var(--font-size-caption);">
               <div>
                 <div><strong>Fecha de Inspección:</strong> {{ formattedInspectionDate }}</div>
                 <div style="margin-top: 4px;">
                   <strong>Válido Hasta:</strong>
-                  <span style="font-weight: 700; color: #0369a1;">{{ formattedValidUntil }}</span>
+                  <span style="font-weight: 700; color: var(--color-primary);">{{ formattedValidUntil }}</span>
                 </div>
               </div>
-              <div style="text-align: right; color: #64748b;">
-                <div style="font-weight: 700; color: #0369a1;">Sello y Firma Digital Certificada</div>
-                <div style="font-size: 11px; margin-top: 2px;">Sistema VendGuard Sanidad v2.0</div>
-                <div style="font-family: monospace; font-size: 10px; color: #94a3b8; margin-top: 2px;">
+              <div style="text-align: right; color: var(--color-ink-muted);">
+                <div style="font-weight: 700; color: var(--color-primary);">Sello y Firma Digital Certificada</div>
+                <div style="font-size: var(--font-size-caption); margin-top: 2px;">Sistema VendGuard Sanidad v2.0</div>
+                <div style="font-family: monospace; font-size: var(--font-size-caption); color: var(--color-ink-muted); margin-top: 2px;">
                   HASH-SHA256: VALID-{{ cert.certificate_code }}
                 </div>
               </div>

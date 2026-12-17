@@ -1,19 +1,22 @@
 /**
  * VendGuard - SiteSanitaryStatusTab (SiteSanitaryStatusTab.js)
- * 
+ *
  * Pestaña de Estado Sanitario y Semáforos Higiénicos para el Portal de Responsable de Sede (RF-PREV-06, RF-PREV-07, Art. II, Art. V.4).
  * Cumple con:
  * - EARS 6.2: Muestra el semáforo sanitario de cada máquina del edificio, fecha de última desinfección y último registro térmico.
  * - EARS 7.1 y 7.2: Acciones directas para consultar y descargar el Certificado Sanitario Individual y el Certificado Global de Sede.
  * - EARS 7.3: Alerta visual prominente ante certificados en estado SUSPENDIDO o máquinas en CUARENTENA (Art. II).
+ * - D3 / M46: primitivas M45 «Estudio Cálido», cero hex/emojis, error inline no destructivo (Q4/E1) y estado vacío accionable (Q8).
  * - Dogma Vanilla: Vue 3 ESM reactivo, sin dependencias externas.
  * - Dualismo Lingüístico: Lógica y nombres de métodos en inglés; textos, semáforos y mensajes en español.
  */
 
 import { api } from '../api.js';
+import { VgIcon } from './VgIcon.js';
 
 export const SiteSanitaryStatusTab = {
   name: 'SiteSanitaryStatusTab',
+  components: { VgIcon },
   emits: ['view-certificate', 'view-global-certificate'],
   data() {
     return {
@@ -61,7 +64,7 @@ export const SiteSanitaryStatusTab = {
       // Filter by search query
       if (this.searchQuery.trim()) {
         const q = this.searchQuery.toLowerCase().trim();
-        result = result.filter(m => 
+        result = result.filter(m =>
           (m.code && m.code.toLowerCase().includes(q)) ||
           (m.model && m.model.toLowerCase().includes(q)) ||
           (m.floor_wing && m.floor_wing.toLowerCase().includes(q)) ||
@@ -93,57 +96,66 @@ export const SiteSanitaryStatusTab = {
       this.activeFilter = filter;
     },
 
-    getSemaphoreBadge(semaphore) {
+    clearFilters() {
+      this.activeFilter = 'all';
+      this.searchQuery = '';
+    },
+
+    getSemaphoreMeta(semaphore) {
       switch (semaphore) {
         case 'GREEN':
           return {
             label: 'VIGENTE',
-            icon: '🟢',
-            color: '#15803d',
-            bg: '#dcfce7',
-            border: '#86efac'
+            vgIcon: 'check-circle',
+            color: 'var(--color-success-text)',
+            bg: 'var(--color-success-bg)',
+            border: 'var(--color-success-border)'
           };
         case 'YELLOW':
           return {
             label: 'PRÓXIMA A VENCER',
-            icon: '🟡',
-            color: '#b45309',
-            bg: '#fef3c7',
-            border: '#fcd34d'
+            vgIcon: 'clock',
+            color: 'var(--color-warning-text)',
+            bg: 'var(--color-warning-bg)',
+            border: 'var(--color-warning-border)'
           };
         case 'RED':
           return {
             label: 'VENCIDA',
-            icon: '🔴',
-            color: '#b91c1c',
-            bg: '#fee2e2',
-            border: '#fca5a5'
+            vgIcon: 'alert-triangle',
+            color: 'var(--color-error-text)',
+            bg: 'var(--color-error-bg)',
+            border: 'var(--color-error-border)'
           };
         case 'QUARANTINE':
           return {
             label: 'CUARENTENA SANITARIA',
-            icon: '🛑',
-            color: '#ffffff',
-            bg: '#dc2626',
-            border: '#b91c1c'
+            vgIcon: 'ban',
+            color: 'var(--color-error-text)',
+            bg: 'var(--color-error-bg)',
+            border: 'var(--color-error-border)'
           };
         case 'SEASONAL_PAUSE':
           return {
             label: 'PAUSA ESTACIONAL',
-            icon: '⏸️',
-            color: '#475569',
-            bg: '#f1f5f9',
-            border: '#cbd5e1'
+            vgIcon: 'pause-circle',
+            color: 'var(--color-ink-secondary)',
+            bg: 'var(--color-surface-1)',
+            border: 'var(--color-hairline-soft)'
           };
         default:
           return {
             label: semaphore || 'DESCONOCIDO',
-            icon: '⚪',
-            color: '#64748b',
-            bg: '#f8fafc',
-            border: '#e2e8f0'
+            vgIcon: 'info',
+            color: 'var(--color-ink-secondary)',
+            bg: 'var(--color-surface-1)',
+            border: 'var(--color-hairline-soft)'
           };
       }
+    },
+
+    getSemaphoreBadge(semaphore) {
+      return this.getSemaphoreMeta(semaphore);
     },
 
     formatDate(dateStr) {
@@ -170,44 +182,37 @@ export const SiteSanitaryStatusTab = {
   },
   template: `
     <div class="vg-site-sanitary-tab">
-      <!-- Top Action Bar & Site Global Status -->
-      <div
-        class="vg-card"
-        style="border-radius: var(--radius-card, 8px); padding: 18px 22px; margin-bottom: 20px; background: #ffffff; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;"
-      >
+      <!-- Header & Actions (M45 primitives) -->
+      <div class="vg-subtab-header">
         <div>
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
-            <span style="font-size: 20px;">🛡️</span>
-            <h2 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 19px; font-weight: 700; color: var(--color-ink, #000000); margin: 0;">
-              Control Higiénico-Sanitario y Certificados
-            </h2>
-          </div>
-          <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate, #2c333f); margin: 0;">
+          <h2 class="vg-subtab-title">
+            <VgIcon name="shield-check" size="md" />
+            <span>Control Higiénico-Sanitario y Certificados</span>
+          </h2>
+          <p class="vg-subtab-subtitle">
             Supervisión periódica oficial de desinfección, control térmico de alimentos (Art. II) y certificados vigentes.
           </p>
         </div>
 
-        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-          <!-- Global Certificate Button -->
+        <div class="vg-subtab-actions">
           <button
             type="button"
-            class="vg-btn vg-btn-primary"
-            style="border-radius: var(--radius-interactive, 4px); font-size: 13px; height: 36px; display: inline-flex; align-items: center; gap: 6px;"
+            class="vg-btn vg-btn-primary vg-btn-sm"
             :disabled="loading"
             @click="onViewGlobalCertificate"
           >
-            <span>📄 Certificado Global de Sede</span>
+            <VgIcon name="file-text" size="sm" />
+            <span>Certificado Global de Sede</span>
           </button>
 
-          <!-- Refresh Button -->
           <button
             type="button"
-            class="vg-btn vg-btn-secondary"
-            style="border-radius: var(--radius-interactive, 4px); font-size: 13px; height: 36px;"
+            class="vg-btn vg-btn-secondary vg-btn-sm"
             :disabled="loading"
             @click="loadStatus"
           >
-            <span v-if="!loading">🔄 Actualizar</span>
+            <VgIcon name="refresh-cw" size="sm" />
+            <span v-if="!loading">Actualizar</span>
             <span v-else>Cargando...</span>
           </button>
         </div>
@@ -216,15 +221,15 @@ export const SiteSanitaryStatusTab = {
       <!-- Global Verdict Conditioned Alert (Art. II / RF-PREV-07) -->
       <div
         v-if="hasQuarantineOrExpired"
-        style="background-color: #fee2e2; border: 2px solid #f87171; color: #991b1b; padding: 16px 20px; border-radius: var(--radius-card, 8px); margin-bottom: 20px; display: flex; align-items: flex-start; gap: 14px;"
         role="alert"
+        style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: var(--spacing-base); border-radius: var(--radius-card); margin-bottom: var(--spacing-base); display: flex; align-items: flex-start; gap: var(--spacing-md);"
       >
-        <div style="font-size: 24px; line-height: 1;">⚠️</div>
+        <VgIcon name="alert-triangle" size="lg" />
         <div>
-          <div style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 15px; font-weight: 800; text-transform: uppercase;">
-            Dictamen General de Sede: CONDICIONADO
+          <div style="font-family: var(--font-display); font-size: var(--font-size-body-md); font-weight: 700;">
+            Dictamen general de sede: condicionado
           </div>
-          <p style="margin: 4px 0 0; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; line-height: 1.5;">
+          <p style="margin: var(--spacing-xs) 0 0; font-family: var(--font-body); font-size: var(--font-size-body-sm); line-height: 1.5;">
             Se ha detectado al menos una máquina en <strong>cuarentena sanitaria</strong> o con inspección reglamentaria <strong>vencida</strong>.
             La aptitud higiénica global del edificio se encuentra condicionada hasta la completa subsanación de las incidencias técnicas.
           </p>
@@ -233,247 +238,275 @@ export const SiteSanitaryStatusTab = {
 
       <div
         v-else-if="statusData && !hasQuarantineOrExpired"
-        style="background-color: #f0fdf4; border: 1px solid #86efac; color: #166534; padding: 12px 18px; border-radius: var(--radius-card, 8px); margin-bottom: 20px; display: flex; align-items: center; gap: 10px;"
+        role="status"
+        style="background-color: var(--color-success-bg); border: 1px solid var(--color-success-border); color: var(--color-success-text); padding: var(--spacing-md); border-radius: var(--radius-card); margin-bottom: var(--spacing-base); display: flex; align-items: center; gap: var(--spacing-sm);"
       >
-        <span style="font-size: 18px;">✅</span>
-        <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 13.5px; font-weight: 600;">
-          Dictamen General de Sede: CONFORME. Todas las máquinas cumplen con el protocolo higiénico-sanitario vigente.
+        <VgIcon name="check-circle" size="md" />
+        <div style="font-family: var(--font-body); font-size: var(--font-size-body-sm); font-weight: 600;">
+          Dictamen general de sede: conforme. Todas las máquinas cumplen con el protocolo higiénico-sanitario vigente.
         </div>
       </div>
 
-      <!-- KPI Summary Pills -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 20px;">
-        <!-- Total -->
-        <div style="background: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 10px 14px; text-align: center;">
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b;">Total Máquinas</div>
-          <div style="font-size: 20px; font-weight: 800; color: #0f172a;">{{ counts.total }}</div>
+      <!-- KPI Summary Cards (hairline + tabular-nums) -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--spacing-sm); margin-bottom: var(--spacing-base);">
+        <div class="vg-card" style="padding: var(--spacing-sm) var(--spacing-md); text-align: center; border: 1px solid var(--color-hairline);">
+          <div style="display: flex; align-items: center; justify-content: center; gap: 4px; font-size: var(--font-size-caption); text-transform: uppercase; font-weight: 700; color: var(--color-ink-muted);">
+            <VgIcon name="layout-grid" size="sm" />
+            <span>Total Máquinas</span>
+          </div>
+          <div class="vg-num" style="font-size: var(--font-size-heading-lg); font-weight: 700; color: var(--color-ink);">{{ counts.total }}</div>
         </div>
-        <!-- Green -->
-        <div style="background: #ffffff; border: 1px solid #86efac; border-radius: var(--radius-card, 8px); padding: 10px 14px; text-align: center;">
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #166534;">🟢 Vigentes</div>
-          <div style="font-size: 20px; font-weight: 800; color: #15803d;">{{ counts.green }}</div>
+
+        <div class="vg-card" style="padding: var(--spacing-sm) var(--spacing-md); text-align: center; border: 1px solid var(--color-hairline);">
+          <div style="display: flex; align-items: center; justify-content: center; gap: 4px; font-size: var(--font-size-caption); text-transform: uppercase; font-weight: 700; color: var(--color-success-text);">
+            <VgIcon name="check-circle" size="sm" />
+            <span>Vigentes</span>
+          </div>
+          <div class="vg-num" style="font-size: var(--font-size-heading-lg); font-weight: 700; color: var(--color-success-text);">{{ counts.green }}</div>
         </div>
-        <!-- Yellow -->
-        <div style="background: #ffffff; border: 1px solid #fcd34d; border-radius: var(--radius-card, 8px); padding: 10px 14px; text-align: center;">
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #b45309;">🟡 Próximas</div>
-          <div style="font-size: 20px; font-weight: 800; color: #d97706;">{{ counts.yellow }}</div>
+
+        <div class="vg-card" style="padding: var(--spacing-sm) var(--spacing-md); text-align: center; border: 1px solid var(--color-hairline);">
+          <div style="display: flex; align-items: center; justify-content: center; gap: 4px; font-size: var(--font-size-caption); text-transform: uppercase; font-weight: 700; color: var(--color-warning-text);">
+            <VgIcon name="clock" size="sm" />
+            <span>Próximas</span>
+          </div>
+          <div class="vg-num" style="font-size: var(--font-size-heading-lg); font-weight: 700; color: var(--color-warning-text);">{{ counts.yellow }}</div>
         </div>
-        <!-- Red -->
-        <div style="background: #ffffff; border: 1px solid #fca5a5; border-radius: var(--radius-card, 8px); padding: 10px 14px; text-align: center;">
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #b91c1c;">🔴 Vencidas</div>
-          <div style="font-size: 20px; font-weight: 800; color: #dc2626;">{{ counts.red }}</div>
+
+        <div class="vg-card" style="padding: var(--spacing-sm) var(--spacing-md); text-align: center; border: 1px solid var(--color-hairline);">
+          <div style="display: flex; align-items: center; justify-content: center; gap: 4px; font-size: var(--font-size-caption); text-transform: uppercase; font-weight: 700; color: var(--color-error-text);">
+            <VgIcon name="alert-triangle" size="sm" />
+            <span>Vencidas</span>
+          </div>
+          <div class="vg-num" style="font-size: var(--font-size-heading-lg); font-weight: 700; color: var(--color-error-text);">{{ counts.red }}</div>
         </div>
-        <!-- Quarantine -->
-        <div style="background: #fee2e2; border: 2px solid #ef4444; border-radius: var(--radius-card, 8px); padding: 10px 14px; text-align: center;">
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 800; color: #991b1b;">🛑 Cuarentenas</div>
-          <div style="font-size: 20px; font-weight: 800; color: #b91c1c;">{{ counts.quarantine }}</div>
+
+        <div class="vg-card" style="padding: var(--spacing-sm) var(--spacing-md); text-align: center; border: 1px solid var(--color-error-border); background-color: var(--color-error-bg);">
+          <div style="display: flex; align-items: center; justify-content: center; gap: 4px; font-size: var(--font-size-caption); text-transform: uppercase; font-weight: 700; color: var(--color-error-text);">
+            <VgIcon name="ban" size="sm" />
+            <span>Cuarentenas</span>
+          </div>
+          <div class="vg-num" style="font-size: var(--font-size-heading-lg); font-weight: 700; color: var(--color-error-text);">{{ counts.quarantine }}</div>
         </div>
-        <!-- Pause -->
-        <div v-if="counts.pause > 0" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: var(--radius-card, 8px); padding: 10px 14px; text-align: center;">
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #475569;">⏸️ En Pausa</div>
-          <div style="font-size: 20px; font-weight: 800; color: #475569;">{{ counts.pause }}</div>
+
+        <div v-if="counts.pause > 0" class="vg-card" style="padding: var(--spacing-sm) var(--spacing-md); text-align: center; border: 1px solid var(--color-hairline-soft); background-color: var(--color-surface-1);">
+          <div style="display: flex; align-items: center; justify-content: center; gap: 4px; font-size: var(--font-size-caption); text-transform: uppercase; font-weight: 700; color: var(--color-ink-secondary);">
+            <VgIcon name="pause-circle" size="sm" />
+            <span>En Pausa</span>
+          </div>
+          <div class="vg-num" style="font-size: var(--font-size-heading-lg); font-weight: 700; color: var(--color-ink-secondary);">{{ counts.pause }}</div>
         </div>
       </div>
 
       <!-- Filters & Search Toolbar -->
-      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px;">
-        <!-- Filter Tabs -->
-        <div style="display: flex; gap: 6px; background-color: #f3f4f6; padding: 4px; border-radius: var(--radius-interactive, 4px);">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-base);">
+        <div style="display: flex; flex-wrap: wrap; gap: var(--spacing-xs); background-color: var(--color-surface-1); padding: var(--spacing-xs); border-radius: var(--radius-badge);">
           <button
             type="button"
-            class="vg-btn"
-            :style="{
-              backgroundColor: activeFilter === 'all' ? '#ffffff' : 'transparent',
-              color: activeFilter === 'all' ? 'var(--color-primary, #2560ff)' : 'var(--color-slate, #2c333f)',
-              boxShadow: activeFilter === 'all' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none',
-              height: '32px',
-              fontSize: '13px',
-              padding: '0 12px',
-              borderRadius: 'var(--radius-interactive, 4px)'
-            }"
+            class="vg-btn vg-btn-sm"
+            :class="activeFilter === 'all' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             @click="setFilter('all')"
           >
             Todas ({{ counts.total }})
           </button>
           <button
             type="button"
-            class="vg-btn"
-            :style="{
-              backgroundColor: activeFilter === 'quarantine_expired' ? '#ffffff' : 'transparent',
-              color: activeFilter === 'quarantine_expired' ? '#b91c1c' : 'var(--color-slate, #2c333f)',
-              boxShadow: activeFilter === 'quarantine_expired' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none',
-              height: '32px',
-              fontSize: '13px',
-              padding: '0 12px',
-              borderRadius: 'var(--radius-interactive, 4px)'
-            }"
+            class="vg-btn vg-btn-sm"
+            :class="activeFilter === 'quarantine_expired' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             @click="setFilter('quarantine_expired')"
           >
             Cuarentena / Vencidas ({{ counts.quarantine + counts.red }})
           </button>
           <button
             type="button"
-            class="vg-btn"
-            :style="{
-              backgroundColor: activeFilter === 'valid' ? '#ffffff' : 'transparent',
-              color: activeFilter === 'valid' ? '#15803d' : 'var(--color-slate, #2c333f)',
-              boxShadow: activeFilter === 'valid' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none',
-              height: '32px',
-              fontSize: '13px',
-              padding: '0 12px',
-              borderRadius: 'var(--radius-interactive, 4px)'
-            }"
+            class="vg-btn vg-btn-sm"
+            :class="activeFilter === 'valid' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             @click="setFilter('valid')"
           >
             Vigentes ({{ counts.green + counts.yellow }})
           </button>
         </div>
 
-        <!-- Search Input -->
         <div style="flex: 1; max-width: 280px;">
           <input
             v-model="searchQuery"
             type="text"
             class="vg-input"
             placeholder="Buscar por código o modelo..."
-            style="height: 34px; font-size: 13px; border-radius: var(--radius-interactive, 4px);"
+            aria-label="Buscar máquinas por código o modelo"
           />
         </div>
       </div>
 
+      <!-- Inline Refresh Error Banner (Q4 / E1, preserves loaded list and filters) -->
+      <div
+        v-if="error && machines.length > 0"
+        data-testid="site-sanitary-inline-error"
+        role="alert"
+        style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); border-radius: var(--radius-card); padding: var(--spacing-sm) var(--spacing-md); margin-bottom: var(--spacing-base); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-sm);"
+      >
+        <div style="display: flex; align-items: center; gap: var(--spacing-sm);">
+          <VgIcon name="alert-triangle" size="sm" />
+          <span>{{ error }}</span>
+        </div>
+        <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" @click="loadStatus">
+          <VgIcon name="refresh-cw" size="sm" />
+          <span>Reintentar</span>
+        </button>
+      </div>
+
       <!-- Loading / Error / Empty States -->
-      <div v-if="loading && machines.length === 0" style="text-align: center; padding: 48px;">
-        <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 15px; color: var(--color-slate, #2c333f);">
+      <div v-if="loading && machines.length === 0" style="text-align: center; padding: var(--spacing-3xl) var(--spacing-base);">
+        <VgIcon name="refresh-cw" size="md" />
+        <p style="font-family: var(--font-body); font-size: var(--font-size-body-sm); color: var(--color-ink-secondary); margin-top: var(--spacing-sm);">
           Cargando estado higiénico y semáforos sanitarios...
         </p>
       </div>
 
       <div
-        v-else-if="error"
-        style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 16px; border-radius: var(--radius-card, 8px); margin-bottom: 24px; text-align: center;"
+        v-else-if="error && machines.length === 0"
+        role="alert"
+        style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: var(--spacing-base); border-radius: var(--radius-card); margin-bottom: var(--spacing-lg); text-align: center;"
       >
-        <p style="margin: 0 0 10px 0;">{{ error }}</p>
-        <button type="button" class="vg-btn vg-btn-secondary" @click="loadStatus">Reintentar</button>
+        <VgIcon name="alert-triangle" size="lg" />
+        <p style="margin: var(--spacing-sm) 0;">{{ error }}</p>
+        <button type="button" class="vg-btn vg-btn-secondary" @click="loadStatus">
+          <VgIcon name="refresh-cw" size="sm" />
+          <span>Reintentar</span>
+        </button>
       </div>
 
       <div
         v-else-if="filteredMachines.length === 0"
-        style="text-align: center; padding: 48px; background-color: #ffffff; border: 1px dashed var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px);"
+        class="vg-empty-state"
+        data-testid="site-sanitary-empty-state"
       >
-        <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted, #6c7e9d); margin: 0;">
-          No se encontraron máquinas con el filtro seleccionado.
+        <div class="vg-empty-state__icon">
+          <VgIcon name="search" size="md" />
+        </div>
+        <p class="vg-empty-state__title">
+          {{ counts.total > 0 ? 'No se encontraron máquinas con el filtro seleccionado.' : 'Sin máquinas registradas' }}
         </p>
+        <p class="vg-empty-state__description">
+          {{ counts.total > 0 ? 'Prueba otro filtro o limpia la búsqueda para ver todos los equipos de la sede.' : 'Esta sede todavía no tiene máquinas dadas de alta en el sistema.' }}
+        </p>
+        <button
+          v-if="counts.total > 0"
+          type="button"
+          class="vg-btn vg-btn-primary"
+          data-testid="btn-clear-sanitary-filter"
+          @click="clearFilters"
+        >
+          <VgIcon name="refresh-cw" size="sm" />
+          <span>Limpiar filtros</span>
+        </button>
       </div>
 
-      <!-- Sanitary Table / Cards -->
-      <div v-else class="vg-card" style="border-radius: var(--radius-card, 8px); overflow: hidden; background: #ffffff;">
-        <div style="overflow-x: auto;">
-          <table style="width: 100%; border-collapse: collapse; font-family: var(--font-body, Inter, sans-serif); font-size: 13px;">
-            <thead>
-              <tr style="background-color: #f8fafc; border-bottom: 1px solid var(--color-hairline, #c8cfda); text-align: left;">
-                <th style="padding: 12px 16px; font-weight: 600; color: #475569;">Máquina</th>
-                <th style="padding: 12px 16px; font-weight: 600; color: #475569;">Ubicación</th>
-                <th style="padding: 12px 16px; font-weight: 600; color: #475569; text-align: center;">Semáforo Sanitario</th>
-                <th style="padding: 12px 16px; font-weight: 600; color: #475569;">Última Desinfección</th>
-                <th style="padding: 12px 16px; font-weight: 600; color: #475569;">Temperatura Sonda</th>
-                <th style="padding: 12px 16px; font-weight: 600; color: #475569;">Vigencia</th>
-                <th style="padding: 12px 16px; font-weight: 600; color: #475569; text-align: right;">Certificado Oficial</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="mach in filteredMachines"
-                :key="mach.code"
-                :style="{
-                  borderBottom: '1px solid #f1f5f9',
-                  backgroundColor: mach.semaphore === 'QUARANTINE' ? '#fff5f5' : '#ffffff'
-                }"
-              >
-                <!-- Machine Code & Model -->
-                <td style="padding: 12px 16px;">
-                  <div style="font-family: monospace; font-weight: 700; color: #0f172a; font-size: 13.5px;">
-                    {{ mach.code }}
-                  </div>
-                  <div style="font-size: 12px; color: #64748b;">
-                    {{ mach.model || 'Vending' }}
-                  </div>
-                </td>
+      <!-- Sanitary Table (7 columns inside contained horizontal scroll wrap) -->
+      <div v-else class="vg-table-wrap" data-testid="site-sanitary-table-wrap">
+        <table class="vg-table" style="min-width: 820px;">
+          <thead>
+            <tr>
+              <th>Máquina</th>
+              <th>Ubicación</th>
+              <th style="text-align: center;">Semáforo Sanitario</th>
+              <th>Última Desinfección</th>
+              <th>Temperatura Sonda</th>
+              <th>Vigencia</th>
+              <th style="text-align: right;">Certificado Oficial</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="mach in filteredMachines"
+              :key="mach.code"
+              :style="{ backgroundColor: mach.semaphore === 'QUARANTINE' ? 'var(--color-error-bg)' : 'transparent' }"
+            >
+              <!-- Machine Code & Model -->
+              <td>
+                <div style="font-family: monospace; font-weight: 700; color: var(--color-ink); font-size: var(--font-size-body-sm);">
+                  {{ mach.code }}
+                </div>
+                <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">
+                  {{ mach.model || 'Vending' }}
+                </div>
+              </td>
 
-                <!-- Location -->
-                <td style="padding: 12px 16px; color: #334155;">
-                  {{ mach.floor_wing || 'Planta General' }}
-                </td>
+              <!-- Location -->
+              <td style="color: var(--color-ink-secondary);">
+                {{ mach.floor_wing || 'Planta General' }}
+              </td>
 
-                <!-- Semaphore Badge -->
-                <td style="padding: 12px 16px; text-align: center;">
-                  <span
-                    :style="{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      padding: '4px 10px',
-                      borderRadius: '16px',
-                      fontSize: '11px',
-                      fontWeight: '700',
-                      letterSpacing: '0.03em',
-                      backgroundColor: getSemaphoreBadge(mach.semaphore).bg,
-                      color: getSemaphoreBadge(mach.semaphore).color,
-                      border: '1px solid ' + getSemaphoreBadge(mach.semaphore).border
-                    }"
-                  >
-                    <span>{{ getSemaphoreBadge(mach.semaphore).icon }}</span>
-                    <span>{{ getSemaphoreBadge(mach.semaphore).label }}</span>
-                  </span>
-                  <div v-if="mach.notice" style="font-size: 11px; color: #b91c1c; margin-top: 4px; font-weight: 600;">
-                    {{ mach.notice }}
-                  </div>
-                </td>
+              <!-- Semaphore Badge -->
+              <td style="text-align: center;">
+                <span
+                  :style="{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '3px 8px',
+                    borderRadius: 'var(--radius-badge)',
+                    fontSize: 'var(--font-size-caption)',
+                    fontWeight: '700',
+                    letterSpacing: '0.03em',
+                    backgroundColor: getSemaphoreMeta(mach.semaphore).bg,
+                    color: getSemaphoreMeta(mach.semaphore).color,
+                    border: '1px solid ' + getSemaphoreMeta(mach.semaphore).border
+                  }"
+                >
+                  <VgIcon :name="getSemaphoreMeta(mach.semaphore).vgIcon" size="sm" />
+                  <span>{{ getSemaphoreMeta(mach.semaphore).label }}</span>
+                </span>
+                <div v-if="mach.notice" style="font-size: var(--font-size-caption); color: var(--color-error-text); margin-top: 4px; font-weight: 600;">
+                  {{ mach.notice }}
+                </div>
+              </td>
 
-                <!-- Last Inspection / Disinfection -->
-                <td style="padding: 12px 16px; color: #334155;">
-                  {{ formatDate(mach.last_inspection_date) }}
-                </td>
+              <!-- Last Inspection / Disinfection -->
+              <td class="vg-num" style="color: var(--color-ink-secondary);">
+                {{ formatDate(mach.last_inspection_date) }}
+              </td>
 
-                <!-- Probe Temperature -->
-                <td style="padding: 12px 16px;">
-                  <span
-                    v-if="mach.last_temperature_celsius !== null && mach.last_temperature_celsius !== undefined"
-                    :style="{
-                      fontWeight: '700',
-                      color: mach.last_temperature_celsius > 4.0 ? '#dc2626' : '#15803d'
-                    }"
-                  >
-                    {{ mach.last_temperature_celsius }} °C
-                  </span>
-                  <span v-else style="color: #94a3b8;">N/A</span>
-                </td>
+              <!-- Probe Temperature -->
+              <td>
+                <span
+                  v-if="mach.last_temperature_celsius !== null && mach.last_temperature_celsius !== undefined"
+                  class="vg-num"
+                  :style="{
+                    fontWeight: '700',
+                    color: mach.last_temperature_celsius > 4.0 ? 'var(--color-error-text)' : 'var(--color-success-text)'
+                  }"
+                >
+                  {{ mach.last_temperature_celsius }} °C
+                </span>
+                <span v-else style="color: var(--color-ink-muted);">N/A</span>
+              </td>
 
-                <!-- Valid Until -->
-                <td style="padding: 12px 16px; color: #334155;">
-                  <span v-if="mach.valid_until">
-                    {{ formatDate(mach.valid_until) }}
-                  </span>
-                  <span v-else-if="mach.semaphore === 'QUARANTINE'" style="color: #dc2626; font-weight: 700;">
-                    Bloqueada
-                  </span>
-                  <span v-else style="color: #94a3b8;">-</span>
-                </td>
+              <!-- Valid Until -->
+              <td class="vg-num">
+                <span v-if="mach.valid_until">
+                  {{ formatDate(mach.valid_until) }}
+                </span>
+                <span v-else-if="mach.semaphore === 'QUARANTINE'" style="color: var(--color-error-text); font-weight: 700;">
+                  Bloqueada
+                </span>
+                <span v-else style="color: var(--color-ink-muted);">-</span>
+              </td>
 
-                <!-- Certificate Action Button -->
-                <td style="padding: 12px 16px; text-align: right;">
-                  <button
-                    type="button"
-                    class="vg-btn vg-btn-secondary"
-                    style="font-size: 12px; height: 30px; padding: 0 10px; border-radius: var(--radius-interactive, 4px); display: inline-flex; align-items: center; gap: 5px;"
-                    @click="onViewCertificate(mach)"
-                  >
-                    <span>📜 Ver Certificado</span>
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+              <!-- Certificate Action Button -->
+              <td style="text-align: right;">
+                <button
+                  type="button"
+                  class="vg-btn vg-btn-secondary vg-btn-sm"
+                  @click="onViewCertificate(mach)"
+                >
+                  <VgIcon name="file-text" size="sm" />
+                  <span>Ver Certificado</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   `
