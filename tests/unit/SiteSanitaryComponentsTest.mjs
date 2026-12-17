@@ -205,6 +205,7 @@ function createSanitaryTabInstance() {
     get location() { return SiteSanitaryStatusTab.computed.location.call(this); },
     get globalStatus() { return SiteSanitaryStatusTab.computed.globalStatus.call(this); },
     get hasQuarantineOrExpired() { return SiteSanitaryStatusTab.computed.hasQuarantineOrExpired.call(this); },
+    get isConformeConObservaciones() { return SiteSanitaryStatusTab.computed.isConformeConObservaciones.call(this); },
     get machines() { return SiteSanitaryStatusTab.computed.machines.call(this); },
     get counts() { return SiteSanitaryStatusTab.computed.counts.call(this); },
     get filteredMachines() { return SiteSanitaryStatusTab.computed.filteredMachines.call(this); }
@@ -288,6 +289,13 @@ assert('1.22 template has inline error with retry and full error only when list 
 assert('1.23 template has actionable empty state only when site has machines (Q8)', sanitaryTemplate.includes('class="vg-empty-state"') && sanitaryTemplate.includes('data-testid="btn-clear-sanitary-filter"') && sanitaryTemplate.includes('Limpiar filtros') && /v-if="counts\.total\s*>\s*0"/.test(sanitaryTemplate));
 assert('1.24 template uses M45 primitives and 7-column vg-table-wrap (D3)', sanitaryTemplate.includes('vg-subtab-header') && sanitaryTemplate.includes('vg-subtab-title') && sanitaryTemplate.includes('vg-subtab-subtitle') && sanitaryTemplate.includes('vg-subtab-actions') && sanitaryTemplate.includes('class="vg-table-wrap"') && sanitaryTemplate.includes('class="vg-table"') && sanitaryTemplate.includes('vg-num') && sanitaryTemplate.includes('Semáforo Sanitario') && sanitaryTemplate.includes('Certificado Oficial'));
 assert('1.25 global verdict copy is sentence case (EARS-03.1)', sanitaryTemplate.includes('Dictamen general de sede:') && sanitaryTemplate.includes('condicionado') && !sanitaryTemplate.includes('Dictamen General de Sede: CONDICIONADO'));
+assert('1.26 filter label distinguishes vigentes from próximas (M46 fix)', sanitaryTemplate.includes('Vigentes o próximas ({{ counts.green + counts.yellow }})') && !sanitaryTemplate.includes('Vigentes ({{ counts.green + counts.yellow }})') && sanitaryTemplate.includes('data-testid="sanitary-filter-valid"'));
+assert('1.27 template renders a warning banner for CONFORME_CON_OBSERVACIONES', sanitaryTemplate.includes('site-sanitary-observations-banner') && sanitaryTemplate.includes('conforme con observaciones') && sanitaryTemplate.includes('isConformeConObservaciones'));
+const observationsTab = createSanitaryTabInstance();
+observationsTab.statusData = { ...mockSanitaryStatus, global_status: 'CONFORME_CON_OBSERVACIONES', has_quarantine_or_expired: false };
+assert('1.28 isConformeConObservaciones is true without quarantine or expired machines', observationsTab.isConformeConObservaciones === true && observationsTab.hasQuarantineOrExpired === false);
+observationsTab.statusData = { ...mockSanitaryStatus, global_status: 'CONDICIONADO', has_quarantine_or_expired: true };
+assert('1.29 isConformeConObservaciones is false when the site is CONDICIONADO', observationsTab.isConformeConObservaciones === false);
 api.site.getSanitaryStatus = originalGetSanitaryStatus;
 
 // ---------------------------------------------------------------------
@@ -308,6 +316,8 @@ function createCertModalInstance(props = {}) {
     get inspectorName() { return SanitaryCertificateModal.computed.inspectorName.call(this); },
     get isConforme() { return SanitaryCertificateModal.computed.isConforme.call(this); },
     get isSuspended() { return SanitaryCertificateModal.computed.isSuspended.call(this); },
+    get resultLabel() { return SanitaryCertificateModal.computed.resultLabel.call(this); },
+    get hasSecondaryObservations() { return SanitaryCertificateModal.computed.hasSecondaryObservations.call(this); },
     get formattedInspectionDate() { return SanitaryCertificateModal.computed.formattedInspectionDate.call(this); },
     get formattedValidUntil() { return SanitaryCertificateModal.computed.formattedValidUntil.call(this); }
   };
@@ -327,9 +337,15 @@ assert('2.2 inspectorOperatorCode matches official OP-02 (Art. V.4)', certModal.
 assert('2.3 inspectorName matches professional name', certModal.inspectorName === 'Jordi Técnico Oficial');
 assert('2.4 isConforme is true for CONFORME result', certModal.isConforme === true);
 assert('2.5 isSuspended is false for VALID status', certModal.isSuspended === false);
+assert('2.5b machineTypeLabel translates HOT_DRINKS to Spanish', certModal.machineTypeLabel('HOT_DRINKS') === 'Café / Calientes' && !certModal.machineTypeLabel('HOT_DRINKS').includes('HOT_DRINKS'));
+assert('2.5c itemStatusMeta translates checklist enums without false NO_CONFORME', certModal.itemStatusMeta('NOT_APPLICABLE').label === 'NO APLICABLE' && certModal.itemStatusMeta('OBSERVACIÓN').label === 'OBSERVACIÓN SECUNDARIA' && certModal.itemStatusMeta('NO_CONFORME').label === 'NO CONFORME' && certModal.itemStatusMeta('PASS').label === 'CONFORME');
+const observationCertModal = createCertModalInstance({ certificateData: { ...mockIndividualCertificate, result: 'CONFORME_CON_OBSERVACIONES', inspected_items: [{ item: 'Iluminación LED interior', status: 'OBSERVACIÓN' }] } });
+assert('2.5d resultLabel translates CONFORME_CON_OBSERVACIONES', observationCertModal.resultLabel === 'CONFORME CON OBSERVACIONES');
+assert('2.5e hasSecondaryObservations detects secondary observations', observationCertModal.hasSecondaryObservations === true && certModal.hasSecondaryObservations === false);
 
 // Art. V.4 Privacy Check: Ensure NO personal telephone or DNI is exhibited
 const certModalTemplate = SanitaryCertificateModal.template;
+assert('2.5f template uses translated machine type, result and item status', certModalTemplate.includes('machineTypeLabel(cert.machine?.machine_type)') && certModalTemplate.includes('{{ resultLabel }}') && certModalTemplate.includes('itemStatusMeta(item.status).label') && certModalTemplate.includes('vg-cert-table--items') && certModalTemplate.includes('vg-cert-modal__body') && certModalTemplate.includes('minmax(min(280px, 100%), 1fr)'));
 assert('2.6 Template does NOT contain phone input or label', !certModalTemplate.includes('teléfono personal') && !certModalTemplate.includes('phone'));
 assert('2.7 Template displays operator code badge explicitly', certModalTemplate.includes('Código de Operador Oficial (Art. V.4)'));
 assert('2.8 Template contains printable container id="printable-sanitary-cert" (RNF-03)', certModalTemplate.includes('id="printable-sanitary-cert"'));
@@ -464,9 +480,18 @@ assert('3.2 isCondicionado is true', globalModal.isCondicionado === true);
 assert('3.3 verdictBadgeInfo contains CONDICIONADO label and alert-triangle VgIcon with error tokens', globalModal.verdictBadgeInfo.label.includes('CONDICIONADO') && globalModal.verdictBadgeInfo.vgIcon === 'alert-triangle' && globalModal.verdictBadgeInfo.bg === 'var(--color-error-bg)');
 assert('3.4 machinesBreakdown has 2 entries', globalModal.machinesBreakdown.length === 2);
 assert('3.5 First machine in breakdown has quarantine = true', globalModal.machinesBreakdown[0].quarantine === true);
+assert('3.5b machineTypeLabel translates PERISHABLE_FOOD to Spanish', globalModal.machineTypeLabel('PERISHABLE_FOOD') === 'Comida Perecedera' && !globalModal.machineTypeLabel('PERISHABLE_FOOD').includes('PERISHABLE_FOOD'));
+const pendingMeta = globalModal.machineVerdictMeta('PENDIENTE_INSPECCION');
+const observationsMeta = globalModal.machineVerdictMeta('CONFORME_CON_OBSERVACIONES');
+const nonConformMeta = globalModal.machineVerdictMeta('NO_CONFORME');
+const conformMeta = globalModal.machineVerdictMeta('CONFORME');
+assert('3.5c machineVerdictMeta translates verdict enums and assigns semantic tokens', pendingMeta.label === 'INSPECCIÓN PENDIENTE' && pendingMeta.bg === 'var(--color-warning-bg)' && observationsMeta.label === 'CONFORME CON OBSERVACIONES' && observationsMeta.bg === 'var(--color-warning-bg)' && nonConformMeta.label === 'NO CONFORME' && nonConformMeta.bg === 'var(--color-error-bg)' && conformMeta.label === 'CONFORME' && conformMeta.bg === 'var(--color-success-bg)');
+const observationsGlobalModal = createGlobalModalInstance({ globalData: { ...mockGlobalCertificate, global_verdict: 'CONFORME_CON_OBSERVACIONES', has_quarantine_or_expired: false } });
+assert('3.5e CONFORME_CON_OBSERVACIONES badge uses warning tokens', observationsGlobalModal.verdictBadgeInfo.label.includes('CONFORME CON OBSERVACIONES') && observationsGlobalModal.verdictBadgeInfo.vgIcon === 'info' && observationsGlobalModal.verdictBadgeInfo.bg === 'var(--color-warning-bg)');
 
 // Template verification
 const globalTemplate = SiteGlobalCertificateModal.template;
+assert('3.5d global template uses translated machine type and verdict labels', globalTemplate.includes('machineTypeLabel(mach.machine_type)') && globalTemplate.includes('machineVerdictMeta(mach.verdict, mach.quarantine).label') && globalTemplate.includes('data-label="Tipo"') && globalTemplate.includes('vg-cert-table--global') && globalTemplate.includes('vg-cert-modal__body'));
 assert('3.6 Global modal template has printable container id="printable-global-cert"', globalTemplate.includes('id="printable-global-cert"'));
 assert('3.7 Global modal template mentions AUDITORÍA SANITARIA CONSOLIDADA', globalTemplate.includes('AUDITORÍA SANITARIA CONSOLIDADA'));
 assert('3.8 Global modal template has A4 print button', globalTemplate.includes('Imprimir Certificado Consolidado (A4)'));

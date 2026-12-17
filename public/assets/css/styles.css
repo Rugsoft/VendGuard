@@ -326,6 +326,149 @@
     > *:not(:has(.vg-cert-printable-container)):not(.vg-cert-printable-container) {
     display: none !important;
   }
+
+  .vg-cert-modal__body {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+}
+
+/* Certificados sanitarios del Portal de Sede (M46): el modal y las tablas
+   se adaptan al ancho disponible sin recortar contenido ni romper palabras. */
+.vg-cert-backdrop {
+  padding: var(--spacing-base);
+  overflow-y: auto;
+}
+
+.vg-cert-modal {
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  padding: 0;
+}
+
+.vg-cert-modal__body {
+  padding: var(--spacing-lg);
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1;
+  min-width: 0;
+}
+
+.vg-cert-page {
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-badge);
+  padding: var(--spacing-lg);
+  background-color: var(--color-surface-card);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.vg-cert-brand {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.vg-cert-code-badge {
+  flex-wrap: wrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.vg-cert-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-caption);
+  background-color: var(--color-surface-card);
+}
+
+@media screen and (max-width: 640px) {
+  .vg-cert-backdrop {
+    padding: 8px;
+  }
+
+  .vg-cert-modal {
+    max-height: 94vh;
+  }
+
+  .vg-cert-modal__body {
+    padding: 12px;
+  }
+
+  .vg-cert-page {
+    padding: 12px;
+  }
+
+  .vg-cert-brand {
+    font-size: var(--font-size-body-md);
+    letter-spacing: 0.02em;
+  }
+
+  .vg-cert-code-badge {
+    font-size: var(--font-size-caption);
+    padding: 4px 10px;
+  }
+
+  .vg-cert-table--global thead {
+    display: none;
+  }
+
+  .vg-cert-table--global,
+  .vg-cert-table--global tbody,
+  .vg-cert-table--global tr,
+  .vg-cert-table--global td {
+    display: block;
+    width: 100%;
+  }
+
+  .vg-cert-table--global tr {
+    border: 1px solid var(--color-hairline) !important;
+    border-radius: var(--radius-badge);
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    background-color: var(--color-surface-card) !important;
+  }
+
+  .vg-cert-table--global td {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 8px;
+    padding: 4px 0 !important;
+    text-align: left !important;
+    border: 0;
+    overflow-wrap: break-word;
+  }
+
+  .vg-cert-table--global td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    color: var(--color-ink-muted);
+  }
+
+  .vg-cert-table--global td > span {
+    justify-self: start;
+  }
+
+  .vg-cert-table--items th,
+  .vg-cert-table--items td {
+    padding: 6px 8px !important;
+  }
+
+  .vg-cert-table--items th:last-child {
+    width: 96px !important;
+  }
+
+  .vg-cert-table--items td:first-child {
+    overflow-wrap: break-word;
+  }
+
+  .vg-cert-table--items td:last-child {
+    white-space: normal;
+  }
 }
 
 /* =====================================================================
@@ -2047,7 +2190,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 8px 12px;
   width: 100%;
   max-width: 1200px;
   min-height: 56px;
@@ -2067,7 +2210,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px 12px;
+  gap: 8px 8px;
   min-width: 0;
   max-width: 100%;
 }
@@ -2091,7 +2234,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 
 .vg-navbar__site-controls {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--spacing-sm);
   min-width: 0;
@@ -2099,8 +2242,10 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 }
 
 .vg-navbar__profile-select {
+  width: auto;
+  flex: 0 1 auto;
   height: 32px;
-  max-width: 100%;
+  max-width: 220px;
   min-width: 0;
   padding: 0 var(--spacing-sm);
   font-size: var(--font-size-body-sm);
@@ -2134,10 +2279,19 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
     clip: rect(0, 0, 0, 0);
   }
 
-  .vg-navbar--site-session .vg-navbar__profile-select {
-    flex: 1 1 160px;
+  .vg-navbar--site-session .vg-navbar__site-controls {
+    flex: 1 1 0;
     width: auto;
+    flex-wrap: nowrap;
+  }
+
+  .vg-navbar--site-session .vg-navbar__profile-select {
+    flex: 1 1 120px;
+    width: auto;
+    max-width: none;
     min-width: 0;
+    height: 44px;
+    min-height: 44px;
   }
 
   /* M46 · T-M46-08: objetivos táctiles del Portal de Sede >= 44 px en móvil. */
@@ -2222,6 +2376,20 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   gap: 6px;
   min-width: 0;
   max-width: 100%;
+}
+
+@media (min-width: 701px) and (max-width: 768px) {
+  .vg-navbar__inner {
+    padding: 0 12px;
+  }
+
+  .vg-navbar__actions {
+    gap: 8px 6px;
+  }
+
+  .vg-navbar__action-btn {
+    padding: 0 8px;
+  }
 }
 
 @media (max-width: 700px) {

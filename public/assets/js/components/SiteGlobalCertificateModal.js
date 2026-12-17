@@ -16,6 +16,18 @@
 
 import { api } from '../api.js';
 import { VgIcon } from './VgIcon.js';
+import { MACHINE_TYPE_LABELS } from '../utils/IncidentStatusPermissions.js';
+
+const MACHINE_VERDICT_LABELS = Object.freeze({
+  CONFORME: 'CONFORME',
+  CONFORME_CON_OBSERVACIONES: 'CONFORME CON OBSERVACIONES',
+  NO_CONFORME: 'NO CONFORME',
+  CONDICIONADO: 'CONDICIONADO',
+  VENCIDO: 'VENCIDO',
+  SUSPENDIDO: 'SUSPENDIDO',
+  PENDIENTE_INSPECCION: 'INSPECCIÓN PENDIENTE',
+  PAUSA_ESTACIONAL: 'PAUSA ESTACIONAL'
+});
 
 export const SiteGlobalCertificateModal = {
   name: 'SiteGlobalCertificateModal',
@@ -122,6 +134,49 @@ export const SiteGlobalCertificateModal = {
     this.cancelPendingRequest();
   },
   methods: {
+    machineTypeLabel(type) {
+      return MACHINE_TYPE_LABELS[type] || type || 'N/D';
+    },
+
+    machineVerdictMeta(verdict, quarantine = false) {
+      const normalized = String(verdict || '').toUpperCase();
+      const label = MACHINE_VERDICT_LABELS[normalized] || normalized.replace(/_/g, ' ') || 'PENDIENTE';
+      if (quarantine || ['NO_CONFORME', 'CONDICIONADO', 'VENCIDO', 'SUSPENDIDO'].includes(normalized)) {
+        return {
+          label: quarantine && normalized === 'CONFORME' ? 'NO CONFORME' : label,
+          color: 'var(--color-error-text)',
+          bg: 'var(--color-error-bg)',
+          border: 'var(--color-error-border)',
+          vgIcon: 'ban'
+        };
+      }
+      if (normalized === 'CONFORME') {
+        return {
+          label,
+          color: 'var(--color-success-text)',
+          bg: 'var(--color-success-bg)',
+          border: 'var(--color-success-border)',
+          vgIcon: 'check-circle'
+        };
+      }
+      if (normalized === 'CONFORME_CON_OBSERVACIONES' || normalized === 'PENDIENTE_INSPECCION') {
+        return {
+          label,
+          color: 'var(--color-warning-text)',
+          bg: 'var(--color-warning-bg)',
+          border: 'var(--color-warning-border)',
+          vgIcon: 'clock'
+        };
+      }
+      return {
+        label,
+        color: 'var(--color-ink-secondary)',
+        bg: 'var(--color-surface-1)',
+        border: 'var(--color-hairline-soft)',
+        vgIcon: 'info'
+      };
+    },
+
     attachEscapeListener() {
       if (typeof document === 'undefined') return;
       if (!this._escapeHandler) {
@@ -196,14 +251,13 @@ export const SiteGlobalCertificateModal = {
   template: `
     <div
       v-if="modelValue"
-      class="vg-modal-backdrop"
-      style="padding: var(--spacing-base); overflow-y: auto;"
+      class="vg-modal-backdrop vg-cert-backdrop"
       @click.self="close"
     >
       <div
-        class="vg-card vg-cert-printable-container"
+        class="vg-card vg-cert-printable-container vg-cert-modal"
         id="printable-global-cert"
-        style="width: 100%; max-width: 900px; margin: auto; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; position: relative; padding: 0;"
+        style="width: 100%; max-width: 900px; margin: auto;"
       >
         <!-- Modal Top Actions Bar (No print) -->
         <div
@@ -235,7 +289,7 @@ export const SiteGlobalCertificateModal = {
         </div>
 
         <!-- Scrollable Document Body -->
-        <div style="padding: var(--spacing-lg); overflow-y: auto; flex: 1;">
+        <div class="vg-cert-modal__body">
           <!-- Loading State -->
           <div v-if="loading" style="text-align: center; padding: var(--spacing-3xl) var(--spacing-base);">
             <VgIcon name="refresh-cw" size="lg" />
@@ -271,13 +325,12 @@ export const SiteGlobalCertificateModal = {
           <div
             v-else-if="report"
             class="vg-cert-page"
-            style="border: 2px solid var(--color-primary); border-radius: var(--radius-badge); padding: var(--spacing-lg); background-color: var(--color-surface-card); color: var(--color-ink); font-family: var(--font-body);"
           >
             <!-- Header -->
             <div style="text-align: center; border-bottom: 2px solid var(--color-primary); padding-bottom: var(--spacing-base); margin-bottom: var(--spacing-base);">
               <div style="display: flex; align-items: center; justify-content: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-xs);">
                 <VgIcon name="building" size="lg" />
-                <span style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; letter-spacing: 0.05em; color: var(--color-primary);">
+                <span class="vg-cert-brand" style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; letter-spacing: 0.05em; color: var(--color-primary);">
                   VENDGUARD · AUDITORÍA SANITARIA CONSOLIDADA
                 </span>
               </div>
@@ -289,7 +342,7 @@ export const SiteGlobalCertificateModal = {
               </p>
 
               <!-- Certificate Code Badge -->
-              <div style="margin-top: var(--spacing-md); display: inline-flex; align-items: center; gap: var(--spacing-sm); padding: 4px 14px; background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); border-radius: var(--radius-badge); font-size: var(--font-size-body-sm); font-weight: 700; color: var(--color-info-text);">
+              <div class="vg-cert-code-badge" style="margin-top: var(--spacing-md); display: inline-flex; align-items: center; gap: var(--spacing-sm); padding: 4px 14px; background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); border-radius: var(--radius-badge); font-size: var(--font-size-body-sm); font-weight: 700; color: var(--color-info-text);">
                 <span>EXPEDIENTE CONSOLIDADO:</span>
                 <span style="font-family: monospace;">{{ report.global_certificate_code }}</span>
               </div>
@@ -325,7 +378,7 @@ export const SiteGlobalCertificateModal = {
                 <span>{{ verdictBadgeInfo.label }}</span>
               </div>
               <p style="margin: var(--spacing-sm) 0 0; font-size: var(--font-size-body-sm); line-height: 1.5; font-weight: 500;">
-                {{ report.verdict_explanation || (isCondicionado ? 'El centro dispone de una o más máquinas en cuarentena sanitaria o vencidas que condicionan la aptitud higiénica global hasta su total subsanación técnica.' : 'Todas las unidades instaladas en el centro cumplen satisfactoriamente con la normativa higiénico-sanitaria vigente.') }}
+                {{ report.verdict_explanation || (isCondicionado ? 'El centro dispone de una o más máquinas en cuarentena sanitaria o vencidas que condicionan la aptitud higiénica global hasta su total subsanación técnica.' : (globalVerdict === 'CONFORME_CON_OBSERVACIONES' ? 'Todas las máquinas cumplen los estándares críticos con observaciones secundarias o inspecciones pendientes de seguimiento.' : 'Todas las unidades instaladas en el centro cumplen satisfactoriamente con la normativa higiénico-sanitaria vigente.')) }}
               </p>
             </div>
 
@@ -334,7 +387,7 @@ export const SiteGlobalCertificateModal = {
               <h3 style="margin: 0 0 var(--spacing-sm); font-size: var(--font-size-body-sm); color: var(--color-primary); text-transform: uppercase; font-weight: 700;">
                 Desglose Detallado del Parque de Máquinas
               </h3>
-              <table style="width: 100%; border-collapse: collapse; font-size: var(--font-size-caption); background-color: var(--color-surface-card);">
+              <table class="vg-cert-table vg-cert-table--global">
                 <thead>
                   <tr style="background-color: var(--color-surface-1); border-bottom: 2px solid var(--color-hairline);">
                     <th style="padding: var(--spacing-sm) 10px; text-align: left; color: var(--color-ink-secondary); font-weight: 600;">Máquina</th>
@@ -353,39 +406,35 @@ export const SiteGlobalCertificateModal = {
                       backgroundColor: mach.quarantine ? 'var(--color-error-bg)' : 'transparent'
                     }"
                   >
-                    <td style="padding: var(--spacing-sm) 10px; font-family: monospace; font-weight: 700; color: var(--color-ink);">
+                    <td data-label="Máquina" style="padding: var(--spacing-sm) 10px; font-family: monospace; font-weight: 700; color: var(--color-ink);">
                       {{ mach.code }}
                     </td>
-                    <td style="padding: var(--spacing-sm) 10px; color: var(--color-ink-secondary);">
-                      {{ mach.machine_type }}
+                    <td data-label="Tipo" style="padding: var(--spacing-sm) 10px; color: var(--color-ink-secondary);">
+                      {{ machineTypeLabel(mach.machine_type) }}
                     </td>
-                    <td style="padding: var(--spacing-sm) 10px; color: var(--color-ink-secondary);">
+                    <td data-label="Ubicación" style="padding: var(--spacing-sm) 10px; color: var(--color-ink-secondary);">
                       {{ mach.floor_wing || 'General' }}
                     </td>
-                    <td style="padding: var(--spacing-sm) 10px; text-align: center;">
+                    <td data-label="Dictamen" style="padding: var(--spacing-sm) 10px; text-align: center;">
                       <span
-                        v-if="mach.quarantine || mach.verdict === 'NO_CONFORME'"
-                        style="background-color: var(--color-error-bg); color: var(--color-error-text); border: 1px solid var(--color-error-border); font-weight: 700; padding: 2px 8px; border-radius: var(--radius-badge); font-size: var(--font-size-caption); display: inline-flex; align-items: center; gap: 4px;"
+                        :style="{
+                          backgroundColor: machineVerdictMeta(mach.verdict, mach.quarantine).bg,
+                          color: machineVerdictMeta(mach.verdict, mach.quarantine).color,
+                          border: '1px solid ' + machineVerdictMeta(mach.verdict, mach.quarantine).border,
+                          fontWeight: '700',
+                          padding: '2px 8px',
+                          borderRadius: 'var(--radius-badge)',
+                          fontSize: 'var(--font-size-caption)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }"
                       >
-                        <VgIcon name="ban" size="sm" />
-                        <span>NO CONFORME</span>
-                      </span>
-                      <span
-                        v-else-if="mach.verdict === 'CONFORME'"
-                        style="background-color: var(--color-success-bg); color: var(--color-success-text); border: 1px solid var(--color-success-border); font-weight: 700; padding: 2px 8px; border-radius: var(--radius-badge); font-size: var(--font-size-caption); display: inline-flex; align-items: center; gap: 4px;"
-                      >
-                        <VgIcon name="check-circle" size="sm" />
-                        <span>CONFORME</span>
-                      </span>
-                      <span
-                        v-else
-                        style="background-color: var(--color-surface-1); color: var(--color-ink-secondary); border: 1px solid var(--color-hairline-soft); font-weight: 600; padding: 2px 8px; border-radius: var(--radius-badge); font-size: var(--font-size-caption); display: inline-flex; align-items: center; gap: 4px;"
-                      >
-                        <VgIcon name="info" size="sm" />
-                        <span>{{ mach.verdict || 'PENDIENTE' }}</span>
+                        <VgIcon :name="machineVerdictMeta(mach.verdict, mach.quarantine).vgIcon" size="sm" />
+                        <span>{{ machineVerdictMeta(mach.verdict, mach.quarantine).label }}</span>
                       </span>
                     </td>
-                    <td style="padding: var(--spacing-sm) 10px; color: mach.quarantine ? 'var(--color-error-text)' : 'var(--color-ink-secondary)'; font-size: var(--font-size-caption);">
+                    <td data-label="Detalle / Observaciones" style="padding: var(--spacing-sm) 10px; color: mach.quarantine ? 'var(--color-error-text)' : 'var(--color-ink-secondary)'; font-size: var(--font-size-caption);">
                       {{ mach.detail || '-' }}
                     </td>
                   </tr>

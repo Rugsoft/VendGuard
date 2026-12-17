@@ -15,6 +15,7 @@
 
 import { api } from '../api.js';
 import { VgIcon } from './VgIcon.js';
+import { MACHINE_TYPE_LABELS } from '../utils/IncidentStatusPermissions.js';
 
 export const SanitaryCertificateModal = {
   name: 'SanitaryCertificateModal',
@@ -56,6 +57,16 @@ export const SanitaryCertificateModal = {
     },
     isSuspended() {
       return this.cert?.status === 'SUSPENDED';
+    },
+    resultLabel() {
+      const res = String(this.cert?.result || '').toUpperCase();
+      if (res === 'CONFORME_CON_OBSERVACIONES') return 'CONFORME CON OBSERVACIONES';
+      if (res === 'NO_CONFORME') return 'NO CONFORME';
+      if (res === 'CONFORME') return 'CONFORME';
+      return res.replace(/_/g, ' ') || (this.isConforme ? 'CONFORME' : 'NO CONFORME');
+    },
+    hasSecondaryObservations() {
+      return (this.cert?.inspected_items || []).some((item) => this.itemStatusMeta(item.status).label === 'OBSERVACIÓN SECUNDARIA');
     },
     formattedInspectionDate() {
       if (!this.cert?.inspection_date) return 'N/D';
@@ -124,6 +135,42 @@ export const SanitaryCertificateModal = {
     this.cancelPendingRequest();
   },
   methods: {
+    machineTypeLabel(type) {
+      return MACHINE_TYPE_LABELS[type] || type || 'N/D';
+    },
+
+    itemStatusMeta(status) {
+      const normalized = String(status || '').toUpperCase();
+      if (normalized === 'PASS' || normalized === 'CONFORME' || normalized.startsWith('CONFORME (')) {
+        return {
+          label: normalized.startsWith('CONFORME (') ? normalized : 'CONFORME',
+          color: 'var(--color-success-text)'
+        };
+      }
+      if (normalized === 'WARN' || normalized === 'OBSERVACIÓN' || normalized === 'OBSERVACION') {
+        return {
+          label: 'OBSERVACIÓN SECUNDARIA',
+          color: 'var(--color-warning-text)'
+        };
+      }
+      if (normalized === 'FAIL' || normalized === 'NO_CONFORME' || normalized === 'NO CONFORME') {
+        return {
+          label: 'NO CONFORME',
+          color: 'var(--color-error-text)'
+        };
+      }
+      if (normalized === 'NOT_APPLICABLE' || normalized === 'NO_APLICABLE' || normalized === 'NO APLICABLE') {
+        return {
+          label: 'NO APLICABLE',
+          color: 'var(--color-ink-muted)'
+        };
+      }
+      return {
+        label: normalized.replace(/_/g, ' ') || 'N/D',
+        color: 'var(--color-ink-secondary)'
+      };
+    },
+
     attachEscapeListener() {
       if (typeof document === 'undefined') return;
       if (!this._escapeHandler) {
@@ -206,14 +253,13 @@ export const SanitaryCertificateModal = {
   template: `
     <div
       v-if="modelValue"
-      class="vg-modal-backdrop"
-      style="padding: var(--spacing-base); overflow-y: auto;"
+      class="vg-modal-backdrop vg-cert-backdrop"
       @click.self="close"
     >
       <div
-        class="vg-card vg-cert-printable-container"
+        class="vg-card vg-cert-printable-container vg-cert-modal"
         id="printable-sanitary-cert"
-        style="width: 100%; max-width: 820px; margin: auto; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; position: relative; padding: 0;"
+        style="width: 100%; max-width: 820px; margin: auto;"
       >
         <!-- Modal Top Actions Bar (No print) -->
         <div
@@ -245,7 +291,7 @@ export const SanitaryCertificateModal = {
         </div>
 
         <!-- Scrollable Document Body -->
-        <div style="padding: var(--spacing-lg); overflow-y: auto; flex: 1;">
+        <div class="vg-cert-modal__body">
           <!-- Loading State -->
           <div v-if="loading" style="text-align: center; padding: var(--spacing-3xl) var(--spacing-base);">
             <VgIcon name="refresh-cw" size="lg" />
@@ -281,13 +327,12 @@ export const SanitaryCertificateModal = {
           <div
             v-else-if="cert"
             class="vg-cert-page"
-            style="border: 2px solid var(--color-primary); border-radius: var(--radius-badge); padding: var(--spacing-lg); background-color: var(--color-surface-card); color: var(--color-ink); font-family: var(--font-body);"
           >
             <!-- Certificate Header -->
             <div style="text-align: center; border-bottom: 2px solid var(--color-primary); padding-bottom: var(--spacing-base); margin-bottom: var(--spacing-base);">
               <div style="display: flex; align-items: center; justify-content: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-xs);">
                 <VgIcon name="shield-check" size="lg" />
-                <span style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; letter-spacing: 0.05em; color: var(--color-primary);">
+                <span class="vg-cert-brand" style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; letter-spacing: 0.05em; color: var(--color-primary);">
                   VENDGUARD · PROTOCOLO HIGIÉNICO-SANITARIO
                 </span>
               </div>
@@ -299,7 +344,7 @@ export const SanitaryCertificateModal = {
               </p>
 
               <!-- Certificate Code Badge -->
-              <div style="margin-top: var(--spacing-md); display: inline-flex; align-items: center; gap: var(--spacing-sm); padding: 4px 14px; background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); border-radius: var(--radius-badge); font-size: var(--font-size-body-sm); font-weight: 700; color: var(--color-info-text);">
+              <div class="vg-cert-code-badge" style="margin-top: var(--spacing-md); display: inline-flex; align-items: center; gap: var(--spacing-sm); padding: 4px 14px; background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); border-radius: var(--radius-badge); font-size: var(--font-size-body-sm); font-weight: 700; color: var(--color-info-text);">
                 <span>Nº REGISTRO:</span>
                 <span style="font-family: monospace;">{{ cert.certificate_code }}</span>
               </div>
@@ -316,7 +361,7 @@ export const SanitaryCertificateModal = {
             </div>
 
             <!-- Two-Column Grid: Machine Data & Location/Inspection Data -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--spacing-base); margin-bottom: var(--spacing-base);">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--spacing-base); margin-bottom: var(--spacing-base);">
               <!-- Machine Box -->
               <div style="background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-badge); padding: var(--spacing-md) var(--spacing-base);">
                 <h3 style="margin: 0 0 var(--spacing-sm); font-size: var(--font-size-body-sm); color: var(--color-primary); text-transform: uppercase; font-weight: 700; border-bottom: 1px solid var(--color-hairline); padding-bottom: 4px;">
@@ -326,7 +371,7 @@ export const SanitaryCertificateModal = {
                   <div><strong>Código de Máquina:</strong> <span style="font-family: monospace; font-weight: 700;">{{ cert.machine?.code }}</span></div>
                   <div><strong>Modelo:</strong> {{ cert.machine?.model || 'Estándar' }}</div>
                   <div><strong>Número de Serie:</strong> <span style="font-family: monospace;">{{ cert.machine?.serial_number || 'N/D' }}</span></div>
-                  <div><strong>Tipología:</strong> {{ cert.machine?.machine_type || 'N/D' }}</div>
+                  <div><strong>Tipología:</strong> {{ machineTypeLabel(cert.machine?.machine_type) }}</div>
                 </div>
               </div>
 
@@ -346,7 +391,7 @@ export const SanitaryCertificateModal = {
                         color: isConforme ? 'var(--color-success-text)' : 'var(--color-error-text)'
                       }"
                     >
-                      {{ cert.result || (isConforme ? 'CONFORME' : 'NO_CONFORME') }}
+                      {{ resultLabel }}
                     </span>
                   </div>
                   <div>
@@ -380,7 +425,7 @@ export const SanitaryCertificateModal = {
               <h3 style="margin: 0 0 var(--spacing-sm); font-size: var(--font-size-body-sm); color: var(--color-primary); text-transform: uppercase; font-weight: 700;">
                 3. Puntos Críticos Verificados en Auditoría
               </h3>
-              <table style="width: 100%; border-collapse: collapse; font-size: var(--font-size-caption); background-color: var(--color-surface-card);">
+              <table class="vg-cert-table vg-cert-table--items">
                 <thead>
                   <tr style="background-color: var(--color-surface-1); border-bottom: 2px solid var(--color-hairline);">
                     <th style="padding: var(--spacing-sm) var(--spacing-md); text-align: left; color: var(--color-ink-secondary); font-weight: 600;">Punto de Control Higiénico / Técnico</th>
@@ -397,17 +442,19 @@ export const SanitaryCertificateModal = {
                       {{ item.item || item.title || 'Punto de Verificación' }}
                     </td>
                     <td style="padding: 7px var(--spacing-md); text-align: right; font-weight: 700;">
-                      <span
-                        :style="{
-                          color: (item.status === 'PASS' || item.status === 'CONFORME') ? 'var(--color-success-text)' : (item.status === 'WARN' ? 'var(--color-warning-text)' : 'var(--color-error-text)')
-                        }"
-                      >
-                        {{ item.status === 'PASS' ? 'CONFORME' : (item.status === 'WARN' ? 'ADVERTENCIA' : item.status) }}
+                      <span :style="{ color: itemStatusMeta(item.status).color }">
+                        {{ itemStatusMeta(item.status).label }}
                       </span>
                     </td>
                   </tr>
                 </tbody>
               </table>
+              <p
+                v-if="hasSecondaryObservations"
+                style="margin: var(--spacing-xs) 0 0; font-size: var(--font-size-caption); color: var(--color-ink-muted);"
+              >
+                Las observaciones secundarias no invalidan el dictamen conforme.
+              </p>
             </div>
 
             <!-- Validity and Legal Sign-off Footer -->

@@ -830,7 +830,7 @@ async function runViewport(surface, viewport) {
     const select = document.querySelector('[data-testid="profile-view-select"]');
     const guide = document.querySelector('[data-testid="navbar-btn-role-guide"]');
     const credentials = document.querySelector('[data-testid="profile-credentials-toggle"]');
-    const logout = navbar ? navbar.querySelector('.vg-navbar__actions button:last-of-type') : null;
+    const logout = navbar ? navbar.querySelector('[data-testid="navbar-logout"]') : null;
     const rectOf = (element) => {
       if (!element) return null;
       const rect = element.getBoundingClientRect();
@@ -870,6 +870,7 @@ async function runViewport(surface, viewport) {
     return {
       profileBar: profileBar === null || getComputedStyle(profileBar).display === 'none' ? null : profileBar.className,
       navbarSite: navbar ? navbar.classList.contains('vg-navbar--site-session') : false,
+      navbarHeight: navbar ? Number(navbar.getBoundingClientRect().height.toFixed(1)) : null,
       headerCount: document.querySelectorAll('.vg-location-portal-header').length,
       headerText: header ? (header.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 220) : '',
       legacyRoleGuide: document.querySelector('[data-testid="btn-role-guide-location"]') !== null,
@@ -961,6 +962,25 @@ async function runViewport(surface, viewport) {
       shell.guide !== null && shell.credentials !== null && shell.logout !== null
         && shell.guide.height >= 28 && shell.credentials.height >= 28,
       formatDetails({ guide: shell.guide, credentials: shell.credentials, logout: shell.logout })
+    );
+  }
+
+  if (wide) {
+    assert(
+      `${viewport.id} · selector de perfil conserva ancho natural y acciones en una fila`,
+      shell.select.rect.width <= 240
+        && Math.abs(shell.credentials.top - shell.select.rect.top) <= 4
+        && Math.abs(shell.logout.top - shell.select.rect.top) <= 4
+        && shell.navbarHeight <= 64,
+      formatDetails({ select: shell.select.rect, credentials: shell.credentials, logout: shell.logout, navbarHeight: shell.navbarHeight })
+    );
+  } else {
+    assert(
+      `${viewport.id} · cabecera móvil compacta en dos filas con selector táctil >= 44 px`,
+      shell.select.rect.height >= 44
+        && Math.abs(shell.logout.top - shell.select.rect.top) <= 4
+        && shell.navbarHeight <= 124,
+      formatDetails({ select: shell.select.rect, logout: shell.logout, navbarHeight: shell.navbarHeight })
     );
   }
 
@@ -1154,6 +1174,13 @@ async function runViewport(surface, viewport) {
       formatDetails({ scrollWidth: sanitaryTable.scrollWidth, clientWidth: sanitaryTable.clientWidth })
     );
   }
+  const sanitaryFilterLabels = await surface.evaluate(`(() => [...document.querySelectorAll('.vg-site-sanitary-tab button')].map((button) => (button.innerText || '').replace(/\\s+/g, ' ').trim()))()`);
+  assert(
+    `${viewport.id} · filtro higiénico distingue vigentes de próximas`,
+    sanitaryFilterLabels.some((label) => label.includes('Vigentes o próximas (2)'))
+      && !sanitaryFilterLabels.some((label) => label === 'Vigentes (2)'),
+    formatDetails(sanitaryFilterLabels)
+  );
   await assertSurfaceClean(surface, viewport, 'Pestaña Control Higiénico');
 
   const searchSelector = '.vg-site-sanitary-tab input[type="search"], .vg-site-sanitary-tab input[aria-label*="Buscar"]';
@@ -1251,6 +1278,50 @@ async function runViewport(surface, viewport) {
     formatDetails(individualCertState)
   );
 
+  const individualLayout = await surface.evaluate(`(() => {
+    const cert = document.querySelector('#printable-sanitary-cert');
+    if (!cert) return { found: false };
+    const rectOf = (element) => {
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return {
+        left: Number(rect.left.toFixed(1)),
+        right: Number(rect.right.toFixed(1)),
+        width: Number(rect.width.toFixed(1)),
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth
+      };
+    };
+    const page = cert.querySelector('.vg-cert-page');
+    const body = cert.querySelector('.vg-cert-modal__body');
+    const table = cert.querySelector('.vg-cert-table--items');
+    const text = (cert.innerText || '').replace(/\\s+/g, ' ').trim();
+    return {
+      found: true,
+      cert: rectOf(cert),
+      page: rectOf(page),
+      body: rectOf(body),
+      table: rectOf(table),
+      text
+    };
+  })()`);
+  assert(
+    `${viewport.id} · certificado individual traduce enums y no desborda en horizontal`,
+    individualLayout.found
+      && individualLayout.cert.left >= -0.5 && individualLayout.cert.right <= viewport.width + 0.5
+      && individualLayout.page.width > 0
+      && individualLayout.page.scrollWidth <= individualLayout.page.clientWidth + 1
+      && individualLayout.body.scrollWidth <= individualLayout.body.clientWidth + 1
+      && individualLayout.table.scrollWidth <= individualLayout.table.clientWidth + 1
+      && individualLayout.text.includes('Comida Perecedera')
+      && !individualLayout.text.includes('PERISHABLE_FOOD')
+      && individualLayout.text.includes('NO APLICABLE')
+      && individualLayout.text.includes('OBSERVACIÓN SECUNDARIA')
+      && !individualLayout.text.includes('NOT_APPLICABLE')
+      && !individualLayout.text.includes('NO_CONFORME'),
+    formatDetails(individualLayout)
+  );
+
   const individualPrintClicked = await surface.evaluate(`(() => {
     const cert = document.querySelector('#printable-sanitary-cert');
     const button = cert ? cert.querySelector('.no-print button.vg-btn-primary') : null;
@@ -1332,6 +1403,63 @@ async function runViewport(surface, viewport) {
       && globalCertState.className.includes('vg-cert-printable-container') && globalCertState.printButton,
     formatDetails(globalCertState)
   );
+
+  const globalLayout = await surface.evaluate(`(() => {
+    const cert = document.querySelector('#printable-global-cert');
+    if (!cert) return { found: false };
+    const rectOf = (element) => {
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return {
+        left: Number(rect.left.toFixed(1)),
+        right: Number(rect.right.toFixed(1)),
+        width: Number(rect.width.toFixed(1)),
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth
+      };
+    };
+    const page = cert.querySelector('.vg-cert-page');
+    const body = cert.querySelector('.vg-cert-modal__body');
+    const table = cert.querySelector('.vg-cert-table--global');
+    const thead = table ? table.querySelector('thead') : null;
+    const rows = table ? [...table.querySelectorAll('tbody tr')] : [];
+    const text = (cert.innerText || '').replace(/\\s+/g, ' ').trim();
+    return {
+      found: true,
+      cert: rectOf(cert),
+      page: rectOf(page),
+      body: rectOf(body),
+      table: rectOf(table),
+      theadDisplay: thead ? getComputedStyle(thead).display : null,
+      rows: rows.length,
+      rowWidths: rows.map((row) => Number(row.getBoundingClientRect().width.toFixed(1))),
+      text
+    };
+  })()`);
+  assert(
+    `${viewport.id} · certificado global traduce enums y no desborda en horizontal`,
+    globalLayout.found
+      && globalLayout.cert.left >= -0.5 && globalLayout.cert.right <= viewport.width + 0.5
+      && globalLayout.page.width > 0
+      && globalLayout.body.scrollWidth <= globalLayout.body.clientWidth + 1
+      && globalLayout.table.scrollWidth <= globalLayout.table.clientWidth + 1
+      && globalLayout.rows === 2
+      && globalLayout.text.includes('Comida Perecedera')
+      && globalLayout.text.includes('Snacks y Aperitivos')
+      && !globalLayout.text.includes('PERISHABLE_FOOD')
+      && !globalLayout.text.includes('SNACKS')
+      && globalLayout.text.includes('NO CONFORME')
+      && !globalLayout.text.includes('NO_CONFORME'),
+    formatDetails(globalLayout)
+  );
+  if (!wide) {
+    assert(
+      `${viewport.id} · certificado global apila el desglose en tarjetas legibles a 360 px`,
+      globalLayout.theadDisplay === 'none'
+        && globalLayout.rowWidths.every((width) => width <= globalLayout.page.width + 1),
+      formatDetails({ theadDisplay: globalLayout.theadDisplay, rowWidths: globalLayout.rowWidths, page: globalLayout.page })
+    );
+  }
 
   await surface.evaluate(`(() => {
     const cert = document.querySelector('#printable-global-cert');

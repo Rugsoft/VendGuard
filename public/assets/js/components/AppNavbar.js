@@ -310,6 +310,7 @@ export const AppNavbar = {
           <button
             type="button"
             class="vg-btn vg-btn-secondary vg-navbar__action-btn"
+            data-testid="navbar-logout"
             @click="handleLogout"
             title="Cerrar sesión activa"
           >

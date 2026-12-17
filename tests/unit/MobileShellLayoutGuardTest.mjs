@@ -183,6 +183,32 @@ assert(
   `cache version detected: ${cacheVersion}`
 );
 
+assert(
+  '1.17 The site profile selector keeps its natural width on desktop and tablet',
+  /width:\s*auto/.test(declarations(css, '.vg-navbar__profile-select'))
+    && /flex:\s*0 1 auto/.test(declarations(css, '.vg-navbar__profile-select'))
+    && /max-width:\s*220px/.test(declarations(css, '.vg-navbar__profile-select'))
+    && /flex-wrap:\s*nowrap/.test(declarations(css, '.vg-navbar__site-controls')),
+  declarations(css, '.vg-navbar__profile-select')
+);
+
+assert(
+  '1.18 The mobile site profile selector reaches a 44px touch target and stays in one row',
+  /\.vg-navbar--site-session\s+\.vg-navbar__site-controls\s*\{[^}]*flex:\s*1 1 0[^}]*flex-wrap:\s*nowrap/.test(css)
+    && /\.vg-navbar--site-session\s+\.vg-navbar__profile-select\s*\{[^}]*height:\s*44px[^}]*min-height:\s*44px/.test(css),
+  'mobile navbar selector rules missing'
+);
+
+assert(
+  '1.19 Certificate modals use responsive classes and a screen-only stacked global table',
+  css.includes('.vg-cert-modal__body')
+    && css.includes('.vg-cert-table--global')
+    && /@media screen and \(max-width: 640px\)\s*\{[\s\S]*?\.vg-cert-table--global thead\s*\{[^}]*display:\s*none/.test(css)
+    && /\.vg-cert-table--global td\s*\{[^}]*grid-template-columns:\s*88px minmax\(0, 1fr\)/.test(css)
+    && /\.vg-cert-table--items th:last-child\s*\{[^}]*width:\s*96px/.test(css),
+  'responsive certificate CSS rules missing'
+);
+
 console.log(`\n${assertions - failures}/${assertions} assertions passed.`);
 if (failures > 0) {
   process.exitCode = 1;

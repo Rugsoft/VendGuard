@@ -37,6 +37,9 @@ export const SiteSanitaryStatusTab = {
     hasQuarantineOrExpired() {
       return Boolean(this.statusData?.has_quarantine_or_expired);
     },
+    isConformeConObservaciones() {
+      return this.globalStatus === 'CONFORME_CON_OBSERVACIONES' && !this.hasQuarantineOrExpired;
+    },
     machines() {
       return this.statusData?.machines || [];
     },
@@ -237,6 +240,18 @@ export const SiteSanitaryStatusTab = {
       </div>
 
       <div
+        v-else-if="statusData && isConformeConObservaciones"
+        role="status"
+        data-testid="site-sanitary-observations-banner"
+        style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); padding: var(--spacing-md); border-radius: var(--radius-card); margin-bottom: var(--spacing-base); display: flex; align-items: center; gap: var(--spacing-sm);"
+      >
+        <VgIcon name="clock" size="md" />
+        <div style="font-family: var(--font-body); font-size: var(--font-size-body-sm); font-weight: 600;">
+          Dictamen general de sede: conforme con observaciones. No se detectan incidencias críticas; existen inspecciones pendientes u observaciones secundarias de seguimiento.
+        </div>
+      </div>
+
+      <div
         v-else-if="statusData && !hasQuarantineOrExpired"
         role="status"
         style="background-color: var(--color-success-bg); border: 1px solid var(--color-success-border); color: var(--color-success-text); padding: var(--spacing-md); border-radius: var(--radius-card); margin-bottom: var(--spacing-base); display: flex; align-items: center; gap: var(--spacing-sm);"
@@ -304,6 +319,7 @@ export const SiteSanitaryStatusTab = {
           <button
             type="button"
             class="vg-btn vg-btn-sm"
+            data-testid="sanitary-filter-all"
             :class="activeFilter === 'all' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             @click="setFilter('all')"
           >
@@ -312,6 +328,7 @@ export const SiteSanitaryStatusTab = {
           <button
             type="button"
             class="vg-btn vg-btn-sm"
+            data-testid="sanitary-filter-quarantine-expired"
             :class="activeFilter === 'quarantine_expired' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             @click="setFilter('quarantine_expired')"
           >
@@ -320,10 +337,11 @@ export const SiteSanitaryStatusTab = {
           <button
             type="button"
             class="vg-btn vg-btn-sm"
+            data-testid="sanitary-filter-valid"
             :class="activeFilter === 'valid' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             @click="setFilter('valid')"
           >
-            Vigentes ({{ counts.green + counts.yellow }})
+            Vigentes o próximas ({{ counts.green + counts.yellow }})
           </button>
         </div>
 
