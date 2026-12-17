@@ -2,7 +2,7 @@
 
 **Módulo:** `46-ui-redesign-estudio-calido-site-portal` (Oleada 2 · Enfoque A en 3 Bloques)
 **Versión:** 1.4 (Alineado con `spec.md` v1.4, `plan.md` v1.4 y contrato técnico v1.4: `D1`–`D5`, `C1`–`C6`, `Q1`–`Q8`, `QA-1`–`QA-15`)<br>
-**Estado:** v1.4 · Puerta SDD Fase 2 superada · Pendiente de ejecución (`0/9` tareas)<br>
+**Estado:** v1.4 · Puerta SDD Fase 2 superada · En ejecución (`1/9` tareas)<br>
 **Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG AA y Deuda Cromática
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -24,7 +24,7 @@ flowchart LR
 
 | Tarea | Bloque | Descripción Resumida | Estado |
 | :--- | :---: | :--- | :---: |
-| **`T-M46-01`** | B1 | `VgIcon.js` (`59` → `61`: `coffee`, `cup-soda`), puente `IncidentStatusPermissions.js` (`MACHINE_TYPE_VG_ICONS` + `vgIcon`), `public/sw.js` → `v43` y suites `VgIconTest.mjs`, `IncidentStatusPermissionsUtilTest.mjs`, `OfflinePwaAssetsAndUiGuardTest.mjs` + suites congeladas | ⏳ Pendiente |
+| **`T-M46-01`** | B1 | `VgIcon.js` (`59` → `61`: `coffee`, `cup-soda`), puente `IncidentStatusPermissions.js` (`MACHINE_TYPE_VG_ICONS` + `vgIcon`), `public/sw.js` → `v43` y suites `VgIconTest.mjs`, `IncidentStatusPermissionsUtilTest.mjs`, `OfflinePwaAssetsAndUiGuardTest.mjs` + suites congeladas | ✅ Completada |
 | **`T-M46-02`** | B1 | Cáscara consolidada `App.js` + `AppNavbar.js` (`isSiteAuthenticated`, sin píldora duplicada, `.vg-navbar__action-btn` `>= 44 px` en `<= 640 px`, cierre de credenciales) y reglas `styles.css` (`.vg-location-portal-*`, tira `360 px`, `.vg-machine-card*`, `.vg-csat-star--active`, `@media print` `.vg-cert-printable-container`) | ⏳ Pendiente |
 | **`T-M46-03`** | B1 | Rediseño editorial `LocationPortalView.js` (`51` hex, `10` em → `0`; State A, cabecera única, 4 pestañas subrayadas, error inline `Q4`/`E1`, `btn-clear-machines-filter` `Q8`, deep link `E3`) y `MachineCard.js` (`31` hex, `7` em → `0`; 3 zonas, `cardBorderColor` determinista, corrección `isPerishable`, prioridad Art. II `Q5`) + alineación de suites | ⏳ Pendiente |
 | **`T-M46-04`** | B2 | Migración `SiteSanitaryStatusTab.js` (`92` hex, `17` em → `0`; primitivas M45, tabla 7 cols `.vg-table-wrap`, `SEASONAL_PAUSE`/`DESCONOCIDO` neutros, error inline `Q4`/`E1`, `btn-clear-sanitary-filter` `Q8`), `SanitaryCertificateModal.js` (`53` hex, `4` em → `0`) y `SiteGlobalCertificateModal.js` (`55` hex, `7` em → `0`, `Escape` + *Reintentar* + guarda `E2`, A4 intacto) + `SiteSanitaryComponentsTest.mjs` | ⏳ Pendiente |
@@ -38,7 +38,7 @@ flowchart LR
 
 ## Detalle de Tareas
 
-- [ ] **T-M46-01 · Ampliación de `VgIcon.js` (`59` → `61`), puente `IncidentStatusPermissions.js` y PWA `sw.js` `v43`**
+- [x] **T-M46-01 · Ampliación de `VgIcon.js` (`59` → `61`), puente `IncidentStatusPermissions.js` y PWA `sw.js` `v43`**
   - **Requisitos:** `RF-04.1`, `RF-06.1`, `RF-06.2`, `RNF-02`, `D4`, `C4`, `Q2`, `QA-1`, `QA-2`.
   - **Ficheros:**
     - Modificar: `public/assets/js/components/VgIcon.js`, `public/assets/js/utils/IncidentStatusPermissions.js`, `public/sw.js`.
@@ -51,6 +51,7 @@ flowchart LR
     - RED: actualizar `VgIconTest.mjs` (`M46_ICON_NAMES`, longitud `61`), añadir aserciones en `IncidentStatusPermissionsUtilTest.mjs` para `MACHINE_TYPE_VG_ICONS` y `vgIcon`, y actualizar `OfflinePwaAssetsAndUiGuardTest.mjs` (2.3b `v43`) + las 9 suites congeladas a `v43`; observar fallo antes de editar producción.
     - GREEN: implementar los 2 iconos en `VgIcon.js`, el puente en `IncidentStatusPermissions.js` y `v43` en `public/sw.js`.
   - **Verificación:** `node tests/unit/VgIconTest.mjs`, `node tests/unit/IncidentStatusPermissionsUtilTest.mjs`, `node tests/unit/OfflinePwaAssetsAndUiGuardTest.mjs`, `node --check public/assets/js/components/VgIcon.js public/assets/js/utils/IncidentStatusPermissions.js public/sw.js`, y las 9 suites congeladas.
+  - **Cierre (2026-12-17):** RED observado antes de tocar producción: `VgIconTest.mjs` 27/29 (fallos 2.1 y 2.1d; `catalog=59`, faltan `coffee` y `cup-soda`), `IncidentStatusPermissionsUtilTest.mjs` aborta con `SyntaxError` por export ausente `MACHINE_TYPE_VG_ICONS` y `OfflinePwaAssetsAndUiGuardTest.mjs` 46/47 (fallo 2.3b, esperaba `vendguard-app-shell-v43`). GREEN: `VgIcon.js` conserva los 59 iconos M44–M45 en cabeza y añade `coffee` y `cup-soda` al final (`61` iconos, trazados SVG `24×24` válidos y distintos, 0 imports, 0 hex, 0 emojis); `IncidentStatusPermissions.js` añade `MACHINE_TYPE_VG_ICONS` (`Object.freeze`: `HOT_DRINKS: 'coffee'`, `COLD_DRINKS: 'cup-soda'`, `SNACKS: 'package'`, `PERISHABLE_FOOD: 'snowflake'`, `COMBO: 'layout-grid'`) y `vgIcon` en las 5 entradas de `INCIDENT_CATEGORIES` (`TEMPERATURE_COLD: 'snowflake'`, `PAYMENT_SYSTEM: 'coins'`, `PRODUCT_JAM: 'alert-triangle'`, `ELECTRICAL_OFF: 'zap'`, `OTHER: 'pencil'`), preservando intactos `MACHINE_TYPE_ICONS` e `.icon`; `public/sw.js` eleva `CACHE_NAME` a `'vendguard-app-shell-v43'`; `VgIconTest.mjs` añade `M46_ICON_NAMES` y aserciones 2.1 (61 nombres) y 2.1d (cola M46 en orden), `IncidentStatusPermissionsUtilTest.mjs` añade 7.6–7.8 y `OfflinePwaAssetsAndUiGuardTest.mjs` (2.3b) junto a las 9 suites congeladas pasan a `v43`. Evidencia: `VgIconTest.mjs` **29/29**; `IncidentStatusPermissionsUtilTest.mjs` **52/52**; `OfflinePwaAssetsAndUiGuardTest.mjs` **47/47**; suites congeladas **25/25, 82/82, 279/279, 58/58, 34/34, 52/52, 26/26, 38/38, 29/29**; `DesignTokenDebtRatchetTest.mjs` **3/3**; `LegacyButtonPaletteRetirementTest.mjs` **18/18 (111 plantillas, 5 hojas)**; `FrontendTemplateCompileTest.mjs` **15/15 (91 plantillas, 6.483 expresiones)**; `MobileShellLayoutGuardTest.mjs` **16/16**; `node --check` en `VgIcon.js`, `IncidentStatusPermissions.js` y `sw.js` limpio; `git diff --check` limpio; 0 cambios en `src/` y `database/`, 0 DDL y 0 dependencias.
 
 - [ ] **T-M46-02 · Cáscara consolidada (`App.js`, `AppNavbar.js`) y reglas CSS del Portal de Sede (`styles.css`)**
   - **Requisitos:** `RF-01.1`, `RF-01.2`, `RF-01.3`, `RF-05.1`, `RNF-01`, `RNF-03`, `RNF-05`, `D1`, `C2`, `Q1`, `Q6`, `QA-3`, `QA-4`, `QA-11`, `QA-12`, `QA-13`.

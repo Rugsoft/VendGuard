@@ -1,9 +1,9 @@
 /**
- * VendGuard - VgIconTest (T-EC-02 M44 Wave 1 · T-M45-03 M45 Wave 1b)
+ * VendGuard - VgIconTest (T-EC-02 M44 Wave 1 · T-M45-03 M45 Wave 1b · T-M46-01 M46)
  *
  * Certifies the native SVG line icon catalog (`public/assets/js/components/VgIcon.js`)
- * with its 59 consolidated names: the 26 M44 icons preserved intact plus the 33
- * semantic icons added in M45 (contract §3).
+ * with its 61 consolidated names: the 26 M44 icons preserved intact, the 33
+ * semantic icons added in M45 and the 2 icons appended in M46 (contract §3).
  * without a browser, network or external dependencies:
  *
  * 1. Module contract: Vue 3 ESM component with `name` and `size` props, default export,
@@ -177,12 +177,17 @@ const M45_ICON_NAMES = [
   'warehouse'
 ];
 
-const REQUIRED_ICON_NAMES = [...M44_ICON_NAMES, ...M45_ICON_NAMES];
+const M46_ICON_NAMES = [
+  'coffee',
+  'cup-soda'
+];
 
-assert('2.1 Catalog exports every required icon name from contract §3 (59 names: 26 M44 + 33 M45)',
+const REQUIRED_ICON_NAMES = [...M44_ICON_NAMES, ...M45_ICON_NAMES, ...M46_ICON_NAMES];
+
+assert('2.1 Catalog exports every required icon name from contract §3 (61 names: 26 M44 + 33 M45 + 2 M46)',
   Array.isArray(VG_ICON_NAMES)
-    && VG_ICON_NAMES.length === 59
-    && REQUIRED_ICON_NAMES.length === 59
+    && VG_ICON_NAMES.length === 61
+    && REQUIRED_ICON_NAMES.length === 61
     && REQUIRED_ICON_NAMES.every((name) => VG_ICON_NAMES.includes(name)),
   `catalog=${VG_ICON_NAMES?.length ?? 'n/a'} · missing: ${JSON.stringify(REQUIRED_ICON_NAMES.filter((name) => !VG_ICON_NAMES.includes(name)))}`);
 
@@ -193,6 +198,10 @@ assert('2.1b The 26 original M44 icons keep their names and head order (no regre
 assert('2.1c The 33 semantic M45 icons are present in the catalog',
   M45_ICON_NAMES.every((name) => VG_ICON_NAMES.includes(name)),
   `missing: ${JSON.stringify(M45_ICON_NAMES.filter((name) => !VG_ICON_NAMES.includes(name)))}`);
+
+assert('2.1d The 2 M46 icons (coffee, cup-soda) close the catalog in order',
+  JSON.stringify(VG_ICON_NAMES.slice(-M46_ICON_NAMES.length)) === JSON.stringify(M46_ICON_NAMES),
+  JSON.stringify(VG_ICON_NAMES.slice(-M46_ICON_NAMES.length)));
 
 assert('2.2 VG_ICON_NAMES mirrors the catalog keys one-to-one',
   JSON.stringify(VG_ICON_NAMES) === JSON.stringify(Object.keys(VG_ICON_PATHS || {})));
