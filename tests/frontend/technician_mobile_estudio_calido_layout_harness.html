@@ -502,6 +502,12 @@
       return true;
     };
 
+    try {
+      await window.__harnessClearOfflineQueue();
+    } catch (error) {
+      // La limpieza de la sonda no debe impedir el montaje de la App.
+    }
+
     window.__harnessState = { initialized: false, error: null };
 
     try {

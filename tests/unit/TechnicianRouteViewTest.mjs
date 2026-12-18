@@ -2244,6 +2244,68 @@ console.log('\n--- Group 23: M47 shell móvil, En curso ahora, sheets y guardas 
       && routeTemplate.includes('data-testid="btn-stop-comments"')
       && routeTemplate.includes("'tel:' + incident.location.contact_phone")
       && routeTemplate.includes('Navegar con GPS'));
+
+  const modalBlockForTitle = (title) => {
+    const titleAt = routeTemplate.indexOf(`title="${title}"`);
+    if (titleAt < 0) return '';
+    const start = routeTemplate.lastIndexOf('<ModalDialog', titleAt);
+    const end = routeTemplate.indexOf('</ModalDialog>', titleAt);
+    return start >= 0 && end > titleAt
+      ? routeTemplate.slice(start, end + '</ModalDialog>'.length)
+      : '';
+  };
+  const dexSheetBlock = modalBlockForTitle('Auditoría EVA-DTS');
+  const handoverSheetBlock = modalBlockForTitle('Fin de Jornada y Relevo de Ruta');
+  const modalDraftBase = TechnicianRouteView.data();
+  const handoverDirtySamples = [
+    { handoverMode: 'TRANSFER' },
+    { selectedHandoverTicketIds: [10] },
+    { targetHandoverTechId: '2' },
+    { handoverNotes: 'Nota de traspaso pendiente' }
+  ];
+
+  assert('23.13 .dex y Relevo detectan borrador sucio con archivo, modo o selección',
+    typeof TechnicianRouteView.computed.dexDraftIsDirty === 'function'
+      && typeof TechnicianRouteView.computed.handoverDraftIsDirty === 'function'
+      && TechnicianRouteView.computed.dexDraftIsDirty.call(modalDraftBase) === false
+      && TechnicianRouteView.computed.dexDraftIsDirty.call({
+        ...modalDraftBase,
+        dexFile: { name: 'tecnico.dex' },
+        dexFileName: 'tecnico.dex'
+      }) === true
+      && TechnicianRouteView.computed.dexDraftIsDirty.call({
+        ...modalDraftBase,
+        dexPreview: { ok: true }
+      }) === true
+      && TechnicianRouteView.computed.handoverDraftIsDirty.call(modalDraftBase) === false
+      && handoverDirtySamples.every((sample) => (
+        TechnicianRouteView.computed.handoverDraftIsDirty.call({ ...modalDraftBase, ...sample }) === true
+      )));
+
+  assert('23.14 .dex y Relevo usan ModalDialog móvil y bloquean backdrop/Escape con borrador sucio',
+    dexSheetBlock !== ''
+      && handoverSheetBlock !== ''
+      && dexSheetBlock.includes(':mobile-sheet="true"')
+      && dexSheetBlock.includes(':close-on-backdrop="!dexDraftIsDirty"')
+      && dexSheetBlock.includes(':close-on-escape="!dexDraftIsDirty"')
+      && dexSheetBlock.includes(':show-close-button="!dexDraftIsDirty"')
+      && handoverSheetBlock.includes(':mobile-sheet="true"')
+      && handoverSheetBlock.includes(':close-on-backdrop="!handoverDraftIsDirty"')
+      && handoverSheetBlock.includes(':close-on-escape="!handoverDraftIsDirty"')
+      && handoverSheetBlock.includes(':show-close-button="!handoverDraftIsDirty"')
+      && !dexSheetBlock.includes('max-height: 92vh')
+      && !dexSheetBlock.includes('@click.self="closeDexModal"')
+      && dexSheetBlock.includes('data-testid="technician-dex-modal"'));
+
+  assert('23.15 Las hojas .dex y Relevo llevan CTA en el pie e inputs de 16 px',
+    dexSheetBlock.includes('<template #footer>')
+      && dexSheetBlock.indexOf('data-testid="btn-close-dex"') > dexSheetBlock.indexOf('<template #footer>')
+      && dexSheetBlock.indexOf('data-testid="btn-import-dex"') > dexSheetBlock.indexOf('<template #footer>')
+      && /id="technician-dex-file-input"[\s\S]{0,260}font-size:\s*16px/.test(dexSheetBlock)
+      && handoverSheetBlock.includes('<template #footer>')
+      && /id="handover-target-tech"[\s\S]{0,260}font-size:\s*16px/.test(handoverSheetBlock)
+      && /id="handover-notes"[\s\S]{0,220}font-size:\s*16px/.test(handoverSheetBlock)
+      && !handoverSheetBlock.includes('height: 38px; font-size: 13px'));
 }
 
 // ---------------------------------------------------------------------

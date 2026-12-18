@@ -447,6 +447,69 @@ assert('7.7 Art. V.4: la vista mantiene el aislamiento individual del técnico',
   !TechnicianMetricsView.template.includes('by_site') &&
   !TechnicianMetricsView.template.includes('site_code'));
 
+const metricsErrorBanner = TechnicianMetricsView.template.slice(
+  TechnicianMetricsView.template.indexOf('v-if="errorMessage"'),
+  TechnicianMetricsView.template.indexOf('<!-- Estado de Carga Inicial', TechnicianMetricsView.template.indexOf('v-if="errorMessage"'))
+);
+assert('7.8 Q2: el banner de error ofrece Reintentar inline que ejecuta reload()',
+  metricsErrorBanner.includes('role="alert"')
+    && metricsErrorBanner.includes('data-testid="technician-metrics-error"')
+    && metricsErrorBanner.includes('data-testid="btn-retry-metrics"')
+    && metricsErrorBanner.includes('@click="reload"')
+    && metricsErrorBanner.includes('Reintentar'));
+
+let metricsServerDown = false;
+let metricsRetryResponse = {
+  technician: { id: 2, name: 'Jordi' },
+  metrics: {
+    my_mttr_formatted: '2h 30m',
+    my_mttr_hours: 2.5,
+    total_resolved_tickets: 15,
+    current_in_progress_tickets: 1,
+    avg_first_response_formatted: '0h 35m'
+  }
+};
+api.metrics.getMyMetrics = async () => {
+  if (metricsServerDown) {
+    throw new Error('Servidor de métricas no disponible');
+  }
+  return { success: true, data: metricsRetryResponse };
+};
+const retryableView = {
+  ...TechnicianMetricsView.data(),
+  csatReloadCalls: 0,
+  loadMyMetrics: TechnicianMetricsView.methods.loadMyMetrics,
+  loadMyCsat() { this.csatReloadCalls += 1; }
+};
+await retryableView.loadMyMetrics();
+const preservedMetrics = retryableView.metricsData;
+metricsServerDown = true;
+TechnicianMetricsView.methods.reload.call(retryableView);
+await new Promise((resolve) => setTimeout(resolve, 0));
+assert('7.9 Q2: un fallo de refresco preserva las métricas previas y el Reintentar recupera con reload()',
+  retryableView.metricsData === preservedMetrics
+    && retryableView.metricsData?.metrics?.my_mttr_formatted === '2h 30m'
+    && retryableView.errorMessage === 'Servidor de métricas no disponible'
+    && TechnicianMetricsView.computed.isInitialLoading.call(retryableView) === false
+    && retryableView.csatReloadCalls === 1);
+metricsServerDown = false;
+metricsRetryResponse = {
+  technician: { id: 2, name: 'Jordi' },
+  metrics: {
+    my_mttr_formatted: '1h 50m',
+    my_mttr_hours: 1.83,
+    total_resolved_tickets: 18,
+    current_in_progress_tickets: 0,
+    avg_first_response_formatted: '0h 25m'
+  }
+};
+TechnicianMetricsView.methods.reload.call(retryableView);
+await new Promise((resolve) => setTimeout(resolve, 0));
+assert('7.10 Q2: tras Reintentar se actualizan las métricas y se limpia el error',
+  retryableView.metricsData?.metrics?.my_mttr_formatted === '1h 50m'
+    && retryableView.errorMessage === ''
+    && retryableView.csatReloadCalls === 2);
+
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions - failures} de ${assertions} aserciones superadas.`);
 if (failures === 0) {

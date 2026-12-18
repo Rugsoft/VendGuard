@@ -549,6 +549,36 @@ assert('5.11 styles.css M47 block defines bottom sheets, mobile modal sheets (92
     && m47Css.includes('@media (prefers-reduced-motion: reduce)')
     && (m47Css.match(hexPattern) || []).length === 0);
 
+const technicianRouteSource = readFileSync(
+  fileURLToPath(new URL('../../public/assets/js/views/TechnicianRouteView.js', import.meta.url)),
+  'utf8'
+);
+const technicianModalBlock = (title) => {
+  const titleAt = technicianRouteSource.indexOf(`title="${title}"`);
+  if (titleAt < 0) return '';
+  const start = technicianRouteSource.lastIndexOf('<ModalDialog', titleAt);
+  const end = technicianRouteSource.indexOf('</ModalDialog>', titleAt);
+  return start >= 0 && end > titleAt
+    ? technicianRouteSource.slice(start, end + '</ModalDialog>'.length)
+    : '';
+};
+const dexSheet = technicianModalBlock('Auditoría EVA-DTS');
+const handoverSheet = technicianModalBlock('Fin de Jornada y Relevo de Ruta');
+
+assert('5.12 TechnicianRouteView mounts .dex and Relevo de turno as protected mobile ModalDialog sheets',
+  dexSheet.includes(':mobile-sheet="true"')
+    && dexSheet.includes(':close-on-backdrop="!dexDraftIsDirty"')
+    && dexSheet.includes(':close-on-escape="!dexDraftIsDirty"')
+    && dexSheet.includes(':show-close-button="!dexDraftIsDirty"')
+    && dexSheet.includes('<template #footer>')
+    && handoverSheet.includes(':mobile-sheet="true"')
+    && handoverSheet.includes(':close-on-backdrop="!handoverDraftIsDirty"')
+    && handoverSheet.includes(':close-on-escape="!handoverDraftIsDirty"')
+    && handoverSheet.includes(':show-close-button="!handoverDraftIsDirty"')
+    && handoverSheet.includes('<template #footer>')
+    && /id="handover-target-tech"[\s\S]{0,260}font-size:\s*16px/.test(handoverSheet)
+    && /id="handover-notes"[\s\S]{0,220}font-size:\s*16px/.test(handoverSheet));
+
 // Summary
 console.log('\n======================================================================');
 console.log(` Total Assertions: ${assertions} | Passed: ${assertions - failures} | Failed: ${failures}`);

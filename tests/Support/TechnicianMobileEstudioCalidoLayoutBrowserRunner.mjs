@@ -31,6 +31,8 @@
  *     activo restablecido y `scroll-margin-top/bottom` (`QA-13`).
  *   - Cero errores JS, cero desbordamiento horizontal y cero emojis en
  *     `innerText` en todas las superficies.
+ *   - `harness-queue-001` se limpia al iniciar cada superficie y al cerrar
+ *     cada pestaña mediante `__harnessClearOfflineQueue`.
  *
  * La suite no usa dobles de layout: los rectángulos son reales. Si no hay
  * navegador instalado o Node 22+ con `WebSocket` global, sale con código 2.
@@ -831,6 +833,18 @@ async function assertNoJsErrors(surface, viewport, label) {
   );
 }
 
+async function clearHarnessOfflineQueue(surface) {
+  try {
+    return await surface.evaluate(`(async () => {
+      if (typeof window.__harnessClearOfflineQueue !== 'function') return false;
+      await window.__harnessClearOfflineQueue();
+      return true;
+    })()`);
+  } catch {
+    return false;
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // 5. Superficie principal por viewport
 // ─────────────────────────────────────────────────────────────────────────
@@ -1563,6 +1577,7 @@ async function runSnapshotAgeSurface(viewport, minutes, kind) {
     await assertSurfaceClean(surface, viewport, `QA-8 ${kind}`);
     await assertNoJsErrors(surface, viewport, `QA-8 ${kind}`);
   } finally {
+    await clearHarnessOfflineQueue(surface);
     await surface.close();
   }
 }
@@ -1647,6 +1662,7 @@ async function runDeepLinkSurface(viewport) {
     await assertSurfaceClean(surface, viewport, 'QA-13 deep link');
     await assertNoJsErrors(surface, viewport, 'QA-13 deep link');
   } finally {
+    await clearHarnessOfflineQueue(surface);
     await surface.close();
   }
 }
@@ -1664,6 +1680,7 @@ try {
       failures++;
       assert(`${viewport.id} · La certificación principal se interrumpió`, false, `${error?.message ?? error}`);
     } finally {
+      await clearHarnessOfflineQueue(mainSurface);
       await mainSurface.close();
     }
 

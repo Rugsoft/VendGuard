@@ -700,6 +700,23 @@ export const TechnicianRouteView = {
         || hasText(this.offlineChecklistReinspectionNotes)
         || this.offlineChecklistSealConfirmed === true;
     },
+    /** Borrador sucio de `.dex` con archivo seleccionado (`Q4`, `EARS-03.3`). */
+    dexDraftIsDirty() {
+      const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
+      return Boolean(this.dexFile)
+        || Boolean(this.dexPreview)
+        || hasText(this.dexFileName);
+    },
+    /** Borrador sucio del relevo de turno (`Q4`, `EARS-03.3`). */
+    handoverDraftIsDirty() {
+      const hasTarget = this.targetHandoverTechId !== null
+        && this.targetHandoverTechId !== undefined
+        && String(this.targetHandoverTechId).trim() !== '';
+      return this.handoverMode === 'TRANSFER'
+        || (Array.isArray(this.selectedHandoverTicketIds) && this.selectedHandoverTicketIds.length > 0)
+        || hasTarget
+        || (typeof this.handoverNotes === 'string' && this.handoverNotes.trim().length > 0);
+    },
 
     // ─── Resolution Validation Helpers (RF-08 / EARS 8.1, 8.2) ───────────────
     diagnosisLength() {
@@ -5923,22 +5940,18 @@ export const TechnicianRouteView = {
       <!-- MODAL: INTERVENCIÓN OPORTUNISTA IN SITU (Módulo 16, T-OPP-11)          -->
       <!-- =================================================================== -->
       <!-- MODAL AUDITORÍA EVA-DTS: historial en unidades, alerta térmica y M16 (Módulo 39, T-DEX-12) -->
-      <div
-        v-if="showDexModal"
-        data-testid="technician-dex-modal"
-        style="position: fixed; inset: 0; background-color: color-mix(in srgb, var(--color-slate) 45%, transparent); display: flex; align-items: flex-end; justify-content: center; z-index: 90; padding: 0;"
-        @click.self="closeDexModal"
+      <ModalDialog
+        v-model="showDexModal"
+        :mobile-sheet="true"
+        :close-on-backdrop="!dexDraftIsDirty"
+        :close-on-escape="!dexDraftIsDirty"
+        :show-close-button="!dexDraftIsDirty"
+        title="Auditoría EVA-DTS"
+        :subtitle="(dexMachine?.code || 'Máquina') + ' · volcado .dex de la parada'"
+        size="md"
+        @close="closeDexModal"
       >
-        <div style="background-color: var(--color-surface-card); width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; border-radius: var(--radius-card) var(--radius-card) 0 0; padding: 18px 16px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box;">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
-            <div>
-              <h2 style="font-family: var(--font-display); font-size: 17px; margin: 0 0 4px 0;">Auditoría EVA-DTS</h2>
-              <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">
-                {{ dexMachine?.code || 'Máquina' }} · volcado .dex de la parada
-              </p>
-            </div>
-            <button type="button" class="vg-btn vg-btn-ghost vg-btn-sm" data-testid="btn-close-dex" @click="closeDexModal">Cerrar</button>
-          </div>
+        <div v-if="showDexModal" data-testid="technician-dex-modal">
 
           <p v-if="dexError" role="alert" data-testid="technician-dex-error" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">{{ dexError }}</p>
           <p v-if="dexSuccess" data-testid="technician-dex-success" style="font-size: 12px; color: var(--color-success-text); background-color: var(--color-success-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">{{ dexSuccess }}</p>
@@ -5950,6 +5963,7 @@ export const TechnicianRouteView = {
               type="file"
               accept=".dex,text/plain"
               class="visually-hidden"
+              style="font-size: 16px;"
               data-testid="technician-dex-file"
               aria-label="Volcado EVA-DTS (.dex, máx. 1 MB)"
               @change="handleDexFile"
@@ -5982,12 +5996,6 @@ export const TechnicianRouteView = {
               <button type="button" class="vg-btn vg-btn-primary vg-btn-sm" data-testid="technician-dex-opportunistic" @click="openDexOpportunistic(dexThermalAudit)">Abrir alta oportunista M16</button>
               <button v-if="dexIncident?.id" type="button" class="vg-btn vg-btn-secondary vg-btn-sm" data-testid="technician-dex-internal-note" :disabled="dexSubmitting" @click="attachDexInternalNote(dexThermalAudit)">Nota interna del ticket</button>
             </div>
-          </div>
-
-          <div style="margin-top: 12px;">
-            <button type="button" class="vg-btn vg-btn-primary w-100" data-testid="btn-import-dex" :disabled="!dexFile || !dexPreview || dexSubmitting" @click="submitDexAudit">
-              {{ dexSubmitting ? 'Importando…' : (isBrowserOffline() ? 'Guardar .dex sin conexión' : 'Importar .dex') }}
-            </button>
           </div>
 
           <div style="margin-top: 16px;">
@@ -6025,7 +6033,18 @@ export const TechnicianRouteView = {
           <p v-if="dexSyncMessage" style="font-size: 11px; color: var(--color-success-text); margin-top: 8px;">{{ dexSyncMessage }}</p>
           <p v-if="dexSyncError" style="font-size: 11px; color: var(--color-error-text); margin-top: 8px;">{{ dexSyncError }}</p>
         </div>
-      </div>
+
+        <template #footer>
+          <div style="display: flex; justify-content: flex-end; gap: 8px;">
+            <button type="button" class="vg-btn vg-btn-secondary" data-testid="btn-close-dex" @click="closeDexModal">
+              Cancelar
+            </button>
+            <button type="button" class="vg-btn vg-btn-primary" data-testid="btn-import-dex" :disabled="!dexFile || !dexPreview || dexSubmitting" @click="submitDexAudit">
+              {{ dexSubmitting ? 'Importando…' : (isBrowserOffline() ? 'Guardar .dex sin conexión' : 'Importar .dex') }}
+            </button>
+          </div>
+        </template>
+      </ModalDialog>
 
       <TechnicianOpportunisticModal
         v-model="showOpportunisticModal"
@@ -6315,7 +6334,12 @@ export const TechnicianRouteView = {
       <!-- =================================================================== -->
       <ModalDialog
         v-model="showShiftHandoverModal"
+        :mobile-sheet="true"
+        :close-on-backdrop="!handoverDraftIsDirty"
+        :close-on-escape="!handoverDraftIsDirty"
+        :show-close-button="!handoverDraftIsDirty"
         title="Fin de Jornada y Relevo de Ruta"
+        size="md"
         @close="closeShiftHandoverModal"
       >
         <div v-if="hasInProgressIncidents" style="background-color: var(--color-urgency-critical-bg); border: 1px solid var(--color-hairline); color: var(--color-error-text); padding: 12px; border-radius: var(--radius-interactive); margin-bottom: 14px; font-size: 13px;">
@@ -6383,7 +6407,7 @@ export const TechnicianRouteView = {
                 <div
                   v-for="inc in eligibleHandoverIncidents"
                   :key="inc.id"
-                  style="display: flex; align-items: center; gap: 8px; padding: 4px 6px; font-size: 12px;"
+                  style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 6px; font-size: 12px;"
                 >
                   <input
                     type="checkbox"
@@ -6409,8 +6433,8 @@ export const TechnicianRouteView = {
                 <select
                   id="handover-target-tech"
                   v-model="targetHandoverTechId"
-                  class="vg-input"
-                  style="width: 100%; height: 38px; font-size: 13px;"
+                  class="vg-select"
+                  style="width: 100%; min-height: 44px; font-size: 16px;"
                   required
                 >
                   <option value="" disabled>Selecciona técnico de relevo...</option>
@@ -6437,7 +6461,7 @@ export const TechnicianRouteView = {
                   v-model="handoverNotes"
                   class="vg-input"
                   rows="3"
-                  style="width: 100%; font-size: 13px;"
+                  style="width: 100%; font-size: 16px;"
                   placeholder="Detalles técnicos para el compañero que retoma la ruta (mínimo 10 caracteres)..."
                   required
                 ></textarea>

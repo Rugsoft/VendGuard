@@ -3,8 +3,8 @@
 **Módulo:** `47-ui-redesign-estudio-calido-technician-mobile` (Oleada 3 · Técnico de Ruta Móvil `TechnicianRouteView`)
 **Rama de Trabajo:** `re-design-technician-mobile` (creada desde `new-design`)<br>
 **Versión:** 1.2 (Alineado con `spec.md` v1.2 y contrato técnico v1.2: `D1`–`D6`, `C1`–`C7`, `Q1`–`Q6`, `QA-1`–`QA-16`, `K1`–`K3`)<br>
-**Estado:** Plan Técnico v1.2 · Puerta SDD Fase 2 superada · Listo para Ejecución SDD (Fases 3–5)<br>
-**Fecha:** Diciembre 2026<br>
+**Estado:** Plan Técnico v1.2 · Módulo 47 cerrado (`10/10` tareas completadas; Fases 3–5 ejecutadas y verificadas)<br>
+**Fecha de cierre:** 2026-12-18<br>
 **Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)
 **Especificación Funcional:** [`specs/47-ui-redesign-estudio-calido-technician-mobile/spec.md`](./spec.md) (`v1.2`) · [`specs/functional/ui_redesign_estudio_calido_technician_mobile_spec.md`](../functional/ui_redesign_estudio_calido_technician_mobile_spec.md)
 **Contrato Técnico:** [`specs/technical/ui_redesign_estudio_calido_technician_mobile_contract.md`](../technical/ui_redesign_estudio_calido_technician_mobile_contract.md) (`v1.2`)
@@ -123,3 +123,11 @@ flowchart TD
 3. **Contrato `OfflineSyncTrayModal.js` (`Q3`, `QA-2`, `QA-8`, `QA-12`):** Comprobar la tira compacta de `44 px` en estado sano mostrando `connectionLabel` (sin `🟢/🟠/🔵`, con `<VgIcon>`) y `ageLabel` (`tabular-nums`), la expansión automática en offline/caducidad/cola/conflictos, el saneado visual de `'⚠️ '` / `'🔒 '` procedentes de `OfflineStorage.js` y la conservación de `>= 3` ocurrencias de `min-height: 44px` y `border: 1px solid var(--color-hairline)`.
 4. **Protección de borrador sucio en `ModalDialog.js` (`Q4`, `QA-9`):** Validar que `mobileSheet: false` y `closeOnEscape: true` mantienen intacto el comportamiento previo en Coordinador y Portal de Sede, mientras que las hojas de formulario del Técnico bloquean tanto backdrop (`!isDirty`) como `Escape` (`!isDirty`) cuando hay cambios sin guardar, y las de consulta cierran de inmediato.
 5. **No regresión de `RestockerSatLayoutBrowserTest.php` (`QA-16`) y Trinquete `<= 48`:** Garantizar que el trinquete global baja de `531` a **`<= 48`**, que las 31 suites del canal Técnico y las 10 suites ligadas al Service Worker `v46` pasan sin relajar reglas funcionales, y que `RestockerSatLayoutBrowserTest.php` sigue verde.
+
+---
+
+## 5. Estado de cierre
+
+- **Módulo 47 cerrado (2026-12-18):** `10/10` tareas (`T-M47-01` .. `T-M47-10`) completadas y verificadas; Fases SDD 3–5 ejecutadas y registradas en `tasks.md`, `traceability-matrix.md` y el ODD tracker.
+- **Verificación de cierre (auditoría post-cierre, 2026-12-18):** `php tests/run_all.php` exit `0` (499 suites / 20.517 aserciones; 0 fallos; `DocMetricsGuard` COHERENTES), 50 suites JS y 6 suites PHP individuales en verde, guardas del canal Técnico, `node --check` limpio, `git diff --check` limpio y certificación Chromium en 4 viewports (`361/361`) más no regresión `RestockerSatLayoutBrowserTest.php` (`22/22`).
+- **Ajustes post-cierre (2026-12-18):** migración de `.dex` y Relevo a hojas móviles protegidas, botón inline *Reintentar* en `TechnicianMetricsView` (`MetricCardsTest.mjs` **62/62**) y aislamiento de la cola offline en el arnés Chromium (`__harnessClearOfflineQueue`), con recuentos vigentes en `traceability-matrix.md` y cifras documentales sincronizadas a **499 suites / 20.517 aserciones**.

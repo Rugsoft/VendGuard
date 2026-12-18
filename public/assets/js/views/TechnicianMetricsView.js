@@ -190,10 +190,23 @@ export const TechnicianMetricsView = {
       <div
         v-if="errorMessage"
         role="alert"
-        style="display: flex; align-items: flex-start; gap: 8px; background: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 12px; border-radius: var(--radius-card); font-size: 13px;"
+        data-testid="technician-metrics-error"
+        style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 12px; border-radius: var(--radius-card); font-size: 13px;"
       >
-        <VgIcon name="alert-triangle" size="sm" />
-        <span>{{ errorMessage }}</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; min-width: 0;">
+          <VgIcon name="alert-triangle" size="sm" />
+          <span>{{ errorMessage }}</span>
+        </span>
+        <button
+          type="button"
+          class="vg-btn vg-btn-secondary"
+          data-testid="btn-retry-metrics"
+          style="min-height: 44px;"
+          :disabled="isLoading"
+          @click="reload"
+        >
+          Reintentar
+        </button>
       </div>
 
       <!-- Estado de Carga Inicial (solo sin datos previos, Q2) -->
