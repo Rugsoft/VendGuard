@@ -13,8 +13,14 @@
  *    un rechazo del servidor se muestra sin perder el borrador ni cerrar el modal (RNF-06, RF-08.4).
  */
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { PendingInfoPauseModal, PAUSE_REASON_CATEGORIES } from '../../public/assets/js/components/PendingInfoPauseModal.js';
 import { api, ApiError } from '../../public/assets/js/api.js';
+
+const SOURCE_PATH = fileURLToPath(new URL('../../public/assets/js/components/PendingInfoPauseModal.js', import.meta.url));
+const SOURCE = readFileSync(SOURCE_PATH, 'utf8');
+const EMOJI_PATTERN = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
 
 let assertions = 0;
 let failures = 0;
@@ -50,6 +56,30 @@ const expectedKeys = [
 const actualKeys = PAUSE_REASON_CATEGORIES.map(c => c.value);
 assert('1.2 Las 4 causas coinciden con el catálogo de dominio',
   expectedKeys.every(k => actualKeys.includes(k)));
+
+const expectedVgIcons = {
+  BUILDING_CLOSED_NO_ACCESS: 'building',
+  MACHINE_LOCATION_NOT_FOUND: 'map-pin',
+  EXTERNAL_POWER_CUT: 'zap',
+  PENDING_SITE_AUTHORIZATION: 'key'
+};
+assert('1.3 Cada causa expone su vgIcon vectorial del catálogo de la casa (QA-5)',
+  PAUSE_REASON_CATEGORIES.every((category) => category.vgIcon === expectedVgIcons[category.value]),
+  JSON.stringify(PAUSE_REASON_CATEGORIES.map((category) => ({ value: category.value, vgIcon: category.vgIcon }))));
+assert('1.4 El objeto conserva temporalmente la propiedad icon hasta M48',
+  PAUSE_REASON_CATEGORIES.every((category) => Object.prototype.hasOwnProperty.call(category, 'icon')));
+assert('1.5 El modal usa ModalDialog móvil con guardas de borrador, VgIcon y botones de causa',
+  PendingInfoPauseModal.components?.ModalDialog?.name === 'ModalDialog'
+    && PendingInfoPauseModal.components?.VgIcon?.name === 'VgIcon'
+    && PendingInfoPauseModal.template.includes('<ModalDialog')
+    && PendingInfoPauseModal.template.includes(':mobile-sheet="true"')
+    && PendingInfoPauseModal.template.includes(':close-on-backdrop="!isDirty"')
+    && PendingInfoPauseModal.template.includes(':close-on-escape="!isDirty"')
+    && PendingInfoPauseModal.template.includes(':show-close-button="!isDirty"')
+    && PendingInfoPauseModal.template.includes('<VgIcon :name="category.vgIcon"'));
+assert('1.6 El archivo queda en 0 hex y 0 emojis ejecutables',
+  !/#[0-9a-fA-F]{3,8}\b/.test(SOURCE) && !EMOJI_PATTERN.test(SOURCE),
+  (SOURCE.match(new RegExp(EMOJI_PATTERN.source, 'gu')) || []).join(','));
 
 // 2. Instanciación y estado inicial reactivo
 console.log('\n--- Grupo 2: Validación Reactiva de Longitud y Bloqueo de Envío (RF-01.3, Art. V.1) ---');
@@ -137,8 +167,10 @@ console.log('\n--- Grupo 3: Ergonomía Táctil Móvil >= 44px (RNF-03) ---');
 const templateStr = PendingInfoPauseModal.template;
 assert('3.1 Los botones de causa especifican altura mínima táctil minHeight: 44px',
   templateStr.includes("minHeight: '44px'"));
-assert('3.2 El botón de cerrar cabecera cumple altura y anchura mínima táctil de 44px',
-  templateStr.includes('min-height: 44px') && templateStr.includes('min-width: 44px'));
+assert('3.2 El botón de cerrar cabecera lo aporta ModalDialog y se protege con el borrador sucio',
+  templateStr.includes('@update:model-value="handleVisibilityChange"')
+    && templateStr.includes(':show-close-button="!isDirty"')
+    && PendingInfoPauseModal.components?.ModalDialog?.name === 'ModalDialog');
 // 3.3.b Contrato de layout a 360 px (RNF-03, T-PAUSE-27): el modal debe caber y ser
 //       operable en el terminal más estrecho que declara la especificación.
 const modalTemplate = PendingInfoPauseModal.template;
@@ -151,8 +183,11 @@ assert('3.3.b.1 El diálogo ocupa el 100 % del ancho disponible en vez de un anc
   modalTemplate.includes('width: 100%') && fixedWidths.length === 0,
   `anchos fijos declarados: ${JSON.stringify(fixedWidths)}`);
 
-assert('3.3.b.2 El backdrop deja 16 px de margen por lado: a 360 px el diálogo mide 328 px',
-  modalTemplate.includes('padding: 16px') && modalTemplate.includes('box-sizing: border-box'));
+assert('3.3.b.2 El modal se monta como hoja móvil accesible de la casa',
+  modalTemplate.includes(':mobile-sheet="true"')
+    && modalTemplate.includes('data-testid="pending-info-pause-modal"')
+    && modalTemplate.includes('box-sizing: border-box')
+    && PendingInfoPauseModal.components?.ModalDialog?.name === 'ModalDialog');
 
 assert('3.3.b.3 Ningún min-width puede desbordar los 328 px útiles (el mayor es un botón de 140 px)',
   minWidths.length > 0 && Math.max(...minWidths) <= 160,
@@ -161,8 +196,9 @@ assert('3.3.b.3 Ningún min-width puede desbordar los 328 px útiles (el mayor e
 assert('3.3.b.4 El cuerpo del formulario es de una sola columna',
   modalTemplate.includes('flex-direction: column') && !modalTemplate.includes('grid-template-columns'));
 
-assert('3.3.b.5 El modal se desplaza en vertical en pantallas bajas en vez de desbordarlas',
-  modalTemplate.includes('max-height: 90vh') && modalTemplate.includes('overflow-y: auto'));
+assert('3.3.b.5 La hoja móvil usa el cuerpo desplazable 92dvh de ModalDialog',
+  modalTemplate.includes(':mobile-sheet="true"')
+    && PendingInfoPauseModal.components?.ModalDialog?.template.includes('92dvh'));
 
 assert('3.3.b.6 La tipografía nunca baja de 12 px en el terminal móvil',
   fontSizes.length > 0 && Math.min(...fontSizes) >= 12,
@@ -171,8 +207,10 @@ assert('3.3.b.6 La tipografía nunca baja de 12 px en el terminal móvil',
 // Los cuatro botones de causa se pintan con la forma camelCase del binding de estilo; los
 // tres restantes (cerrar y pie de acciones) lo declaran como CSS en línea.
 const literalTouchTargets = (modalTemplate.match(/min-height: 44px/g) || []).length;
-assert('3.3.b.7 Los cuatro botones de causa y los tres de acción respetan el objetivo táctil de 44 px',
-  literalTouchTargets >= 3 && modalTemplate.includes("minHeight: '44px'"),
+assert('3.3.b.7 Los cuatro botones de causa y los de acción respetan el objetivo táctil de 44 px',
+  literalTouchTargets >= 2
+    && modalTemplate.includes("minHeight: '44px'")
+    && PendingInfoPauseModal.components?.ModalDialog?.name === 'ModalDialog',
   `min-height literales: ${literalTouchTargets} · binding de causas presente: ${modalTemplate.includes("minHeight: '44px'")}`);
 
 assert('3.3 Los botones de acción de pie cumplen min-height: 44px',
@@ -216,6 +254,22 @@ const fakeBackdropEvent = { target: 'backdrop', currentTarget: 'backdrop' };
 dirtyModal.handleBackdropClick(fakeBackdropEvent);
 assert('4.6 Clic exterior con aceptación emite close y reinicia el formulario',
   dirtyModal.emitted['close']?.length === 1 && dirtyModal.reasonText === '');
+
+// 4.7 Cierre emitido por ModalDialog: limpio cierra, sucio exige confirmación.
+const visibilityClean = createInstance();
+visibilityClean.handleVisibilityChange(false);
+assert('4.7 El cierre de ModalDialog en formulario limpio emite close una sola vez',
+  visibilityClean.emitted['close']?.length === 1);
+
+const visibilityDirty = createInstance();
+visibilityDirty.reasonText = 'Borrador protegido ante cierre de la hoja...';
+confirmPrompt = null;
+confirmResult = false;
+visibilityDirty.handleVisibilityChange(false);
+assert('4.8 El cierre de ModalDialog con borrador sucio exige confirmación y conserva el texto',
+  confirmPrompt !== null
+    && !visibilityDirty.emitted['close']
+    && visibilityDirty.reasonText === 'Borrador protegido ante cierre de la hoja...');
 
 // 5. Envío exitoso y emisión de evento paused
 console.log('\n--- Grupo 5: Envío Exitoso y Notificación al Padre ---');

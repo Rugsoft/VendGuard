@@ -5,7 +5,12 @@
  * unclaimed cash reporting. Native Node.js ESM; no DOM or third-party packages.
  */
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { TechnicianResolutionRefundBlock } from '../../public/assets/js/components/TechnicianResolutionRefundBlock.js';
+
+const SOURCE_PATH = fileURLToPath(new URL('../../public/assets/js/components/TechnicianResolutionRefundBlock.js', import.meta.url));
+const SOURCE = readFileSync(SOURCE_PATH, 'utf8');
 
 let assertions = 0;
 let failures = 0;
@@ -143,6 +148,10 @@ assert('The on-site cash finding is optional and its entry is touch-friendly',
   TechnicianResolutionRefundBlock.template.includes('unclaimed-cash-toggle')
     && TechnicianResolutionRefundBlock.template.includes('Importe recuperado (€)')
     && TechnicianResolutionRefundBlock.template.includes('min-height: 48px'));
+assert('The refund block uses VgIcon and contains zero emojis',
+  TechnicianResolutionRefundBlock.components?.VgIcon?.name === 'VgIcon'
+    && TechnicianResolutionRefundBlock.template.includes('<VgIcon')
+    && !/[\p{Extended_Pictographic}★✕✓✗✘]/u.test(SOURCE));
 
 console.log('\n======================================================================');
 if (failures === 0) {

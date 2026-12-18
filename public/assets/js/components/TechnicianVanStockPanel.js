@@ -47,9 +47,14 @@
 
 import { api } from '../api.js';
 import { formatDateTime } from '../utils/DateTimeFormat.js';
+import { VgIcon } from './VgIcon.js';
 
 export const TechnicianVanStockPanel = {
   name: 'TechnicianVanStockPanel',
+  components: {
+    VgIcon
+  },
+  emits: ['summary-updated'],
 
   props: {
     /**
@@ -73,6 +78,7 @@ export const TechnicianVanStockPanel = {
       pendingWorkshopDeliveries: [],
       pendingWorkshopDeliveriesCount: 0,
       isLoading: false,
+      hasLoadedOnce: false,
       errorMessage: '',
       receptionNote: '',
       isConfirming: false,
@@ -99,6 +105,11 @@ export const TechnicianVanStockPanel = {
 
     isEmpty() {
       return !this.isLoading && this.items.length === 0;
+    },
+
+    /** Carga inicial solo mientras no hay datos previos (Q2). */
+    isInitialLoading() {
+      return this.isLoading && !this.hasLoadedOnce;
     },
 
     /** ¿El técnico lleva encima piezas que debe entregar en el taller? (RF-04.4) */
@@ -147,6 +158,13 @@ export const TechnicianVanStockPanel = {
   },
 
   methods: {
+    emitSummaryUpdated() {
+      this.$emit('summary-updated', {
+        active_dispatched_order: this.activeDispatchedOrder,
+        pending_workshop_deliveries_count: this.pendingWorkshopDeliveriesCount
+      });
+    },
+
     async loadInventory() {
       this.isLoading = true;
       this.errorMessage = '';
@@ -165,13 +183,17 @@ export const TechnicianVanStockPanel = {
         this.pendingWorkshopDeliveriesCount = Number(
           data.pending_workshop_deliveries_count ?? this.pendingWorkshopDeliveries.length
         );
+        this.hasLoadedOnce = true;
+        this.emitSummaryUpdated();
       } catch (error) {
         this.errorMessage = error.message || 'No se pudo cargar el stock de tu furgoneta.';
-        this.items = [];
-        this.activeDispatchedOrder = null;
-        this.lastConfirmedOrder = null;
-        this.pendingWorkshopDeliveries = [];
-        this.pendingWorkshopDeliveriesCount = 0;
+        if (!this.hasLoadedOnce) {
+          this.items = [];
+          this.activeDispatchedOrder = null;
+          this.lastConfirmedOrder = null;
+          this.pendingWorkshopDeliveries = [];
+          this.pendingWorkshopDeliveriesCount = 0;
+        }
       } finally {
         this.isLoading = false;
       }
@@ -288,7 +310,7 @@ export const TechnicianVanStockPanel = {
         data-testid="tech-van-stock-error"
         style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); border-radius: var(--radius-card); color: var(--color-error-text); font-family: var(--font-body); font-size: var(--font-size-body-sm);"
       >
-        <span>⚠️ {{ errorMessage }}</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
         <button
           type="button"
           class="vg-btn vg-btn-secondary"
@@ -300,7 +322,7 @@ export const TechnicianVanStockPanel = {
       </div>
 
       <div
-        v-if="isLoading"
+        v-if="isInitialLoading"
         data-testid="tech-van-stock-loading"
         style="padding: 16px; color: var(--color-ink-muted); font-family: var(--font-body); font-size: var(--font-size-body-sm);"
       >
@@ -316,7 +338,7 @@ export const TechnicianVanStockPanel = {
             :data-testid="'tech-van-stock-kpi-' + kpi.key"
             style="padding: 12px; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card);"
           >
-            <div style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; color: var(--color-ink); line-height: 1.1;">
+            <div style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; color: var(--color-ink); line-height: 1.1; font-variant-numeric: tabular-nums;">
               {{ kpi.value }}
             </div>
             <div style="margin-top: 2px; font-family: var(--font-body); font-size: var(--font-size-caption); color: var(--color-ink-muted);">
@@ -335,7 +357,7 @@ export const TechnicianVanStockPanel = {
         >
           <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px;">
             <div style="font-family: var(--font-body); font-size: var(--font-size-caption); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-ink-muted);">
-              🛠️ Piezas extraídas pendientes de entregar a Taller
+              <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="wrench" size="sm" /> Piezas extraídas pendientes de entregar a Taller</span>
             </div>
             <span class="vg-chip" data-testid="tech-van-stock-pending-workshop-count">
               {{ pendingWorkshopDeliveriesCount }}
@@ -379,7 +401,7 @@ export const TechnicianVanStockPanel = {
           <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px;">
             <div>
               <div style="font-family: var(--font-body); font-size: var(--font-size-caption); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-primary-dark);">
-                📦 Carga pendiente de recibir
+                <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="package" size="sm" /> Carga pendiente de recibir</span>
               </div>
               <div style="margin-top: 2px; font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; color: var(--color-ink);">
                 {{ activeDispatchedOrder.order_code }}
@@ -438,7 +460,7 @@ export const TechnicianVanStockPanel = {
         >
           <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
             <div style="font-family: var(--font-body); font-size: var(--font-size-caption); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-ink-muted);">
-              🧾 Última recepción confirmada
+              <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="file-text" size="sm" /> Última recepción confirmada</span>
             </div>
             <span style="font-family: monospace; font-size: var(--font-size-caption); font-weight: 700; color: var(--color-ink-secondary);">
               {{ lastConfirmedOrder.order_code }}
@@ -524,7 +546,7 @@ export const TechnicianVanStockPanel = {
           data-testid="tech-van-stock-confirm-error"
           style="padding: 10px 12px; background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); border-radius: var(--radius-card); color: var(--color-error-text); font-family: var(--font-body); font-size: var(--font-size-body-sm);"
         >
-          ⚠️ {{ confirmError }}
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="alert-triangle" size="sm" /> {{ confirmError }}</span>
         </div>
 
         <div
@@ -532,7 +554,7 @@ export const TechnicianVanStockPanel = {
           data-testid="tech-van-stock-confirm-success"
           style="padding: 10px 12px; background-color: var(--color-success-bg); border: 1px solid var(--color-success); border-radius: var(--radius-card); color: var(--color-success-text); font-family: var(--font-body); font-size: var(--font-size-body-sm);"
         >
-          ✅ {{ confirmMessage }}
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="check-circle" size="sm" /> {{ confirmMessage }}</span>
         </div>
 
         <!-- Acción principal: confirmar la carga si está pendiente; si no, releer el inventario -->
@@ -546,10 +568,12 @@ export const TechnicianVanStockPanel = {
           @click="hasActiveOrder ? confirmActiveOrder() : loadInventory()"
         >
           <template v-if="hasActiveOrder">
-            {{ isConfirming ? 'Confirmando…' : ('📦 Confirmar recepción (' + activeOrderUnits + ' u.)') }}
+            <VgIcon :name="isConfirming ? 'refresh-cw' : 'package'" size="sm" />
+            {{ isConfirming ? 'Confirmando…' : ('Confirmar recepción (' + activeOrderUnits + ' u.)') }}
           </template>
           <template v-else>
-            🔄 Actualizar el stock
+            <VgIcon name="refresh-cw" size="sm" />
+            Actualizar el stock
           </template>
         </button>
       </template>
