@@ -206,7 +206,8 @@ export const ModalDialog = {
         v-if="modelValue"
         class="vg-modal-backdrop"
         :class="{ 'vg-modal-backdrop--sheet': mobileSheet }"
-        style="position: fixed; inset: 0; background-color: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(2px); padding: 16px;"
+        style="position: fixed; inset: 0; background-color: rgba(0, 0, 0, 0.45); display: flex; justify-content: center; z-index: 1000; backdrop-filter: blur(2px);"
+        :style="mobileSheet ? { alignItems: 'flex-end', padding: '0px' } : { alignItems: 'center', padding: '16px' }"
         @click="handleBackdropClick"
         role="presentation"
       >

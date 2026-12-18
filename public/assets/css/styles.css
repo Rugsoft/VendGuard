@@ -2385,6 +2385,13 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   max-width: 100%;
 }
 
+.vg-tech-route-actions .vg-btn,
+.vg-tech-route-actions a.vg-btn {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+
 @media (min-width: 701px) and (max-width: 768px) {
   .vg-navbar__inner {
     padding: 0 12px;
@@ -4853,6 +4860,14 @@ input[type="date"].audit-filter-control {
   min-height: 48px;
 }
 
+.vg-modal-sheet-mobile .vg-btn-close {
+  min-width: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .vg-modal-backdrop--sheet {
   align-items: flex-end;
   padding: 0;
@@ -4897,9 +4912,9 @@ input[type="date"].audit-filter-control {
 @media (max-width: 767px) {
   .vg-modal-sheet-mobile {
     width: 100%;
-    max-width: 100%;
-    border-radius: var(--radius-card) var(--radius-card) 0 0;
-    border-bottom: 0;
+    max-width: 100% !important;
+    border-radius: var(--radius-card) var(--radius-card) 0 0 !important;
+    border-bottom: 0 !important;
   }
 
   .vg-tech-shell .vg-input,
@@ -4962,6 +4977,24 @@ input[type="date"].audit-filter-control {
     flex-shrink: 0;
     white-space: nowrap;
     max-width: 100%;
+  }
+}
+
+@media (max-width: 430px) {
+  .vg-tech-route-actions {
+    flex-wrap: nowrap;
+    gap: 4px !important;
+  }
+
+  .vg-tech-route-actions [data-testid="btn-shift-pill"] {
+    gap: 4px !important;
+    padding: 0 8px !important;
+  }
+
+  .vg-tech-shift-pill__label,
+  .vg-tech-shift-pill__sep,
+  .vg-tech-route-header [data-testid="technician-route-status"] {
+    display: none;
   }
 }
 

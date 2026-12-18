@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>VendGuard · sonda de layout M47 · Técnico «Estudio Cálido»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/css/design-tokens.css">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100%; scrollbar-width: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    body { background: var(--color-canvas); font-family: var(--font-body); color: var(--color-slate); }
+    #app { min-width: 0; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import * as Vue from '/assets/js/vendor/vue.esm-browser.prod.js';
+    window.Vue = Vue;
+    window.__harnessReady = false;
+    window.__harnessState = {};
+    window.__requests = [];
+
+    const params = new URLSearchParams(window.location.search);
+    const snapshotAgeMinutes = Number(params.get('snapshot_age_minutes') || 0);
+    const routeDelayMs = Number(params.get('route_delay_ms') || 0);
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    try {
+      localStorage.removeItem('vendguard_session');
+    } catch (error) {
+      // El almacenamiento puede no estar disponible en modo privado.
+    }
+
+    const technician = {
+      id: 7,
+      name: 'Jordi Técnico',
+      email: 'jordi.ruta@vendguard.internal',
+      role: 'TECHNICIAN',
+      operator_code: 'SAT-07',
+      phone: '+34 600 070 070'
+    };
+
+    const location = (id, name, address, phone) => ({
+      id,
+      name,
+      address,
+      contact_phone: phone,
+      latitude: 41.3851 + id * 0.01,
+      longitude: 2.1734 + id * 0.01
+    });
+
+    const machine = (id, code, model, floor, type) => ({
+      id,
+      code,
+      model,
+      floor_wing: floor,
+      machine_type: type
+    });
+
+    const baseIncident = {
+      urgency: 'MEDIUM',
+      status: 'ASSIGNED',
+      category: 'PAYMENT_SYSTEM',
+      description: 'Incidencia de ruta preparada para la certificación visual del canal Técnico.',
+      started_at: null,
+      pending_parts_reason: null,
+      paused_at: null,
+      total_pending_info_seconds: 0,
+      pending_info_reason_category: null,
+      pending_info_reason_text: null,
+      site_response_since_pause: false,
+      comments_count: 0,
+      escalated_from_restocker_id: null,
+      escalated_to_sat_at: null,
+      workshop_internal_note: null,
+      workshop_internal_note_at: null,
+      workshop_internal_note_author: null,
+      workshop_internal_photo_path: null,
+      photo_path: null,
+      sla_tier: 'STANDARD',
+      sla_tier_label: 'Estándar',
+      sla_target_minutes: 480,
+      sla_target_at: '2026-12-18T20:00:00+00:00',
+      sla_due_at: '2026-12-18T20:00:00+00:00',
+      critical_reason: null,
+      is_cold_chain_critical: false,
+      is_contractual_critical: false,
+      sanitary_resolution_required: false,
+      colocation_count: 1,
+      colocation_primary: true,
+      site_coincidence: [],
+      van_stock_readiness: { status: 'NOT_APPLICABLE', badge_label: null, detail: null }
+    };
+
+    const stops = [
+      {
+        ...baseIncident,
+        id: 701,
+        ticket_code: 'INC-2026-0101',
+        urgency: 'HIGH',
+        status: 'ASSIGNED',
+        category: 'PAYMENT_SYSTEM',
+        description: 'Monedero bloqueado en la máquina 0701; la sede pide revisión antes de reabrir.',
+        comments_count: 2,
+        machine_id: 11,
+        machine_model: 'Jofemar Vision',
+        machine_type_snapshot: 'SNACKS',
+        machine: machine(11, 'VEND-0701', 'Jofemar Vision', 'Planta baja · Vestíbulo', 'SNACKS'),
+        location: location(1, 'Hospital del Mar', 'Passeig Marítim 25, Barcelona', '+34 932 555 101')
+      },
+      {
+        ...baseIncident,
+        id: 702,
+        ticket_code: 'INC-2026-0102',
+        urgency: 'HIGH',
+        status: 'IN_PROGRESS',
+        category: 'PAYMENT_SYSTEM',
+        description: 'Intervención en curso sobre el lector de pago; diagnóstico pendiente de cierre.',
+        started_at: '2026-12-18T08:00:00+00:00',
+        comments_count: 3,
+        machine_id: 12,
+        machine_model: 'Necta Canto Touch',
+        machine_type_snapshot: 'SNACKS',
+        machine: machine(12, 'VEND-0702', 'Necta Canto Touch', 'Planta 1 · Sala médica', 'SNACKS'),
+        location: location(2, 'CAP Gràcia', 'Carrer de les Carolines 12, Barcelona', '+34 932 555 102')
+      },
+      {
+        ...baseIncident,
+        id: 703,
+        ticket_code: 'INC-2026-0103',
+        urgency: 'CRITICAL',
+        status: 'ASSIGNED',
+        category: 'TEMPERATURE_COLD',
+        description: 'Cadena de frío comprometida en la máquina 0703 a 8 grados; requiere atención prioritaria.',
+        comments_count: 1,
+        critical_reason: 'SANITARY_COLD_CHAIN',
+        is_cold_chain_critical: true,
+        machine_id: 13,
+        machine_model: 'Sanden Vendo G-Drink',
+        machine_type_snapshot: 'PERISHABLE_FOOD',
+        machine: machine(13, 'VEND-0703', 'Sanden Vendo G-Drink', 'Planta baja · Urgencias', 'PERISHABLE_FOOD'),
+        location: location(3, 'Hospital Clínic', 'Carrer de Villarroel 170, Barcelona', '+34 932 555 103')
+      },
+      {
+        ...baseIncident,
+        id: 704,
+        ticket_code: 'INC-2026-0104',
+        urgency: 'MEDIUM',
+        status: 'PENDING_INFO',
+        category: 'PRODUCT_JAM',
+        severity_reason: 'Atasco persistente en el carril 4.',
+        description: 'Parada en espera de acceso de sede para revisar el carril atascado.',
+        paused_at: '2026-12-18T09:00:00+00:00',
+        total_pending_info_seconds: 3600,
+        pending_info_reason_category: 'NO_ACCESS',
+        pending_info_reason_text: 'Conserjería cerrada por inventario interno.',
+        comments_count: 0,
+        machine_id: 14,
+        machine_model: 'Fas Fast 1050',
+        machine_type_snapshot: 'SNACKS',
+        machine: machine(14, 'VEND-0704', 'Fas Fast 1050', 'Planta 2 · Cafetería', 'SNACKS'),
+        location: location(4, 'CAP Sants', 'Carrer de Gavina 45, Barcelona', '+34 932 555 104')
+      },
+      {
+        ...baseIncident,
+        id: 705,
+        ticket_code: 'INC-2026-0105',
+        urgency: 'LOW',
+        status: 'PENDING_PARTS',
+        category: 'MECHANICAL',
+        description: 'Pausada a la espera del motor reductor de la espiral 6.',
+        pending_parts_reason: 'Motor reductor 24V pendiente de suministro.',
+        comments_count: 1,
+        machine_id: 15,
+        machine_model: 'Vendo SnackMaster 600',
+        machine_type_snapshot: 'SNACKS',
+        machine: machine(15, 'VEND-0705', 'Vendo SnackMaster 600', 'Planta 3 · Sala de descanso', 'SNACKS'),
+        location: location(5, 'Hospital Vall d\'Hebron', 'Passeig de la Vall d\'Hebron 119, Barcelona', '+34 932 555 105')
+      }
+    ];
+
+    const enabledLocations = [
+      {
+        location_id: 1,
+        location_name: 'Hospital del Mar',
+        location_address: 'Passeig Marítim 25, Barcelona',
+        enablement_type: 'ACTIVE_STOP'
+      }
+    ];
+
+    const preventiveOrders = [
+      {
+        id: 10,
+        order_code: 'PREV-2026-0010',
+        machine_id: 11,
+        location_id: 1,
+        assigned_technician_id: 7,
+        status: 'SCHEDULED',
+        order_type: 'ROUTINE',
+        scheduled_date: '2026-12-18',
+        due_date: '2026-12-20',
+        machine: {
+          id: 11,
+          code: 'VEND-0701',
+          model: 'Jofemar Vision',
+          machine_type: 'SNACKS',
+          is_perishable: false,
+          floor_wing: 'Planta baja · Vestíbulo'
+        },
+        location: { id: 1, name: 'Hospital del Mar' }
+      }
+    ];
+
+    const rootCauses = [
+      {
+        id: 1,
+        code: 'RC-01',
+        name: 'Bloqueo del monedero',
+        category: 'PAYMENT_SYSTEM',
+        category_label: 'Sistema de pago',
+        is_active: true,
+        solutions: [
+          {
+            id: 11,
+            root_cause_id: 1,
+            code: 'SOL-01',
+            name: 'Limpiar y recalibrar el monedero',
+            is_default: true,
+            is_active: true
+          }
+        ]
+      }
+    ];
+
+    const vanStock = {
+      technician_id: 7,
+      items: [
+        {
+          spare_part_id: 11,
+          part_code: 'REL-24V',
+          name: 'Relé térmico 24V',
+          category: 'ELECTRONIC',
+          quantity_available: 3,
+          min_threshold: 1,
+          is_below_threshold: false
+        },
+        {
+          spare_part_id: 12,
+          part_code: 'SOND-NTC-10K',
+          name: 'Sonda térmica NTC 10k',
+          category: 'THERMAL',
+          quantity_available: 1,
+          min_threshold: 2,
+          is_below_threshold: true
+        }
+      ],
+      active_dispatched_order: {
+        id: 88,
+        order_code: 'CARGA-2026-0088',
+        total_dispatched_units: 2,
+        dispatched_at: '2026-12-18T07:30:00+00:00',
+        dispatched_by_name: 'Almacén Central',
+        items: [
+          { part_code: 'REL-24V', part_name: 'Relé térmico 24V', dispatched_qty: 2 }
+        ]
+      },
+      last_confirmed_order: null,
+      pending_workshop_deliveries: [
+        {
+          id: 31,
+          part_code: 'SOND-NTC-10K',
+          part_name: 'Sonda térmica NTC 10k',
+          unit_index: 1,
+          total_units_in_line: 2,
+          machine_code: 'VEND-0702',
+          location_name: 'CAP Gràcia',
+          intervention_type: 'INCIDENT',
+          ticket_code: 'INC-2026-0102',
+          age_hours: 5.5
+        },
+        {
+          id: 32,
+          part_code: 'SOND-NTC-10K',
+          part_name: 'Sonda térmica NTC 10k',
+          unit_index: 2,
+          total_units_in_line: 2,
+          machine_code: 'VEND-0702',
+          location_name: 'CAP Gràcia',
+          intervention_type: 'INCIDENT',
+          ticket_code: 'INC-2026-0102',
+          age_hours: 5.5
+        }
+      ],
+      pending_workshop_deliveries_count: 2
+    };
+
+    const bootstrap = () => {
+      const syncedAt = new Date(Date.now() - snapshotAgeMinutes * 60000).toISOString();
+      return {
+        technician_id: 7,
+        technician_email: technician.email,
+        technician_name: technician.name,
+        synced_at: syncedAt,
+        warn_after_seconds: 14400,
+        readonly_after_seconds: 43200,
+        route: {
+          stops,
+          enabled_locations: enabledLocations,
+          pending_critical_stops_other_locations: []
+        },
+        preventive_orders: preventiveOrders,
+        root_cause_taxonomy: rootCauses,
+        preventive_checklists_by_order: {},
+        troubleshooting_guides: [],
+        spare_parts_catalog_by_machine: {},
+        van_stock: vanStock
+      };
+    };
+
+    const jsonResponse = (payload) => new Response(JSON.stringify(payload), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+
+    let routeCalls = 0;
+
+    window.fetch = async (input, init = {}) => {
+      const rawUrl = typeof input === 'string' ? input : input.url;
+      const parsed = new URL(rawUrl, window.location.origin);
+      const method = String(init.method || 'GET').toUpperCase();
+      let body = null;
+      if (typeof init.body === 'string') {
+        try { body = JSON.parse(init.body); } catch (error) { body = null; }
+      }
+      window.__requests.push({
+        url: parsed.pathname + parsed.search,
+        path: parsed.pathname,
+        method,
+        body
+      });
+
+      if (parsed.pathname === '/api/auth/login' && method === 'POST') {
+        return jsonResponse({
+          success: true,
+          data: { token: 'auth_token_harness_m47', user: technician, chat_token: null }
+        });
+      }
+
+      if (parsed.pathname === '/api/technician/my-route') {
+        routeCalls += 1;
+        if (routeDelayMs > 0 && routeCalls === 1) {
+          await wait(routeDelayMs);
+        }
+        return jsonResponse({
+          success: true,
+          data: {
+            stops,
+            enabled_locations: enabledLocations,
+            pending_critical_stops_other_locations: []
+          }
+        });
+      }
+
+      if (parsed.pathname === '/api/technician/shift/status') {
+        return jsonResponse({
+          success: true,
+          data: {
+            status: 'ON_SHIFT',
+            active_shift_id: 88,
+            today_summary: {
+              effective_seconds: 5400,
+              effective_formatted: '01h 30m',
+              meal_break_seconds: 0,
+              meal_break_formatted: '00h 00m'
+            }
+          }
+        });
+      }
+
+      if (parsed.pathname === '/api/technician/offline/bootstrap') {
+        return jsonResponse({ success: true, data: bootstrap() });
+      }
+
+      if (parsed.pathname === '/api/troubleshooting-guides/by-model') {
+        return jsonResponse({ success: true, data: { guides: [] } });
+      }
+
+      if (parsed.pathname === '/api/technician/preventive/route') {
+        return jsonResponse({ success: true, data: { data: preventiveOrders } });
+      }
+
+      if (parsed.pathname === '/api/technician/van-stock') {
+        return jsonResponse({ success: true, data: vanStock });
+      }
+
+      if (parsed.pathname === '/api/technician/my-metrics') {
+        return jsonResponse({
+          success: true,
+          data: {
+            technician: { id: 7, name: technician.name },
+            metrics: {
+              my_mttr_formatted: '02h 15m',
+              my_mttr_hours: 2.25,
+              total_resolved_tickets: 24,
+              current_in_progress_tickets: 1,
+              avg_first_response_formatted: '00h 22m'
+            }
+          }
+        });
+      }
+
+      if (parsed.pathname === '/api/technician/my-metrics/csat') {
+        return jsonResponse({
+          success: true,
+          data: {
+            threshold_met: true,
+            summary: {
+              average: 4.6,
+              responses: 12,
+              distribution: { '1': 0, '2': 0, '3': 0, '4': 4, '5': 8 }
+            },
+            by_site: [],
+            by_technician: [],
+            monthly_trend: [{ month: '2026-12', average: 4.6, responses: 12 }]
+          }
+        });
+      }
+
+      if (parsed.pathname === '/api/technician/root-causes') {
+        return jsonResponse({ success: true, data: { items: rootCauses } });
+      }
+
+      if (parsed.pathname.startsWith('/api/technician/incidents/') && parsed.pathname.endsWith('/refund')) {
+        return jsonResponse({
+          success: true,
+          data: { requests: [], has_pending_verdict: false }
+        });
+      }
+
+      if (parsed.pathname === '/api/technician/shift/my-hours') {
+        return jsonResponse({
+          success: true,
+          data: {
+            month: '2026-12',
+            from_date: '2026-12-01',
+            to_date: '2026-12-31',
+            summary: {
+              gross_formatted: '10h 00m',
+              meal_break_formatted: '01h 00m',
+              effective_formatted: '09h 00m'
+            },
+            sessions: [
+              {
+                id: 1,
+                shift_date: '2026-12-18',
+                started_at: '2026-12-18T07:00:00+00:00',
+                closed_at: null,
+                is_open: true,
+                effective_formatted: '01h 30m',
+                gross_formatted: '01h 30m',
+                meal_break_formatted: '00h 00m'
+              }
+            ]
+          }
+        });
+      }
+
+      return jsonResponse({ success: true, data: {} });
+    };
+
+    window.__harnessSeedOfflineQueue = async () => {
+      const { OfflineStorage } = await import('/assets/js/utils/OfflineStorage.js');
+      const { OFFLINE_QUEUE_EVENT } = await import('/assets/js/utils/OfflineSyncManager.js');
+      const storage = new OfflineStorage();
+      await storage.putMutation({
+        client_mutation_id: 'harness-queue-001',
+        technician_id: 7,
+        status: 'PENDING',
+        stop_type: 'INCIDENT',
+        stop_id: 701,
+        operation_type: 'START_INCIDENT',
+        ticket_or_order_code: 'INC-2026-0101',
+        sequence_order: 1,
+        created_at: new Date().toISOString(),
+        client_occurred_at: new Date().toISOString(),
+        payload: { note: 'Sonda de cola para QA-15' }
+      });
+      window.dispatchEvent(new CustomEvent(OFFLINE_QUEUE_EVENT, { detail: { technicianId: 7 } }));
+      return storage.listMutations(7);
+    };
+
+    window.__harnessClearOfflineQueue = async () => {
+      const { OfflineStorage } = await import('/assets/js/utils/OfflineStorage.js');
+      const { OFFLINE_QUEUE_EVENT } = await import('/assets/js/utils/OfflineSyncManager.js');
+      const storage = new OfflineStorage();
+      await storage.deleteMutation('harness-queue-001');
+      window.dispatchEvent(new CustomEvent(OFFLINE_QUEUE_EVENT, { detail: { technicianId: 7 } }));
+      return true;
+    };
+
+    window.__harnessState = { initialized: false, error: null };
+
+    try {
+      await import('/assets/js/App.js');
+      const deadline = Date.now() + 10000;
+      while (Date.now() < deadline && document.querySelector('.vg-tech-shell') === null) {
+        await wait(50);
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      window.__harnessState = {
+        initialized: document.querySelector('.vg-tech-shell') !== null,
+        error: null,
+        url: window.location.search,
+        snapshotAgeMinutes
+      };
+    } catch (error) {
+      console.error('VendGuard harness M47:', error?.message || error);
+      window.__harnessState = {
+        initialized: false,
+        error: error?.message || String(error)
+      };
+    }
+
+    window.__harnessReady = true;
+  </script>
+</body>
+</html>

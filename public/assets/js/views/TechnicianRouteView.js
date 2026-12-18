@@ -4415,9 +4415,9 @@ export const TechnicianRouteView = {
         <!-- Cabecera compacta del técnico (M47) -->
         <div
           class="vg-tech-route-header"
-          style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 10px 12px; box-shadow: var(--shadow-card); position: sticky; top: 0; z-index: 40;"
+          style="display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 56px; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 8px; box-shadow: var(--shadow-card); position: sticky; top: 0; z-index: 40;"
         >
-          <div class="vg-tech-route-identity" style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+          <div class="vg-tech-route-identity" style="display: flex; align-items: center; gap: 6px; min-width: 0;">
             <div
               style="width: 36px; height: 36px; border-radius: 50%; background-color: var(--color-primary-subtle); color: var(--color-primary); display: flex; align-items: center; justify-content: center; flex: 0 0 auto;"
             >
@@ -4472,10 +4472,16 @@ export const TechnicianRouteView = {
               data-testid="btn-shift-pill"
               style="min-height: 44px; padding: 0 12px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"
               :disabled="isShiftLoading"
+              :aria-label="shiftStatus === 'MEAL_BREAK' ? 'Pausa comida' : ('En turno · ' + ((todaySummary && todaySummary.effective_formatted) || '00h 00m'))"
               @click="openShiftSheet"
             >
               <VgIcon :name="shiftStatus === 'MEAL_BREAK' ? 'coffee' : 'clock'" size="sm" />
-              <span>{{ shiftStatus === 'MEAL_BREAK' ? 'Pausa comida' : ('En turno · ' + ((todaySummary && todaySummary.effective_formatted) || '00h 00m')) }}</span>
+              <span v-if="shiftStatus === 'MEAL_BREAK'">Pausa comida</span>
+              <template v-else>
+                <span class="vg-tech-shift-pill__label">En turno</span>
+                <span class="vg-tech-shift-pill__sep" aria-hidden="true">·</span>
+                <span class="vg-tech-shift-pill__time">{{ (todaySummary && todaySummary.effective_formatted) || '00h 00m' }}</span>
+              </template>
             </button>
             <button
               type="button"
