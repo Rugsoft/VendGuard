@@ -239,7 +239,7 @@ assert('3.2 La tarjeta temporal se rotula «Sede recién visitada»',
   TechnicianRouteView.template.includes('vg-recent-location-card')
   && TechnicianRouteView.template.includes('Sede recién visitada'));
 assert('3.3 El botón de la tarjeta y el de la parada comparten el rótulo del plan',
-  TechnicianRouteView.template.includes('➕ Otra máquina en esta sede')
+  TechnicianRouteView.template.includes('Otra máquina en esta sede')
   && TechnicianRouteView.template.includes('btn-opportunistic-other-machine'));
 assert('3.4 La tarjeta temporal se ofrece desde el catálogo en un toque',
   TechnicianRouteView.template.includes('btn-open-recent-location-catalog'));

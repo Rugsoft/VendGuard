@@ -61,8 +61,8 @@ $viewContent = (string) file_get_contents($viewPath);
 // =====================================================================
 echo "\n--- Grupo 2: Contratos de Usabilidad Móvil y Acciones Técnicas ---\n";
 
-$assert("2.1 Interfaz móvil vertical con contenedor smartphone (max-width: 500px / RNF-01)",
-    strpos($viewContent, 'max-width: 500px') !== false &&
+$assert("2.1 Interfaz móvil vertical con shell .vg-tech-shell (RNF-01)",
+    strpos($viewContent, 'vg-tech-shell') !== false &&
     strpos($viewContent, 'vg-technician-route') !== false
 );
 

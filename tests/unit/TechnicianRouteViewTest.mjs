@@ -247,9 +247,9 @@ setInternalSession(
 // ---------------------------------------------------------------------
 console.log('\n--- Group 2: Smartphone Vertical Layout & Task List ---');
 
-assert('2.1 Template container has mobile constraint max-width: 500px',
-  TechnicianRouteView.template.includes('max-width: 500px') &&
-  TechnicianRouteView.template.includes('vg-technician-route')
+assert('2.1 El contenedor raíz usa el shell móvil .vg-tech-shell con max-width 500px en móvil',
+  TechnicianRouteView.template.includes('class="vg-tech-shell vg-technician-route"') &&
+  /\.vg-tech-shell\s*\{[^}]*max-width:\s*500px;/.test(stylesSource)
 );
 
 assert('2.2 RouteMetrics accurately summarizes tasks',
@@ -292,16 +292,23 @@ assert('2.9 Quick guide is a native anchor to the printable static asset (Dogma 
   TechnicianRouteView.template.includes('rel="noopener"')
 );
 
-assert('2.10 La barra de pestañas del técnico usa una clase propia',
-  TechnicianRouteView.template.includes('class="vg-technician-tabs"')
+const bottomNavCssBlock = (stylesSource.match(/\.vg-tech-bottom-nav\s*\{[^}]*\}/) || [''])[0];
+assert('2.10 La navegación móvil usa la barra inferior .vg-tech-bottom-nav',
+  TechnicianRouteView.template.includes('class="vg-tech-bottom-nav"') &&
+  /position:\s*fixed;/.test(bottomNavCssBlock) &&
+  /min-height:\s*56px;/.test(bottomNavCssBlock) &&
+  /grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/.test(bottomNavCssBlock)
 );
 
-assert('2.11 A ≤660 px la barra reserva el pasillo del lanzador y envuelve las pestañas',
-  /@media\s*\(max-width:\s*660px\)\s*\{[\s\S]*?\.vg-technician-tabs\s*\{[^}]*flex-wrap:\s*wrap;[^}]*padding-right:\s*80px;/.test(stylesSource)
+assert('2.11 La barra inferior pasa a barra superior estática desde 768 px',
+  /@media\s*\(min-width:\s*768px\)\s*\{[\s\S]*?\.vg-tech-bottom-nav\s*\{[^}]*position:\s*static;/.test(stylesSource) &&
+  /\.vg-tech-shell\s*\{[^}]*max-width:\s*720px;/.test(stylesSource)
 );
 
-assert('2.12 Cada pestaña móvil conserva un ancho mínimo que permite dos filas',
-  /\.vg-technician-tabs\s*>\s*button\s*\{[^}]*flex:\s*1 1 100px;/.test(stylesSource)
+assert('2.12 Los cuatro destinos declaran sus data-testid y Furgoneta se monta bajo demanda',
+  ['tech-tab-route', 'tech-tab-preventive', 'tech-tab-van', 'tech-tab-more']
+    .every((id) => TechnicianRouteView.template.includes(`data-testid="${id}"`)) &&
+  TechnicianRouteView.template.includes("v-if=\"resolvedActiveSection === 'van'\"")
 );
 
 // ---------------------------------------------------------------------
@@ -856,7 +863,7 @@ assert('9.4 data() declara el modal y los contadores de la pausa cerrados',
 
 assert('9.5 La parada activa ofrece el botón "Pausar por falta de acceso"',
   TechnicianRouteView.template.includes('data-testid="btn-pause-no-access"')
-    && TechnicianRouteView.template.includes('⏸️ Pausar por falta de acceso')
+    && TechnicianRouteView.template.includes('Pausar por falta de acceso')
     && TechnicianRouteView.template.includes('@click="openPendingInfoPauseModal(incident)"'));
 
 const pauseEligibilityView = createRouteInstance();
@@ -949,11 +956,11 @@ assert('9.18 La parada pausada no ofrece Iniciar ni Resolver: solo reanudar',
   TechnicianRouteView.template.indexOf('v-if="isPendingInfo(incident)"')
     < TechnicianRouteView.template.indexOf('v-else-if="isAssigned(incident)"')
     && TechnicianRouteView.template.includes('data-testid="btn-resume-pending-info"')
-    && TechnicianRouteView.template.includes('▶ Reanudar intervención in situ'));
+    && TechnicianRouteView.template.includes('Reanudar intervención in situ'));
 
-assert('9.19 La tarjeta muestra la insignia "⏸️ En espera de sede" con la causa y el contador',
+assert('9.19 La tarjeta muestra la insignia "En espera de sede" con la causa y el contador',
   TechnicianRouteView.template.includes('data-testid="tech-stop-pending-info-badge"')
-    && TechnicianRouteView.template.includes('⏸️ En espera de sede')
+    && TechnicianRouteView.template.includes('En espera de sede')
     && TechnicianRouteView.template.includes('data-testid="tech-stop-pending-info-timer"')
     && TechnicianRouteView.template.includes('{{ pendingInfoElapsedLabel(incident) }}')
     && TechnicianRouteView.template.includes('{{ pendingInfoReasonLabel(incident) }}'));
@@ -1122,10 +1129,10 @@ console.log('\n--- Group 11: Barra de filtros de la ruta (usabilidad móvil, des
 // El corte del chip «En espera» (captura 2026-10-11): la fila era un scroll horizontal
 // con la barra oculta, de modo que el quinto filtro quedaba fuera de la tarjeta sin
 // ninguna señal de que se pudiera desplazar. La fila envuelve ahora sus chips.
-assert('11.1 La barra de filtros envuelve sus chips en la tarjeta, sin scroll horizontal oculto',
-  TechnicianRouteView.template.includes('display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;')
-    && !TechnicianRouteView.template.includes('scrollbar-width: none')
-    && !TechnicianRouteView.template.includes('overflow-x: auto; padding-bottom: 8px'));
+assert('11.1 La barra de filtros usa la tira desplazable .vg-tech-filter-strip sin barra oculta',
+  TechnicianRouteView.template.includes('class="vg-tech-filter-strip"')
+    && /\.vg-tech-filter-strip\s*\{[^}]*overflow-x:\s*auto;[^}]*white-space:\s*nowrap;/.test(stylesSource)
+    && !TechnicianRouteView.template.includes('scrollbar-width: none'));
 
 assert('11.2 Ningún chip de la barra usa radio píldora (design.md: chips a 4px por token)',
   !TechnicianRouteView.template.includes('border-radius: 16px')
@@ -1155,7 +1162,7 @@ assert('12.1 La marca site_response_since_pause reconoce las formas que publica 
 
 assert('12.2 La tarjeta pausada trae el aviso «La sede ha respondido · pendiente de tu reanudación»',
   TechnicianRouteView.template.includes('data-testid="tech-stop-site-response"')
-    && TechnicianRouteView.template.includes('✉️ La sede ha respondido · pendiente de tu reanudación')
+    && TechnicianRouteView.template.includes('La sede ha respondido · pendiente de tu reanudación')
     && TechnicianRouteView.template.includes('v-if="hasSiteResponseSincePause(incident)"')
     && TechnicianRouteView.template.includes('role="status"'));
 
@@ -1190,7 +1197,7 @@ const noticeBlock = noticeStart >= 0 && noticeEnd > noticeStart
 assert('13.1 El aviso RF-05.6 incorpora la acción de reanudación in situ de RF-02.2',
   noticeBlock.includes('data-testid="btn-resume-pending-info"')
     && noticeBlock.includes('@click="resumePendingInfoIntervention(incident)"')
-    && noticeBlock.includes('▶ Reanudar intervención in situ')
+    && noticeBlock.includes('Reanudar intervención in situ')
     && noticeBlock.includes('Reanudando...')
     && noticeBlock.includes(':disabled="isResumingPendingInfo"'),
   'El bloque del aviso no declara el botón de reanudación con su manejador y su estado de carga.');
@@ -1827,8 +1834,8 @@ console.log('\n--- Group 20: Offline stop badge (EARS 03.3.2) ---');
   badgeView.offlineQueueItems = [];
   const emptyLabel = badgeView.offlineStopBadgeLabel(badgeIncident);
 
-  assert('20.1 Una parada con trabajo pendiente muestra «⏳ Pendiente de sincronizar»', pendingLabel === '⏳ Pendiente de sincronizar');
-  assert('20.2 Una parada con conflicto muestra «⚠️ Conflicto sin volcar»', conflictLabel === '⚠️ Conflicto sin volcar');
+  assert('20.1 Una parada con trabajo pendiente muestra «Pendiente de sincronizar»', pendingLabel === 'Pendiente de sincronizar');
+  assert('20.2 Una parada con conflicto muestra «Conflicto sin volcar»', conflictLabel === 'Conflicto sin volcar');
   assert('20.3 Una parada sin trabajo local no muestra insignia', emptyLabel === '');
   assert(
     '20.4 La plantilla pinta la insignia solo cuando hay estado local',
@@ -2078,6 +2085,165 @@ function shiftBootstrap(technicianId, syncedAt) {
     '22.8 El acceso nuevo hidrata el turno antes de que pueda caer la cobertura (EARS 03.1)',
     shiftLoads === 1 && store.state.user?.role === 'TECHNICIAN'
   );
+}
+
+// ---------------------------------------------------------------------
+// TEST GROUP 23: M47 T-M47-03 — shell móvil, En curso ahora, sheets, Q2/QA-13/QA-14
+// ---------------------------------------------------------------------
+console.log('\n--- Group 23: M47 shell móvil, En curso ahora, sheets y guardas ---');
+
+{
+  const routeViewSource = readFileSync(new URL('../../public/assets/js/views/TechnicianRouteView.js', import.meta.url), 'utf8');
+  const routeTemplate = TechnicianRouteView.template;
+
+  assert('23.1 La vista no contiene literales hex ni emojis ejecutables',
+    !/#[0-9a-fA-F]{3,8}\b/.test(routeViewSource)
+      && !/[\p{Extended_Pictographic}★✕✓✗✘]/u.test(routeViewSource));
+
+  assert('23.2 La cabecera compacta conserva identidad, turno, red y Actualizar',
+    routeTemplate.includes('class="vg-tech-route-header"')
+      && routeTemplate.includes('data-testid="technician-route-name"')
+      && routeTemplate.includes('data-testid="technician-route-status"')
+      && routeTemplate.includes('data-testid="btn-shift-pill"')
+      && routeTemplate.includes('data-testid="btn-open-offline-tray"')
+      && routeTemplate.includes('aria-label="Actualizar ruta"')
+      && routeTemplate.includes('<VgIcon'));
+
+  assert('23.3 Los enlaces y accesos de consulta viven en Más sin perder sus testid',
+    routeTemplate.includes("v-if=\"resolvedActiveSection === 'more'\"")
+      && routeTemplate.includes('data-testid="btn-quick-guide"')
+      && routeTemplate.includes('data-testid="btn-sanitary-quarantines"')
+      && routeTemplate.includes('data-testid="btn-spoilage-acts-lookup"')
+      && routeTemplate.includes('data-testid="tech-tab-metrics"')
+      && routeTemplate.includes('data-testid="btn-open-my-hours"')
+      && routeTemplate.includes('<TechnicianMetricsView'));
+
+  const vanVm = createRouteInstance({
+    offlineSnapshot: { van_stock: { active_dispatched_order: { id: 77, order_code: 'CARGA-77' } } }
+  });
+  assert('23.4 El badge de Furgoneta arranca del snapshot local y suma entregas de taller',
+    TechnicianRouteView.computed.vanBadgeCount.call(vanVm) === 1
+      && routeTemplate.includes('@summary-updated="handleVanSummaryUpdated"')
+      && routeTemplate.includes('data-testid="tech-van-stock-section"'));
+  vanVm.handleVanSummaryUpdated({
+    active_dispatched_order: { id: 77, order_code: 'CARGA-77' },
+    pending_workshop_deliveries_count: 2
+  });
+  assert('23.4b @summary-updated actualiza el badge con las entregas pendientes',
+    TechnicianRouteView.computed.vanBadgeCount.call(vanVm) === 3);
+
+  const layoutVm = Object.assign(
+    {},
+    TechnicianRouteView.data(),
+    TechnicianRouteView.methods,
+    {
+      filterStatus: 'ALL',
+      incidents: [
+        { id: 601, ticket_code: 'INC-M47-601', urgency: 'MEDIUM', status: 'ASSIGNED', machine: { id: 11, code: 'M1', model: 'A', floor_wing: 'P1', machine_type: 'DRINK' }, location: { id: 11, name: 'Sede 1', address: 'Calle 1' }, description: 'Avería media' },
+        { id: 602, ticket_code: 'INC-M47-602', urgency: 'HIGH', status: 'IN_PROGRESS', machine: { id: 12, code: 'M2', model: 'B', floor_wing: 'P1', machine_type: 'DRINK' }, location: { id: 12, name: 'Sede 2', address: 'Calle 2' }, description: 'Avería en curso', started_at: '2026-12-18T08:00:00Z' },
+        { id: 603, ticket_code: 'INC-M47-603', urgency: 'CRITICAL', status: 'ASSIGNED', machine: { id: 13, code: 'M3', model: 'C', floor_wing: 'P1', machine_type: 'PERISHABLE_FOOD' }, location: { id: 13, name: 'Sede 3', address: 'Calle 3' }, description: 'Avería crítica', category: 'TEMPERATURE_COLD' },
+        { id: 604, ticket_code: 'INC-M47-604', urgency: 'LOW', status: 'PENDING_PARTS', machine: { id: 14, code: 'M4', model: 'D', floor_wing: 'P1', machine_type: 'DRINK' }, location: { id: 14, name: 'Sede 4', address: 'Calle 4' }, description: 'Avería con repuesto' }
+      ]
+    }
+  );
+  for (const name of ['filteredIncidents', 'activeInProgressIncidents', 'remainingFilteredIncidents', 'pendingCriticalRouteStops', 'presentedRouteIncidents']) {
+    Object.defineProperty(layoutVm, name, {
+      configurable: true,
+      get: () => TechnicianRouteView.computed[name].call(layoutVm)
+    });
+  }
+  assert('23.5 «En curso ahora» separa las paradas IN_PROGRESS y conserva el resto',
+    layoutVm.activeInProgressIncidents.length === 1
+      && layoutVm.activeInProgressIncidents[0].id === 602
+      && layoutVm.remainingFilteredIncidents.length === 3
+      && layoutVm.remainingFilteredIncidents.every((incident) => incident.status !== 'IN_PROGRESS')
+      && layoutVm.presentedRouteIncidents[0].id === 602);
+
+  assert('23.6 El banner crítico detecta la parada CRITICAL/perecadera pendiente y es accesible',
+    layoutVm.pendingCriticalRouteStops.length === 1
+      && layoutVm.pendingCriticalRouteStops[0].id === 603
+      && routeTemplate.includes('data-testid="tech-active-stops-section"')
+      && routeTemplate.includes('data-testid="tech-pending-critical-banner"')
+      && routeTemplate.includes('scrollToPendingCriticalStop()')
+      && typeof TechnicianRouteView.methods.scrollToPendingCriticalStop === 'function');
+
+  let scrolledTo = null;
+  globalThis.document = globalThis.document || {};
+  globalThis.document.getElementById = (id) => ({
+    scrollIntoView: (options) => { scrolledTo = { id, options }; }
+  });
+  layoutVm.scrollToPendingCriticalStop();
+  assert('23.6b El salto de un toque desplaza a la primera parada crítica pendiente',
+    scrolledTo !== null && scrolledTo.id === 'technician-stop-603');
+
+  const refreshVm = createRouteInstance();
+  const originalGetMyRoute = api.technician.getMyRoute;
+  api.technician.getMyRoute = async () => {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'Fallo del servidor al refrescar la ruta.');
+  };
+  await refreshVm.loadRoute();
+  api.technician.getMyRoute = originalGetMyRoute;
+  assert('23.7 Q2 refresco no destructivo: el error de servidor conserva la ruta y ofrece Reintentar',
+    refreshVm.incidents.length === 3
+      && refreshVm.errorMessage.includes('Fallo del servidor')
+      && refreshVm.isLoading === false
+      && routeTemplate.includes('v-if="isLoading && incidents.length === 0"')
+      && routeTemplate.includes('data-testid="btn-retry-route"')
+      && routeTemplate.includes('Reintentar'));
+
+  const deepVm = createRouteInstance({
+    initialTicketCode: 'INC-2026-0102',
+    activeSection: 'preventive',
+    filterStatus: 'ASSIGNED',
+    deepLinkHandled: false,
+    deepLinkNotice: '',
+    highlightedIncidentId: null,
+    $nextTick: (fn) => fn()
+  });
+  await deepVm.applyDeepLink();
+  assert('23.8 QA-13 el deep link fuerza Ruta y limpia el filtro que ocultaba el ticket',
+    deepVm.activeSection === 'route' && deepVm.filterStatus === 'ALL' && deepVm.highlightedIncidentId === 102);
+
+  const sheetVm = { activeStopSheet: null, sheetIncident: null };
+  TechnicianRouteView.methods.openStopMoreSheet.call(sheetVm, { id: 601 });
+  const moreOpen = sheetVm.activeStopSheet === 'more';
+  TechnicianRouteView.methods.openStopPauseSheet.call(sheetVm, { id: 601 });
+  const pauseOpen = sheetVm.activeStopSheet === 'pause' && sheetVm.sheetIncident?.id === 601;
+  TechnicianRouteView.methods.closeStopSheet.call(sheetVm);
+  assert('23.9 QA-14 los sheets de parada son excluyentes y declaran sus acciones',
+    moreOpen && pauseOpen && sheetVm.activeStopSheet === null
+      && routeTemplate.includes('data-testid="tech-stop-more-sheet"')
+      && routeTemplate.includes('data-testid="tech-pause-choice-sheet"')
+      && routeTemplate.includes('data-testid="tech-shift-sheet"')
+      && routeTemplate.includes('data-testid="btn-stop-more"')
+      && routeTemplate.includes('data-testid="btn-stop-pause-menu"')
+      && routeTemplate.includes('data-testid="btn-pause-parts"')
+      && routeTemplate.includes("activeStopSheet === 'more'")
+      && routeTemplate.includes("activeStopSheet === 'pause'"));
+
+  assert('23.10 Las puertas sanitarias Art. II siguen siempre en la tarjeta, fuera de Más',
+    routeTemplate.includes('data-testid="btn-spoilage-lift"')
+      && routeTemplate.includes('data-testid="btn-technician-batch-recall"')
+      && routeTemplate.indexOf('data-testid="btn-spoilage-lift"') > routeTemplate.indexOf('data-testid="btn-stop-more"')
+      && routeTemplate.indexOf('data-testid="btn-spoilage-lift"') < routeTemplate.indexOf('data-testid="tech-stop-more-sheet"'));
+
+  const emptyDraft = TechnicianRouteView.data();
+  const dirtyDraft = { ...emptyDraft, resolveDiagnosis: 'Diagnóstico en redacción' };
+  assert('23.11 El borrador sucio bloquea backdrop y Escape en las hojas de formulario',
+    TechnicianRouteView.computed.resolveDraftIsDirty.call(emptyDraft) === false
+      && TechnicianRouteView.computed.resolveDraftIsDirty.call(dirtyDraft) === true
+      && routeTemplate.includes(':mobile-sheet="true"')
+      && routeTemplate.includes(':close-on-backdrop="!resolveDraftIsDirty"')
+      && routeTemplate.includes(':close-on-escape="!resolveDraftIsDirty"')
+      && routeTemplate.includes(':close-on-backdrop="!offlinePauseDraftIsDirty"')
+      && routeTemplate.includes(':close-on-escape="!offlineCommentDraftIsDirty"'));
+
+  assert('23.12 La tarjeta podada conserva GPS, Llamar, Chat y Más en barra rápida',
+    routeTemplate.includes('vg-route-card__quick-bar')
+      && routeTemplate.includes('data-testid="btn-navigate-stop"')
+      && routeTemplate.includes('data-testid="btn-stop-comments"')
+      && routeTemplate.includes("'tel:' + incident.location.contact_phone")
+      && routeTemplate.includes('Navegar con GPS'));
 }
 
 // ---------------------------------------------------------------------

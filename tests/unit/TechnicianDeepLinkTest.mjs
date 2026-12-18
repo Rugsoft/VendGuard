@@ -160,6 +160,20 @@ assert(
   String(TechnicianRouteView.template).includes('technician-stop-')
 );
 
+const filteredOut = makeViewContext('INC-2026-H7PU');
+Object.assign(filteredOut, { activeSection: 'preventive', filterStatus: 'IN_PROGRESS' });
+Object.defineProperty(filteredOut, 'filteredIncidents', {
+  configurable: true,
+  get: () => TechnicianRouteView.computed.filteredIncidents.call(filteredOut)
+});
+filteredOut.applyDeepLink.call(filteredOut);
+assert(
+  '4.6 QA-13 el enlace fuerza la sección Ruta y limpia el filtro que ocultaba el ticket',
+  filteredOut.activeSection === 'route'
+    && filteredOut.filterStatus === 'ALL'
+    && filteredOut.highlightedIncidentId === 501
+);
+
 console.log('\n--- 5. Selector de perfil con una sesión abierta ---\n');
 
 /** Contexto mínimo del componente raíz para el selector de perfil. */

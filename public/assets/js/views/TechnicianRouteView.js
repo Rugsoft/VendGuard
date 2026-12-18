@@ -19,6 +19,7 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { formatDateTime } from '../utils/DateTimeFormat.js';
+import { VgIcon } from '../components/VgIcon.js';
 import { IncidentBadge } from '../components/IncidentBadge.js';
 import { ModalDialog } from '../components/ModalDialog.js';
 import {
@@ -103,6 +104,7 @@ export const TechnicianRouteView = {
     initialTicketCode: { type: String, default: '' }
   },
   components: {
+    VgIcon,
     IncidentBadge,
     TroubleshootingGuideAccordion,
     ModalDialog,
@@ -130,7 +132,12 @@ export const TechnicianRouteView = {
   },
   data() {
     return {
-      activeSection: 'route', // 'route' | 'preventive' | 'metrics'
+      activeSection: 'route', // 'route' | 'preventive' | 'van' | 'more' (compatibilidad con 'metrics')
+      showMetricsInMore: false,
+      activeStopSheet: null, // null | 'more' | 'pause'
+      sheetIncident: null,
+      showShiftSheet: false,
+      vanSummary: { loaded: false, activeOrder: false, pendingDeliveries: 0 },
       showPreventiveChecklistModal: false,
       showPreventiveReinspectionModal: false,
       selectedPreventiveOrder: null,
@@ -620,6 +627,78 @@ export const TechnicianRouteView = {
         const sB = statusOrder[normalizeIncidentStatus(b.status)] || 99;
         return sA - sB;
       });
+    },
+
+    /** Sección efectiva: el acceso legado 'metrics' se resuelve dentro de 'more'. */
+    resolvedActiveSection() {
+      if (this.activeSection === 'metrics') return 'more';
+      return ['route', 'preventive', 'van', 'more'].includes(this.activeSection)
+        ? this.activeSection
+        : 'route';
+    },
+    metricsPanelVisible() {
+      return this.showMetricsInMore === true || this.activeSection === 'metrics';
+    },
+    /** Paradas IN_PROGRESS separadas en la capa de presentación (`Q6`). */
+    activeInProgressIncidents() {
+      return this.filteredIncidents.filter(
+        (incident) => normalizeIncidentStatus(incident?.status) === INCIDENT_STATUSES.IN_PROGRESS
+      );
+    },
+    /** Resto de paradas filtradas sin colapsar el orden de dominio. */
+    remainingFilteredIncidents() {
+      return this.filteredIncidents.filter(
+        (incident) => normalizeIncidentStatus(incident?.status) !== INCIDENT_STATUSES.IN_PROGRESS
+      );
+    },
+    /** Lista de presentación: «En curso ahora» arriba y el resto debajo. */
+    presentedRouteIncidents() {
+      return [...this.activeInProgressIncidents, ...this.remainingFilteredIncidents];
+    },
+    /** Guardia sanitaria Art. II en ruta: CRITICAL o perecedera aún ASSIGNED (`QA-10`, `K3`). */
+    pendingCriticalRouteStops() {
+      return this.remainingFilteredIncidents.filter((incident) => this.isPendingCriticalStop(incident));
+    },
+    /** Badge de Furgoneta (`Q5`, `QA-7`): snapshot local + resumen vivo del panel. */
+    vanBadgeCount() {
+      const summary = this.vanSummary || {};
+      const snapshotOrder = this.offlineSnapshot?.van_stock?.active_dispatched_order;
+      const hasActive = summary.loaded ? summary.activeOrder === true : Boolean(snapshotOrder);
+      const pending = Number(summary.pendingDeliveries) || 0;
+      return (hasActive ? 1 : 0) + pending;
+    },
+    /** Borrador sucio de Resolver avería (`QA-9`): bloquea backdrop y Escape. */
+    resolveDraftIsDirty() {
+      const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
+      const parts = this.resolvePartsData || {};
+      const replaced = Array.isArray(parts.replaced_parts) && parts.replaced_parts.length > 0;
+      return hasText(this.resolveDiagnosis)
+        || hasText(this.resolveAction)
+        || Number(this.selectedRootCauseId ?? 0) > 0
+        || Number(this.selectedStandardSolutionId ?? 0) > 0
+        || parts.replaced_parts_declared === true
+        || replaced;
+    },
+    offlinePauseDraftIsDirty() {
+      const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
+      return hasText(this.offlinePauseReason)
+        || hasText(this.offlinePauseCategory)
+        || this.sanitarySealConfirmed === true;
+    },
+    offlineCommentDraftIsDirty() {
+      const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
+      return hasText(this.offlineCommentText)
+        || Boolean(this.offlineCommentPhoto)
+        || this.offlineCommentInternal === false;
+    },
+    offlineChecklistDraftIsDirty() {
+      const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
+      const items = Array.isArray(this.offlineChecklistItems) ? this.offlineChecklistItems : [];
+      return items.some((item) => hasText(item?.status) || hasText(item?.observations))
+        || hasText(this.offlineChecklistTemperature)
+        || hasText(this.offlineChecklistGeneralNotes)
+        || hasText(this.offlineChecklistReinspectionNotes)
+        || this.offlineChecklistSealConfirmed === true;
     },
 
     // ─── Resolution Validation Helpers (RF-08 / EARS 8.1, 8.2) ───────────────
@@ -1916,11 +1995,11 @@ export const TechnicianRouteView = {
       return items.length > 0 ? 'PENDING' : '';
     },
 
-    /** Etiqueta de la insignia «⏳ Pendiente de sincronizar» (`EARS 03.3.2`). */
+    /** Etiqueta de la insignia «Pendiente de sincronizar» (`EARS 03.3.2`). */
     offlineStopBadgeLabel(incident) {
       const state = this.offlineStopState(incident);
-      if (state === 'CONFLICT') return '⚠️ Conflicto sin volcar';
-      if (state === 'PENDING') return '⏳ Pendiente de sincronizar';
+      if (state === 'CONFLICT') return 'Conflicto sin volcar';
+      if (state === 'PENDING') return 'Pendiente de sincronizar';
 
       return '';
     },
@@ -2074,7 +2153,7 @@ export const TechnicianRouteView = {
           incident.pending_parts_reason = reason;
         }
 
-        this.feedbackMessage = 'Pausa guardada en el dispositivo: ⏳ pendiente de sincronizar.';
+        this.feedbackMessage = 'Pausa guardada en el dispositivo: pendiente de sincronizar.';
         this.closeOfflinePauseModal();
       } catch (error) {
         this.offlinePauseError = error?.message || 'No se pudo guardar la pausa sin conexión.';
@@ -2146,7 +2225,7 @@ export const TechnicianRouteView = {
           incident.comments_count = this.commentCountOf(incident) + 1;
         }
 
-        this.feedbackMessage = 'Comentario guardado en el dispositivo: ⏳ pendiente de sincronizar.';
+        this.feedbackMessage = 'Comentario guardado en el dispositivo: pendiente de sincronizar.';
         this.closeOfflineCommentModal();
       } catch (error) {
         this.offlineCommentError = error?.message || 'No se pudo guardar el comentario sin conexión.';
@@ -2210,6 +2289,7 @@ export const TechnicianRouteView = {
     // ─────────────────────────────────────────────────────────────────────
 
     async openDexModal(incident) {
+      if (typeof this.closeStopSheet === 'function') this.closeStopSheet();
       const machine = incident?.machine || null;
       if (!machine?.id) return;
 
@@ -2578,6 +2658,7 @@ export const TechnicianRouteView = {
      * @param {{location_id?: number, location?: Object}|null} source Sede habilitada o parada de la ruta.
      */
     openOpportunisticModal(source = null) {
+      if (typeof this.closeStopSheet === 'function') this.closeStopSheet();
       // Reclamar una máquina fuera de la ruta exige verificar la titularidad en
       // vivo (`RF-03.2`, `D1`, Art. V.3).
       if (!this.guardOnlineOnly('Registrar una avería oportunista')) {
@@ -2639,6 +2720,94 @@ export const TechnicianRouteView = {
      * desplazamiento y el resalte son opcionales para que la lógica se pueda
      * certificar sin navegador.
      */
+    /** Sección activa: normaliza 'metrics' dentro de 'more' (`Q1`). */
+    selectSection(section) {
+      if (section === 'metrics') {
+        this.activeSection = 'more';
+        this.showMetricsInMore = true;
+        return;
+      }
+      this.showMetricsInMore = false;
+      this.activeSection = ['route', 'preventive', 'van', 'more'].includes(section) ? section : 'route';
+    },
+
+    /** Hoja contextual «Más» de la parada; cierra la de pausa (`QA-14`). */
+    openStopMoreSheet(incident) {
+      if (!incident) return;
+      this.showShiftSheet = false;
+      this.sheetIncident = incident;
+      this.activeStopSheet = 'more';
+    },
+
+    /** Hoja unificada «Pausar»; cierra la de Más (`QA-14`). */
+    openStopPauseSheet(incident) {
+      if (!incident) return;
+      this.showShiftSheet = false;
+      this.sheetIncident = incident;
+      this.activeStopSheet = 'pause';
+    },
+
+    closeStopSheet() {
+      this.activeStopSheet = null;
+      this.sheetIncident = null;
+    },
+
+    openShiftSheet() {
+      this.closeStopSheet();
+      this.showShiftSheet = true;
+    },
+
+    closeShiftSheet() {
+      this.showShiftSheet = false;
+    },
+
+    /** Resumen emitido por `TechnicianVanStockPanel` (`QA-7`). */
+    handleVanSummaryUpdated(summary = {}) {
+      const hasActiveKey = Object.prototype.hasOwnProperty.call(summary, 'active_dispatched_order')
+        || Object.prototype.hasOwnProperty.call(summary, 'has_active_order');
+      this.vanSummary = {
+        loaded: hasActiveKey,
+        activeOrder: Boolean(summary.active_dispatched_order ?? summary.has_active_order),
+        pendingDeliveries: Number(
+          summary.pending_workshop_deliveries_count ?? summary.pendingWorkshopDeliveriesCount
+        ) || 0
+      };
+    },
+
+    /** ¿Parada CRITICAL o de cadena de frío aún pendiente de iniciar? (`QA-10`). */
+    isPendingCriticalStop(incident) {
+      const status = normalizeIncidentStatus(incident?.status);
+      if (status !== INCIDENT_STATUSES.ASSIGNED) return false;
+      if (isCriticalUrgency(incident?.urgency)) return true;
+      if (String(incident?.category ?? '').toUpperCase() === 'TEMPERATURE_COLD') return true;
+      const machineType = String(
+        incident?.machine?.machine_type ?? incident?.machine_type_snapshot ?? ''
+      ).toUpperCase();
+      return PERISHABLE_MACHINE_TYPES.includes(machineType);
+    },
+
+    /** Acento crítico de tarjeta para urgencia CRITICAL o cadena de frío. */
+    isCriticalCard(incident) {
+      if (isCriticalUrgency(incident?.urgency)) return true;
+      if (String(incident?.category ?? '').toUpperCase() === 'TEMPERATURE_COLD') return true;
+      const machineType = String(
+        incident?.machine?.machine_type ?? incident?.machine_type_snapshot ?? ''
+      ).toUpperCase();
+      return PERISHABLE_MACHINE_TYPES.includes(machineType);
+    },
+
+    /** Salto de un toque a la primera parada crítica pendiente (`QA-10`). */
+    scrollToPendingCriticalStop() {
+      const stops = Array.isArray(this.pendingCriticalRouteStops) ? this.pendingCriticalRouteStops : [];
+      const target = stops[0];
+      if (!target) return;
+      if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+      const element = document.getElementById(`technician-stop-${target.id}`);
+      if (element && typeof element.scrollIntoView === 'function') {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+
     applyDeepLink() {
       if (this.deepLinkHandled) return;
 
@@ -2656,6 +2825,15 @@ export const TechnicianRouteView = {
       }
 
       this.deepLinkNotice = '';
+      // QA-13: la parada enlazada siempre aterriza en Ruta y sin filtro que la oculte.
+      this.activeSection = 'route';
+      this.showMetricsInMore = false;
+      if (typeof this.filterStatus === 'string' && this.filterStatus !== 'ALL') {
+        const visible = Array.isArray(this.filteredIncidents) ? this.filteredIncidents : this.incidents;
+        if (!visible.some((inc) => String(inc?.id) === String(target.id))) {
+          this.filterStatus = 'ALL';
+        }
+      }
       this.highlightedIncidentId = target.id;
 
       if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
@@ -2827,11 +3005,11 @@ export const TechnicianRouteView = {
     cardBorderLeft(incident) {
       // La parada pausada lleva el filo ámbar técnico (RNF-04): se lee como "en
       // espera de la sede", no como una avería crítica pendiente de intervención.
-      if (isPendingInfoStatus(incident?.status)) return '4px solid var(--color-warning)';
+      if (isPendingInfoStatus(incident?.status)) return '3px solid var(--color-warning)';
       const urg = normalizeUrgency(incident?.urgency);
-      if (urg === URGENCY_LEVELS.CRITICAL) return '4px solid #dc2626';
-      if (urg === URGENCY_LEVELS.HIGH) return '4px solid #f97316';
-      return '4px solid #c8cfda';
+      if (urg === URGENCY_LEVELS.CRITICAL) return '3px solid var(--color-urgency-critical)';
+      if (urg === URGENCY_LEVELS.HIGH) return '3px solid var(--color-warning)';
+      return '3px solid var(--color-hairline)';
     },
 
     /**
@@ -2936,7 +3114,7 @@ export const TechnicianRouteView = {
         const startedAt = new Date().toISOString();
         incident.status = INCIDENT_STATUSES.IN_PROGRESS;
         incident.started_at = startedAt;
-        this.feedbackMessage = 'Intervención iniciada sin conexión: ⏳ pendiente de sincronizar.';
+        this.feedbackMessage = 'Intervención iniciada sin conexión: pendiente de sincronizar.';
         this.$emit('started', { incidentId: incident.id, startedAt, offline: true });
       } catch (error) {
         this.errorMessage = error?.message || 'No se pudo guardar el inicio de la intervención sin conexión.';
@@ -2948,6 +3126,7 @@ export const TechnicianRouteView = {
      * @param {Object} incident Route incident carrying the machine payload.
      */
     openMachineHistoryModal(incident) {
+      if (typeof this.closeStopSheet === 'function') this.closeStopSheet();
       if (!incident?.machine?.id) return;
       this.historyMachine = incident.machine;
       this.showMachineHistoryModal = true;
@@ -3159,6 +3338,7 @@ export const TechnicianRouteView = {
      * @param {Object} incident
      */
     openPauseModal(incident) {
+      if (typeof this.closeStopSheet === 'function') this.closeStopSheet();
       // Sin red el modal estructurado de repuestos no puede consultar el catálogo
       // ni confirmar piezas: se usa el formulario local equivalente (`RF-03.1.2`).
       if (this.isOfflineMode || this.isBrowserOffline()) {
@@ -3242,6 +3422,7 @@ export const TechnicianRouteView = {
      */
     openPendingInfoPauseModal(incident) {
       if (!incident) return;
+      if (typeof this.closeStopSheet === 'function') this.closeStopSheet();
 
       // Sin red se usa el formulario local con la misma causa tipificada y el
       // umbral de 20 caracteres reales del Art. V.1 (`RF-03.1.2`).
@@ -3377,7 +3558,7 @@ export const TechnicianRouteView = {
           incident.started_at = new Date().toISOString();
         }
 
-        this.feedbackMessage = 'Intervención reanudada sin conexión: ⏳ pendiente de sincronizar.';
+        this.feedbackMessage = 'Intervención reanudada sin conexión: pendiente de sincronizar.';
         this.$emit('pending-info-resumed', {
           incidentId: incident.id,
           status: INCIDENT_STATUSES.IN_PROGRESS,
@@ -3899,7 +4080,7 @@ export const TechnicianRouteView = {
         const resolvedAt = new Date().toISOString();
         incident.status = INCIDENT_STATUSES.RESOLVED;
         this.feedbackMessage = 'Resolución guardada sin conexión. '
-          + '📄 Albarán oficial A4 disponible al sincronizar con el servidor.';
+          + 'Albarán oficial A4 disponible al sincronizar con el servidor.';
         this.$emit('resolved', {
           incidentId: incident.id,
           diagnosis: diag,
@@ -4125,7 +4306,7 @@ export const TechnicianRouteView = {
         });
 
         order.status = 'COMPLETED';
-        this.feedbackMessage = 'Inspección preventiva guardada sin conexión: ⏳ pendiente de sincronizar.';
+        this.feedbackMessage = 'Inspección preventiva guardada sin conexión: pendiente de sincronizar.';
         this.closeOfflineChecklistModal();
       } catch (error) {
         this.offlineChecklistError = error?.message || 'No se pudo guardar la inspección sin conexión.';
@@ -4135,25 +4316,27 @@ export const TechnicianRouteView = {
     }
   },
   template: `
-    <div class="vg-technician-route" style="max-width: 500px; margin: 0 auto; padding: 16px 12px; font-family: var(--font-body, Inter, sans-serif);">
+    <div class="vg-tech-shell vg-technician-route">
       
       <!-- =================================================================== -->
       <!-- STATE A: FIELD TECHNICIAN MOBILE LOGIN (RF-04)                      -->
       <!-- =================================================================== -->
       <div
         v-if="!isAuthenticated"
-        style="margin: 30px auto; background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 24px 18px; box-shadow: var(--shadow-card, 0 1px 3px rgba(0,0,0,0.04));"
+        class="vg-card"
+        data-testid="technician-login-card"
+        style="margin: 30px auto; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 24px 18px; box-shadow: var(--shadow-card);"
       >
         <div style="text-align: center; margin-bottom: 20px;">
           <div
-            style="width: 48px; height: 48px; border-radius: var(--radius-interactive, 4px); background-color: var(--color-primary, #2560ff); display: inline-flex; align-items: center; justify-content: center; color: #ffffff; font-size: 22px; font-weight: 700; margin-bottom: 10px; font-family: var(--font-display, 'DM Sans', sans-serif);"
+            style="width: 48px; height: 48px; border-radius: 50%; background-color: var(--color-primary-subtle); color: var(--color-primary); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px;"
           >
-            🔧
+            <VgIcon name="wrench" size="lg" />
           </div>
-          <h2 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 20px; font-weight: 700; color: var(--color-ink, #000000); margin: 0;">
+          <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-ink); margin: 0;">
             Mi Ruta Técnica
           </h2>
-          <p style="font-size: 13px; color: var(--color-ink-muted, #6c7e9d); margin-top: 6px; line-height: 1.4;">
+          <p style="font-size: 13px; color: var(--color-ink-muted); margin-top: 6px; line-height: 1.4;">
             Acceso de campo para gestión y resolución in situ de máquinas de vending.
           </p>
           <div style="margin-top: 10px;">
@@ -4162,19 +4345,20 @@ export const TechnicianRouteView = {
               target="_blank"
               rel="noopener"
               class="vg-btn vg-btn-secondary"
-              style="height: 28px; font-size: 12px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; border-radius: var(--radius-interactive, 4px);"
+              style="min-height: 44px; font-size: 12px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;"
               title="Abrir guía rápida del Técnico de Campo (A4 imprimible)"
               aria-label="Guía rápida del Técnico de Campo"
               data-testid="link-role-guide-login-technician"
             >
-              <span>📖 Guía rápida del técnico</span>
+              <VgIcon name="book-open" size="sm" />
+              <span>Guía rápida del técnico</span>
             </a>
           </div>
         </div>
 
         <form @submit.prevent="handleInternalLogin">
           <div style="margin-bottom: 14px;">
-            <label for="tech-email" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f); margin-bottom: 6px;">
+            <label for="tech-email" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 6px;">
               Correo Técnico
             </label>
             <input
@@ -4185,12 +4369,12 @@ export const TechnicianRouteView = {
               placeholder="jordi.ruta@vendguard.internal"
               required
               :disabled="isLoggingIn"
-              style="height: 42px; font-size: 14px;"
+              style="height: 44px;"
             />
           </div>
 
           <div style="margin-bottom: 16px;">
-            <label for="tech-password" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f); margin-bottom: 6px;">
+            <label for="tech-password" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 6px;">
               Contraseña
             </label>
             <input
@@ -4200,13 +4384,13 @@ export const TechnicianRouteView = {
               class="vg-input"
               required
               :disabled="isLoggingIn"
-              style="height: 42px; font-size: 14px;"
+              style="height: 44px;"
             />
           </div>
 
           <div
             v-if="loginError"
-            style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 10px 12px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 16px;"
+            style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px 12px; border-radius: var(--radius-interactive); font-size: 13px; margin-bottom: 16px;"
             role="alert"
           >
             {{ loginError }}
@@ -4214,8 +4398,8 @@ export const TechnicianRouteView = {
 
           <button
             type="submit"
-            class="vg-btn vg-btn-primary"
-            style="width: 100%; height: 44px; font-size: 15px; font-weight: 600; border-radius: var(--radius-interactive, 4px);"
+            class="vg-btn vg-btn-primary vg-btn-lg"
+            style="width: 100%; min-height: 48px; font-size: 15px; font-weight: 600;"
             :disabled="isLoggingIn"
           >
             <span v-if="!isLoggingIn">Acceder a Mi Ruta</span>
@@ -4227,20 +4411,20 @@ export const TechnicianRouteView = {
       <!-- =================================================================== -->
       <!-- STATE B: AUTHENTICATED MOBILE ROUTE INTERFACE (RNF-01 / RF-07)       -->
       <!-- =================================================================== -->
-      <div v-else>
-        <!-- Mobile Top Header -->
+      <div v-else style="display: flex; flex-direction: column; gap: 12px;">
+        <!-- Cabecera compacta del técnico (M47) -->
         <div
           class="vg-tech-route-header"
-          style="display: flex; align-items: center; justify-content: space-between; background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 12px 14px; margin-bottom: 14px; box-shadow: var(--shadow-card, 0 1px 3px rgba(0,0,0,0.04));"
+          style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 10px 12px; box-shadow: var(--shadow-card); position: sticky; top: 0; z-index: 40;"
         >
-          <div class="vg-tech-route-identity" style="display: flex; align-items: center; gap: 10px;">
+          <div class="vg-tech-route-identity" style="display: flex; align-items: center; gap: 8px; min-width: 0;">
             <div
-              style="width: 38px; height: 38px; border-radius: 50%; background-color: #e5f2fc; color: var(--color-primary, #2560ff); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px;"
+              style="width: 36px; height: 36px; border-radius: 50%; background-color: var(--color-primary-subtle); color: var(--color-primary); display: flex; align-items: center; justify-content: center; flex: 0 0 auto;"
             >
-              🧑‍🔧
+              <VgIcon name="wrench" size="md" />
             </div>
             <div style="min-width: 0;">
-              <div style="display: flex; align-items: baseline; gap: 6px; min-width: 0; font-weight: 700; font-size: 14px; color: var(--color-slate, #2c333f); line-height: 1.2;">
+              <div style="display: flex; align-items: baseline; gap: 6px; min-width: 0; font-weight: 700; font-size: 14px; color: var(--color-slate); line-height: 1.2;">
                 <span
                   data-testid="technician-route-name"
                   style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
@@ -4249,7 +4433,7 @@ export const TechnicianRouteView = {
                 </span>
                 <span
                   data-testid="technician-route-status"
-                  style="flex: 0 0 auto; font-size: 11px; font-weight: 400; color: var(--color-ink-muted, #6c7e9d); white-space: nowrap;"
+                  style="flex: 0 0 auto; font-size: 11px; font-weight: 400; color: var(--color-ink-muted); white-space: nowrap; font-variant-numeric: tabular-nums;"
                 >
                   {{ routeMetrics.total }} avería(s)
                 </span>
@@ -4257,63 +4441,65 @@ export const TechnicianRouteView = {
             </div>
           </div>
 
-          <div class="vg-tech-route-actions" style="display: flex; gap: 6px;">
+          <div class="vg-tech-route-actions" style="display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap;">
             <a
               href="/docs/guia_rapida_por_rol_a4.html#guia-tecnico"
               target="_blank"
               rel="noopener"
               class="vg-btn vg-btn-secondary"
-              style="height: 36px; padding: 0 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; text-decoration: none;"
+              style="height: 44px; padding: 0 10px; display: inline-flex; align-items: center; text-decoration: none;"
               title="Guía rápida del Técnico de Campo (A4 imprimible): flujo de ruta, intervenciones y diagnóstico"
               aria-label="Abrir guía rápida del técnico en formato A4"
               data-testid="btn-role-guide-technician"
             >
-              <span>📖</span>
-            </a>
-            <a
-              href="/docs/guia_rapida_taller_repuestos_a4.html"
-              target="_blank"
-              rel="noopener"
-              class="vg-btn vg-btn-secondary"
-              style="height: 36px; padding: 0 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; text-decoration: none;"
-              title="Guía rápida de repuestos (A4 imprimible): cuándo pausar, justificar piezas y errores comunes"
-              aria-label="Abrir guía rápida de repuestos en formato A4"
-              data-testid="btn-quick-guide"
-            >
-              <span>🧰</span>
+              <VgIcon name="book-open" size="sm" />
             </a>
             <button
+              v-if="shiftStatus === 'OFF_SHIFT'"
+              type="button"
+              class="vg-btn vg-btn-primary"
+              data-testid="btn-shift-pill"
+              style="min-height: 44px; padding: 0 12px; font-size: 12px; font-weight: 600;"
+              :disabled="isShiftLoading"
+              @click="startShift"
+            >
+              Iniciar turno
+            </button>
+            <button
+              v-else
               type="button"
               class="vg-btn vg-btn-secondary"
-              style="height: 36px; padding: 0 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;"
-              title="Consultar actas APPCC por código de máquina"
-              aria-label="Consultar actas APPCC por código de máquina"
-              data-testid="btn-spoilage-acts-lookup"
-              @click="openSpoilageActsLookup"
+              data-testid="btn-shift-pill"
+              style="min-height: 44px; padding: 0 12px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"
+              :disabled="isShiftLoading"
+              @click="openShiftSheet"
             >
-              <span>☣️</span>
+              <VgIcon :name="shiftStatus === 'MEAL_BREAK' ? 'coffee' : 'clock'" size="sm" />
+              <span>{{ shiftStatus === 'MEAL_BREAK' ? 'Pausa comida' : ('En turno · ' + ((todaySummary && todaySummary.effective_formatted) || '00h 00m')) }}</span>
             </button>
             <button
               type="button"
               class="vg-btn vg-btn-secondary"
-              style="height: 36px; padding: 0 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;"
-              title="Cuarentenas sanitarias activas"
-              aria-label="Cuarentenas sanitarias activas"
-              data-testid="btn-sanitary-quarantines"
-              @click="openSanitaryQuarantineList"
+              data-testid="btn-open-offline-tray"
+              style="min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; gap: 4px;"
+              title="Estado de red y bandeja sin conexión"
+              aria-label="Abrir estado de red y bandeja sin conexión"
+              @click="showOfflineTray = true"
             >
-              <span>🧾</span>
+              <VgIcon :name="offlineConnectionStatus === 'OFFLINE' ? 'wifi-off' : 'wifi'" size="sm" />
+              <span v-if="offlineQueue.total > 0" style="font-variant-numeric: tabular-nums;">{{ offlineQueue.total }}</span>
             </button>
             <button
               type="button"
               class="vg-btn vg-btn-secondary"
-              style="height: 36px; padding: 0 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;"
+              style="min-width: 44px; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center;"
               title="Actualizar ruta"
               aria-label="Actualizar ruta"
+              data-testid="btn-refresh-route"
               @click="loadRoute"
               :disabled="isLoading"
             >
-              <span :style="{ display: 'inline-block', transform: isLoading ? 'rotate(180deg)' : 'none', transition: 'transform 0.3s' }">🔄</span>
+              <VgIcon name="refresh-cw" size="sm" :style="{ transform: isLoading ? 'rotate(180deg)' : 'none', transition: 'transform 0.3s' }" />
             </button>
           </div>
         </div>
@@ -4336,149 +4522,88 @@ export const TechnicianRouteView = {
           @reauth="requestOfflineReauth"
         />
 
-        <!-- Barra de Control de Turno y Jornada (Módulo 21, RF-03) -->
-        <div
-          data-testid="shift-control-bar"
-          style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 10px 14px; margin-bottom: 14px; display: flex; flex-direction: column; align-items: stretch; gap: 8px;"
-        >
-          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span
-              style="width: 10px; height: 10px; border-radius: 50%; display: inline-block;"
-              :style="{
-                backgroundColor: shiftStatus === 'ON_SHIFT' ? 'var(--color-success)' : (shiftStatus === 'MEAL_BREAK' ? 'var(--color-warning)' : 'var(--color-ink-muted)')
-              }"
-            ></span>
-            <span style="font-size: 13px; font-weight: 600; color: var(--color-slate);">
-              {{ shiftStatus === 'ON_SHIFT' ? 'En turno' : (shiftStatus === 'MEAL_BREAK' ? 'Pausa comida' : 'Fuera de turno') }}
-            </span>
-          </div>
-
-          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <button
-              v-if="shiftStatus === 'OFF_SHIFT'"
-              type="button"
-              class="vg-btn vg-btn-primary"
-              style="height: 32px; font-size: 12px; padding: 0 12px; border-radius: var(--radius-interactive);"
-              :disabled="isShiftLoading"
-              @click="startShift"
-            >
-              ▶ Iniciar Turno
-            </button>
-
-            <template v-else-if="shiftStatus === 'ON_SHIFT'">
-              <button
-                type="button"
-                class="vg-btn vg-btn-secondary"
-                style="height: 32px; font-size: 12px; padding: 0 10px; border-radius: var(--radius-interactive);"
-                :disabled="isShiftLoading"
-                @click="pauseMealShift"
-                title="Pausar para comida"
-              >
-                🥪 Pausa Comida
-              </button>
-              <button
-                type="button"
-                class="vg-btn vg-btn-secondary"
-                style="height: 32px; font-size: 12px; padding: 0 10px; border-radius: var(--radius-interactive); color: var(--color-urgency-critical);"
-                :disabled="isShiftLoading"
-                @click="openShiftHandoverModal"
-                title="Cerrar turno y relevo"
-              >
-                ⏹ Cerrar Turno
-              </button>
-            </template>
-
-            <template v-else-if="shiftStatus === 'MEAL_BREAK'">
-              <button
-                type="button"
-                class="vg-btn vg-btn-primary"
-                style="height: 32px; font-size: 12px; padding: 0 10px; border-radius: var(--radius-interactive);"
-                :disabled="isShiftLoading"
-                @click="resumeMealShift"
-              >
-                ▶ Reanudar
-              </button>
-              <button
-                type="button"
-                class="vg-btn vg-btn-secondary"
-                style="height: 32px; font-size: 12px; padding: 0 10px; border-radius: var(--radius-interactive); color: var(--color-urgency-critical);"
-                :disabled="isShiftLoading"
-                @click="openShiftHandoverModal"
-              >
-                ⏹ Cerrar
-              </button>
-            </template>
-          </div>
-          </div>
-
-          <!-- Contador diario y acceso a «Mis Horas» (Módulo 22, RF-07.1 y RF-07.2) -->
-          <div
-            data-testid="shift-today-summary"
-            style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--color-hairline);"
-          >
-            <span style="font-family: var(--font-body); font-size: 12px; color: var(--color-ink-muted);">
-              Hoy:
-              <strong style="font-family: var(--font-display); font-size: 14px; font-weight: 500; color: var(--color-slate);">
-                {{ (todaySummary && todaySummary.effective_formatted) || '00h 00m' }}
-              </strong>
-              efectivas ·
-              <strong style="font-family: var(--font-display); font-size: 14px; font-weight: 500; color: var(--color-slate);">
-                {{ (todaySummary && todaySummary.meal_break_formatted) || '00h 00m' }}
-              </strong>
-              de comida
-            </span>
-
-            <button
-              type="button"
-              class="vg-btn vg-btn-ghost vg-btn-sm"
-              data-testid="btn-open-my-hours"
-              @click="openMyHours"
-            >
-              ⏱️ Mis Horas
-            </button>
-          </div>
-        </div>
-
         <div v-if="shiftError" style="color: var(--color-urgency-critical); font-size: 12px; margin-bottom: 10px; padding: 6px 10px; background: var(--color-urgency-critical-bg); border-radius: var(--radius-interactive);">
           {{ shiftError }}
         </div>
 
-        <!-- Barra de Navegación Móvil del Técnico (RF-07, RF-04, RF-PREV-02) -->
-        <div class="vg-technician-tabs">
-          <button
-            type="button"
-            @click="activeSection = 'route'"
-            :style="{ padding: '8px 8px', fontSize: '12px', fontWeight: '700', borderRadius: '6px', border: 'none', cursor: 'pointer', backgroundColor: activeSection === 'route' ? '#2560ff' : 'transparent', color: activeSection === 'route' ? '#ffffff' : '#2c333f', transition: 'all 0.2s ease' }"
-            data-testid="tech-tab-route"
-          >
-            📍 Averías ({{ routeMetrics.total }})
-          </button>
-          <button
-            type="button"
-            @click="activeSection = 'preventive'"
-            :style="{ padding: '8px 8px', fontSize: '12px', fontWeight: '700', borderRadius: '6px', border: 'none', cursor: 'pointer', backgroundColor: activeSection === 'preventive' ? '#2560ff' : 'transparent', color: activeSection === 'preventive' ? '#ffffff' : '#2c333f', transition: 'all 0.2s ease' }"
-            data-testid="tech-tab-preventive"
-          >
-            🛡️ Preventivo
-          </button>
-          <button
-            type="button"
-            @click="activeSection = 'metrics'"
-            :style="{ padding: '8px 8px', fontSize: '12px', fontWeight: '700', borderRadius: '6px', border: 'none', cursor: 'pointer', backgroundColor: activeSection === 'metrics' ? '#2560ff' : 'transparent', color: activeSection === 'metrics' ? '#ffffff' : '#2c333f', transition: 'all 0.2s ease' }"
-            data-testid="tech-tab-metrics"
-          >
-            📈 Mis Métricas
-          </button>
-        </div>
-
-        <!-- SECCIÓN 2: MIS MÉTRICAS DE RENDIMIENTO (RF-04) -->
-        <div v-if="activeSection === 'metrics'">
-          <TechnicianMetricsView />
+        <!-- SECCIÓN MÁS: métricas, horas, cuarentenas, actas y guías A4 -->
+        <div v-if="resolvedActiveSection === 'more'" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="vg-card" style="display: flex; flex-direction: column; gap: 10px; padding: 14px;">
+            <button
+              type="button"
+              class="vg-btn vg-btn-secondary"
+              data-testid="tech-tab-metrics"
+              style="min-height: 48px; justify-content: flex-start; gap: 8px;"
+              @click="showMetricsInMore = !showMetricsInMore"
+            >
+              <VgIcon name="trending-up" size="sm" />
+              <span>Mis Métricas</span>
+            </button>
+            <button
+              type="button"
+              class="vg-btn vg-btn-secondary"
+              data-testid="btn-open-my-hours"
+              style="min-height: 48px; justify-content: flex-start; gap: 8px;"
+              @click="openMyHours"
+            >
+              <VgIcon name="clock" size="sm" />
+              <span>Mis Horas</span>
+            </button>
+            <button
+              type="button"
+              class="vg-btn vg-btn-secondary"
+              data-testid="btn-sanitary-quarantines"
+              aria-label="Cuarentenas sanitarias activas"
+              style="min-height: 48px; justify-content: flex-start; gap: 8px;"
+              @click="openSanitaryQuarantineList"
+            >
+              <VgIcon name="file-text" size="sm" />
+              <span>Cuarentenas sanitarias activas</span>
+            </button>
+            <button
+              type="button"
+              class="vg-btn vg-btn-secondary"
+              data-testid="btn-spoilage-acts-lookup"
+              aria-label="Consultar actas APPCC por código de máquina"
+              style="min-height: 48px; justify-content: flex-start; gap: 8px;"
+              @click="openSpoilageActsLookup"
+            >
+              <VgIcon name="clipboard" size="sm" />
+              <span>Actas APPCC por máquina</span>
+            </button>
+            <a
+              href="/docs/guia_rapida_taller_repuestos_a4.html"
+              target="_blank"
+              rel="noopener"
+              class="vg-btn vg-btn-secondary"
+              data-testid="btn-quick-guide"
+              aria-label="Abrir guía rápida de repuestos en formato A4"
+              title="Guía rápida de repuestos (A4 imprimible): cuándo pausar, justificar piezas y errores comunes"
+              style="min-height: 48px; justify-content: flex-start; gap: 8px; text-decoration: none;"
+            >
+              <VgIcon name="book-open" size="sm" />
+              <span>Guía rápida de repuestos (A4)</span>
+            </a>
+            <a
+              href="/docs/guia_rapida_por_rol_a4.html#guia-tecnico"
+              target="_blank"
+              rel="noopener"
+              class="vg-btn vg-btn-secondary"
+              aria-label="Abrir guía rápida del técnico en formato A4"
+              title="Guía rápida del Técnico de Campo (A4 imprimible): flujo de ruta, intervenciones y diagnóstico"
+              style="min-height: 48px; justify-content: flex-start; gap: 8px; text-decoration: none;"
+            >
+              <VgIcon name="book-open" size="sm" />
+              <span>Guía rápida del técnico (A4)</span>
+            </a>
+          </div>
+          <div v-if="metricsPanelVisible">
+            <TechnicianMetricsView />
+          </div>
         </div>
 
         <!-- SECCIÓN 3: MANTENIMIENTO PREVENTIVO Y VISITA OPORTUNISTA (RF-PREV-02, EARS 2.3) -->
-        <div v-else-if="activeSection === 'preventive'">
+        <div v-if="resolvedActiveSection === 'preventive'">
           <!-- Operaciones online-only del bloque preventivo (RF-03.2, QA 4).
                Sin red se puede trabajar lo ya asignado, pero no reclamar órdenes
                libres: la unicidad de titularidad se verifica en el servidor. -->
@@ -4488,7 +4613,7 @@ export const TechnicianRouteView = {
             role="status"
             style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-card); padding: 10px 12px; font-family: var(--font-body); font-size: 12px; line-height: 1.45; margin-bottom: 12px;"
           >
-            🟠 Sin conexión: solo puedes inspeccionar las órdenes preventivas ya asignadas de tu ruta.
+            Sin conexión: solo puedes inspeccionar las órdenes preventivas ya asignadas de tu ruta.
             El reclamo de órdenes libres y la recepción de órdenes de carga requieren conexión en vivo.
           </div>
 
@@ -4533,82 +4658,70 @@ export const TechnicianRouteView = {
           />
         </div>
 
-        <!-- SECCIÓN 1: RUTA OPERATIVA DE TRABAJO (RF-07, RF-08) -->
-        <div v-else>
-          <!-- Stock de la furgoneta (Módulo 18, RF-04.1). Va en un bloque plegable nativo: el
-               técnico lo abre cuando lo necesita sin que la lista de averías —lo urgente— quede
-               empujada fuera de la primera pantalla del móvil. -->
-          <details
-            data-testid="tech-van-stock-section"
-            style="margin-bottom: 12px; padding: 12px 16px; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card);"
-          >
-            <summary style="cursor: pointer; font-family: var(--font-body); font-size: var(--font-size-body-md); font-weight: 700; color: var(--color-ink);">
-              🧰 Stock de mi furgoneta
-            </summary>
-            <div style="margin-top: 12px;">
-              <div
-                v-if="isOfflineMode"
-                role="status"
-                style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 8px 10px; font-family: var(--font-body); font-size: 12px; line-height: 1.4; margin-bottom: 10px;"
-              >
-                El saldo visible incluye los descuentos provisionales de tu bandeja.
-                Confirmar la recepción de una orden de carga requiere conexión en vivo.
-              </div>
-              <TechnicianVanStockPanel :is-offline="isOfflineMode" />
-            </div>
-          </details>
+        <!-- SECCIÓN 4: FURGONETA (montaje bajo demanda, Q5) -->
+        <div v-if="resolvedActiveSection === 'van'" style="display: flex; flex-direction: column; gap: 12px;">
+          <div v-if="isOfflineMode" role="status" style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 8px 10px; font-family: var(--font-body); font-size: 12px; line-height: 1.4;">
+            El saldo visible incluye los descuentos provisionales de tu bandeja. Confirmar la recepción de una orden de carga requiere conexión en vivo.
+          </div>
+          <div data-testid="tech-van-stock-section" style="padding: 12px; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card);">
+            <TechnicianVanStockPanel :is-offline="isOfflineMode" @summary-updated="handleVanSummaryUpdated" />
+          </div>
+        </div>
 
-          <!-- Prominent "Ver Mapa de Ruta" button plus full-day Google Maps link (RF-MAP-08) -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
-            <button
-              type="button"
-              class="vg-btn vg-btn-primary"
-              style="height: 48px; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px;"
-              data-testid="btn-open-route-map"
-              @click="showRouteMapModal = true"
-            >
-              🗺️ Ver Mapa de Ruta
+        <!-- SECCIÓN 1: RUTA OPERATIVA DE TRABAJO (RF-07, RF-08) -->
+        <div v-if="resolvedActiveSection === 'route'" style="display: flex; flex-direction: column; gap: 12px;">
+          <!-- Tira rápida de filtros y navegación (M47, Q6) -->
+          <div class="vg-tech-filter-strip">
+            <button type="button" class="vg-btn vg-btn-primary" style="min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;" data-testid="btn-open-route-map" @click="showRouteMapModal = true">
+              <VgIcon name="map" size="sm" />
+              <span>Ver Mapa de Ruta</span>
             </button>
-            <a
-              v-if="fullRouteNavigationUrl"
-              :href="fullRouteNavigationUrl"
-              target="_blank"
-              rel="noopener"
-              class="vg-btn vg-btn-secondary"
-              style="height: 48px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;"
-              data-testid="btn-full-route-navigation"
-            >
-              🚗 Navegación GPS del día
+            <a v-if="fullRouteNavigationUrl" :href="fullRouteNavigationUrl" target="_blank" rel="noopener" class="vg-btn vg-btn-secondary" data-testid="btn-full-route-navigation" aria-label="Navegación GPS del día" style="min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; flex: 0 0 auto;">
+              <VgIcon name="navigation" size="sm" />
+              <span>Navegación GPS del día</span>
             </a>
+            <button type="button" class="vg-btn" :class="filterStatus === 'ALL' ? 'vg-btn-primary' : 'vg-btn-secondary'" style="min-height: 44px; font-size: 12px; padding: 0 12px; white-space: nowrap; flex: 0 0 auto;" @click="filterStatus = 'ALL'">Todas ({{ routeMetrics.total }})</button>
+            <button type="button" class="vg-btn" :class="filterStatus === 'IN_PROGRESS' ? 'vg-btn-primary' : 'vg-btn-secondary'" style="min-height: 44px; font-size: 12px; padding: 0 12px; white-space: nowrap; flex: 0 0 auto;" @click="filterStatus = 'IN_PROGRESS'">En curso ({{ routeMetrics.inProgress }})</button>
+            <button type="button" class="vg-btn" :class="filterStatus === 'ASSIGNED' ? 'vg-btn-primary' : 'vg-btn-secondary'" style="min-height: 44px; font-size: 12px; padding: 0 12px; white-space: nowrap; flex: 0 0 auto;" @click="filterStatus = 'ASSIGNED'">Por iniciar ({{ routeMetrics.assigned }})</button>
+            <button type="button" class="vg-btn" :class="filterStatus === 'PENDING_PARTS' ? 'vg-btn-primary' : 'vg-btn-secondary'" style="min-height: 44px; font-size: 12px; padding: 0 12px; white-space: nowrap; flex: 0 0 auto;" @click="filterStatus = 'PENDING_PARTS'">Repuestos ({{ routeMetrics.pendingParts }})</button>
+            <button type="button" class="vg-btn" :class="filterStatus === 'PENDING_INFO' ? 'vg-btn-primary' : 'vg-btn-secondary'" style="min-height: 44px; font-size: 12px; padding: 0 12px; white-space: nowrap; flex: 0 0 auto;" data-testid="filter-pending-info" @click="filterStatus = 'PENDING_INFO'">En espera ({{ routeMetrics.pendingInfo }})</button>
           </div>
 
-          <!-- Global Toast / Feedback Messages -->
+          <!-- Feedback y error con refresco no destructivo (Q2) -->
           <div
             v-if="feedbackMessage"
-          style="background-color: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; padding: 10px 14px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;"
-          role="status"
-        >
-          <span>✓ {{ feedbackMessage }}</span>
-          <button
-            v-if="serviceSheetIncidentId"
-            type="button"
-            class="vg-btn vg-btn-success-soft"
-            data-testid="btn-open-service-sheet"
-            @click="showServiceSheetModal = true"
+            data-testid="tech-feedback-banner"
+            role="status"
+            style="background-color: var(--color-success-bg); border: 1px solid var(--color-success-border); color: var(--color-success-text); padding: 10px 14px; border-radius: var(--radius-interactive); font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;"
           >
-            🧾 Ver albarán
-          </button>
-          <button type="button" @click="feedbackMessage = ''" style="background: none; border: none; font-size: 14px; color: #065f46; cursor: pointer;">×</button>
-        </div>
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="check" size="sm" /><span>{{ feedbackMessage }}</span></span>
+            <span style="display: inline-flex; align-items: center; gap: 8px;">
+              <button
+                v-if="serviceSheetIncidentId"
+                type="button"
+                class="vg-btn vg-btn-success-soft"
+                data-testid="btn-open-service-sheet"
+                @click="showServiceSheetModal = true"
+              >
+                <VgIcon name="file-text" size="sm" />
+                <span>Ver albarán</span>
+              </button>
+              <button type="button" aria-label="Cerrar aviso" @click="feedbackMessage = ''" style="background: none; border: none; font-size: 14px; color: var(--color-success-text); cursor: pointer;">×</button>
+            </span>
+          </div>
 
-        <div
-          v-if="errorMessage"
-          style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 10px 14px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;"
-          role="alert"
-        >
-          <span>⚠️ {{ errorMessage }}</span>
-          <button type="button" @click="errorMessage = ''" style="background: none; border: none; font-size: 14px; color: #b91c1c; cursor: pointer;">×</button>
-        </div>
+          <div
+            v-if="errorMessage"
+            data-testid="route-error-banner"
+            role="alert"
+            style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px 14px; border-radius: var(--radius-interactive); font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;"
+          >
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="alert-triangle" size="sm" /><span>{{ errorMessage }}</span></span>
+            <span style="display: inline-flex; align-items: center; gap: 8px;">
+              <button type="button" class="vg-btn vg-btn-secondary" data-testid="btn-retry-route" style="min-height: 44px;" @click="loadRoute">Reintentar</button>
+              <button type="button" aria-label="Cerrar aviso" @click="errorMessage = ''" style="background: none; border: none; font-size: 14px; color: var(--color-error-text); cursor: pointer;">×</button>
+            </span>
+          </div>
 
         <!-- Aviso de modo sin conexión y trabajo en cola (Módulo 24, RF-02.2) -->
         <div
@@ -4617,7 +4730,7 @@ export const TechnicianRouteView = {
           role="status"
           style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); padding: 10px 14px; border-radius: var(--radius-interactive); font-family: var(--font-body); font-size: 13px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;"
         >
-          <span>ℹ️ {{ offlineNotice }}</span>
+          <span>{{ offlineNotice }}</span>
           <button type="button" @click="offlineNotice = ''" style="background: none; border: none; font-size: 14px; color: var(--color-warning-text); cursor: pointer;">×</button>
         </div>
 
@@ -4628,7 +4741,7 @@ export const TechnicianRouteView = {
           role="status"
           style="background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); color: var(--color-info-text); padding: 10px 14px; border-radius: var(--radius-interactive); font-family: var(--font-body); font-size: 13px; margin-bottom: 12px; line-height: 1.4;"
         >
-          📄 Albarán oficial A4 disponible al sincronizar con el servidor.
+          Albarán oficial A4 disponible al sincronizar con el servidor.
           <span style="display: block; margin-top: 4px; font-size: 12px;">
             Resolución(es) en cola: {{ pendingResolutionStops.length }}. El documento se sella cuando el servidor confirma el cierre.
           </span>
@@ -4639,11 +4752,11 @@ export const TechnicianRouteView = {
              lugar de dejar al técnico mirando una lista que no lo contiene. -->
         <div
           v-if="deepLinkNotice"
-          style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); padding: 10px 14px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;"
+          style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); padding: 10px 14px; border-radius: var(--radius-interactive); font-size: 13px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;"
           role="status"
           data-testid="deep-link-notice"
         >
-          <span>ℹ️ {{ deepLinkNotice }}</span>
+          <span>{{ deepLinkNotice }}</span>
           <button type="button" @click="deepLinkNotice = ''" style="background: none; border: none; font-size: 14px; color: var(--color-warning-text); cursor: pointer;">×</button>
         </div>
 
@@ -4657,7 +4770,7 @@ export const TechnicianRouteView = {
           role="status"
           style="margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px;"
         >
-          <strong style="font-size: 13px;">⚠️ Prioridad sanitaria en otra sede (Art. II)</strong>
+          <strong style="font-size: 13px;">Prioridad sanitaria en otra sede (Art. II)</strong>
           <span style="font-size: 12px;">
             Tienes {{ pendingCriticalSummary.count }} parada(s) crítica(s) esperando
             <span v-if="pendingCriticalSummary.perishable_count > 0">
@@ -4675,8 +4788,8 @@ export const TechnicianRouteView = {
           data-testid="tech-recent-location-card"
           style="margin-bottom: 12px; border-left: 4px solid var(--color-primary); display: flex; flex-direction: column; gap: 6px;"
         >
-          <strong style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; color: var(--color-ink);">
-            🏢 Sede recién visitada (30 min) · {{ recent.location_name }}
+          <strong style="font-family: var(--font-display); font-size: 14px; color: var(--color-ink);">
+            Sede recién visitada (30 min) · {{ recent.location_name }}
           </strong>
           <span style="font-size: 12px; color: var(--color-ink-muted);">
             {{ graceWindowLabel(recent) }} por si surge otra avería in situ.
@@ -4688,101 +4801,85 @@ export const TechnicianRouteView = {
             data-testid="btn-open-recent-location-catalog"
             @click="openOpportunisticModal(recent)"
           >
-            ➕ Otra máquina en esta sede
+            Otra máquina en esta sede
           </button>
         </div>
 
-        <!-- Mobile Filter Tabs (Touch Friendly): wrap on the card so no chip ends cut -->
-        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;">
-          <button
-            type="button"
-            class="vg-btn"
-            :class="filterStatus === 'ALL' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            style="height: 32px; font-size: 12px; padding: 0 12px; white-space: nowrap;"
-            @click="filterStatus = 'ALL'"
-          >
-            Todas ({{ routeMetrics.total }})
-          </button>
-          <button
-            type="button"
-            class="vg-btn"
-            :class="filterStatus === 'IN_PROGRESS' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            style="height: 32px; font-size: 12px; padding: 0 12px; white-space: nowrap;"
-            @click="filterStatus = 'IN_PROGRESS'"
-          >
-            En curso ({{ routeMetrics.inProgress }})
-          </button>
-          <button
-            type="button"
-            class="vg-btn"
-            :class="filterStatus === 'ASSIGNED' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            style="height: 32px; font-size: 12px; padding: 0 12px; white-space: nowrap;"
-            @click="filterStatus = 'ASSIGNED'"
-          >
-            Por iniciar ({{ routeMetrics.assigned }})
-          </button>
-          <button
-            type="button"
-            class="vg-btn"
-            :class="filterStatus === 'PENDING_PARTS' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            style="height: 32px; font-size: 12px; padding: 0 12px; white-space: nowrap;"
-            @click="filterStatus = 'PENDING_PARTS'"
-          >
-            Repuestos ({{ routeMetrics.pendingParts }})
-          </button>
-          <button
-            type="button"
-            class="vg-btn"
-            :class="filterStatus === 'PENDING_INFO' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-            style="height: 32px; font-size: 12px; padding: 0 12px; white-space: nowrap;"
-            data-testid="filter-pending-info"
-            @click="filterStatus = 'PENDING_INFO'"
-          >
-            En espera ({{ routeMetrics.pendingInfo }})
-          </button>
-        </div>
-
-        <!-- Loading State -->
-        <div v-if="isLoading" style="text-align: center; padding: 30px; color: var(--color-ink-muted, #6c7e9d); font-size: 14px;">
-          ⏳ Cargando ruta técnica...
-        </div>
-
-        <!-- Empty State -->
-        <div
-          v-else-if="filteredIncidents.length === 0"
-          style="background-color: #ffffff; border: 1px dashed var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 36px 16px; text-align: center;"
-        >
-          <div style="font-size: 36px; margin-bottom: 8px;">🎉</div>
-          <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 16px; font-weight: 700; color: var(--color-slate, #2c333f); margin: 0 0 6px 0;">
-            ¡Ruta al día!
-          </h3>
-          <p style="font-size: 13px; color: var(--color-ink-muted, #6c7e9d); margin: 0;">
-            No tienes averías asignadas con este filtro. Pulsa refrescar para revisar nuevas asignaciones de coordinación.
-          </p>
-        </div>
-
-        <!-- Incident Cards List (Optimized for Vertical Smartphone Viewport) -->
-        <div v-else style="display: flex; flex-direction: column; gap: 12px;">
+          <!-- Guardia sanitaria Art. II en ruta (QA-10, K3); no duplica las paradas de pendingCriticalStops -->
           <div
-            v-for="incident in filteredIncidents"
-            :key="incident.id"
-            :id="'technician-stop-' + incident.id"
-            class="vg-route-card"
-            :style="{
-              backgroundColor: '#ffffff',
-              border: '1px solid var(--color-hairline, #c8cfda)',
-              borderLeft: cardBorderLeft(incident),
-              borderRadius: 'var(--radius-card, 8px)',
-              padding: '14px',
-              boxShadow: highlightedIncidentId === incident.id
-                ? '0 0 0 2px var(--color-primary)'
-                : 'var(--shadow-card, 0 1px 3px rgba(0,0,0,0.04))',
-              transition: 'box-shadow 220ms ease-out'
-            }"
+            v-if="pendingCriticalRouteStops.length > 0"
+            data-testid="tech-pending-critical-banner"
+            role="alert"
+            style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); border-radius: var(--radius-card); padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;"
           >
+            <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700;">
+              <VgIcon name="alert-triangle" size="sm" />
+              <span>{{ pendingCriticalRouteStops.length }} parada(s) crítica(s) pendiente(s) en tu ruta</span>
+            </span>
+            <button type="button" class="vg-btn vg-btn-secondary" style="min-height: 44px; font-weight: 600;" @click="scrollToPendingCriticalStop()">Ir a la parada</button>
+          </div>
+
+          <!-- Carga inicial: el skeleton solo sustituye cuando no hay datos previos (Q2) -->
+          <div v-if="isLoading && incidents.length === 0" class="vg-skeleton-card" data-testid="route-loading-skeleton" role="status" aria-label="Cargando ruta técnica">
+            <div class="vg-skeleton-line" style="width: 45%;"></div>
+            <div class="vg-skeleton-line" style="width: 80%;"></div>
+            <div class="vg-skeleton-line" style="width: 60%;"></div>
+          </div>
+
+          <!-- Estado vacío -->
+          <div
+            v-else-if="filteredIncidents.length === 0"
+            class="vg-empty-state"
+            data-testid="tech-route-empty"
+            style="background-color: var(--color-surface-card); border: 1px dashed var(--color-hairline); border-radius: var(--radius-card); padding: 36px 16px; text-align: center;"
+          >
+            <template v-if="routeMetrics.total > 0">
+              <h3 style="font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--color-slate); margin: 0 0 6px 0;">
+                Sin averías con este filtro
+              </h3>
+              <p style="font-size: 13px; color: var(--color-ink-muted); margin: 0 0 12px 0;">
+                Puedes volver a todas las paradas de tu ruta.
+              </p>
+              <button type="button" class="vg-btn vg-btn-primary" data-testid="btn-clear-tech-filter" style="min-height: 44px;" @click="filterStatus = 'ALL'">Restablecer filtro</button>
+            </template>
+            <template v-else>
+              <div style="margin-bottom: 8px; color: var(--color-ink-muted);"><VgIcon name="check-circle" size="lg" /></div>
+              <h3 style="font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--color-slate); margin: 0 0 6px 0;">
+                ¡Ruta al día!
+              </h3>
+              <p style="font-size: 13px; color: var(--color-ink-muted); margin: 0;">
+                No tienes averías asignadas. Pulsa refrescar para revisar nuevas asignaciones de coordinación.
+              </p>
+            </template>
+          </div>
+
+          <!-- Incident Cards List (Optimized for Vertical Smartphone Viewport) -->
+          <div v-else style="display: flex; flex-direction: column; gap: 12px;">
+            <template v-for="incident in presentedRouteIncidents" :key="incident.id">
+              <div
+                v-if="activeInProgressIncidents.length > 0 && incident.id === activeInProgressIncidents[0].id"
+                class="vg-tech-active-section"
+                data-testid="tech-active-stops-section"
+                style="flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 0; padding: 0 4px;"
+              >
+                <span style="font-family: var(--font-display); font-size: 13px; font-weight: 600; color: var(--color-slate);">En curso ahora</span>
+                <span style="font-family: var(--font-body); font-size: 12px; font-weight: 700; color: var(--color-primary); font-variant-numeric: tabular-nums;">{{ activeInProgressIncidents.length }}</span>
+              </div>
+              <div
+                :id="'technician-stop-' + incident.id"
+                class="vg-route-card"
+                :class="{ 'vg-route-card--active': isInProgress(incident), 'vg-route-card--critical': isCriticalCard(incident) }"
+                :style="{
+                  borderLeft: isPendingInfo(incident) ? cardBorderLeft(incident) : undefined,
+                  boxShadow: highlightedIncidentId === incident.id
+                    ? '0 0 0 2px var(--color-primary)'
+                    : 'var(--shadow-card, 0 1px 3px rgba(0, 0, 0, 0.04))',
+                  transition: 'box-shadow 220ms ease-out'
+                }"
+              >
             <!-- Card Header: Ticket & Badges -->
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-              <span style="font-family: monospace; font-size: 13px; font-weight: 700; color: var(--color-slate, #2c333f);">
+              <span style="font-family: monospace; font-size: 13px; font-weight: 700; color: var(--color-slate);">
                 #{{ incident.ticket_code }}
               </span>
               <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
@@ -4794,7 +4891,7 @@ export const TechnicianRouteView = {
                   data-testid="tech-escalated-by-restocker"
                   style="display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--color-warning-border); border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); color: var(--color-warning-text); font-size: 11px; font-weight: 700;"
                 >
-                  ⚡ Escalado por Reponedor In Situ
+                  Escalado por Reponedor In Situ
                 </span>
                 <!-- Insignia de trabajo local pendiente de envío (EARS 03.3.2) -->
                 <span
@@ -4817,14 +4914,14 @@ export const TechnicianRouteView = {
 
             <!-- Machine and Location Info -->
             <div style="margin-bottom: 10px;">
-              <div style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 15px; font-weight: 700; color: var(--color-ink, #000000);">
+              <div style="font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--color-ink);">
                 {{ incident.machine?.code || 'Máquina' }} · {{ incident.machine?.model || '' }}
               </div>
-              <div style="font-size: 12px; color: var(--color-slate, #2c333f); margin-top: 2px;">
-                📍 {{ incident.machine?.floor_wing || 'Planta no especificada' }}
+              <div style="font-size: 12px; color: var(--color-slate); margin-top: 2px;">
+                {{ incident.machine?.floor_wing || 'Planta no especificada' }}
               </div>
-              <div style="font-size: 12px; color: var(--color-ink-muted, #6c7e9d); margin-top: 2px;">
-                🏢 {{ incident.location?.name || 'Sede' }} ({{ incident.location?.address || '' }})
+              <div style="font-size: 12px; color: var(--color-ink-muted); margin-top: 2px;">
+                {{ incident.location?.name || 'Sede' }} ({{ incident.location?.address || '' }})
               </div>
 
               <!-- Contrato SLA de la parada (Módulo 30, RF-07.4): visible online y offline,
@@ -4842,12 +4939,11 @@ export const TechnicianRouteView = {
                   :class="slaCriticalReasonClass(incident)"
                   data-testid="tech-stop-sla-critical-reason"
                 >
-                  {{ slaContractFor(incident).critical_reason === 'COLD_CHAIN' ? '🌡️' : '⏱️' }}
                   {{ slaContractFor(incident).critical_reason_label }}
                 </span>
               </div>
 
-              <!-- 🤝 Coincidencia en Sede (Módulo 36, D4): reponedores en turno
+              <!-- Coincidencia en Sede (Módulo 36, D4): reponedores en turno
                    que ya trabajan esta misma sede. Solo lectura, nunca bloquea. -->
               <div
                 v-if="siteCoincidenceFor(incident).length > 0"
@@ -4855,7 +4951,7 @@ export const TechnicianRouteView = {
                 data-testid="tech-site-coincidence"
                 style="margin-top: 6px; font-size: 12px;"
               >
-                <strong>🤝 Coincidencia en Sede:</strong>
+                <strong>Coincidencia en Sede:</strong>
                 <div
                   v-for="entry in siteCoincidenceFor(incident)"
                   :key="entry.user_id || entry.operator_code || entry.name"
@@ -4867,7 +4963,7 @@ export const TechnicianRouteView = {
                     v-if="entry.phone"
                     :href="'tel:' + entry.phone"
                     style="color: inherit; font-weight: 600; text-decoration: underline;"
-                  >📞 {{ entry.phone }}</a>
+                  >{{ entry.phone }}</a>
                 </div>
               </div>
 
@@ -4882,30 +4978,6 @@ export const TechnicianRouteView = {
                 </span>
               </div>
 
-              <!-- Quick Direct Telephone Link (One-Touch Call) -->
-              <div v-if="incident.location?.contact_phone" style="margin-top: 6px;">
-                <a
-                  :href="'tel:' + incident.location.contact_phone"
-                  class="vg-btn vg-btn-secondary"
-                  style="display: inline-flex; align-items: center; gap: 6px; height: 30px; font-size: 12px; padding: 0 10px; text-decoration: none; color: var(--color-primary, #2560ff);"
-                >
-                  📞 Llamar conserjería: {{ incident.location.contact_phone }}
-                </a>
-              </div>
-
-              <!-- One-tap GPS navigation to the exact machine location (RF-MAP-08) -->
-              <div v-if="incident.location?.latitude !== null && incident.location?.latitude !== undefined" style="margin-top: 6px;">
-                <button
-                  type="button"
-                  class="vg-btn vg-btn-secondary"
-                  style="display: inline-flex; align-items: center; gap: 6px; height: 30px; font-size: 12px; padding: 0 10px;"
-                  data-testid="btn-navigate-stop"
-                  @click="navigateToStopLocation(incident)"
-                >
-                  🧭 Navegar con GPS
-                </button>
-              </div>
-
               <!-- Agrupación de la misma sede (RB-02.1 / RF-02.1): en la primera tarjeta
                    del grupo se anuncia cuántas máquinas del edificio esperan, para que el
                    técnico no las busque como paradas independientes. -->
@@ -4913,52 +4985,16 @@ export const TechnicianRouteView = {
                 v-if="incident.colocation_count > 1 && incident.colocation_primary"
                 class="vg-alert vg-alert-info"
                 data-testid="tech-colocated-stops"
-                style="margin-top: 6px; font-size: 12px;"
+                style="margin-top: 6px; font-size: 12px; display: flex; align-items: center; gap: 6px;"
               >
-                🏢 {{ incident.colocation_count }} intervenciones en curso en esta sede, ordenadas por urgencia y SLA.
-              </div>
-
-              <!-- Read-only incident history of this machine (RF-07 / EARS H.1, H.6) -->
-              <div v-if="incident.machine?.id" style="margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px;">
-                <button
-                  type="button"
-                  class="vg-btn vg-btn-secondary"
-                  style="display: inline-flex; align-items: center; gap: 6px; height: 30px; font-size: 12px; padding: 0 10px;"
-                  data-testid="btn-machine-history"
-                  @click="openMachineHistoryModal(incident)"
-                >
-                  🕘 Historial de la máquina
-                </button>
-                <button
-                  type="button"
-                  class="vg-btn vg-btn-secondary"
-                  style="display: inline-flex; align-items: center; gap: 6px; height: 30px; font-size: 12px; padding: 0 10px;"
-                  data-testid="btn-open-dex-audit"
-                  @click="openDexModal(incident)"
-                >
-                  📄 Importar .dex
-                </button>
-              </div>
-
-              <!-- Conversation thread badge with the total message count (RF-01.1, RF-02.3) -->
-              <div style="margin-top: 6px;">
-                <button
-                  type="button"
-                  class="vg-btn vg-btn-secondary vg-stop-comments-badge"
-                  style="display: inline-flex; align-items: center; gap: 6px; height: 34px; font-size: 13px; font-weight: 600; padding: 0 12px;"
-                  data-testid="btn-stop-comments"
-                  :aria-label="'Conversación de la parada: ' + commentCountOf(incident) + ' mensajes'"
-                  @click="openCommentsModal(incident)"
-                >
-                  <span aria-hidden="true">💬</span>
-                  <span data-testid="stop-comments-count">{{ commentCountOf(incident) }}</span> mensajes
-                </button>
+                <VgIcon name="building" size="sm" />
+                <span>{{ incident.colocation_count }} intervenciones en curso en esta sede, ordenadas por urgencia y SLA.</span>
               </div>
             </div>
 
             <!-- Description Box -->
-            <div style="background-color: #f8fafc; border-radius: var(--radius-interactive, 4px); padding: 8px 10px; margin-bottom: 12px; font-size: 13px; color: var(--color-slate, #2c333f); line-height: 1.35;">
-              <strong style="font-size: 11px; text-transform: uppercase; color: var(--color-ink-muted, #6c7e9d); display: block; margin-bottom: 2px;">
+            <div style="background-color: var(--color-canvas); border-radius: var(--radius-interactive); padding: 8px 10px; margin-bottom: 12px; font-size: 13px; color: var(--color-slate); line-height: 1.35;">
+              <strong style="font-size: 11px; text-transform: uppercase; color: var(--color-ink-muted); display: block; margin-bottom: 2px;">
                 Avería reportada:
               </strong>
               {{ incident.description }}
@@ -4970,10 +5006,10 @@ export const TechnicianRouteView = {
             <div
               v-if="hasWorkshopInternalContext(incident)"
               data-testid="tech-workshop-internal-note"
-              style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-left: 3px solid var(--color-warning); color: var(--color-warning-text); border-radius: var(--radius-interactive, 4px); padding: 8px 10px; margin-bottom: 12px; font-size: 12px; line-height: 1.35;"
+              style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-left: 3px solid var(--color-warning); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 8px 10px; margin-bottom: 12px; font-size: 12px; line-height: 1.35;"
             >
               <strong style="display: block; font-size: 11px; text-transform: uppercase; margin-bottom: 3px;">
-                🔒 Nota Interna de Taller (Confidencial)
+                Nota Interna de Taller (Confidencial)
               </strong>
               <p v-if="workshopInternalNote(incident)" style="margin: 0; white-space: pre-line;">
                 {{ workshopInternalNote(incident) }}
@@ -4993,7 +5029,7 @@ export const TechnicianRouteView = {
                   :src="workshopInternalPhoto(incident)"
                   data-testid="tech-workshop-internal-photo"
                   alt="Evidencia fotográfica del escalado"
-                  style="max-height: 120px; max-width: 100%; border-radius: var(--radius-interactive, 4px); border: 1px solid var(--color-warning-border); object-fit: cover;"
+                  style="max-height: 120px; max-width: 100%; border-radius: var(--radius-interactive); border: 1px solid var(--color-warning-border); object-fit: cover;"
                 />
               </a>
             </div>
@@ -5002,18 +5038,18 @@ export const TechnicianRouteView = {
             <!-- 1. Intervención en curso banner -->
             <div
               v-if="isInProgress(incident)"
-              style="background-color: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; border-radius: var(--radius-interactive, 4px); padding: 6px 10px; font-size: 12px; font-weight: 500; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;"
+              style="background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); color: var(--color-info-text); border-radius: var(--radius-interactive); padding: 6px 10px; font-size: 12px; font-weight: 500; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;"
             >
-              <span style="font-size: 14px;">⏱️</span>
+              <VgIcon name="clock" size="sm" />
               <span>Intervención en curso desde las {{ formatTime(incident.started_at) }}</span>
             </div>
 
             <!-- 2. Pendiente de repuesto banner -->
             <div
               v-if="isPendingParts(incident)"
-              style="background-color: #fefce8; border: 1px solid #fef08a; color: #854d0e; border-radius: var(--radius-interactive, 4px); padding: 8px 10px; font-size: 12px; margin-bottom: 12px;"
+              style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 8px 10px; font-size: 12px; margin-bottom: 12px;"
             >
-              <strong>⚠️ En espera de repuesto:</strong>
+              <strong>En espera de repuesto:</strong>
               <div style="margin-top: 2px; font-style: italic;">
                 "{{ incident.pending_parts_reason }}"
               </div>
@@ -5028,7 +5064,7 @@ export const TechnicianRouteView = {
                 backgroundColor: pendingInfoTokens.bg,
                 border: '1px solid ' + pendingInfoTokens.border,
                 color: pendingInfoTokens.color,
-                borderRadius: 'var(--radius-interactive, 4px)',
+                borderRadius: 'var(--radius-interactive)',
                 padding: '10px 12px',
                 fontSize: '12px',
                 marginBottom: '12px'
@@ -5036,7 +5072,7 @@ export const TechnicianRouteView = {
             >
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
                 <strong data-testid="tech-stop-pending-info-badge" style="font-size: 13px; font-weight: 700;">
-                  ⏸️ En espera de sede
+                  En espera de sede
                 </strong>
                 <span data-testid="tech-stop-pending-info-timer" style="font-size: 12px; font-weight: 600;">
                   {{ pendingInfoElapsedLabel(incident) }}
@@ -5070,7 +5106,7 @@ export const TechnicianRouteView = {
                   lineHeight: 1.35
                 }"
               >
-                <strong role="status">✉️ La sede ha respondido · pendiente de tu reanudación</strong>
+                <strong role="status">La sede ha respondido · pendiente de tu reanudación</strong>
                 <button
                   type="button"
                   class="vg-btn vg-btn-primary"
@@ -5079,7 +5115,7 @@ export const TechnicianRouteView = {
                   :disabled="isResumingPendingInfo"
                   @click="resumePendingInfoIntervention(incident)"
                 >
-                  <span v-if="!isResumingPendingInfo">▶ Reanudar intervención in situ</span>
+                  <span v-if="!isResumingPendingInfo">Reanudar intervención in situ</span>
                   <span v-else>Reanudando...</span>
                 </button>
               </div>
@@ -5111,65 +5147,116 @@ export const TechnicianRouteView = {
               Sin guía de diagnóstico para este modelo todavía.
             </p>
 
-            <!-- Action Buttons Bar (Large, Mobile Finger-Friendly Tap Targets >= 44px) -->
-            <div style="border-top: 1px solid var(--color-hairline, #c8cfda); padding-top: 10px;">
+            <!-- Zona 2: Barra única de utilidades táctiles (44 px) -->
+            <div class="vg-route-card__quick-bar">
+              <button
+                v-if="incident.location?.latitude !== null && incident.location?.latitude !== undefined"
+                type="button"
+                class="vg-btn vg-btn-secondary"
+                aria-label="Navegar con GPS"
+                title="Navegar con GPS"
+                data-testid="btn-navigate-stop"
+                @click="navigateToStopLocation(incident)"
+              >
+                <VgIcon name="navigation" size="sm" />
+                <span>GPS</span>
+              </button>
+              <a
+                v-if="incident.location?.contact_phone"
+                :href="'tel:' + incident.location.contact_phone"
+                class="vg-btn vg-btn-secondary"
+                :aria-label="'Llamar a conserjería: ' + incident.location.contact_phone"
+                style="text-decoration: none;"
+              >
+                <VgIcon name="phone" size="sm" />
+                <span>Llamar</span>
+              </a>
+              <button
+                type="button"
+                class="vg-btn vg-btn-secondary vg-stop-comments-badge"
+                style="min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;"
+                data-testid="btn-stop-comments"
+                :aria-label="'Conversación de la parada: ' + commentCountOf(incident) + ' mensajes'"
+                @click="openCommentsModal(incident)"
+              >
+                <VgIcon name="message-square" size="sm" />
+                <span data-testid="stop-comments-count" style="font-variant-numeric: tabular-nums;">{{ commentCountOf(incident) }}</span>
+                <span>mensajes</span>
+              </button>
+              <button
+                type="button"
+                class="vg-btn vg-btn-secondary"
+                style="min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;"
+                data-testid="btn-stop-more"
+                aria-label="Más acciones de la parada"
+                @click="openStopMoreSheet(incident)"
+              >
+                <VgIcon name="more-horizontal" size="sm" />
+                <span>Más</span>
+              </button>
+            </div>
+
+            <!-- Zona 3: Barra primaria de acción y puertas sanitarias Art. II -->
+            <div style="border-top: 1px solid var(--color-hairline); padding-top: 10px;">
+              <div class="vg-route-card__cta" style="flex-direction: column;">
               <!-- Action Option 0: Reanudación in situ de la pausa con 1 toque (Módulo 11, RF-02.2, RF-02.3).
                    Cuando el aviso RF-05.6 está visible la acción vive dentro del aviso y
                    aquí no se repite: un solo control de reanudación por tarjeta. -->
               <button
                 v-if="isPendingInfo(incident) && !hasSiteResponseSincePause(incident)"
                 type="button"
-                class="vg-btn vg-btn-primary"
-                style="width: 100%; height: 46px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;"
+                class="vg-btn vg-btn-primary vg-btn-lg"
+                style="width: 100%; min-height: 48px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;"
                 data-testid="btn-resume-pending-info"
                 :disabled="isResumingPendingInfo"
                 @click="resumePendingInfoIntervention(incident)"
               >
-                <span v-if="!isResumingPendingInfo">▶ Reanudar intervención in situ</span>
+                <span v-if="!isResumingPendingInfo">Reanudar intervención in situ</span>
                 <span v-else>Reanudando...</span>
               </button>
               <div
                 v-if="isPendingInfo(incident) && pendingInfoResumeError"
                 role="alert"
-                style="background-color: var(--color-error-bg); border: 1px solid var(--color-error); color: var(--color-error-text); padding: 8px 10px; border-radius: var(--radius-interactive, 4px); font-size: 12px; margin-top: 8px;"
+                style="background-color: var(--color-error-bg); border: 1px solid var(--color-error); color: var(--color-error-text); padding: 8px 10px; border-radius: var(--radius-interactive); font-size: 12px; margin-top: 8px;"
               >
-                ⚠️ {{ pendingInfoResumeError }}
+                {{ pendingInfoResumeError }}
               </div>
 
               <!-- Action Option 1: Start Intervention (when ASSIGNED) -->
               <div v-else-if="isAssigned(incident)">
                 <button
                   type="button"
-                  class="vg-btn vg-btn-primary"
-                  style="width: 100%; height: 46px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;"
+                  class="vg-btn vg-btn-primary vg-btn-lg"
+                  style="width: 100%; min-height: 48px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;"
                   :disabled="actionInProgressId === incident.id"
                   @click="startIntervention(incident)"
                 >
-                  <span v-if="actionInProgressId !== incident.id">▶ Iniciar intervención</span>
+                  <span v-if="actionInProgressId !== incident.id">Iniciar intervención</span>
                   <span v-else>Iniciando...</span>
                 </button>
                 <div v-if="shiftStatus !== 'ON_SHIFT'" style="margin-top: 6px; font-size: 12px; color: var(--color-ink-muted); text-align: center;">
-                  ℹ️ Debes iniciar turno arriba para intervenir
+                  Debes iniciar turno arriba para intervenir
                 </div>
               </div>
 
               <!-- Action Option 2: In Progress Controls (when IN_PROGRESS) -->
-              <div v-else-if="isInProgress(incident)" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <div v-else-if="isInProgress(incident)" style="display: grid; grid-template-columns: 1fr auto; gap: 8px;">
                 <button
                   type="button"
-                  class="vg-btn vg-btn-secondary"
-                  style="height: 46px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;"
-                  @click="openPauseModal(incident)"
+                  class="vg-btn vg-btn-primary vg-btn-lg"
+                  style="min-height: 48px; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;"
+                  @click="openResolveModal(incident)"
                 >
-                  ⏸ Pausar repuesto
+                  Resolver avería
                 </button>
                 <button
                   type="button"
-                  class="vg-btn vg-btn-primary"
-                  style="height: 46px; font-size: 14px; font-weight: 600; background-color: #059669; border-color: #047857; display: flex; align-items: center; justify-content: center; gap: 6px;"
-                  @click="openResolveModal(incident)"
+                  class="vg-btn vg-btn-secondary vg-btn-lg"
+                  data-testid="btn-stop-pause-menu"
+                  style="min-height: 48px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;"
+                  @click="openStopPauseSheet(incident)"
                 >
-                  ✓ Resolver avería
+                  Pausar
                 </button>
               </div>
 
@@ -5177,48 +5264,18 @@ export const TechnicianRouteView = {
               <div v-else-if="isPendingParts(incident)">
                 <button
                   type="button"
-                  class="vg-btn vg-btn-primary"
-                  style="width: 100%; height: 46px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;"
+                  class="vg-btn vg-btn-primary vg-btn-lg"
+                  style="width: 100%; min-height: 48px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;"
                   :disabled="actionInProgressId === incident.id"
                   @click="startIntervention(incident)"
                 >
-                  <span v-if="actionInProgressId !== incident.id">▶ Reanudar intervención</span>
+                  <span v-if="actionInProgressId !== incident.id">Reanudar intervención</span>
                   <span v-else>Reanudando...</span>
                 </button>
                 <div v-if="shiftStatus !== 'ON_SHIFT'" style="margin-top: 6px; font-size: 12px; color: var(--color-ink-muted); text-align: center;">
-                  ℹ️ Debes iniciar turno arriba para intervenir
+                  Debes iniciar turno arriba para intervenir
                 </div>
               </div>
-
-              <!-- Action Option 3-bis: Otra máquina en esta sede (Módulo 16, RF-01.2, RNF-02).
-                   Solo en paradas activas (asignadas o en curso) y cuando la sede sigue
-                   habilitada para el técnico. -->
-              <div
-                v-if="(isAssigned(incident) || isInProgress(incident)) && canOpenOpportunistic"
-                style="margin-top: 8px;"
-              >
-                <button
-                  type="button"
-                  class="vg-btn vg-btn-secondary"
-                  style="width: 100%; height: 44px; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;"
-                  data-testid="btn-opportunistic-other-machine"
-                  @click="openOpportunisticModal(incident)"
-                >
-                  ➕ Otra máquina en esta sede
-                </button>
-              </div>
-
-              <!-- Action Option 4: Pausa por falta de acceso imputable a la sede (Módulo 11, RF-01.1) -->
-              <div v-if="canPausePendingInfo(incident)" style="margin-top: 8px;">
-                <button
-                  type="button"
-                  class="vg-btn vg-btn-secondary"
-                  style="width: 100%; height: 46px; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;"
-                  data-testid="btn-pause-no-access"
-                  @click="openPendingInfoPauseModal(incident)"
-                >
-                  ⏸️ Pausar por falta de acceso
-                </button>
               </div>
 
               <!-- Módulo 29: Acta de Merma y reapertura sanitaria. La puerta
@@ -5231,7 +5288,7 @@ export const TechnicianRouteView = {
                   data-testid="btn-spoilage-lift"
                   @click="openSpoilageLiftModal(incident)"
                 >
-                  🧾 Acta de Merma APPCC y reapertura sanitaria
+                  Acta de Merma APPCC y reapertura sanitaria
                 </button>
                 <button
                   type="button"
@@ -5240,7 +5297,7 @@ export const TechnicianRouteView = {
                   data-testid="btn-technician-batch-recall"
                   @click="openBatchRecallBackup(incident)"
                 >
-                  🚨 Retirada de lote (respaldo SAT)
+                  Retirada de lote (respaldo SAT)
                 </button>
                 <p style="font-size: 11px; color: var(--color-ink-muted); margin: 4px 0 0 0;">
                   Respaldo SAT para máquinas en cuarentena por retirada de lote. El servidor resuelve
@@ -5249,9 +5306,272 @@ export const TechnicianRouteView = {
               </div>
             </div>
           </div>
+            </template>
+          </div>
         </div>
+
+        <!-- Barra de navegación inferior fija (< 768 px) / superior (>= 768 px) -->
+        <nav class="vg-tech-bottom-nav" aria-label="Navegación principal del técnico">
+          <button
+            type="button"
+            class="vg-tech-bottom-nav__item"
+            :class="{ 'vg-tech-bottom-nav__item--active': resolvedActiveSection === 'route' }"
+            data-testid="tech-tab-route"
+            @click="selectSection('route')"
+          >
+            <VgIcon name="wrench" size="md" />
+            <span>Averías</span>
+            <span style="font-variant-numeric: tabular-nums;">{{ routeMetrics.total }}</span>
+          </button>
+          <button
+            type="button"
+            class="vg-tech-bottom-nav__item"
+            :class="{ 'vg-tech-bottom-nav__item--active': resolvedActiveSection === 'preventive' }"
+            data-testid="tech-tab-preventive"
+            @click="selectSection('preventive')"
+          >
+            <VgIcon name="shield-check" size="md" />
+            <span>Preventivo</span>
+          </button>
+          <button
+            type="button"
+            class="vg-tech-bottom-nav__item"
+            :class="{ 'vg-tech-bottom-nav__item--active': resolvedActiveSection === 'van' }"
+            data-testid="tech-tab-van"
+            @click="selectSection('van')"
+          >
+            <VgIcon name="truck" size="md" />
+            <span>Furgoneta</span>
+            <span v-if="vanBadgeCount > 0" data-testid="tech-van-stock-badge" style="font-variant-numeric: tabular-nums;">{{ vanBadgeCount }}</span>
+          </button>
+          <button
+            type="button"
+            class="vg-tech-bottom-nav__item"
+            :class="{ 'vg-tech-bottom-nav__item--active': resolvedActiveSection === 'more' }"
+            data-testid="tech-tab-more"
+            @click="selectSection('more')"
+          >
+            <VgIcon name="menu" size="md" />
+            <span>Más</span>
+          </button>
+        </nav>
+
+        <!-- Hoja contextual: Más acciones de la parada -->
+        <ModalDialog
+          :model-value="activeStopSheet === 'more'"
+          :mobile-sheet="true"
+          title="Más acciones de la parada"
+          :subtitle="sheetIncident ? ('Ticket ' + sheetIncident.ticket_code) : ''"
+          size="md"
+          @update:model-value="$event ? null : closeStopSheet()"
+          @close="closeStopSheet"
+        >
+          <div data-testid="tech-stop-more-sheet" style="display: flex; flex-direction: column; gap: 10px;">
+            <div v-for="incident in (sheetIncident ? [sheetIncident] : [])" :key="'more-' + incident.id" style="display: flex; flex-direction: column; gap: 10px;">
+              <div v-if="incident.machine?.id" style="display: flex; flex-direction: column; gap: 10px;">
+                <button
+                  type="button"
+                  class="vg-btn vg-btn-secondary"
+                  style="min-height: 48px; justify-content: flex-start; gap: 8px;"
+                  data-testid="btn-machine-history"
+                  @click="openMachineHistoryModal(incident)"
+                >
+                  <VgIcon name="clock" size="sm" />
+                  <span>Historial de la máquina</span>
+                </button>
+                <button
+                  type="button"
+                  class="vg-btn vg-btn-secondary"
+                  style="min-height: 48px; justify-content: flex-start; gap: 8px;"
+                  data-testid="btn-open-dex-audit"
+                  @click="openDexModal(incident)"
+                >
+                  <VgIcon name="file-text" size="sm" />
+                  <span>Importar .dex</span>
+                </button>
+              </div>
+              <button
+                v-if="(isAssigned(incident) || isInProgress(incident)) && canOpenOpportunistic"
+                type="button"
+                class="vg-btn vg-btn-secondary"
+                style="min-height: 48px; justify-content: flex-start; gap: 8px;"
+                data-testid="btn-opportunistic-other-machine"
+                @click="openOpportunisticModal(incident)"
+              >
+                <VgIcon name="plus" size="sm" />
+                <span>Otra máquina en esta sede</span>
+              </button>
+              <button
+                v-if="canPausePendingInfo(incident) && !isInProgress(incident)"
+                type="button"
+                class="vg-btn vg-btn-secondary"
+                style="min-height: 48px; justify-content: flex-start; gap: 8px;"
+                data-testid="btn-pause-no-access"
+                @click="openPendingInfoPauseModal(incident)"
+              >
+                <VgIcon name="lock" size="sm" />
+                <span>Pausar por falta de acceso</span>
+              </button>
+            </div>
+          </div>
+          <template #footer>
+            <button type="button" class="vg-btn vg-btn-secondary" style="min-height: 48px;" @click="closeStopSheet">Cerrar</button>
+          </template>
+        </ModalDialog>
+
+        <!-- Hoja contextual: Pausar intervención -->
+        <ModalDialog
+          :model-value="activeStopSheet === 'pause'"
+          :mobile-sheet="true"
+          title="Pausar intervención"
+          :subtitle="sheetIncident ? ('Ticket ' + sheetIncident.ticket_code) : ''"
+          size="md"
+          @update:model-value="$event ? null : closeStopSheet()"
+          @close="closeStopSheet"
+        >
+          <div data-testid="tech-pause-choice-sheet" style="display: flex; flex-direction: column; gap: 10px;">
+            <div v-for="incident in (sheetIncident ? [sheetIncident] : [])" :key="'pause-' + incident.id" style="display: flex; flex-direction: column; gap: 10px;">
+              <button
+                type="button"
+                class="vg-btn vg-btn-secondary"
+                style="min-height: 48px; justify-content: flex-start; gap: 8px;"
+                data-testid="btn-pause-parts"
+                @click="openPauseModal(incident)"
+              >
+                <VgIcon name="package" size="md" />
+                <span>Falta de repuesto</span>
+              </button>
+              <button
+                v-if="canPausePendingInfo(incident)"
+                type="button"
+                class="vg-btn vg-btn-secondary"
+                style="min-height: 48px; justify-content: flex-start; gap: 8px;"
+                data-testid="btn-pause-no-access"
+                @click="openPendingInfoPauseModal(incident)"
+              >
+                <VgIcon name="lock" size="md" />
+                <span>Falta de acceso / bloqueo de sede</span>
+              </button>
+            </div>
+          </div>
+          <template #footer>
+            <button type="button" class="vg-btn vg-btn-secondary" style="min-height: 48px;" @click="closeStopSheet">Cerrar</button>
+          </template>
+        </ModalDialog>
+
+        <!-- Hoja contextual: Turno y jornada -->
+        <ModalDialog
+          :model-value="showShiftSheet"
+          :mobile-sheet="true"
+          title="Turno y jornada"
+          subtitle="Control de fichaje y resumen del día"
+          size="md"
+          @update:model-value="showShiftSheet = $event"
+          @close="closeShiftSheet"
+        >
+          <div data-testid="tech-shift-sheet" style="display: flex; flex-direction: column; gap: 12px;">
+            <div data-testid="shift-control-bar" style="display: flex; flex-direction: column; gap: 10px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span
+                  style="width: 10px; height: 10px; border-radius: 50%; display: inline-block;"
+                  :style="{
+                    backgroundColor: shiftStatus === 'ON_SHIFT' ? 'var(--color-success)' : (shiftStatus === 'MEAL_BREAK' ? 'var(--color-warning)' : 'var(--color-ink-muted)')
+                  }"
+                ></span>
+                <span style="font-size: 13px; font-weight: 600; color: var(--color-slate);">
+                  {{ shiftStatus === 'ON_SHIFT' ? 'En turno' : (shiftStatus === 'MEAL_BREAK' ? 'Pausa comida' : 'Fuera de turno') }}
+                </span>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <button
+                  v-if="shiftStatus === 'OFF_SHIFT'"
+                  type="button"
+                  class="vg-btn vg-btn-primary"
+                  style="min-height: 48px;"
+                  :disabled="isShiftLoading"
+                  @click="startShift"
+                >
+                  Iniciar turno
+                </button>
+                <template v-else-if="shiftStatus === 'ON_SHIFT'">
+                  <button
+                    type="button"
+                    class="vg-btn vg-btn-secondary"
+                    style="min-height: 48px; display: inline-flex; align-items: center; gap: 6px;"
+                    :disabled="isShiftLoading"
+                    @click="pauseMealShift"
+                  >
+                    <VgIcon name="coffee" size="sm" />
+                    <span>Pausa comida</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="vg-btn vg-btn-secondary"
+                    style="min-height: 48px; color: var(--color-urgency-critical); display: inline-flex; align-items: center; gap: 6px;"
+                    :disabled="isShiftLoading"
+                    @click="closeShiftSheet(); openShiftHandoverModal()"
+                  >
+                    <VgIcon name="square" size="sm" />
+                    <span>Cerrar turno / Relevo</span>
+                  </button>
+                </template>
+                <template v-else-if="shiftStatus === 'MEAL_BREAK'">
+                  <button
+                    type="button"
+                    class="vg-btn vg-btn-primary"
+                    style="min-height: 48px;"
+                    :disabled="isShiftLoading"
+                    @click="resumeMealShift"
+                  >
+                    Reanudar
+                  </button>
+                  <button
+                    type="button"
+                    class="vg-btn vg-btn-secondary"
+                    style="min-height: 48px; color: var(--color-urgency-critical); display: inline-flex; align-items: center; gap: 6px;"
+                    :disabled="isShiftLoading"
+                    @click="closeShiftSheet(); openShiftHandoverModal()"
+                  >
+                    <VgIcon name="square" size="sm" />
+                    <span>Cerrar turno / Relevo</span>
+                  </button>
+                </template>
+              </div>
+            </div>
+
+            <div
+              data-testid="shift-today-summary"
+              style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--color-hairline);"
+            >
+              <span style="font-family: var(--font-body); font-size: 12px; color: var(--color-ink-muted);">
+                Hoy:
+                <strong style="font-family: var(--font-display); font-size: 14px; font-weight: 500; color: var(--color-slate); font-variant-numeric: tabular-nums;">
+                  {{ (todaySummary && todaySummary.effective_formatted) || '00h 00m' }}
+                </strong>
+                efectivas ·
+                <strong style="font-family: var(--font-display); font-size: 14px; font-weight: 500; color: var(--color-slate); font-variant-numeric: tabular-nums;">
+                  {{ (todaySummary && todaySummary.meal_break_formatted) || '00h 00m' }}
+                </strong>
+                de comida
+              </span>
+            </div>
+
+            <button
+              type="button"
+              class="vg-btn vg-btn-secondary"
+              data-testid="btn-open-my-hours"
+              style="min-height: 48px; justify-content: flex-start; gap: 8px;"
+              @click="closeShiftSheet(); openMyHours()"
+            >
+              <VgIcon name="clock" size="sm" />
+              <span>Mis Horas</span>
+            </button>
+          </div>
+          <template #footer>
+            <button type="button" class="vg-btn vg-btn-secondary" style="min-height: 48px;" @click="closeShiftSheet">Cerrar</button>
+          </template>
+        </ModalDialog>
       </div>
-    </div>
 
       <!-- =================================================================== -->
       <!-- MODAL 0: INTERACTIVE ROUTE MAP (RF-MAP-06, RF-MAP-07, RF-MAP-08) -->
@@ -5294,6 +5614,9 @@ export const TechnicianRouteView = {
       <!-- =================================================================== -->
       <ModalDialog
         v-model="showOfflinePauseModal"
+        :mobile-sheet="true"
+        :close-on-backdrop="!offlinePauseDraftIsDirty"
+        :close-on-escape="!offlinePauseDraftIsDirty"
         title="Pausar intervención sin conexión"
         :subtitle="offlinePauseIncident ? ('Ticket ' + offlinePauseIncident.ticket_code + ' · ' + (offlinePauseIncident.machine?.code || '')) : ''"
         size="md"
@@ -5302,7 +5625,7 @@ export const TechnicianRouteView = {
         <form @submit.prevent="submitOfflinePause">
           <div style="background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); border-radius: var(--radius-interactive); padding: 10px 12px; font-family: var(--font-body); font-size: 12px; color: var(--color-info-text); margin-bottom: 14px; line-height: 1.4;">
             La pausa se guarda en el dispositivo con la hora real y se enviará al recuperar cobertura.
-            La insignia «⏳ Pendiente de sincronizar» quedará visible en la parada.
+            La insignia «Pendiente de sincronizar» quedará visible en la parada.
           </div>
 
           <div v-if="offlinePauseOperation === 'PAUSE_INCIDENT_PENDING_INFO'" style="margin-bottom: 14px;">
@@ -5318,7 +5641,7 @@ export const TechnicianRouteView = {
             >
               <option value="">Selecciona el motivo…</option>
               <option v-for="category in pauseReasonCategories" :key="category.value" :value="category.value">
-                {{ category.icon }} {{ category.label }}
+                {{ category.label }}
               </option>
             </select>
           </div>
@@ -5343,7 +5666,7 @@ export const TechnicianRouteView = {
             style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); border-radius: var(--radius-card); padding: 12px; margin-bottom: 14px; line-height: 1.45;"
           >
             <div style="font-family: var(--font-display); font-size: 15px; font-weight: 500; margin-bottom: 6px;">
-              ⚠️ Alerta sanitaria crítica (Art. II)
+              Alerta sanitaria crítica (Art. II)
             </div>
             <p style="font-family: var(--font-body); font-size: 13px; margin: 0 0 10px 0;">
               Máquina de alimentos perecederos. La pausa solo se guarda si confirmas el precinto físico in situ.
@@ -5381,6 +5704,9 @@ export const TechnicianRouteView = {
       <!-- =================================================================== -->
       <ModalDialog
         v-model="showOfflineCommentModal"
+        :mobile-sheet="true"
+        :close-on-backdrop="!offlineCommentDraftIsDirty"
+        :close-on-escape="!offlineCommentDraftIsDirty"
         title="Comentario sin conexión"
         :subtitle="offlineCommentIncident ? ('Ticket ' + offlineCommentIncident.ticket_code + ' · ' + (offlineCommentIncident.machine?.code || '')) : ''"
         size="md"
@@ -5455,6 +5781,9 @@ export const TechnicianRouteView = {
       <!-- =================================================================== -->
       <ModalDialog
         v-model="showOfflineChecklistModal"
+        :mobile-sheet="true"
+        :close-on-backdrop="!offlineChecklistDraftIsDirty"
+        :close-on-escape="!offlineChecklistDraftIsDirty"
         :title="offlineChecklistIsReinspection ? 'Reinspección sanitaria sin conexión' : 'Checklist preventivo sin conexión'"
         :subtitle="offlineChecklistOrder ? ((offlineChecklistOrder.order_code || 'Orden') + ' · ' + (offlineChecklistOrder.machine_code || '')) : ''"
         size="md"
@@ -5551,7 +5880,7 @@ export const TechnicianRouteView = {
             style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); border-radius: var(--radius-card); padding: 12px; margin-bottom: 14px; line-height: 1.45;"
           >
             <div style="font-family: var(--font-display); font-size: 15px; font-weight: 500; margin-bottom: 6px;">
-              ⚠️ Alerta sanitaria crítica (Art. II)
+              Alerta sanitaria crítica (Art. II)
             </div>
             <p style="font-family: var(--font-body); font-size: 13px; margin: 0 0 10px 0;">
               La inspección ha detectado un resultado desfavorable en una máquina de alimentos perecederos.
@@ -5597,7 +5926,7 @@ export const TechnicianRouteView = {
         <div style="background-color: var(--color-surface-card); width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; border-radius: var(--radius-card) var(--radius-card) 0 0; padding: 18px 16px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
             <div>
-              <h2 style="font-family: var(--font-display); font-size: 17px; margin: 0 0 4px 0;">📄 Auditoría EVA-DTS</h2>
+              <h2 style="font-family: var(--font-display); font-size: 17px; margin: 0 0 4px 0;">Auditoría EVA-DTS</h2>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">
                 {{ dexMachine?.code || 'Máquina' }} · volcado .dex de la parada
               </p>
@@ -5605,8 +5934,8 @@ export const TechnicianRouteView = {
             <button type="button" class="vg-btn vg-btn-ghost vg-btn-sm" data-testid="btn-close-dex" @click="closeDexModal">Cerrar</button>
           </div>
 
-          <p v-if="dexError" role="alert" data-testid="technician-dex-error" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">⚠️ {{ dexError }}</p>
-          <p v-if="dexSuccess" data-testid="technician-dex-success" style="font-size: 12px; color: var(--color-success-text); background-color: var(--color-success-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">✓ {{ dexSuccess }}</p>
+          <p v-if="dexError" role="alert" data-testid="technician-dex-error" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">{{ dexError }}</p>
+          <p v-if="dexSuccess" data-testid="technician-dex-success" style="font-size: 12px; color: var(--color-success-text); background-color: var(--color-success-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">{{ dexSuccess }}</p>
 
           <label style="display: block; font-size: 12px; font-weight: 600; margin: 14px 0 4px 0;">Volcado EVA-DTS (.dex, máx. 1 MB)</label>
           <div class="vg-file-field">
@@ -5626,7 +5955,7 @@ export const TechnicianRouteView = {
               style="display: inline-flex; cursor: pointer;"
             >Seleccionar archivo .dex</label>
           </div>
-          <p style="font-size: 11px; color: var(--color-ink-muted); margin: 4px 0 0 0;">{{ dexFileName ? '📄 ' + dexFileName : 'Ningún archivo seleccionado' }}</p>
+          <p style="font-size: 11px; color: var(--color-ink-muted); margin: 4px 0 0 0;">{{ dexFileName || 'Ningún archivo seleccionado' }}</p>
 
           <div v-if="dexPreview" data-testid="technician-dex-preview" style="margin-top: 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); padding: 9px 10px; font-size: 12px;">
             <div style="display: flex; justify-content: space-between; gap: 8px;">
@@ -5641,11 +5970,11 @@ export const TechnicianRouteView = {
           </div>
 
           <div v-if="dexThermalAudit" data-testid="technician-dex-thermal-banner" style="margin-top: 10px; border-left: 3px solid var(--color-error-text); background-color: var(--color-error-bg); color: var(--color-error-text); border-radius: var(--radius-interactive); padding: 9px 10px; font-size: 12px;">
-            <strong style="display: block;">🌡️ Alerta térmica · {{ dexThermalAudit.audit_code || 'DEX' }}</strong>
+            <strong style="display: block;">Alerta térmica · {{ dexThermalAudit.audit_code || 'DEX' }}</strong>
             <span>La cadena de frío aparece comprometida. Abre el alta oportunista M16 con la nota interna del volcado.</span>
             <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px;">
-              <button type="button" class="vg-btn vg-btn-primary vg-btn-sm" data-testid="technician-dex-opportunistic" @click="openDexOpportunistic(dexThermalAudit)">📋 Abrir alta oportunista M16</button>
-              <button v-if="dexIncident?.id" type="button" class="vg-btn vg-btn-secondary vg-btn-sm" data-testid="technician-dex-internal-note" :disabled="dexSubmitting" @click="attachDexInternalNote(dexThermalAudit)">🔒 Nota interna del ticket</button>
+              <button type="button" class="vg-btn vg-btn-primary vg-btn-sm" data-testid="technician-dex-opportunistic" @click="openDexOpportunistic(dexThermalAudit)">Abrir alta oportunista M16</button>
+              <button v-if="dexIncident?.id" type="button" class="vg-btn vg-btn-secondary vg-btn-sm" data-testid="technician-dex-internal-note" :disabled="dexSubmitting" @click="attachDexInternalNote(dexThermalAudit)">Nota interna del ticket</button>
             </div>
           </div>
 
@@ -5669,7 +5998,7 @@ export const TechnicianRouteView = {
                   VA1 {{ dexAuditUnits(audit) }} u · Δ {{ dexAuditDeltaLabel(audit) }} · {{ audit.delta_source || '—' }}
                 </div>
                 <div v-if="dexAuditHasThermal(audit)" style="margin-top: 5px;">
-                  <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" data-testid="technician-dex-history-opportunistic" @click="openDexOpportunistic(audit)">📋 Alta oportunista M16</button>
+                  <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" data-testid="technician-dex-history-opportunistic" @click="openDexOpportunistic(audit)">Alta oportunista M16</button>
                 </div>
               </li>
             </ul>
@@ -5728,6 +6057,9 @@ export const TechnicianRouteView = {
       <!-- =================================================================== -->
       <ModalDialog
         v-model="showResolveModal"
+        :mobile-sheet="true"
+        :close-on-backdrop="!resolveDraftIsDirty"
+        :close-on-escape="!resolveDraftIsDirty"
         title="Documentar Resolución Técnica"
         :subtitle="selectedIncident ? ('Ticket #' + selectedIncident.ticket_code + ' · ' + (selectedIncident.machine?.code || '')) : ''"
         size="md"
@@ -5735,22 +6067,22 @@ export const TechnicianRouteView = {
       >
         <form v-if="selectedIncident" @submit.prevent="submitResolve">
           <!-- Legal / Constitutional Alert Note -->
-          <div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-interactive, 4px); padding: 10px 12px; font-size: 12px; color: #1e3a8a; margin-bottom: 14px; line-height: 1.4;">
-            ⚖️ <strong>Constitución (Art. V.1) y RF-08:</strong> El cierre de avería exige obligatoriamente un mínimo de <strong>20 caracteres descriptivos</strong> tanto en el diagnóstico como en la solución aplicada para garantizar la trazabilidad de taller.
+          <div style="background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); border-radius: var(--radius-interactive); padding: 10px 12px; font-size: 12px; color: var(--color-info-text); margin-bottom: 14px; line-height: 1.4;">
+            <strong>Constitución (Art. V.1) y RF-08:</strong> El cierre de avería exige obligatoriamente un mínimo de <strong>20 caracteres descriptivos</strong> tanto en el diagnóstico como en la solución aplicada para garantizar la trazabilidad de taller.
           </div>
 
           <!-- Field 1: Diagnosis (>= 20 chars) -->
           <div style="margin-bottom: 14px;">
             <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
-              <label for="resolve-diagnosis-text" style="font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f);">
-                1. Diagnóstico real del fallo <span style="color: #dc2626;">*</span>
+              <label for="resolve-diagnosis-text" style="font-size: 13px; font-weight: 600; color: var(--color-slate);">
+                1. Diagnóstico real del fallo <span style="color: var(--color-error-text);">*</span>
               </label>
               <span
                 style="font-size: 11px; font-weight: 600;"
-                :style="{ color: isDiagnosisValid ? '#059669' : (diagnosisLength > 0 ? '#dc2626' : '#6c7e9d') }"
+                :style="{ color: isDiagnosisValid ? 'var(--color-success-text)' : (diagnosisLength > 0 ? 'var(--color-error-text)' : 'var(--color-ink-muted)') }"
               >
                 {{ diagnosisLength }} / 20 mín.
-                <span v-if="isDiagnosisValid">✓</span>
+                <VgIcon v-if="isDiagnosisValid" name="check" size="sm" />
               </span>
             </div>
             <textarea
@@ -5761,9 +6093,9 @@ export const TechnicianRouteView = {
               placeholder="Ej: Bobina del relé térmico del compresor quemada por pico de tensión..."
               required
               :disabled="isResolving"
-              :style="{ borderColor: diagnosisLength > 0 && !isDiagnosisValid ? '#ef4444' : '' }"
+              :style="{ borderColor: diagnosisLength > 0 && !isDiagnosisValid ? 'var(--color-error)' : '' }"
             ></textarea>
-            <div v-if="diagnosisLength > 0 && !isDiagnosisValid" style="font-size: 11px; color: #dc2626; margin-top: 3px;">
+            <div v-if="diagnosisLength > 0 && !isDiagnosisValid" style="font-size: 11px; color: var(--color-error-text); margin-top: 3px;">
               Faltan {{ 20 - diagnosisLength }} caracteres para alcanzar el mínimo de 20.
             </div>
           </div>
@@ -5771,15 +6103,15 @@ export const TechnicianRouteView = {
           <!-- Field 2: Corrective Action (>= 20 chars) -->
           <div style="margin-bottom: 14px;">
             <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
-              <label for="resolve-action-text" style="font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f);">
-                2. Acción técnica correctiva aplicada <span style="color: #dc2626;">*</span>
+              <label for="resolve-action-text" style="font-size: 13px; font-weight: 600; color: var(--color-slate);">
+                2. Acción técnica correctiva aplicada <span style="color: var(--color-error-text);">*</span>
               </label>
               <span
                 style="font-size: 11px; font-weight: 600;"
-                :style="{ color: isActionValid ? '#059669' : (actionLength > 0 ? '#dc2626' : '#6c7e9d') }"
+                :style="{ color: isActionValid ? 'var(--color-success-text)' : (actionLength > 0 ? 'var(--color-error-text)' : 'var(--color-ink-muted)') }"
               >
                 {{ actionLength }} / 20 mín.
-                <span v-if="isActionValid">✓</span>
+                <VgIcon v-if="isActionValid" name="check" size="sm" />
               </span>
             </div>
             <textarea
@@ -5790,16 +6122,16 @@ export const TechnicianRouteView = {
               placeholder="Ej: Sustituido relé térmico y comprobado ciclo de frío estabilizado a 4 grados..."
               required
               :disabled="isResolving"
-              :style="{ borderColor: actionLength > 0 && !isActionValid ? '#ef4444' : '' }"
+              :style="{ borderColor: actionLength > 0 && !isActionValid ? 'var(--color-error)' : '' }"
             ></textarea>
-            <div v-if="actionLength > 0 && !isActionValid" style="font-size: 11px; color: #dc2626; margin-top: 3px;">
+            <div v-if="actionLength > 0 && !isActionValid" style="font-size: 11px; color: var(--color-error-text); margin-top: 3px;">
               Faltan {{ 20 - actionLength }} caracteres para alcanzar el mínimo de 20.
             </div>
           </div>
 
           <!-- Clasificación estructurada (Módulo 25 · D1-D3, RF-02, QA 3) -->
           <div
-            style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 12px; margin-bottom: 14px; background: var(--color-primary-subtle);"
+            style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 12px; margin-bottom: 14px; background: var(--color-primary-subtle);"
           >
             <div style="font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 4px;">
               Clasificación estructurada del cierre <span style="color: var(--color-error-text);">*</span>
@@ -5814,7 +6146,7 @@ export const TechnicianRouteView = {
             <div
               v-else-if="rootCauseCatalogError"
               role="alert"
-              style="border: 1px solid var(--color-error-border); border-radius: var(--radius-interactive, 4px); background: var(--color-error-bg); color: var(--color-error-text); padding: 8px 10px; font-size: 12px; margin-bottom: 10px;"
+              style="border: 1px solid var(--color-error-border); border-radius: var(--radius-interactive); background: var(--color-error-bg); color: var(--color-error-text); padding: 8px 10px; font-size: 12px; margin-bottom: 10px;"
             >
               {{ rootCauseCatalogError }}
             </div>
@@ -5882,8 +6214,8 @@ export const TechnicianRouteView = {
           </div>
 
           <!-- Field 3: Spare Parts Declaration (RF-REP-05, RF-REP-06 / T-SPARE-16, T-SPARE-17) -->
-          <div v-if="isLoadingRefundInspection" role="status" style="margin-bottom: 14px; padding: 12px; color: #596579; background: #f9fafb; border: 1px solid #c8cfda; border-radius: 4px; font-size: 13px;">
-            ⏳ Consultando reclamaciones de saldo...
+          <div v-if="isLoadingRefundInspection" role="status" style="margin-bottom: 14px; padding: 12px; color: var(--color-slate); background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); font-size: 13px;">
+            Consultando reclamaciones de saldo...
           </div>
           <TechnicianResolutionRefundBlock
             v-else
@@ -5921,21 +6253,21 @@ export const TechnicianRouteView = {
           <!-- Error Alert -->
           <div
             v-if="resolveError"
-            style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 10px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 14px;"
+            style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px; border-radius: var(--radius-interactive); font-size: 13px; margin-bottom: 14px;"
             role="alert"
           >
             {{ resolveError }}
           </div>
 
           <!-- Actions -->
-          <div style="display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--color-hairline, #c8cfda); padding-top: 14px;">
+          <div style="display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--color-hairline); padding-top: 14px;">
             <button type="button" class="vg-btn vg-btn-secondary" @click="closeResolveModal" :disabled="isResolving">
               Cancelar
             </button>
             <button
               type="submit"
               class="vg-btn vg-btn-primary"
-              style="background-color: #059669; border-color: #047857;"
+              style="background-color: var(--color-success); border-color: var(--color-success);"
               :disabled="isResolving || isLoadingRefundInspection || refundInspectionFailed || !canResolve || !resolveRefundData.isValid"
             >
               <span v-if="!isResolving">Confirmar Resolución (48h Garantía)</span>
@@ -5981,7 +6313,7 @@ export const TechnicianRouteView = {
         @close="closeShiftHandoverModal"
       >
         <div v-if="hasInProgressIncidents" style="background-color: var(--color-urgency-critical-bg); border: 1px solid var(--color-hairline); color: var(--color-error-text); padding: 12px; border-radius: var(--radius-interactive); margin-bottom: 14px; font-size: 13px;">
-          <strong>⚠️ Bloqueo de Cierre:</strong> Tienes averías en curso (EN CURSO). Debes resolver la intervención o pausarla por repuesto o falta de acceso antes de poder cerrar la jornada.
+          <strong>Bloqueo de Cierre:</strong> Tienes averías en curso (EN CURSO). Debes resolver la intervención o pausarla por repuesto o falta de acceso antes de poder cerrar la jornada.
         </div>
 
         <div v-else>
@@ -6060,7 +6392,7 @@ export const TechnicianRouteView = {
               </div>
             </div>
             <div v-else style="font-size: 13px; color: var(--color-ink-muted); margin-bottom: 14px;">
-              ℹ️ No tienes averías pendientes para traspasar.
+              No tienes averías pendientes para traspasar.
             </div>
 
             <div v-if="selectedHandoverTicketIds.length > 0">
@@ -6141,7 +6473,8 @@ export const TechnicianRouteView = {
       <!-- Módulo 22: autoconsulta de solo lectura de horas propias (RF-07.2, RF-07.3, Art. V.4) -->
       <ModalDialog
         v-model="showMyHoursModal"
-        title="⏱️ Mis Horas"
+        :mobile-sheet="true"
+        title="Mis Horas"
         subtitle="Tu resumen del mes en curso. Solo tú puedes ver estas sesiones."
         size="lg"
       >
@@ -6235,7 +6568,7 @@ export const TechnicianRouteView = {
                       v-if="session.is_anomalous"
                       style="display: inline-block; padding: 2px 8px; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); border-radius: var(--radius-interactive); font-size: 12px;"
                     >
-                      ⚠️ &gt; 12h
+                      &gt; 12h
                     </span>
                     <span
                       v-if="session.is_force_closed"
