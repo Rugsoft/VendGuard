@@ -146,7 +146,7 @@ assert('2.6 La tarjeta declara el contrato y el vencimiento con testids propios'
     && routeViewSource.includes('data-testid="tech-stop-sla-deadline"'));
 assert('2.7 La tarjeta distingue el motivo crítico sanitario del contractual',
   routeViewSource.includes('data-testid="tech-stop-sla-critical-reason"')
-    && routeViewSource.includes("'COLD_CHAIN' ? '🌡️' : '⏱️'"));
+    && routeViewSource.includes(':class="slaCriticalReasonClass(incident)"'));
 assert('2.8 La normalización offline conserva los campos SLA',
   routeViewSource.includes('sla_due_at: stop?.sla_due_at ?? stop?.sla_target_at')
     && routeViewSource.includes('critical_reason: stop?.critical_reason ?? null'));
