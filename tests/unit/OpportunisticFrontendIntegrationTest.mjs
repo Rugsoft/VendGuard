@@ -306,7 +306,8 @@ assert('4.1 La pestaña preventiva conserva la visita oportunista preventiva (EA
   && TechnicianPreventiveRouteTab.template.includes('btn-claim-order'));
 assert('4.1a La pestaña preventiva ofrece «Otra máquina en esta sede» en la inspección activa',
   TechnicianPreventiveRouteTab.template.includes('btn-preventive-opportunistic')
-  && TechnicianPreventiveRouteTab.template.includes('➕ Otra máquina en esta sede'));
+  && TechnicianPreventiveRouteTab.template.includes('Otra máquina en esta sede')
+  && !TechnicianPreventiveRouteTab.template.includes('➕ Otra máquina en esta sede'));
 assert('4.1b La pestaña preventiva pinta la tarjeta temporal de 30 min',
   TechnicianPreventiveRouteTab.template.includes('preventive-recent-location-card')
   && TechnicianPreventiveRouteTab.template.includes('Sede recién visitada (30 min)'));
