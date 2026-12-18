@@ -71,6 +71,10 @@ export const App = {
     isSiteAuthenticated() {
       return Boolean(store.isSiteSession && store.state.location !== null);
     },
+    /** Sesión de Técnico autenticada: oculta la barra demo y consolida la cáscara (M47, Q1). */
+    isTechnicianAuthenticated() {
+      return Boolean(store.state.user && store.state.user.role === 'TECHNICIAN' && store.state.token);
+    },
     chatToken() {
       return store.state.chatToken;
     },
@@ -274,9 +278,9 @@ export const App = {
         </div>
       </div>
 
-      <!-- Profile Selector Bar (Oculto en las vistas públicas QR y seguimiento, en la cáscara de Coordinación autenticada y en el Portal de Sede autenticado) -->
+      <!-- Profile Selector Bar (Oculto en las vistas públicas QR y seguimiento, en la cáscara de Coordinación autenticada, en el Portal de Sede autenticado y en la cáscara del Técnico autenticado) -->
       <div
-        v-if="currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated) && !(currentView === 'portal' && isSiteAuthenticated)"
+        v-if="currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated) && !(currentView === 'portal' && isSiteAuthenticated) && !(currentView === 'technician' && isTechnicianAuthenticated)"
         class="vg-profile-bar"
         style="background-color: var(--color-surface-card); border-bottom: 1px solid var(--color-hairline); padding: 8px 16px;"
       >

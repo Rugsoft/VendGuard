@@ -57,6 +57,22 @@ export const ModalDialog = {
     showCloseButton: {
       type: Boolean,
       default: true
+    },
+    /**
+     * Opt-in mobile bottom-sheet geometry (92dvh, anchored bottom below 768px).
+     * Default false preserves the legacy centred dialog for Coordinator and Site Portal (M47, QA-9).
+     */
+    mobileSheet: {
+      type: Boolean,
+      default: false
+    },
+    /**
+     * Whether pressing Escape closes the dialog. Default true preserves legacy behavior;
+     * form sheets pass false while the draft is dirty (M47, QA-9).
+     */
+    closeOnEscape: {
+      type: Boolean,
+      default: true
     }
   },
   emits: ['update:modelValue', 'close'],
@@ -176,7 +192,9 @@ export const ModalDialog = {
     handleKeyDown(event) {
       if (!this.modelValue) return;
       if (event.key === 'Escape') {
-        this.close();
+        if (this.closeOnEscape !== false) {
+          this.close();
+        }
         return;
       }
       if (event.key === 'Tab') this.trapFocus(event);
@@ -187,6 +205,7 @@ export const ModalDialog = {
       <div
         v-if="modelValue"
         class="vg-modal-backdrop"
+        :class="{ 'vg-modal-backdrop--sheet': mobileSheet }"
         style="position: fixed; inset: 0; background-color: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(2px); padding: 16px;"
         @click="handleBackdropClick"
         role="presentation"
@@ -194,15 +213,17 @@ export const ModalDialog = {
         <div
           ref="modalDialog"
           class="vg-modal"
+          :class="{ 'vg-modal-sheet-mobile': mobileSheet }"
           role="dialog"
           aria-modal="true"
           :aria-labelledby="titleId"
           tabindex="-1"
-          style="background-color: var(--color-surface-card); border-radius: var(--radius-card); box-shadow: var(--shadow-modal); width: 100%; max-height: 90vh; display: flex; flex-direction: column; border: 1px solid var(--color-hairline); outline: none; overflow: hidden;"
-          :style="{ maxWidth: maxWidthPx }"
+          style="background-color: var(--color-surface-card); border-radius: var(--radius-card); box-shadow: var(--shadow-modal); width: 100%; display: flex; flex-direction: column; border: 1px solid var(--color-hairline); outline: none; overflow: hidden;"
+          :style="{ maxWidth: maxWidthPx, maxHeight: mobileSheet ? '92dvh' : '90vh' }"
         >
           <!-- Header -->
           <div
+            class="vg-modal__header"
             style="padding: 16px 20px; border-bottom: 1px solid var(--color-hairline); display: flex; align-items: flex-start; justify-content: space-between; background-color: var(--color-surface-card);"
           >
             <div>
@@ -233,6 +254,7 @@ export const ModalDialog = {
 
           <!-- Body / Content -->
           <div
+            class="vg-modal__body"
             style="padding: 20px; overflow-y: auto; flex: 1 1 auto; font-family: var(--font-body); font-size: 14px; color: var(--color-slate); line-height: 1.5;"
           >
             <slot></slot>
@@ -241,6 +263,7 @@ export const ModalDialog = {
           <!-- Footer (Optional) -->
           <div
             v-if="$slots.footer"
+            class="vg-modal__footer"
             style="padding: 12px 20px; border-top: 1px solid var(--color-hairline); background-color: var(--color-canvas); display: flex; align-items: center; justify-content: flex-end; gap: 10px;"
           >
             <slot name="footer"></slot>
