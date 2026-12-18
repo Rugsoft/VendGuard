@@ -357,7 +357,7 @@ export const SiteGlobalCertificateModal = {
               </div>
               <div style="text-align: right;">
                 <div><strong>Fecha de Emisión:</strong> {{ formattedIssueDate }}</div>
-                <div style="margin-top: 3px; color: var(--color-ink-muted);">Parque Total Auditado: <strong>{{ machinesBreakdown.length }}</strong> máquina(s)</div>
+                <div style="margin-top: 3px; color: var(--color-ink-muted);">Parque Total Auditado: <strong>{{ machinesBreakdown.length }}</strong> {{ machinesBreakdown.length === 1 ? 'máquina' : 'máquinas' }}</div>
               </div>
             </div>
 

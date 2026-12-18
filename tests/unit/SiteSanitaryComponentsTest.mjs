@@ -256,6 +256,11 @@ const hasSemaphoreMeta = typeof tab.getSemaphoreMeta === 'function';
 const pauseMeta = hasSemaphoreMeta ? tab.getSemaphoreMeta('SEASONAL_PAUSE') : {};
 const unknownMeta = hasSemaphoreMeta ? tab.getSemaphoreMeta('ESTADO_RARO') : {};
 assert('1.15b getSemaphoreMeta maps SEASONAL_PAUSE and unknown semaphores to neutral tokens', hasSemaphoreMeta && pauseMeta.vgIcon === 'pause-circle' && pauseMeta.bg === 'var(--color-surface-1)' && pauseMeta.color === 'var(--color-ink-secondary)' && unknownMeta.vgIcon === 'info' && unknownMeta.bg === 'var(--color-surface-1)' && unknownMeta.color === 'var(--color-ink-secondary)', JSON.stringify({ pauseMeta, unknownMeta }));
+const pendingYellowMeta = hasSemaphoreMeta ? tab.getSemaphoreMeta('YELLOW', { certificate_status: null }) : {};
+const expiringYellowMeta = hasSemaphoreMeta ? tab.getSemaphoreMeta('YELLOW', { certificate_status: 'VALID' }) : {};
+const defaultYellowMeta = hasSemaphoreMeta ? tab.getSemaphoreMeta('YELLOW') : {};
+assert('1.15c getSemaphoreMeta labels a YELLOW machine without certificate as INSPECCIÓN PENDIENTE', pendingYellowMeta.label === 'INSPECCIÓN PENDIENTE' && pendingYellowMeta.vgIcon === 'clock' && pendingYellowMeta.bg === 'var(--color-warning-bg)' && pendingYellowMeta.color === 'var(--color-warning-text)', JSON.stringify(pendingYellowMeta));
+assert('1.15d getSemaphoreMeta keeps PRÓXIMA A VENCER for a YELLOW machine with certificate or without machine context', expiringYellowMeta.label === 'PRÓXIMA A VENCER' && defaultYellowMeta.label === 'PRÓXIMA A VENCER', JSON.stringify({ expiringYellowMeta, defaultYellowMeta }));
 
 // Test event emissions
 let emittedTabEvents = [];
@@ -296,6 +301,7 @@ observationsTab.statusData = { ...mockSanitaryStatus, global_status: 'CONFORME_C
 assert('1.28 isConformeConObservaciones is true without quarantine or expired machines', observationsTab.isConformeConObservaciones === true && observationsTab.hasQuarantineOrExpired === false);
 observationsTab.statusData = { ...mockSanitaryStatus, global_status: 'CONDICIONADO', has_quarantine_or_expired: true };
 assert('1.29 isConformeConObservaciones is false when the site is CONDICIONADO', observationsTab.isConformeConObservaciones === false);
+assert('1.30 template passes machine context to the semaphore badge so pending inspections do not read as expiring', sanitaryTemplate.includes('getSemaphoreMeta(mach.semaphore, mach).label') && sanitaryTemplate.includes('getSemaphoreMeta(mach.semaphore, mach).bg') && sanitaryTemplate.includes('getSemaphoreMeta(mach.semaphore, mach).vgIcon') && !sanitaryTemplate.includes('getSemaphoreMeta(mach.semaphore).label'));
 api.site.getSanitaryStatus = originalGetSanitaryStatus;
 
 // ---------------------------------------------------------------------
@@ -492,6 +498,7 @@ assert('3.5e CONFORME_CON_OBSERVACIONES badge uses warning tokens', observations
 // Template verification
 const globalTemplate = SiteGlobalCertificateModal.template;
 assert('3.5d global template uses translated machine type and verdict labels', globalTemplate.includes('machineTypeLabel(mach.machine_type)') && globalTemplate.includes('machineVerdictMeta(mach.verdict, mach.quarantine).label') && globalTemplate.includes('data-label="Tipo"') && globalTemplate.includes('vg-cert-table--global') && globalTemplate.includes('vg-cert-modal__body'));
+assert('3.5f global template pluralizes audited machines without the (s) suffix', globalTemplate.includes("machinesBreakdown.length === 1 ? 'máquina' : 'máquinas'") && !globalTemplate.includes('máquina(s)'));
 assert('3.6 Global modal template has printable container id="printable-global-cert"', globalTemplate.includes('id="printable-global-cert"'));
 assert('3.7 Global modal template mentions AUDITORÍA SANITARIA CONSOLIDADA', globalTemplate.includes('AUDITORÍA SANITARIA CONSOLIDADA'));
 assert('3.8 Global modal template has A4 print button', globalTemplate.includes('Imprimir Certificado Consolidado (A4)'));

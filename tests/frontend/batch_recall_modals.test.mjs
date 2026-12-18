@@ -126,7 +126,7 @@ assert(
 );
 assert(
   'El Service Worker sube a v39 y precachea los dos modales nuevos',
-  /const CACHE_NAME = 'vendguard-app-shell-v44'/.test(swSource)
+  /const CACHE_NAME = 'vendguard-app-shell-v45'/.test(swSource)
     && swSource.includes("'/assets/js/components/BatchRecallExecutionModal.js'")
     && swSource.includes("'/assets/js/components/BatchRecallReportModal.js'")
 );

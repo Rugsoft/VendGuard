@@ -143,7 +143,9 @@ $reqGlobalPending = new Request('GET', '/api/site/certificates/global', [], [], 
 $resGlobalPending = $router->dispatch($reqGlobalPending);
 $globalPendingData = json_decode($resGlobalPending->getBody(), true)['data'] ?? [];
 $assert("2.5.1 Dictamen global no declara CONFORME con inspección pendiente", ($globalPendingData['global_verdict'] ?? '') === 'CONFORME_CON_OBSERVACIONES');
-$assert("2.5.2 Explicación global menciona la inspección sanitaria inicial pendiente", str_contains((string)($globalPendingData['verdict_explanation'] ?? ''), 'inspección sanitaria inicial pendiente'));
+$pendingExplanation = (string)($globalPendingData['verdict_explanation'] ?? '');
+$assert("2.5.2 Explicación global menciona la inspección sanitaria inicial pendiente", str_contains($pendingExplanation, 'inspección sanitaria inicial pendiente'));
+$assert("2.5.2b Explicación global concuerda en singular y no usa «máquina(s)»", str_contains($pendingExplanation, '1 máquina tiene la inspección sanitaria inicial pendiente') && !str_contains($pendingExplanation, 'máquina(s)'));
 $pendingMachine = null;
 foreach ($globalPendingData['machines_breakdown'] ?? [] as $mb) {
     if (($mb['code'] ?? '') === 'VEND-0102') {

@@ -435,7 +435,7 @@
 
   .vg-cert-table--global td {
     display: grid;
-    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-columns: 104px minmax(0, 1fr);
     gap: 8px;
     padding: 4px 0 !important;
     text-align: left !important;
@@ -2267,7 +2267,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   .vg-navbar--site-session .vg-navbar__action-btn {
     min-width: 44px;
     min-height: 44px;
-    padding: 0 var(--spacing-sm);
+    padding: 0 4px;
     justify-content: center;
   }
 
@@ -2279,10 +2279,15 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
     clip: rect(0, 0, 0, 0);
   }
 
+  .vg-navbar--site-session .vg-navbar__actions {
+    gap: 8px 4px;
+  }
+
   .vg-navbar--site-session .vg-navbar__site-controls {
     flex: 1 1 0;
     width: auto;
     flex-wrap: nowrap;
+    gap: 4px;
   }
 
   .vg-navbar--site-session .vg-navbar__profile-select {
@@ -2292,6 +2297,8 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
     min-width: 0;
     height: 44px;
     min-height: 44px;
+    padding: 0 4px;
+    font-size: 12px;
   }
 
   /* M46 · T-M46-08: objetivos táctiles del Portal de Sede >= 44 px en móvil. */
@@ -2884,6 +2891,22 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 .vg-location-portal-tabs .vg-btn {
   flex: 0 0 auto;
   white-space: nowrap;
+}
+
+/*
+ * Tablet: las cuatro pestañas caben en una fila sin scroll horizontal entre
+ * 641 y 880 px (M46, revisión visual a 768 px). Por debajo de 641 px se
+ * mantiene el scroll horizontal con botones táctiles.
+ */
+@media (min-width: 641px) and (max-width: 880px) {
+  .vg-location-portal-tabs {
+    gap: 4px;
+  }
+
+  .vg-location-portal-tabs .vg-btn-tab {
+    padding: 8px;
+    font-size: 13px;
+  }
 }
 
 /* M46 · Tarjeta de máquina en 3 zonas, acentos laterales de estado y estrellas CSAT */

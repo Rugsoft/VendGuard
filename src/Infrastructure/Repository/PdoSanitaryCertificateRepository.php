@@ -444,22 +444,28 @@ class PdoSanitaryCertificateRepository implements SanitaryCertificateRepositoryI
         // Dictamen Global del Centro (EARS 7.2)
         if ($hasQuarantineOrExpired) {
             $globalVerdict = 'CONDICIONADO';
-            $verdictExplanation = sprintf(
-                'El centro dispone de %d máquina(s) en cuarentena sanitaria o con inspección vencida, sujetas a subsanación técnica.',
-                $issuesCount
-            );
+            $verdictExplanation = $issuesCount === 1
+                ? 'El centro dispone de 1 máquina en cuarentena sanitaria o con inspección vencida, sujeta a subsanación técnica.'
+                : sprintf(
+                    'El centro dispone de %d máquinas en cuarentena sanitaria o con inspección vencida, sujetas a subsanación técnica.',
+                    $issuesCount
+                );
         } elseif ($hasObservations) {
             $globalVerdict = 'CONFORME_CON_OBSERVACIONES';
             if ($pendingInspectionCount > 0 && $hasSecondaryObservations) {
-                $verdictExplanation = sprintf(
-                    'El centro no presenta incidencias críticas; %d máquina(s) tienen la inspección sanitaria inicial pendiente y existen observaciones secundarias de seguimiento.',
-                    $pendingInspectionCount
-                );
+                $verdictExplanation = $pendingInspectionCount === 1
+                    ? 'El centro no presenta incidencias críticas; 1 máquina tiene la inspección sanitaria inicial pendiente y existen observaciones secundarias de seguimiento.'
+                    : sprintf(
+                        'El centro no presenta incidencias críticas; %d máquinas tienen la inspección sanitaria inicial pendiente y existen observaciones secundarias de seguimiento.',
+                        $pendingInspectionCount
+                    );
             } elseif ($pendingInspectionCount > 0) {
-                $verdictExplanation = sprintf(
-                    'El centro no presenta incidencias críticas; %d máquina(s) tienen la inspección sanitaria inicial pendiente de realización.',
-                    $pendingInspectionCount
-                );
+                $verdictExplanation = $pendingInspectionCount === 1
+                    ? 'El centro no presenta incidencias críticas; 1 máquina tiene la inspección sanitaria inicial pendiente de realización.'
+                    : sprintf(
+                        'El centro no presenta incidencias críticas; %d máquinas tienen la inspección sanitaria inicial pendiente de realización.',
+                        $pendingInspectionCount
+                    );
             } else {
                 $verdictExplanation = 'Todas las máquinas cumplen los estándares normativos críticos con observaciones secundarias de seguimiento.';
             }

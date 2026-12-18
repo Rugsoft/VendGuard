@@ -867,6 +867,27 @@ async function runViewport(surface, viewport) {
         overflow: style.overflow
       };
     });
+    let selectTextFit = null;
+    if (select) {
+      const clone = select.cloneNode(true);
+      clone.removeAttribute('data-testid');
+      clone.setAttribute('aria-hidden', 'true');
+      clone.style.position = 'absolute';
+      clone.style.visibility = 'hidden';
+      clone.style.width = 'auto';
+      clone.style.maxWidth = 'none';
+      clone.style.flex = 'none';
+      clone.style.minWidth = '0';
+      select.parentNode.appendChild(clone);
+      const needed = Number(clone.getBoundingClientRect().width.toFixed(1));
+      clone.remove();
+      const selected = select.options[select.selectedIndex] ? select.options[select.selectedIndex].text : '';
+      selectTextFit = {
+        needed,
+        actual: Number(select.getBoundingClientRect().width.toFixed(1)),
+        selectedText: selected.trim()
+      };
+    }
     return {
       profileBar: profileBar === null || getComputedStyle(profileBar).display === 'none' ? null : profileBar.className,
       navbarSite: navbar ? navbar.classList.contains('vg-navbar--site-session') : false,
@@ -883,6 +904,7 @@ async function runViewport(surface, viewport) {
       tabsStyle: styles(document.querySelector('.vg-location-portal-tabs')),
       tabButtons: tabs.map(rectOf),
       select: select ? { value: select.value, rect: rectOf(select), display: getComputedStyle(select).display } : null,
+      selectTextFit,
       guide: guide ? rectOf(guide) : null,
       guideLabel: guide ? (guide.getAttribute('aria-label') || guide.getAttribute('title') || '') : '',
       hasCompactLabel: guide ? guide.querySelector('.vg-navbar__compact-label') !== null : false,
@@ -935,11 +957,25 @@ async function runViewport(surface, viewport) {
       && shell.tabsRect.width > 0,
     formatDetails(shell.tabsRect)
   );
-  if (!wide) {
+  if (wide) {
+    assert(
+      `${viewport.id} · las 4 pestañas caben en su banda sin scroll horizontal en tableta/escritorio`,
+      shell.tabsRect.scrollWidth <= shell.tabsRect.clientWidth + 1
+        && shell.tabButtons.every((rect) => rect.right <= shell.tabsRect.right + 1),
+      formatDetails({ scrollWidth: shell.tabsRect.scrollWidth, clientWidth: shell.tabsRect.clientWidth, tabs: shell.tabButtons })
+    );
+  } else {
     assert(
       `${viewport.id} · pestañas desplazables horizontalmente a 360 px (scrollWidth > clientWidth)`,
       shell.tabsRect.scrollWidth > shell.tabsRect.clientWidth,
       formatDetails({ scrollWidth: shell.tabsRect.scrollWidth, clientWidth: shell.tabsRect.clientWidth })
+    );
+    assert(
+      `${viewport.id} · selector de perfil muestra «Responsable Sede» completo sin recorte`,
+      shell.selectTextFit !== null
+        && shell.selectTextFit.selectedText.includes('Responsable Sede')
+        && shell.selectTextFit.actual + 0.5 >= shell.selectTextFit.needed,
+      formatDetails(shell.selectTextFit)
     );
     assert(
       `${viewport.id} · botones compactos de barra (Ayuda, Credenciales, Salir) >= 44 px y dentro del viewport`,
@@ -956,7 +992,9 @@ async function runViewport(surface, viewport) {
         && shell.compactLabels.every((label) => label.position === 'absolute' && (label.clip !== 'auto' || label.width === '1px')),
       formatDetails({ hasCompactLabel: shell.hasCompactLabel, labels: shell.compactLabels })
     );
-  } else {
+  }
+
+  if (wide) {
     assert(
       `${viewport.id} · barra consolidada de escritorio muestra acciones con etiqueta visible`,
       shell.guide !== null && shell.credentials !== null && shell.logout !== null
@@ -1152,6 +1190,7 @@ async function runViewport(surface, viewport) {
       wrapRight: Number(rect.right.toFixed(1)),
       scrollWidth: wrap.scrollWidth,
       clientWidth: wrap.clientWidth,
+      tableText: (wrap.innerText || '').replace(/\\s+/g, ' ').trim(),
       globalButton: globalButton !== undefined
     };
   })()`);
@@ -1166,6 +1205,13 @@ async function runViewport(surface, viewport) {
       && sanitaryTable.wrapLeft >= -0.5 && sanitaryTable.wrapRight <= viewport.width + 0.5
       && sanitaryTable.globalButton,
     formatDetails(sanitaryTable)
+  );
+  assert(
+    `${viewport.id} · máquina pendiente de inspección inicial muestra INSPECCIÓN PENDIENTE y no PRÓXIMA A VENCER`,
+    sanitaryTable.tableText.includes('INSPECCIÓN PENDIENTE')
+      && !sanitaryTable.tableText.includes('PRÓXIMA A VENCER')
+      && !sanitaryTable.tableText.includes('PENDIENTE_INSPECCION'),
+    formatDetails({ text: sanitaryTable.tableText.slice(0, 320) })
   );
   if (!wide) {
     assert(
@@ -1423,6 +1469,23 @@ async function runViewport(surface, viewport) {
     const table = cert.querySelector('.vg-cert-table--global');
     const thead = table ? table.querySelector('thead') : null;
     const rows = table ? [...table.querySelectorAll('tbody tr')] : [];
+    const detailCell = table ? table.querySelector('tbody td[data-label="Detalle / Observaciones"]') : null;
+    let detailLabel = null;
+    if (detailCell) {
+      const cellStyle = getComputedStyle(detailCell);
+      const beforeStyle = getComputedStyle(detailCell, '::before');
+      const firstTrack = parseFloat((cellStyle.gridTemplateColumns || '').split(' ')[0]);
+      const beforeWidth = parseFloat(beforeStyle.width);
+      const columnWidth = Number((Number.isFinite(beforeWidth) ? beforeWidth : (firstTrack || 0)).toFixed(1));
+      const context = document.createElement('canvas').getContext('2d');
+      context.font = beforeStyle.fontStyle + ' ' + beforeStyle.fontWeight + ' ' + beforeStyle.fontSize + ' ' + beforeStyle.fontFamily;
+      const widestWord = Math.max(...'Detalle / Observaciones'.split(' ').map((word) => context.measureText(word).width));
+      detailLabel = {
+        columnWidth,
+        widestWord: Number(widestWord.toFixed(1)),
+        label: beforeStyle.content
+      };
+    }
     const text = (cert.innerText || '').replace(/\\s+/g, ' ').trim();
     return {
       found: true,
@@ -1433,6 +1496,7 @@ async function runViewport(surface, viewport) {
       theadDisplay: thead ? getComputedStyle(thead).display : null,
       rows: rows.length,
       rowWidths: rows.map((row) => Number(row.getBoundingClientRect().width.toFixed(1))),
+      detailLabel,
       text
     };
   })()`);
@@ -1449,7 +1513,9 @@ async function runViewport(surface, viewport) {
       && !globalLayout.text.includes('PERISHABLE_FOOD')
       && !globalLayout.text.includes('SNACKS')
       && globalLayout.text.includes('NO CONFORME')
-      && !globalLayout.text.includes('NO_CONFORME'),
+      && !globalLayout.text.includes('NO_CONFORME')
+      && globalLayout.text.includes('2 máquinas')
+      && !globalLayout.text.includes('máquina(s)'),
     formatDetails(globalLayout)
   );
   if (!wide) {
@@ -1458,6 +1524,12 @@ async function runViewport(surface, viewport) {
       globalLayout.theadDisplay === 'none'
         && globalLayout.rowWidths.every((width) => width <= globalLayout.page.width + 1),
       formatDetails({ theadDisplay: globalLayout.theadDisplay, rowWidths: globalLayout.rowWidths, page: globalLayout.page })
+    );
+    assert(
+      `${viewport.id} · etiqueta «Detalle / Observaciones» cabe en su columna sin partir palabras`,
+      globalLayout.detailLabel !== null
+        && globalLayout.detailLabel.columnWidth >= globalLayout.detailLabel.widestWord + 0.5,
+      formatDetails(globalLayout.detailLabel)
     );
   }
 

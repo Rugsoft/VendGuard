@@ -104,7 +104,7 @@ export const SiteSanitaryStatusTab = {
       this.searchQuery = '';
     },
 
-    getSemaphoreMeta(semaphore) {
+    getSemaphoreMeta(semaphore, machine = null) {
       switch (semaphore) {
         case 'GREEN':
           return {
@@ -114,14 +114,20 @@ export const SiteSanitaryStatusTab = {
             bg: 'var(--color-success-bg)',
             border: 'var(--color-success-border)'
           };
-        case 'YELLOW':
+        case 'YELLOW': {
+          const pendingInitialInspection = machine !== null
+            && typeof machine === 'object'
+            && (machine.certificate_status === null
+              || machine.certificate_status === undefined
+              || machine.certificate_status === '');
           return {
-            label: 'PRÓXIMA A VENCER',
+            label: pendingInitialInspection ? 'INSPECCIÓN PENDIENTE' : 'PRÓXIMA A VENCER',
             vgIcon: 'clock',
             color: 'var(--color-warning-text)',
             bg: 'var(--color-warning-bg)',
             border: 'var(--color-warning-border)'
           };
+        }
         case 'RED':
           return {
             label: 'VENCIDA',
@@ -157,8 +163,8 @@ export const SiteSanitaryStatusTab = {
       }
     },
 
-    getSemaphoreBadge(semaphore) {
-      return this.getSemaphoreMeta(semaphore);
+    getSemaphoreBadge(semaphore, machine = null) {
+      return this.getSemaphoreMeta(semaphore, machine);
     },
 
     formatDate(dateStr) {
@@ -467,13 +473,13 @@ export const SiteSanitaryStatusTab = {
                     fontSize: 'var(--font-size-caption)',
                     fontWeight: '700',
                     letterSpacing: '0.03em',
-                    backgroundColor: getSemaphoreMeta(mach.semaphore).bg,
-                    color: getSemaphoreMeta(mach.semaphore).color,
-                    border: '1px solid ' + getSemaphoreMeta(mach.semaphore).border
+                    backgroundColor: getSemaphoreMeta(mach.semaphore, mach).bg,
+                    color: getSemaphoreMeta(mach.semaphore, mach).color,
+                    border: '1px solid ' + getSemaphoreMeta(mach.semaphore, mach).border
                   }"
                 >
-                  <VgIcon :name="getSemaphoreMeta(mach.semaphore).vgIcon" size="sm" />
-                  <span>{{ getSemaphoreMeta(mach.semaphore).label }}</span>
+                  <VgIcon :name="getSemaphoreMeta(mach.semaphore, mach).vgIcon" size="sm" />
+                  <span>{{ getSemaphoreMeta(mach.semaphore, mach).label }}</span>
                 </span>
                 <div v-if="mach.notice" style="font-size: var(--font-size-caption); color: var(--color-error-text); margin-top: 4px; font-weight: 600;">
                   {{ mach.notice }}

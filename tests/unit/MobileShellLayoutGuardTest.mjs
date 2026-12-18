@@ -204,9 +204,24 @@ assert(
   css.includes('.vg-cert-modal__body')
     && css.includes('.vg-cert-table--global')
     && /@media screen and \(max-width: 640px\)\s*\{[\s\S]*?\.vg-cert-table--global thead\s*\{[^}]*display:\s*none/.test(css)
-    && /\.vg-cert-table--global td\s*\{[^}]*grid-template-columns:\s*88px minmax\(0, 1fr\)/.test(css)
+    && /\.vg-cert-table--global td\s*\{[^}]*grid-template-columns:\s*104px minmax\(0, 1fr\)/.test(css)
     && /\.vg-cert-table--items th:last-child\s*\{[^}]*width:\s*96px/.test(css),
   'responsive certificate CSS rules missing'
+);
+
+assert(
+  '1.20 Tablet tabs tighten gap, padding and font so all four fit without horizontal scroll',
+  /@media \(min-width: 641px\) and \(max-width: 880px\)\s*\{[\s\S]*?\.vg-location-portal-tabs\s*\{[^}]*gap:\s*4px;[\s\S]*?\.vg-location-portal-tabs\s+\.vg-btn-tab\s*\{[^}]*padding:\s*8px;[^}]*font-size:\s*13px;/.test(css),
+  'tablet tabs media query missing'
+);
+
+assert(
+  '1.21 Mobile site navbar gives the profile selector full-label width with compact gaps and 12px text',
+  /\.vg-navbar--site-session\s+\.vg-navbar__actions\s*\{[^}]*gap:\s*8px 4px;/.test(css)
+    && /\.vg-navbar--site-session\s+\.vg-navbar__site-controls\s*\{[^}]*gap:\s*4px;/.test(css)
+    && /\.vg-navbar--site-session\s+\.vg-navbar__profile-select\s*\{[^}]*padding:\s*0 4px;[^}]*font-size:\s*12px;/.test(css)
+    && /\.vg-navbar--site-session\s+\.vg-navbar__action-btn\s*\{[^}]*padding:\s*0 4px;/.test(css),
+  'mobile profile selector density rules missing'
 );
 
 console.log(`\n${assertions - failures}/${assertions} assertions passed.`);
