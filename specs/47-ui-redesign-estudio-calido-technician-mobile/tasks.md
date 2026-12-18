@@ -2,7 +2,7 @@
 
 **Módulo:** `47-ui-redesign-estudio-calido-technician-mobile` (Oleada 3 · Enfoque A + Híbrido «En curso ahora» en 3 Bloques)
 **Versión:** 1.2 (Alineado con `spec.md` v1.2, `plan.md` v1.2 y contrato técnico v1.2: `D1`–`D6`, `C1`–`C7`, `Q1`–`Q6`, `QA-1`–`QA-16`, `K1`–`K3`)<br>
-**Estado:** v1.2 · Puerta SDD Fase 2 superada · Pendiente de ejecución (`0/10` tareas)<br>
+**Estado:** v1.2 · Puerta SDD Fase 2 superada · En ejecución (`1/10` tareas)<br>
 **Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG AA y Deuda Cromática
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -25,7 +25,7 @@ flowchart LR
 
 | Tarea | Bloque | Descripción Resumida | Estado |
 | :--- | :---: | :--- | :---: |
-| **`T-M47-01`** | B1 | Ampliación `VgIcon.js` (`61` → `66`: `navigation`, `more-horizontal`, `square`, `wifi`, `wifi-off`), `public/sw.js` (`v45` → `v46`), `VgIconTest.mjs`, `OfflinePwaAssetsAndUiGuardTest.mjs` §2.3b y las 9 suites congeladas de versión SW | ⬜ Pendiente |
+| **`T-M47-01`** | B1 | Ampliación `VgIcon.js` (`61` → `66`: `navigation`, `more-horizontal`, `square`, `wifi`, `wifi-off`), `public/sw.js` (`v45` → `v46`), `VgIconTest.mjs`, `OfflinePwaAssetsAndUiGuardTest.mjs` §2.3b y las 9 suites congeladas de versión SW | ✅ Completada |
 | **`T-M47-02`** | B1 | Shell global móvil: `App.js` (`isTechnicianAuthenticated`), `AppNavbar.js` (`Q1`, `QA-15` compacto `360 px` con badge de cola), `ModalDialog.js` (`mobileSheet`, `closeOnEscape`, `QA-9`) y `styles.css` (shell una mano, barra inferior fija `< 768 px` / superior `>= 768 px`, «En curso ahora», tarjeta podada, hojas `92dvh`, inputs `>= 16 px`, `scroll-margin`) | ⬜ Pendiente |
 | **`T-M47-03`** | B1 | Núcleo Técnico (`0` hex / `0` emojis): `TechnicianRouteView.js` (`87/63` → `0/0`) y `OfflineSyncTrayModal.js` (`0/7` → `0/0`, tira `44 px` `Q3`, sanitización `QA-8`, guardas L462–469 `QA-12`, §5.4 `QA-2`) + alineación de `TechnicianRouteViewTest.mjs`, `TechnicianMyHoursModalTest.mjs`, `TechnicianStopCommentsBadgeTest.mjs`, `technician_and_coordinator_synergy.test.mjs`, `OpportunisticFrontendIntegrationTest.mjs` | ⬜ Pendiente |
 | **`T-M47-04`** | B2 | Bloque 2a (`187` hex / `59` emojis → `0/0`): `TechnicianPreventiveRouteTab.js` (`77/34`), `TechnicianChecklistModal.js` (`72/17`), `TechnicianReinspectionModal.js` (`38/8`) + `OpportunisticFrontendIntegrationTest.mjs` L309 y suites preventivas/checklist | ⬜ Pendiente |
@@ -40,7 +40,7 @@ flowchart LR
 
 ## Detalle de Tareas
 
-- [ ] **T-M47-01 · Ampliación de `VgIcon.js` (`61` → `66`) y Service Worker `public/sw.js` (`v45` → `v46`)**
+- [x] **T-M47-01 · Ampliación de `VgIcon.js` (`61` → `66`) y Service Worker `public/sw.js` (`v45` → `v46`)**
   - **Requisitos:** `RF-04.2`, `RF-05.1`, `RF-06.2`, `D5`, `D6`, `QA-1`, `QA-2`.
   - **Ficheros:**
     - Modificar: `public/assets/js/components/VgIcon.js`, `public/sw.js`.
@@ -54,6 +54,7 @@ flowchart LR
   - **Comando de verificación:**
     `node --test tests/unit/VgIconTest.mjs tests/unit/OfflinePwaAssetsAndUiGuardTest.mjs tests/frontend/batch_recall_modals.test.mjs tests/frontend/coordinator_product_loading_tab.test.mjs tests/frontend/restocker_route_view.test.mjs tests/frontend/restocking_bi_tab.test.mjs tests/frontend/site_service_history_tab.test.mjs tests/frontend/unit_economics_bi_tab.test.mjs tests/unit/eva_dts_offline_queue.test.mjs tests/unit/N8nChatScopeTest.mjs tests/unit/usage_wear_offline_queue.test.mjs`
   - **Riesgo estimado:** Bajo (`Risk: none` — solo adición al final de `VG_ICON_PATHS` y bump de versión SW alineado en todas las suites).
+  - **Cierre (2026-12-18):** RED observado antes de editar producción: `node --test` exit `1` con fallos en `VgIconTest.mjs` 27/30 (2.1 `catalog=61`, 2.1d y 2.1e), `OfflinePwaAssetsAndUiGuardTest.mjs` 46/47 (2.3b esperaba `vendguard-app-shell-v45`) y las 9 suites congeladas (1 fallo en `batch_recall_modals`, `coordinator_product_loading_tab`, `restocking_bi_tab`, `site_service_history_tab`, `unit_economics_bi_tab`, `eva_dts_offline_queue`, `N8nChatScopeTest`, `usage_wear_offline_queue`; 2 fallos en `restocker_route_view`). GREEN: `VgIcon.js` conserva en orden los 61 iconos M44–M46 y añade al final `navigation`, `more-horizontal`, `square`, `wifi` y `wifi-off` (`66` iconos, SVG `24×24`, `stroke="currentColor"`, `0` hex, `0` emojis); `public/sw.js` eleva `CACHE_NAME` a `'vendguard-app-shell-v46'`; `VgIconTest.mjs` añade `M47_ICON_NAMES` y aserciones 2.1/2.1d/2.1e (66 nombres), `OfflinePwaAssetsAndUiGuardTest.mjs` §2.3b y las 9 suites congeladas pasan a `v46`. Evidencia: `VgIconTest.mjs` **30/30**; `OfflinePwaAssetsAndUiGuardTest.mjs` **47/47**; suites congeladas **25/25, 82/82, 279/279, 58/58, 38/38, 52/52, 26/26, 38/38, 29/29**; `node --check` en `VgIcon.js` y `sw.js` limpio; `git diff --check` limpio; 0 cambios en `src/`, `database/`, `OfflineStorage.js` y `OfflineSyncManager.js`; 0 dependencias.
 
 - [ ] **T-M47-02 · Shell global móvil (`App.js`, `AppNavbar.js`, `ModalDialog.js`) y CSS mobile-first «Estudio Cálido» (`styles.css`)**
   - **Requisitos:** `RF-01.1`, `RF-01.2`, `RF-01.3`, `RF-02`, `RF-03.3`, `RNF-01`, `RNF-03`, `RNF-05`, `D1`, `C2`, `C7`, `Q1`, `Q4`, `QA-3`, `QA-4`, `QA-9`, `QA-13`, `QA-15`.

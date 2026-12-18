@@ -32,8 +32,9 @@ function icon(...paths) {
  * Catalog of line icons from the technical contract §3.
  * The 26 canonical M44 names (including the aliases `slash` / `x-circle` and
  * `panel-left-close` / `menu`) stay intact at the head; M45 (T-M45-03) appends
- * 33 consolidated semantic icons and M46 (T-M46-01) appends `coffee` and
- * `cup-soda` for 61 names in total.
+ * 33 consolidated semantic icons, M46 (T-M46-01) appends `coffee` and
+ * `cup-soda`, and M47 (T-M47-01) appends `navigation`, `more-horizontal`,
+ * `square`, `wifi` and `wifi-off` for 66 names in total.
  */
 export const VG_ICON_PATHS = Object.freeze({
   'alert-triangle': icon(
@@ -333,6 +334,32 @@ export const VG_ICON_PATHS = Object.freeze({
     'M5 8h14',
     'M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0',
     'm12 8 1-6h2'
+  ),
+  navigation: icon(
+    'M3 11 22 2l-9 19-2-8-8-2Z'
+  ),
+  'more-horizontal': icon(
+    'M5 12h.01',
+    'M12 12h.01',
+    'M19 12h.01'
+  ),
+  square: icon(
+    'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z'
+  ),
+  wifi: icon(
+    'M12 20h.01',
+    'M2 8.82a15 15 0 0 1 20 0',
+    'M5 12.859a10 10 0 0 1 14 0',
+    'M8.5 16.429a5 5 0 0 1 7 0'
+  ),
+  'wifi-off': icon(
+    'M12 20h.01',
+    'M8.5 16.429a5 5 0 0 1 7 0',
+    'M5 12.859a10 10 0 0 1 5.17-2.69',
+    'M19 12.859a10 10 0 0 0-2.007-1.523',
+    'M2 8.82a15 15 0 0 1 4.177-2.643',
+    'M22 8.82a15 15 0 0 0-11.288-3.764',
+    'm2 2 20 20'
   )
 });
 
