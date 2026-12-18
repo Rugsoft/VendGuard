@@ -357,13 +357,22 @@ export const MACHINE_TYPE_LABELS = Object.freeze({
   COMBO: 'Máquina Mixta'
 });
 
-/** Friendly icon per machine type (presentation only). */
+/** Friendly icon per machine type (presentation only). Preserved intact for Waves 3-5. */
 export const MACHINE_TYPE_ICONS = Object.freeze({
   HOT_DRINKS: '☕',
   COLD_DRINKS: '🥤',
   SNACKS: '🥨',
   PERISHABLE_FOOD: '🥪',
   COMBO: '📦'
+});
+
+/** «Estudio Cálido» VgIcon catalog name per machine type (M46 additive bridge, Q2). */
+export const MACHINE_TYPE_VG_ICONS = Object.freeze({
+  HOT_DRINKS: 'coffee',
+  COLD_DRINKS: 'cup-soda',
+  SNACKS: 'package',
+  PERISHABLE_FOOD: 'snowflake',
+  COMBO: 'layout-grid'
 });
 
 /** Sanitary rule: only PERISHABLE_FOOD machines carry the food-risk SLA. */
@@ -416,30 +425,35 @@ export const INCIDENT_CATEGORIES = Object.freeze([
     value: 'TEMPERATURE_COLD',
     label: 'Temperatura / Pérdida de frío',
     description: 'Fallo en motor frigorífico o máquina marcando temperatura alta.',
-    icon: '❄️'
+    icon: '❄️',
+    vgIcon: 'snowflake'
   }),
   Object.freeze({
     value: 'PAYMENT_SYSTEM',
     label: 'Fallo en medios de pago',
     description: 'No acepta monedas, tarjeta bancaria o billetero atascado.',
-    icon: '💳'
+    icon: '💳',
+    vgIcon: 'coins'
   }),
   Object.freeze({
     value: 'PRODUCT_JAM',
     label: 'Atasco de producto en espiral',
     description: 'El motor gira pero el producto queda atrapado en el carril.',
-    icon: '⚠️'
+    icon: '⚠️',
+    vgIcon: 'alert-triangle'
   }),
   Object.freeze({
     value: 'ELECTRICAL_OFF',
     label: 'Máquina apagada / Sin suministro',
     description: 'Pantalla apagada, sin iluminación ni respuesta eléctrica.',
-    icon: '🔌'
+    icon: '🔌',
+    vgIcon: 'zap'
   }),
   Object.freeze({
     value: 'OTHER',
     label: 'Otro motivo',
     description: 'Cualquier otra anomalía no clasificada anteriormente.',
-    icon: '📝'
+    icon: '📝',
+    vgIcon: 'pencil'
   })
 ]);

@@ -1,7 +1,7 @@
 /**
  * VendGuard - Frontend Test Suite (site_service_history_tab.test.mjs)
  *
- * Certifica la pestaña «🏛️ Histórico y Albaranes» del Portal de Sede (Módulo 43):
+ * Certifica la pestaña «Histórico y Albaranes» del Portal de Sede (Módulo 43):
  *   1. Mes `YYYY-MM`, carga de listado y resumen, y filtros canónicos.
  *   2. Cinco KPI, banner sanitario Art. II, etiquetas L1 y CANCELLED.
  *   3. Conmutador `month=all` sin perder el resumen del mes.
@@ -65,6 +65,7 @@ const reportModalSource = read('public/assets/js/components/SiteMonthlySlaReport
 const portalSource = read('public/assets/js/views/LocationPortalView.js');
 const machineCardSource = read('public/assets/js/components/MachineCard.js');
 const serviceSheetSource = read('public/assets/js/components/ServiceSheetModal.js');
+const satisfactionSurveySource = read('public/assets/js/components/SatisfactionSurveyModal.js');
 const swSource = read('public/sw.js');
 const cssSource = read('public/assets/css/service-sheet.css');
 
@@ -533,7 +534,8 @@ async function runTests() {
     '6.1 LocationPortalView registra la cuarta pestaña y su componente',
     LocationPortalView.components?.LocationServiceHistoryTab === LocationServiceHistoryTab
       && LocationPortalView.template.includes('data-testid="location-portal-tab-history"')
-      && LocationPortalView.template.includes('🏛️ Histórico y Albaranes')
+      && LocationPortalView.template.includes('Histórico y Albaranes')
+      && LocationPortalView.template.includes('<VgIcon name="clock"')
       && LocationPortalView.template.includes('<LocationServiceHistoryTab />')
   );
   assert(
@@ -546,7 +548,7 @@ async function runTests() {
     '6.3 El Service Worker precachea los dos componentes y sube a v40',
     swSource.includes('/assets/js/components/LocationServiceHistoryTab.js')
       && swSource.includes('/assets/js/components/SiteMonthlySlaReportModal.js')
-      && /const CACHE_NAME = 'vendguard-app-shell-v42'/.test(swSource)
+      && /const CACHE_NAME = 'vendguard-app-shell-v45'/.test(swSource)
   );
   assert(
     '6.4 La impresión A4 cubre el informe y no deja páginas en blanco',
@@ -586,6 +588,45 @@ async function runTests() {
     '6.7 El albarán conserva el selector de visitas históricas',
     serviceSheetSource.includes('data-testid="service-sheet-selector"')
       && serviceSheetSource.includes('history.length > 1')
+  );
+  assert(
+    '6.8 Histórico e informe usan <VgIcon> y quedan en 0 emojis ejecutables',
+    Boolean(LocationServiceHistoryTab.components?.VgIcon)
+      && Boolean(SiteMonthlySlaReportModal.components?.VgIcon)
+      && historyTabSource.includes('<VgIcon name="printer"')
+      && historyTabSource.includes('<VgIcon name="file-text"')
+      && historyTabSource.includes('<VgIcon name="thermometer"')
+      && reportModalSource.includes('<VgIcon name="printer"')
+      && reportModalSource.includes('<VgIcon name="alert-triangle"')
+      && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(historyTabSource)
+      && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(reportModalSource)
+  );
+  assert(
+    '6.9 Histórico e informe adoptan primitivas M45 preservando A4 y window.print()',
+    historyTabSource.includes('vg-subtab-header')
+      && historyTabSource.includes('vg-table-wrap')
+      && historyTabSource.includes('vg-table')
+      && historyTabSource.includes('vg-num')
+      && historyTabSource.includes('vg-empty-state')
+      && reportModalSource.includes('vg-inline-note')
+      && reportModalSource.includes('Imprimir / guardar como PDF')
+      && reportModalSource.includes('window.print()')
+      && !/#[0-9a-fA-F]{3,8}\b/.test(historyTabSource)
+      && !/#[0-9a-fA-F]{3,8}\b/.test(reportModalSource)
+  );
+  assert(
+    '6.10 El informe conserva data-testid="report-print" y la hoja A4 de service-sheet.css',
+    SiteMonthlySlaReportModal.template.includes('data-testid="report-print"')
+      && SiteMonthlySlaReportModal.template.includes('vg-sla-report__paper')
+      && cssSource.includes('.vg-sla-report__paper')
+  );
+  assert(
+    '6.11 La encuesta CSAT usa VgIcon star activo y .vg-textarea (QA-12)',
+    satisfactionSurveySource.includes('<VgIcon name="star" size="sm"')
+      && satisfactionSurveySource.includes('vg-csat-star--active')
+      && satisfactionSurveySource.includes('value <= rating')
+      && satisfactionSurveySource.includes('class="vg-textarea"')
+      && !/\p{Extended_Pictographic}|★/u.test(satisfactionSurveySource)
   );
 
   console.log('\n======================================================================');

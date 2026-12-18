@@ -38,6 +38,7 @@ import {
   BADGE_STATUS_PALETTE,
   MACHINE_TYPE_LABELS,
   MACHINE_TYPE_ICONS,
+  MACHINE_TYPE_VG_ICONS,
   normalizeBadgeKey,
   resolveBadgeConfig,
   isPerishableMachineType,
@@ -309,6 +310,37 @@ assert('7.5 MACHINE_TYPE_LABELS + icons mirror the pre-extraction dictionary',
   MACHINE_TYPE_LABELS.HOT_DRINKS === 'Café / Calientes' && MACHINE_TYPE_LABELS.SNACKS === 'Snacks y Aperitivos' &&
   MACHINE_TYPE_LABELS.COMBO === 'Máquina Mixta' &&
   MACHINE_TYPE_ICONS.PERISHABLE_FOOD === '🥪' && MACHINE_TYPE_ICONS.COMBO === '📦');
+
+assert('7.6 MACHINE_TYPE_VG_ICONS maps the five machine types to frozen VgIcon names',
+  Object.isFrozen(MACHINE_TYPE_VG_ICONS) &&
+  Object.keys(MACHINE_TYPE_VG_ICONS).length === 5 &&
+  MACHINE_TYPE_VG_ICONS.HOT_DRINKS === 'coffee' &&
+  MACHINE_TYPE_VG_ICONS.COLD_DRINKS === 'cup-soda' &&
+  MACHINE_TYPE_VG_ICONS.SNACKS === 'package' &&
+  MACHINE_TYPE_VG_ICONS.PERISHABLE_FOOD === 'snowflake' &&
+  MACHINE_TYPE_VG_ICONS.COMBO === 'layout-grid',
+  JSON.stringify(MACHINE_TYPE_VG_ICONS));
+
+assert('7.7 MACHINE_TYPE_ICONS stays intact for Waves 3-5 (additive bridge only)',
+  Object.isFrozen(MACHINE_TYPE_ICONS) &&
+  MACHINE_TYPE_ICONS.HOT_DRINKS === '☕' && MACHINE_TYPE_ICONS.COLD_DRINKS === '🥤' &&
+  MACHINE_TYPE_ICONS.SNACKS === '🥨' && MACHINE_TYPE_ICONS.PERISHABLE_FOOD === '🥪' &&
+  MACHINE_TYPE_ICONS.COMBO === '📦');
+
+const EXPECTED_CATEGORY_VG_ICONS = Object.freeze({
+  TEMPERATURE_COLD: 'snowflake',
+  PAYMENT_SYSTEM: 'coins',
+  PRODUCT_JAM: 'alert-triangle',
+  ELECTRICAL_OFF: 'zap',
+  OTHER: 'pencil'
+});
+
+assert('7.8 INCIDENT_CATEGORIES declare vgIcon per category and preserve legacy .icon',
+  INCIDENT_CATEGORIES.length === 5 &&
+  INCIDENT_CATEGORIES.every(entry => Object.isFrozen(entry)
+    && typeof entry.icon === 'string' && entry.icon.length > 0
+    && entry.vgIcon === EXPECTED_CATEGORY_VG_ICONS[entry.value]),
+  JSON.stringify(INCIDENT_CATEGORIES.map(entry => ({ value: entry.value, vgIcon: entry.vgIcon, icon: entry.icon }))));
 
 // ---------------------------------------------------------------------
 // TEST GROUP 8: Badge resolvers (IncidentBadge / MachineCard consumers)

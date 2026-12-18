@@ -69,8 +69,13 @@ const HEX_PATTERN = /#[0-9a-fA-F]{3,8}\b/g;
  * `CoordinatorSparePartsTab`, `AuditLogViewer`, `MetricBreakdownTable`, `MetricCards`,
  * `ExecutiveReportModal` y `CoordinatorDashboardView`) migran a tokens CSS sin
  * fallbacks hex; el contador baja a **903** y el techo lo acompaña.
+ *
+ * Noveno tramo (17/12, Módulo 46 · T-M46-05): los 3 últimos componentes con deuda
+ * hex del Portal de Sede (`IncidentReportModal`, `ImagePreview` y `ReopenTicketModal`)
+ * migran a tokens CSS y dejan los 12 archivos exclusivos de la sede en 0 hex; el
+ * contador baja a **531** y el techo lo acompaña.
  */
-const CEILING = 903;
+const CEILING = 531;
 
 let assertions = 0;
 let failures = 0;

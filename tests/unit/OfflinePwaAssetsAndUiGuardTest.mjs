@@ -152,8 +152,8 @@ assert(
     && shellSet.has('/assets/js/components/OfflineSyncTrayModal.js')
 );
 assert(
-  '2.3b El shell v42 precachea el catálogo VgIcon.js y ChartTheme.js, y sube la caché a v42',
-  /const CACHE_NAME = 'vendguard-app-shell-v42'/.test(swSource)
+  '2.3b El shell v45 precachea el catálogo VgIcon.js y ChartTheme.js, y sube la caché a v45',
+  /const CACHE_NAME = 'vendguard-app-shell-v45'/.test(swSource)
     && shellSet.has('/assets/js/components/VgIcon.js')
     && shellSet.has('/assets/js/utils/ChartTheme.js')
 );

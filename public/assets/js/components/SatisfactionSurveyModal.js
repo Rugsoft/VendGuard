@@ -31,6 +31,7 @@
  */
 
 import { api } from '../api.js';
+import { VgIcon } from './VgIcon.js';
 
 /** Clave del error con el que el servidor retira el episodio ya valorado. */
 const ALREADY_SUBMITTED_CODE = 'SURVEY_ALREADY_SUBMITTED';
@@ -40,6 +41,7 @@ const COMMENT_MAX_LENGTH = 500;
 
 export const SatisfactionSurveyModal = {
   name: 'SatisfactionSurveyModal',
+  components: { VgIcon },
   props: {
     /** Si el modal está visible. El padre manda; el componente solo avisa. */
     isOpen: {
@@ -192,6 +194,7 @@ export const SatisfactionSurveyModal = {
       @click.self="close"
     >
       <section
+        class="vg-modal-section"
         role="dialog"
         aria-modal="true"
         aria-labelledby="csat-modal-title"
@@ -256,7 +259,13 @@ export const SatisfactionSurveyModal = {
                   :aria-label="value === 1 ? '1 estrella' : value + ' estrellas'"
                   :disabled="submitting"
                 />
-                <span aria-hidden="true">★</span>
+                <span
+                  class="vg-csat-star"
+                  :class="{ 'vg-csat-star--active': value <= rating }"
+                  aria-hidden="true"
+                >
+                  <VgIcon name="star" size="sm" />
+                </span>
               </label>
             </div>
           </fieldset>
@@ -274,7 +283,7 @@ export const SatisfactionSurveyModal = {
             :maxlength="500"
             :disabled="submitting"
             placeholder="Cuéntenos qué tal fue la intervención."
-            style="width: 100%; box-sizing: border-box; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); padding: 8px 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate); resize: vertical;"
+            class="vg-textarea"
           ></textarea>
           <div
             aria-live="polite"
@@ -287,6 +296,7 @@ export const SatisfactionSurveyModal = {
             v-if="errorMessage"
             role="alert"
             data-testid="csat-error"
+            class="vg-inline-note"
             style="background-color: var(--color-urgency-critical-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 8px 10px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 12px;"
           >
             {{ errorMessage }}
@@ -295,6 +305,7 @@ export const SatisfactionSurveyModal = {
           <div
             v-if="noticeMessage"
             data-testid="csat-notice"
+            class="vg-inline-note"
             style="background-color: var(--color-neutral-bg); border: 1px solid var(--color-hairline); color: var(--color-slate); padding: 8px 10px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 12px;"
           >
             {{ noticeMessage }}

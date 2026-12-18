@@ -880,7 +880,7 @@ async function runTests() {
   assert(
     '7.6 El Service Worker precachea el componente y sube la caché a v39',
     swSource.includes('/assets/js/components/CoordinatorUnitEconomicsBiTab.js')
-      && /const CACHE_NAME = 'vendguard-app-shell-v42'/.test(swSource)
+      && /const CACHE_NAME = 'vendguard-app-shell-v45'/.test(swSource)
   );
   assert(
     '7.7 El fichero precacheado existe en disco',

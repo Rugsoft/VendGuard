@@ -320,12 +320,13 @@ assert('4.4 computed.isCoordinatorAuthenticated reacts only to an authenticated 
   coordinatorAuthenticated === true && siteAuthenticated === false);
 
 const HIDE_CHROME_CONDITION = "currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated)";
+const HIDE_SITE_PROFILE_BAR_CONDITION = `${HIDE_CHROME_CONDITION} && !(currentView === 'portal' && isSiteAuthenticated)`;
 const navbarTag = (App.template.match(/<AppNavbar[\s\S]*?\/>/) || [''])[0];
 const profileBarStart = App.template.lastIndexOf('<div', App.template.indexOf('class="vg-profile-bar"'));
 const profileBarTag = App.template.slice(profileBarStart, App.template.indexOf('>', profileBarStart) + 1);
-assert('4.5 AppNavbar and profile bar hide only in the authenticated coordinator shell',
+assert('4.5 AppNavbar and profile bar hide in the coordinator shell; profile bar also hides in the authenticated site portal',
   navbarTag.includes(`v-if="${HIDE_CHROME_CONDITION}"`)
-    && profileBarTag.includes(`v-if="${HIDE_CHROME_CONDITION}"`));
+    && profileBarTag.includes(`v-if="${HIDE_SITE_PROFILE_BAR_CONDITION}"`));
 
 const coordinatorViewTag = (App.template.match(/<CoordinatorDashboardView[\s\S]*?\/>/) || [''])[0];
 assert('4.6 CoordinatorDashboardView receives shell props and events',
@@ -344,6 +345,63 @@ assert('4.9 app.js preserves profile test ids and public view guards',
     && App.template.includes('data-testid="profile-credentials-toggle"')
     && App.template.includes("currentView !== 'qr'")
     && App.template.includes("currentView !== 'tracking'"));
+
+clearSession();
+const unauthenticatedSite = App.computed.isSiteAuthenticated.call({});
+setSiteSession({ site_code: 'SEDE-BCN-01', name: 'Hospital del Mar' }, 'site_token_test');
+const authenticatedSite = App.computed.isSiteAuthenticated.call({});
+setInternalSession({ id: 1, name: 'Laura Coordinación', email: 'laura@vendguard.internal', role: 'COORDINATOR' }, 'auth_token_coord');
+const coordinatorSite = App.computed.isSiteAuthenticated.call({});
+clearSession();
+assert('4.10 computed.isSiteAuthenticated reacts only to an authenticated site session with location',
+  typeof App.computed?.isSiteAuthenticated === 'function'
+    && unauthenticatedSite === false
+    && authenticatedSite === true
+    && coordinatorSite === false);
+
+const helpTag = (AppNavbar.template.match(/<a\s[^>]*data-testid="navbar-btn-role-guide"[^>]*>/) || [''])[0];
+const logoutTag = (AppNavbar.template.match(/<button\b[^>]*@click="handleLogout"[^>]*>/) || [''])[0];
+assert('4.11 AppNavbar hosts consolidated site controls and emits the shell events',
+  AppNavbar.props?.currentView?.type === String
+    && AppNavbar.props?.showCredentialsGuide?.type === Boolean
+    && ['switch-view', 'toggle-credentials'].every((event) => (AppNavbar.emits || []).includes(event))
+    && AppNavbar.template.includes('data-testid="profile-view-select"')
+    && AppNavbar.template.includes('data-testid="profile-credentials-toggle"')
+    && AppNavbar.template.includes('class="vg-navbar__compact-label"')
+    && helpTag.includes('vg-navbar__action-btn') && !helpTag.includes('height: 32px')
+    && logoutTag.includes('vg-navbar__action-btn') && !logoutTag.includes('height: 32px')
+    && !AppNavbar.template.includes('{{ location.site_code }}')
+    && !AppNavbar.template.includes('{{ location.name }}'));
+
+assert('4.12 App wires consolidated navbar props/events and resets the credentials guide',
+  navbarTag.includes(':current-view="currentView"')
+    && navbarTag.includes(':show-credentials-guide="showCredentialsGuide"')
+    && navbarTag.includes('@switch-view="switchView"')
+    && navbarTag.includes('@toggle-credentials="showCredentialsGuide = !showCredentialsGuide"')
+    && App.template.indexOf('class="vg-profile-guide"') > App.template.indexOf('<AppNavbar')
+    && /handleLogout\(\)\s*\{[\s\S]*?this\.showCredentialsGuide = false/.test(appSource)
+    && /switchView\(view\)\s*\{[\s\S]*?this\.showCredentialsGuide = false/.test(appSource));
+
+const cssSource = readFileSync(
+  fileURLToPath(new URL('../../public/assets/css/styles.css', import.meta.url)),
+  'utf8'
+);
+assert('4.13 styles.css adds navbar action buttons, compact mobile labels, single-row tabs and cert print rules',
+  /\.vg-navbar__action-btn\s*\{[^}]*height:\s*32px/.test(cssSource)
+    && /\.vg-navbar--site-session\s+\.vg-navbar__action-btn\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/.test(cssSource)
+    && /\.vg-navbar--site-session\s+\.vg-navbar__compact-label\s*\{[^}]*position:\s*absolute[^}]*width:\s*1px[^}]*height:\s*1px[^}]*overflow:\s*hidden[^}]*clip:\s*rect\(0,\s*0,\s*0,\s*0\)/.test(cssSource)
+    && /\.vg-location-portal-header__actions\s*\{[^}]*display:\s*flex[^}]*width:\s*100%/.test(cssSource)
+    && !/\.vg-location-portal-tabs\s*\{[^}]*display:\s*grid/.test(cssSource)
+    && /@media print\s*\{[\s\S]*?\.vg-cert-printable-container[\s\S]*?visibility:\s*visible/.test(cssSource)
+    && cssSource.includes('body:has(.vg-cert-printable-container)'));
+assert('4.14 styles.css adds the 3-zone machine card accents, compact secondary block and CSAT star states',
+  /\.vg-machine-card\s*\{[^}]*border-radius:\s*var\(--radius-card\)[^}]*box-shadow:\s*var\(--shadow-card\)/.test(cssSource)
+    && /\.vg-machine-card--accent-critical\s*\{[^}]*border-left:\s*3px solid var\(--color-urgency-critical\)/.test(cssSource)
+    && /\.vg-machine-card--accent-warning\s*\{[^}]*border-left:\s*3px solid var\(--color-warning-text\)/.test(cssSource)
+    && /\.vg-machine-card--accent-info\s*\{[^}]*border-left:\s*3px solid var\(--color-info-border\)/.test(cssSource)
+    && /\.vg-machine-card--accent-success\s*\{[^}]*border-left:\s*3px solid var\(--color-success-border\)/.test(cssSource)
+    && cssSource.includes('.vg-machine-secondary-compact')
+    && /\.vg-csat-star--active svg\s*\{[^}]*fill:\s*currentColor[^}]*color:\s*var\(--color-warning-text\)/.test(cssSource));
 
 // Summary
 console.log('\n======================================================================');

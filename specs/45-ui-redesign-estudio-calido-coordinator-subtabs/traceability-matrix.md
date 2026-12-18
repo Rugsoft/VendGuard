@@ -5,7 +5,7 @@
 **Fecha de cierre:** 2026-12-16 · **Estado:** 10/10 tareas cerradas (`T-M45-01` .. `T-M45-10`)<br>
 **Especificación:** [`spec.md`](./spec.md) v1.2 · [`plan.md`](./plan.md) v1.2 · [`tasks.md`](./tasks.md) v1.2 · [`contrato técnico`](../technical/ui_redesign_estudio_calido_subtabs_contract.md) v1.2 · [ODD tracker](../../odd/tasks/ui-redesign-estudio-calido-coordinator-subtabs.md)
 
-batería global: 497 suites · 20.270 aserciones
+Cifras vigentes al cierre M45: 497 suites · 20.270 aserciones
 
 ## 1. Evidencia global de cierre (`T-M45-10`, 2026-12-16)
 

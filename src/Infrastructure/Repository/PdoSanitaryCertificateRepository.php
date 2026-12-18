@@ -334,6 +334,8 @@ class PdoSanitaryCertificateRepository implements SanitaryCertificateRepositoryI
         $breakdown = [];
         $hasQuarantineOrExpired = false;
         $hasObservations = false;
+        $hasSecondaryObservations = false;
+        $pendingInspectionCount = 0;
         $issuesCount = 0;
 
         $stmtCert = $this->pdo->prepare("
@@ -391,6 +393,7 @@ class PdoSanitaryCertificateRepository implements SanitaryCertificateRepositoryI
                 if ($verdict === 'CONFORME_CON_OBSERVACIONES') {
                     $semaphore = 'YELLOW';
                     $hasObservations = true;
+                    $hasSecondaryObservations = true;
                     $detail = 'Inspección conforme con observaciones de seguimiento. Vence el ' . $certRow['valid_until'] . '.';
                 } else {
                     $semaphore = 'GREEN';
@@ -409,6 +412,8 @@ class PdoSanitaryCertificateRepository implements SanitaryCertificateRepositoryI
                 if ($nextDue && $nextDue >= $today) {
                     $semaphore = 'YELLOW';
                     $verdict = 'PENDIENTE_INSPECCION';
+                    $hasObservations = true;
+                    $pendingInspectionCount++;
                     $detail = 'Primera inspección sanitaria programada para el ' . $nextDue . '.';
                 } else {
                     $hasQuarantineOrExpired = true;
@@ -439,13 +444,31 @@ class PdoSanitaryCertificateRepository implements SanitaryCertificateRepositoryI
         // Dictamen Global del Centro (EARS 7.2)
         if ($hasQuarantineOrExpired) {
             $globalVerdict = 'CONDICIONADO';
-            $verdictExplanation = sprintf(
-                'El centro dispone de %d máquina(s) en cuarentena sanitaria o con inspección vencida, sujetas a subsanación técnica.',
-                $issuesCount
-            );
+            $verdictExplanation = $issuesCount === 1
+                ? 'El centro dispone de 1 máquina en cuarentena sanitaria o con inspección vencida, sujeta a subsanación técnica.'
+                : sprintf(
+                    'El centro dispone de %d máquinas en cuarentena sanitaria o con inspección vencida, sujetas a subsanación técnica.',
+                    $issuesCount
+                );
         } elseif ($hasObservations) {
             $globalVerdict = 'CONFORME_CON_OBSERVACIONES';
-            $verdictExplanation = 'Todas las máquinas cumplen los estándares normativos críticos con observaciones secundarias de seguimiento.';
+            if ($pendingInspectionCount > 0 && $hasSecondaryObservations) {
+                $verdictExplanation = $pendingInspectionCount === 1
+                    ? 'El centro no presenta incidencias críticas; 1 máquina tiene la inspección sanitaria inicial pendiente y existen observaciones secundarias de seguimiento.'
+                    : sprintf(
+                        'El centro no presenta incidencias críticas; %d máquinas tienen la inspección sanitaria inicial pendiente y existen observaciones secundarias de seguimiento.',
+                        $pendingInspectionCount
+                    );
+            } elseif ($pendingInspectionCount > 0) {
+                $verdictExplanation = $pendingInspectionCount === 1
+                    ? 'El centro no presenta incidencias críticas; 1 máquina tiene la inspección sanitaria inicial pendiente de realización.'
+                    : sprintf(
+                        'El centro no presenta incidencias críticas; %d máquinas tienen la inspección sanitaria inicial pendiente de realización.',
+                        $pendingInspectionCount
+                    );
+            } else {
+                $verdictExplanation = 'Todas las máquinas cumplen los estándares normativos críticos con observaciones secundarias de seguimiento.';
+            }
         } else {
             $globalVerdict = 'CONFORME';
             $verdictExplanation = 'Todas las máquinas de la sede cuentan con certificación higiénico-sanitaria oficial en vigor.';
@@ -567,12 +590,20 @@ class PdoSanitaryCertificateRepository implements SanitaryCertificateRepositoryI
         $stmt->execute([':order_id' => $orderId]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+        $statusLabels = [
+            'PASS' => 'CONFORME',
+            'WARN' => 'OBSERVACIÓN',
+            'FAIL' => 'NO_CONFORME',
+            'NOT_APPLICABLE' => 'NO APLICABLE',
+        ];
+
         $items = [];
         foreach ($rows as $r) {
+            $rawStatus = (string)$r['status'];
             $items[] = [
                 'item' => $r['item_description'],
                 'item_code' => $r['item_code'],
-                'status' => $r['status'] === 'PASS' ? 'CONFORME' : ($r['status'] === 'WARN' ? 'OBSERVACIÓN' : 'NO_CONFORME'),
+                'status' => $statusLabels[$rawStatus] ?? $rawStatus,
                 'is_critical' => (bool)$r['is_critical'],
                 'observations' => $r['observations'],
             ];

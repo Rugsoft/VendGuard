@@ -32,7 +32,8 @@ function icon(...paths) {
  * Catalog of line icons from the technical contract §3.
  * The 26 canonical M44 names (including the aliases `slash` / `x-circle` and
  * `panel-left-close` / `menu`) stay intact at the head; M45 (T-M45-03) appends
- * 33 consolidated semantic icons for 59 names in total.
+ * 33 consolidated semantic icons and M46 (T-M46-01) appends `coffee` and
+ * `cup-soda` for 61 names in total.
  */
 export const VG_ICON_PATHS = Object.freeze({
   'alert-triangle': icon(
@@ -319,6 +320,19 @@ export const VG_ICON_PATHS = Object.freeze({
     'M6 18h12',
     'M6 14h12',
     'M6 10h12'
+  ),
+  coffee: icon(
+    'M17 8h1a4 4 0 0 1 0 8h-1',
+    'M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z',
+    'M6 2v2',
+    'M10 2v2',
+    'M14 2v2'
+  ),
+  'cup-soda': icon(
+    'm6 8 1.75 12.28a2 2 0 0 0 2 1.72h4.54a2 2 0 0 0 2-1.72L18 8',
+    'M5 8h14',
+    'M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0',
+    'm12 8 1-6h2'
   )
 });
 

@@ -21,9 +21,12 @@ const storageMock = (() => {
 })();
 globalThis.localStorage = storageMock;
 
+import { readFileSync } from 'node:fs';
 import { api, ApiError } from '../../public/assets/js/api.js';
 import { store, clearSession } from '../../public/assets/js/store.js';
 import { ReopenTicketModal } from '../../public/assets/js/components/ReopenTicketModal.js';
+import { IncidentReportModal } from '../../public/assets/js/components/IncidentReportModal.js';
+import { ImagePreview } from '../../public/assets/js/components/ImagePreview.js';
 import { MachineCard } from '../../public/assets/js/components/MachineCard.js';
 
 let assertions = 0;
@@ -220,6 +223,96 @@ await ReopenTicketModal.methods.handleReopenSubmit.call(modalChronic);
 assert('4.1 Chronic incident error switches isChronicBlocked to true', modalChronic.isChronicBlocked === true);
 assert('4.2 Error message informs user about chronic limit', modalChronic.errorMessage.includes('Avería Crónica'));
 assert('4.3 Template contains chronic warning alert text', ReopenTicketModal.template.includes('Expediente Bloqueado: Avería Crónica'));
+
+// ---------------------------------------------------------------------
+// TEST GROUP 5: M46 Estudio Calido Modal Migration (D3, QA-10)
+// ---------------------------------------------------------------------
+console.log('\n--- Group 5: M46 Modal Migration & Token Cleanliness (D3, QA-10) ---');
+
+function countHex(source) {
+  return (source.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length;
+}
+function countEmoji(source) {
+  return (source.match(/\p{Extended_Pictographic}|\u2605|\u2715|\u2713|\u2717|\u2718|\uFE0F/gu) || []).length;
+}
+
+const reopenSource = readFileSync(new URL('../../public/assets/js/components/ReopenTicketModal.js', import.meta.url), 'utf8');
+const reportSource = readFileSync(new URL('../../public/assets/js/components/IncidentReportModal.js', import.meta.url), 'utf8');
+const previewSource = readFileSync(new URL('../../public/assets/js/components/ImagePreview.js', import.meta.url), 'utf8');
+
+assert('5.1 ReopenTicketModal registers VgIcon and uses M45 primitives',
+  Boolean(ReopenTicketModal.components?.VgIcon)
+    && ReopenTicketModal.template.includes('<VgIcon')
+    && ReopenTicketModal.template.includes('vg-modal-section')
+    && ReopenTicketModal.template.includes('vg-inline-note')
+    && ReopenTicketModal.template.includes('vg-btn'),
+  'ReopenTicketModal must register VgIcon and use vg-modal-section/vg-inline-note/vg-btn');
+assert('5.2 ReopenTicketModal source has 0 hex literals and 0 emojis',
+  countHex(reopenSource) === 0 && countEmoji(reopenSource) === 0,
+  `hex=${countHex(reopenSource)}, emoji=${countEmoji(reopenSource)}`);
+assert('5.3 ReopenTicketModal preserves 48h warranty and chronic notices',
+  ReopenTicketModal.template.includes('Ventana de Garantía Expirada (> 48 horas)')
+    && ReopenTicketModal.template.includes('Garantía de 48h Activa')
+    && ReopenTicketModal.template.includes('Confirmar reapertura en garantía')
+    && ReopenTicketModal.template.includes('Expediente Bloqueado: Avería Crónica'));
+
+assert('5.4 IncidentReportModal registers VgIcon, consumes cat.vgIcon and uses M45 primitives',
+  Boolean(IncidentReportModal.components?.VgIcon)
+    && IncidentReportModal.template.includes('<VgIcon')
+    && IncidentReportModal.template.includes('cat.vgIcon')
+    && !IncidentReportModal.template.includes('cat.icon')
+    && IncidentReportModal.template.includes('vg-modal-section')
+    && IncidentReportModal.template.includes('vg-inline-note')
+    && IncidentReportModal.template.includes('vg-btn'),
+  'IncidentReportModal must register VgIcon and use cat.vgIcon + M45 primitives');
+assert('5.5 IncidentReportModal source has 0 hex literals and 0 emojis',
+  countHex(reportSource) === 0 && countEmoji(reportSource) === 0,
+  `hex=${countHex(reportSource)}, emoji=${countEmoji(reportSource)}`);
+assert('5.6 IncidentReportModal preserves Art. V.5 and official mailbox contracts',
+  IncidentReportModal.template.includes('data-testid="reporter-email-input"')
+    && IncidentReportModal.template.includes('officialContactEmail')
+    && IncidentReportModal.template.includes('data-testid="access-confirmation-block"')
+    && IncidentReportModal.template.includes('Prioridad Sanitaria Crítica (Art. II Constitución)')
+    && IncidentReportModal.template.includes('bloquea automáticamente la creación de partes duplicados'));
+
+assert('5.7 ImagePreview registers VgIcon and uses tokens/M45 primitives without legacy hex',
+  Boolean(ImagePreview.components?.VgIcon)
+    && ImagePreview.template.includes('<VgIcon')
+    && ImagePreview.template.includes('vg-modal-section')
+    && ImagePreview.template.includes('vg-inline-note')
+    && ImagePreview.template.includes('vg-btn'),
+  'ImagePreview must register VgIcon and use vg-modal-section/vg-inline-note/vg-btn');
+assert('5.8 ImagePreview source has 0 hex literals and 0 emojis',
+  countHex(previewSource) === 0 && countEmoji(previewSource) === 0,
+  `hex=${countHex(previewSource)}, emoji=${countEmoji(previewSource)}`);
+assert('5.9 ImagePreview preserves Art. V.5 5 MB limit and safe MIME validation',
+  previewSource.includes('5 * 1024 * 1024')
+    && previewSource.includes('image/jpeg')
+    && previewSource.includes('image/png')
+    && previewSource.includes('image/webp')
+    && ImagePreview.template.includes('Máximo 5 MB')
+    && typeof ImagePreview.methods.validateAndEmit === 'function');
+
+const exclusiveFiles = [
+  '../../public/assets/js/views/LocationPortalView.js',
+  '../../public/assets/js/components/MachineCard.js',
+  '../../public/assets/js/components/SiteSanitaryStatusTab.js',
+  '../../public/assets/js/components/LocationRefundsTab.js',
+  '../../public/assets/js/components/LocationServiceHistoryTab.js',
+  '../../public/assets/js/components/SanitaryCertificateModal.js',
+  '../../public/assets/js/components/SiteGlobalCertificateModal.js',
+  '../../public/assets/js/components/SiteMonthlySlaReportModal.js',
+  '../../public/assets/js/components/IncidentReportModal.js',
+  '../../public/assets/js/components/ImagePreview.js',
+  '../../public/assets/js/components/ReopenTicketModal.js',
+  '../../public/assets/js/components/SatisfactionSurveyModal.js'
+];
+const exclusiveHexOffenders = exclusiveFiles
+  .map((rel) => ({ rel, count: countHex(readFileSync(new URL(rel, import.meta.url), 'utf8')) }))
+  .filter((entry) => entry.count > 0);
+assert('5.10 Los 12 archivos exclusivos del Portal de Sede quedan en 0 hex (QA-10)',
+  exclusiveHexOffenders.length === 0,
+  exclusiveHexOffenders.map((entry) => `${entry.rel.slice(entry.rel.lastIndexOf('/') + 1)}=${entry.count}`).join(', '));
 
 // Summary
 console.log('\n======================================================================');

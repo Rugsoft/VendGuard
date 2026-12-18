@@ -1,15 +1,15 @@
 /**
  * VendGuard - IncidentReportModal Component (IncidentReportModal.js)
- * 
+ *
  * Guided incident reporting dialog with strict duplicate prevention (RF-02, RF-03, RNF-02, RNF-05, T-35).
- * 
+ *
  * Features:
  * 1. Fast guided reporting workflow (< 2 min UX, RNF-02).
  * 2. Automatic Health Precaution Alert for temperature loss on PERISHABLE_FOOD machines (Art. II).
  * 3. Strict duplicate detection: if machine already has active ticket, blocks creation and enables
  *    appending comments/photos to the existing ticket log (RF-02 / EARS 2.1, 2.3).
  * 4. Image preview with 5 MB limit check (RNF-05) preserving text data on upload failures (EARS 3.9).
- * 5. Uses ModalDialog (WAI-ARIA, 8px radius) and Docker design tokens.
+ * 5. Uses ModalDialog (WAI-ARIA) and «Estudio Cálido» M45 primitives (M46 / D3 / QA-10).
  */
 
 import { api } from '../api.js';
@@ -18,6 +18,7 @@ import { ModalDialog } from './ModalDialog.js';
 import { IncidentBadge } from './IncidentBadge.js';
 import { ImagePreview } from './ImagePreview.js';
 import { QrRefundRequestBlock } from './QrRefundRequestBlock.js';
+import { VgIcon } from './VgIcon.js';
 import { INCIDENT_CATEGORIES, INCIDENT_STATUSES, LEVEL1_ISSUE_TYPES, URGENCY_LEVELS } from '../utils/IncidentStatusPermissions.js';
 
 export const IncidentReportModal = {
@@ -26,7 +27,8 @@ export const IncidentReportModal = {
     ModalDialog,
     IncidentBadge,
     ImagePreview,
-    QrRefundRequestBlock
+    QrRefundRequestBlock,
+    VgIcon
   },
   props: {
     modelValue: {
@@ -396,14 +398,14 @@ export const IncidentReportModal = {
       <!-- CASE 0: SUCCESS CONFIRMATION WITH REFUND RECEIPT & PICKUP PIN       -->
       <!-- =================================================================== -->
       <div v-if="submittedSuccessData" class="vg-refund-success-receipt" style="padding: 4px 0;">
-        <div style="text-align: center; margin-bottom: 20px;">
-          <div style="width: 52px; height: 52px; border-radius: 50%; background-color: #eaf8f1; color: #0d824d; font-size: 26px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px;">
-            ✓
+        <div style="text-align: center; margin-bottom: var(--spacing-base);">
+          <div style="width: 52px; height: 52px; border-radius: 50%; background-color: var(--color-success-bg); color: var(--color-success-text); display: inline-flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-sm);">
+            <VgIcon name="check-circle" size="lg" />
           </div>
-          <h3 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 18px; font-weight: 700; color: var(--color-ink, #000000); margin: 0 0 4px 0;">
+          <h3 style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; color: var(--color-ink); margin: 0 0 var(--spacing-xs) 0;">
             Aviso y Reintegro Registrados
           </h3>
-          <p style="font-size: 13px; color: var(--color-ink-muted, #6c7e9d); margin: 0;">
+          <p style="font-size: var(--font-size-body-sm); color: var(--color-ink-muted); margin: 0;">
             Se ha creado el ticket <strong>#{{ submittedSuccessData.ticket_code }}</strong> para la máquina <strong>{{ machine?.code }}</strong>.
           </p>
         </div>
@@ -411,16 +413,17 @@ export const IncidentReportModal = {
         <!-- Tarjeta destacada de PIN de Entrega en Conserjería -->
         <div
           v-if="submittedSuccessData.refund?.pickup_pin"
-          style="background: #ffffff; border: 2px solid var(--color-primary, #2560ff); border-radius: 8px; padding: 18px; text-align: center; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(37, 96, 255, 0.08);"
+          class="vg-modal-section"
+          style="border: 2px solid var(--color-primary); text-align: center; margin-bottom: var(--spacing-base); box-shadow: var(--shadow-card);"
           data-testid="refund-pin-receipt"
         >
-          <span style="display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-primary, #2560ff); margin-bottom: 6px;">
+          <span style="display: block; font-size: var(--font-size-caption); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-primary); margin-bottom: var(--spacing-xs);">
             PIN de Recogida en Conserjería
           </span>
-          <div style="font-size: 38px; font-weight: 800; letter-spacing: 0.25em; color: var(--color-ink, #000000); font-family: monospace; margin: 4px 0 10px 0;">
+          <div style="font-size: 38px; font-weight: 800; letter-spacing: 0.25em; color: var(--color-ink); font-family: monospace; margin: 4px 0 10px 0;">
             {{ submittedSuccessData.refund.pickup_pin }}
           </div>
-          <p style="font-size: 13px; color: var(--color-slate, #2c333f); margin: 0; line-height: 1.4;">
+          <p style="font-size: var(--font-size-body-sm); color: var(--color-ink-secondary); margin: 0; line-height: 1.4;">
             Facilita este <strong>PIN de 4 dígitos</strong> a la persona afectada.<br>
             El conserje o recepcionista lo requerirá en la pestaña <em>Reintegros</em> para entregarle el sobre con el dinero.
           </p>
@@ -429,36 +432,38 @@ export const IncidentReportModal = {
         <!-- Resumen de Reintegro Digital (Bizum / Transferencia) -->
         <div
           v-else-if="submittedSuccessData.refund"
-          style="background: #f8fafc; border: 1px solid var(--color-hairline, #c8cfda); border-radius: 6px; padding: 14px; margin-bottom: 16px;"
+          class="vg-modal-section"
+          style="margin-bottom: var(--spacing-base);"
         >
-          <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px;">
-            <span style="color: var(--color-ink-muted, #6c7e9d);">Vía de compensación:</span>
-            <strong>{{ submittedSuccessData.refund.compensation_method === 'BIZUM' ? 'Bizum' : 'Transferencia Bancaria' }}</strong>
+          <div style="display: flex; justify-content: space-between; font-size: var(--font-size-body-sm); margin-bottom: 4px;">
+            <span style="color: var(--color-ink-muted);">Vía de compensación:</span>
+            <strong style="color: var(--color-ink);">{{ submittedSuccessData.refund.compensation_method === 'BIZUM' ? 'Bizum' : 'Transferencia Bancaria' }}</strong>
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 13px;">
-            <span style="color: var(--color-ink-muted, #6c7e9d);">Importe solicitado:</span>
-            <strong>{{ Number(submittedSuccessData.refund.claimed_amount).toFixed(2) }} €</strong>
+          <div style="display: flex; justify-content: space-between; font-size: var(--font-size-body-sm);">
+            <span style="color: var(--color-ink-muted);">Importe solicitado:</span>
+            <strong style="color: var(--color-ink);">{{ Number(submittedSuccessData.refund.claimed_amount).toFixed(2) }} €</strong>
           </div>
         </div>
 
         <!-- Enlace público de seguimiento si aplica -->
-        <div v-if="submittedSuccessData.refund?.tracking_url" style="margin-bottom: 20px; text-align: center;">
+        <div v-if="submittedSuccessData.refund?.tracking_url" style="margin-bottom: var(--spacing-base); text-align: center;">
           <a
             :href="submittedSuccessData.refund.tracking_url"
             target="_blank"
-            class="vg-btn vg-btn-secondary"
-            style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; height: 32px; text-decoration: none;"
+            class="vg-btn vg-btn-secondary vg-btn-sm"
+            style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none;"
           >
-            🔗 Abrir enlace de seguimiento del afectado
+            <VgIcon name="file-text" size="sm" />
+            <span>Abrir enlace de seguimiento del afectado</span>
           </a>
         </div>
 
         <!-- Botón de Cierre -->
-        <div style="display: flex; justify-content: flex-end; border-top: 1px solid var(--color-hairline, #c8cfda); padding-top: 14px;">
+        <div style="display: flex; justify-content: flex-end; border-top: 1px solid var(--color-hairline); padding-top: var(--spacing-md);">
           <button
             type="button"
             class="vg-btn vg-btn-primary"
-            style="width: 100%; height: 40px; font-size: 14px; font-weight: 600;"
+            style="width: 100%; height: 40px; font-size: var(--font-size-body-sm); font-weight: 600;"
             @click="closeModal"
             data-testid="btn-close-receipt"
           >
@@ -473,12 +478,13 @@ export const IncidentReportModal = {
       <div v-else-if="hasActiveIncident" class="vg-duplicate-incident-container">
         <!-- Active incident banner -->
         <div
-          style="background-color: #fef2f2; border: 1px solid #fee2e2; border-radius: var(--radius-interactive, 4px); padding: 14px; margin-bottom: 20px;"
+          class="vg-modal-section"
+          style="background-color: var(--color-error-bg); border-color: var(--color-error-border); margin-bottom: var(--spacing-base);"
         >
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 20px;">🛡️</span>
-              <strong style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 15px; color: #991b1b;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-sm); margin-bottom: var(--spacing-sm);">
+            <div style="display: flex; align-items: center; gap: var(--spacing-sm);">
+              <VgIcon name="shield-check" size="md" />
+              <strong style="font-family: var(--font-display); font-size: var(--font-size-body-md); color: var(--color-error-text);">
                 Aviso activo preexistente · Ticket #{{ activeIncident.ticket_code }}
               </strong>
             </div>
@@ -497,23 +503,23 @@ export const IncidentReportModal = {
               />
             </div>
           </div>
-          <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: #7f1d1d; margin: 0; line-height: 1.4;">
+          <p style="font-family: var(--font-body); font-size: var(--font-size-body-sm); color: var(--color-error-text); margin: 0; line-height: 1.4;">
             Esta máquina ya cuenta con un parte de avería en curso. El sistema <strong>bloquea automáticamente la creación de partes duplicados</strong> para evitar visitas técnicas solapadas (RF-02).
           </p>
         </div>
 
         <!-- Add comments / additional photos form -->
-        <h4 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 15px; font-weight: 600; color: var(--color-ink, #000000); margin: 0 0 8px 0;">
+        <h4 style="font-family: var(--font-display); font-size: var(--font-size-body-md); font-weight: 600; color: var(--color-ink); margin: 0 0 var(--spacing-sm) 0;">
           Anexar comentarios o fotos adicionales a este ticket
         </h4>
-        <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d); margin: 0 0 16px 0;">
+        <p style="font-family: var(--font-body); font-size: var(--font-size-body-sm); color: var(--color-ink-muted); margin: 0 0 var(--spacing-base) 0;">
           Tu información se sumará al expediente del técnico sin alterar el registro original ni las fotos previas (EARS 2.3).
         </p>
 
         <form @submit.prevent="handleSubmitComment">
           <!-- Author Name -->
-          <div style="margin-bottom: 14px;">
-            <label style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f); margin-bottom: 4px;">
+          <div style="margin-bottom: var(--spacing-md);">
+            <label style="display: block; font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink-secondary); margin-bottom: var(--spacing-xs);">
               Tu nombre o cargo
             </label>
             <input
@@ -527,8 +533,8 @@ export const IncidentReportModal = {
           </div>
 
           <!-- Comment Text -->
-          <div style="margin-bottom: 14px;">
-            <label style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f); margin-bottom: 4px;">
+          <div style="margin-bottom: var(--spacing-md);">
+            <label style="display: block; font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink-secondary); margin-bottom: var(--spacing-xs);">
               Comentario o detalle adicional
             </label>
             <textarea
@@ -550,14 +556,15 @@ export const IncidentReportModal = {
           <!-- Error Alert -->
           <div
             v-if="errorMessage"
-            style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 10px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 14px;"
+            class="vg-inline-note"
+            style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); margin-bottom: var(--spacing-md);"
             role="alert"
           >
             {{ errorMessage }}
           </div>
 
           <!-- Submit Buttons -->
-          <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+          <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--spacing-sm); margin-top: var(--spacing-base);">
             <button
               type="button"
               class="vg-btn vg-btn-secondary"
@@ -583,24 +590,24 @@ export const IncidentReportModal = {
       <!-- =================================================================== -->
       <form v-else @submit.prevent="handleSubmitReport" class="vg-report-form">
         <!-- 1. Category Selection -->
-        <div style="margin-bottom: 16px;">
-          <label style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f); margin-bottom: 6px;">
-            Categoría del fallo observado <span style="color: #dc2626;">*</span>
+        <div class="vg-modal-section" style="margin-bottom: var(--spacing-base);">
+          <label style="display: block; font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink-secondary); margin-bottom: var(--spacing-xs);">
+            Categoría del fallo observado <span style="color: var(--color-error-text);">*</span>
           </label>
-          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--spacing-sm);">
             <label
               v-for="cat in categories"
               :key="cat.value"
               :style="{
-                border: category === cat.value ? '2px solid var(--color-primary, #2560ff)' : '1px solid var(--color-hairline, #c8cfda)',
-                backgroundColor: category === cat.value ? 'var(--color-primary-subtle, #e5f2fc)' : '#ffffff',
-                borderRadius: 'var(--radius-interactive, 4px)',
-                padding: '8px 12px',
+                border: category === cat.value ? '2px solid var(--color-primary)' : '1px solid var(--color-hairline)',
+                backgroundColor: category === cat.value ? 'var(--color-surface-1)' : 'var(--color-surface-card)',
+                borderRadius: 'var(--radius-badge)',
+                padding: 'var(--spacing-sm) var(--spacing-md)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px',
-                transition: 'all 0.15s ease'
+                gap: 'var(--spacing-sm)',
+                transition: 'border-color 0.15s ease, background-color 0.15s ease'
               }"
             >
               <input
@@ -610,9 +617,9 @@ export const IncidentReportModal = {
                 v-model="category"
                 style="display: none;"
               />
-              <span style="font-size: 18px;" aria-hidden="true">{{ cat.icon }}</span>
+              <VgIcon :name="cat.vgIcon" size="md" />
               <div style="min-width: 0;">
-                <div style="font-size: 13px; font-weight: 600; color: var(--color-ink, #000000);">
+                <div style="font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink);">
                   {{ cat.label }}
                 </div>
               </div>
@@ -623,11 +630,11 @@ export const IncidentReportModal = {
         <!-- Motivo rápido de Nivel 1 (RF-01.2, D2, QA-AMB-01) -->
         <div
           v-if="level1IssueTypeOptions.length > 0"
-          style="margin-bottom: 16px;"
+          style="margin-bottom: var(--spacing-base);"
           data-testid="level1-issue-type-block"
         >
-          <label for="incident-level1-issue-type" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 4px;">
-            Motivo de Nivel 1 <span style="font-size: 11px; color: var(--color-ink-muted);">(opcional)</span>
+          <label for="incident-level1-issue-type" style="display: block; font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink-secondary); margin-bottom: 4px;">
+            Motivo de Nivel 1 <span style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">(opcional)</span>
           </label>
           <select
             id="incident-level1-issue-type"
@@ -641,7 +648,7 @@ export const IncidentReportModal = {
               {{ issueType.label }}
             </option>
           </select>
-          <div style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">
+          <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted); margin-top: 4px;">
             Si el aviso es leve y puede resolverlo el reponedor en su ruta, selecciona el motivo para preclasificarlo (RF-01.2).
           </div>
         </div>
@@ -649,14 +656,16 @@ export const IncidentReportModal = {
         <!-- Food Safety Alert (Art. II / EARS 3.2) -->
         <div
           v-if="isFoodSafetyCritical"
-          style="background-color: #fee2e2; border: 1px solid #f87171; border-radius: var(--radius-interactive, 4px); padding: 10px 14px; margin-bottom: 16px; display: flex; align-items: flex-start; gap: 10px;"
+          class="vg-modal-section"
+          role="alert"
+          style="background-color: var(--color-error-bg); border-color: var(--color-error-border); margin-bottom: var(--spacing-base); display: flex; align-items: flex-start; gap: var(--spacing-sm);"
         >
-          <span style="font-size: 20px;">🚨</span>
+          <VgIcon name="alert-triangle" size="lg" />
           <div>
-            <strong style="color: #991b1b; font-size: 13px; display: block;">
+            <strong style="color: var(--color-error-text); font-size: var(--font-size-body-sm); display: block;">
               Prioridad Sanitaria Crítica (Art. II Constitución)
             </strong>
-            <span style="color: #7f1d1d; font-size: 12px; line-height: 1.3; display: block;">
+            <span style="color: var(--color-error-text); font-size: var(--font-size-caption); line-height: 1.3; display: block;">
               Esta máquina contiene alimentos perecederos frescos. El aviso se asignará como <strong>CRÍTICA</strong> inmediata con SLA máximo de 60 minutos.
             </span>
           </div>
@@ -665,18 +674,20 @@ export const IncidentReportModal = {
         <!-- 1.b Confirmación obligatoria de acceso (RF-04.6, Art. V.2) -->
         <div
           v-if="requiresAccessConfirmation"
-          style="background-color: var(--color-urgency-critical-bg); border: 1px solid var(--color-urgency-critical); border-radius: var(--radius-interactive, 4px); padding: 12px; margin-bottom: 16px;"
+          class="vg-inline-note"
+          style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); margin-bottom: var(--spacing-base);"
           data-testid="access-confirmation-block"
         >
-          <div style="font-size: 13px; font-weight: 700; color: var(--color-error-text); margin-bottom: 6px;">
-            ⚠️ Máquina fuera de servicio por falta de acceso
+          <div style="display: flex; align-items: center; gap: var(--spacing-xs); font-size: var(--font-size-body-sm); font-weight: 700; color: var(--color-error-text); margin-bottom: var(--spacing-xs);">
+            <VgIcon name="alert-triangle" size="sm" />
+            <span>Máquina fuera de servicio por falta de acceso</span>
           </div>
-          <div style="font-size: 12px; color: var(--color-slate); line-height: 1.4; margin-bottom: 10px;">
+          <div style="font-size: var(--font-size-caption); color: var(--color-error-text); line-height: 1.4; margin-bottom: var(--spacing-sm);">
             El aviso anterior se canceló tras 72 horas hábiles sin poder acceder a la máquina.
             Para abrir uno nuevo es obligatorio confirmar formalmente el acceso (Art. V.2).
           </div>
           <label
-            style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px; background-color: var(--color-surface-card); border: 1px solid var(--color-urgency-critical); border-radius: 4px; cursor: pointer;"
+            style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px; background-color: var(--color-surface-card); border: 1px solid var(--color-error-border); border-radius: var(--radius-badge); cursor: pointer;"
           >
             <input
               type="checkbox"
@@ -685,17 +696,16 @@ export const IncidentReportModal = {
               style="width: 22px; height: 22px; accent-color: var(--color-error-text);"
               data-testid="access-confirmation-checkbox"
             />
-            <span style="font-size: 13px; color: var(--color-slate); line-height: 1.35;">
-              <strong>Confirmo formalmente que las instalaciones y la máquina se encuentran
-              abiertas y accesibles para el servicio técnico.</strong>
+            <span style="font-size: var(--font-size-body-sm); color: var(--color-error-text); line-height: 1.35;">
+              <strong>Confirmo formalmente que las instalaciones y la máquina se encuentran abiertas y accesibles para el servicio técnico.</strong>
             </span>
           </label>
         </div>
 
         <!-- 2. Description (Mandatory) -->
-        <div style="margin-bottom: 16px;">
-          <label for="incident-description" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f); margin-bottom: 4px;">
-            Descripción del fallo <span style="color: #dc2626;">*</span>
+        <div style="margin-bottom: var(--spacing-base);">
+          <label for="incident-description" style="display: block; font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink-secondary); margin-bottom: var(--spacing-xs);">
+            Descripción del fallo <span style="color: var(--color-error-text);">*</span>
           </label>
           <textarea
             id="incident-description"
@@ -709,7 +719,7 @@ export const IncidentReportModal = {
         </div>
 
         <!-- 3. Solicitud de Reintegro Formal (HU-02 / RF-REF-01) o Retained Money Informativo -->
-        <div style="margin-bottom: 16px;">
+        <div style="margin-bottom: var(--spacing-base);">
           <QrRefundRequestBlock
             :model-value="refundClaim"
             :has-physical-reception="hasPhysicalReception"
@@ -717,9 +727,9 @@ export const IncidentReportModal = {
             @update:model-value="handleRefundClaimUpdate"
             @validity-change="handleRefundClaimValidity"
           />
-          <div v-if="!refundRequested" style="margin-top: 8px;">
-            <label for="incident-retained-money" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f); margin-bottom: 4px;">
-              ¿Se tragó dinero la máquina sin tramitar reintegro? <span style="font-size: 11px; color: var(--color-ink-muted, #6c7e9d);">(opcional informativo)</span>
+          <div v-if="!refundRequested" style="margin-top: var(--spacing-sm);">
+            <label for="incident-retained-money" style="display: block; font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink-secondary); margin-bottom: var(--spacing-xs);">
+              ¿Se tragó dinero la máquina sin tramitar reintegro? <span style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">(opcional informativo)</span>
             </label>
             <div style="position: relative; max-width: 180px;">
               <input
@@ -733,7 +743,7 @@ export const IncidentReportModal = {
                 style="padding-right: 28px;"
                 :disabled="isSubmitting"
               />
-              <span style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--color-ink-muted, #6c7e9d);">€</span>
+              <span style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: var(--font-size-body-sm); color: var(--color-ink-muted);">€</span>
             </div>
           </div>
         </div>
@@ -745,10 +755,10 @@ export const IncidentReportModal = {
         />
 
         <!-- 5. Informant Details (Mandatory) -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md); margin-bottom: var(--spacing-base);">
           <div>
-            <label for="reporter-name" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f); margin-bottom: 4px;">
-              Tu nombre <span style="color: #dc2626;">*</span>
+            <label for="reporter-name" style="display: block; font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink-secondary); margin-bottom: var(--spacing-xs);">
+              Tu nombre <span style="color: var(--color-error-text);">*</span>
             </label>
             <input
               id="reporter-name"
@@ -761,8 +771,8 @@ export const IncidentReportModal = {
             />
           </div>
           <div>
-            <label for="reporter-phone" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f); margin-bottom: 4px;">
-              Teléfono de contacto <span style="color: #dc2626;">*</span>
+            <label for="reporter-phone" style="display: block; font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink-secondary); margin-bottom: var(--spacing-xs);">
+              Teléfono de contacto <span style="color: var(--color-error-text);">*</span>
             </label>
             <input
               id="reporter-phone"
@@ -777,8 +787,8 @@ export const IncidentReportModal = {
         </div>
 
         <!-- 5.b Correo opcional del informador (RF-02.2, RF-02.3) -->
-        <div style="margin-bottom: 16px;">
-          <label for="reporter-email" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 4px;">
+        <div style="margin-bottom: var(--spacing-base);">
+          <label for="reporter-email" style="display: block; font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink-secondary); margin-bottom: var(--spacing-xs);">
             Correo electrónico para notificaciones (opcional)
           </label>
           <input
@@ -795,9 +805,12 @@ export const IncidentReportModal = {
           />
           <div
             v-if="reporterEmailError"
+            class="vg-inline-note"
             :style="{
+              backgroundColor: 'var(--color-error-bg)',
+              borderColor: 'var(--color-error-border)',
               color: 'var(--color-error-text)',
-              fontSize: '12px',
+              fontSize: 'var(--font-size-caption)',
               marginTop: '4px'
             }"
             role="alert"
@@ -805,7 +818,7 @@ export const IncidentReportModal = {
           >
             {{ reporterEmailError }}
           </div>
-          <div v-else style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">
+          <div v-else style="font-size: var(--font-size-caption); color: var(--color-ink-muted); margin-top: 4px;">
             Recibirás copia de la confirmación, la resolución y la cancelación.
             <span v-if="officialContactEmail">
               La sede conserva siempre su copia oficial en {{ officialContactEmail }}.
@@ -819,14 +832,15 @@ export const IncidentReportModal = {
         <!-- Error alert -->
         <div
           v-if="errorMessage"
-          style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 10px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 16px;"
+          class="vg-inline-note"
+          style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); font-size: var(--font-size-body-sm); margin-bottom: var(--spacing-base);"
           role="alert"
         >
           {{ errorMessage }}
         </div>
 
         <!-- Modal Footer Actions -->
-        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; border-top: 1px solid var(--color-hairline, #c8cfda); padding-top: 16px;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--spacing-sm); margin-top: var(--spacing-base); border-top: 1px solid var(--color-hairline); padding-top: var(--spacing-base);">
           <button
             type="button"
             class="vg-btn vg-btn-secondary"
@@ -840,6 +854,7 @@ export const IncidentReportModal = {
             class="vg-btn vg-btn-primary"
             :disabled="isSubmitting || !description.trim() || !reporterName.trim() || !reporterPhone.trim() || Boolean(reporterEmailError) || (requiresAccessConfirmation && !accessConfirmed)"
           >
+            <VgIcon name="check-circle" size="sm" />
             <span v-if="!isSubmitting">Registrar aviso de avería</span>
             <span v-else>Enviando aviso...</span>
           </button>

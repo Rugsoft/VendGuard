@@ -68,7 +68,7 @@ const UEB05_PROTECTED_FILES = [
     'public/assets/js/views/CoordinatorDashboardView.js' => '462e6e94f6c037d41a76d132a4d8936e154310e8bf06c2b0ad154a327dda02b4',
     'public/assets/js/components/CoordinatorPlanogramTab.js' => 'b0c0466417c8809679a0cff395f121feb4466653eed209ae446e32b71d25ed28',
     'public/assets/js/components/CoordinatorRestockingBiTab.js' => 'f36f39fe21593c8d2b7e809833930c0de82fe972765e5f06f717e45e9c8ee5de',
-    'public/assets/js/views/LocationPortalView.js' => 'ecd400811b551c621e3912237f3ac8509163ea9229778ffb5bdded34b8841087',
+    'public/assets/js/views/LocationPortalView.js' => '718774dbe1a3787c4605a711d7fe7809b369f651cd1cf730607ceeb008c0a3eb',
     'public/assets/js/views/QrReportView.js' => 'f0b680a3db7a0ac4922be8f53e9887ea254b069b0c195d6e08349d76c0006813',
 ];
 

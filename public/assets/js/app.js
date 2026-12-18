@@ -67,6 +67,10 @@ export const App = {
     isCoordinatorAuthenticated() {
       return Boolean(store.isCoordinator && store.state.user !== null);
     },
+    /** Sesión de Sede autenticada: oculta la barra demo y consolida la cáscara (M46, Q1). */
+    isSiteAuthenticated() {
+      return Boolean(store.isSiteSession && store.state.location !== null);
+    },
     chatToken() {
       return store.state.chatToken;
     },
@@ -200,6 +204,7 @@ export const App = {
         store.clearSession();
       }
 
+      this.showCredentialsGuide = false;
       this.currentView = view;
     },
 
@@ -227,6 +232,7 @@ export const App = {
     handleLogout() {
       unmountChatWidget();
       store.clearSession();
+      this.showCredentialsGuide = false;
     },
     dismissFlash() {
       store.state.flashMessage = null;
@@ -245,11 +251,32 @@ export const App = {
       <ConnectionStateBanner />
 
       <!-- Global Top Navbar (Oculto en las vistas públicas QR y seguimiento y en la cáscara de Coordinación autenticada) -->
-      <AppNavbar v-if="currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated)" @logout="handleLogout" @navigate-home="currentView = 'portal'" />
+      <AppNavbar v-if="currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated)" :current-view="currentView" :show-credentials-guide="showCredentialsGuide" @switch-view="switchView" @toggle-credentials="showCredentialsGuide = !showCredentialsGuide" @logout="handleLogout" @navigate-home="currentView = 'portal'" />
 
-      <!-- Profile Selector Bar (Oculto en las vistas públicas QR y seguimiento y en la cáscara de Coordinación autenticada) -->
+      <!-- Collapsible Credentials Guide (bajo la barra superior consolidada, Q1) -->
       <div
-        v-if="currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated)"
+        v-if="showCredentialsGuide && currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated)"
+        id="profile-credentials-guide"
+        class="vg-profile-guide"
+        style="max-width: 1200px; margin: 8px auto 0 auto; background-color: var(--color-surface-1); border-radius: var(--radius-interactive); padding: 8px 12px; font-size: 12px; color: var(--color-slate); display: flex; flex-wrap: wrap; gap: 16px; align-items: center;"
+      >
+        <div>
+          <strong style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="building" size="sm" /> Responsable Sede:</strong> Código <code>SEDE-BCN-01</code> o <code>SEDE-BCN-02</code>
+        </div>
+        <div>
+          <strong style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="bar-chart" size="sm" /> Coordinador:</strong> <code>coordinacion@vendguard.internal</code> / <code>Password123!</code>
+        </div>
+        <div>
+          <strong style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="user" size="sm" /> Técnico de Ruta:</strong> <code>jordi.ruta@vendguard.internal</code> / <code>Password123!</code>
+        </div>
+        <div>
+          <strong style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="shopping-bag" size="sm" /> Reponedor:</strong> <code>lucia.repostaje@vendguard.internal</code> / <code>Password123!</code>
+        </div>
+      </div>
+
+      <!-- Profile Selector Bar (Oculto en las vistas públicas QR y seguimiento, en la cáscara de Coordinación autenticada y en el Portal de Sede autenticado) -->
+      <div
+        v-if="currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated) && !(currentView === 'portal' && isSiteAuthenticated)"
         class="vg-profile-bar"
         style="background-color: var(--color-surface-card); border-bottom: 1px solid var(--color-hairline); padding: 8px 16px;"
       >
@@ -330,27 +357,6 @@ export const App = {
             >
               {{ showCredentialsGuide ? 'Ocultar credenciales demo' : 'Ver credenciales demo' }}
             </button>
-          </div>
-        </div>
-
-        <!-- Collapsible Credentials Guide -->
-        <div
-          v-if="showCredentialsGuide"
-          id="profile-credentials-guide"
-          class="vg-profile-guide"
-          style="max-width: 1200px; margin: 8px auto 0 auto; background-color: var(--color-surface-1); border-radius: var(--radius-interactive); padding: 8px 12px; font-size: 12px; color: var(--color-slate); display: flex; flex-wrap: wrap; gap: 16px; align-items: center;"
-        >
-          <div>
-            <strong style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="building" size="sm" /> Responsable Sede:</strong> Código <code>SEDE-BCN-01</code> o <code>SEDE-BCN-02</code>
-          </div>
-          <div>
-            <strong style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="bar-chart" size="sm" /> Coordinador:</strong> <code>coordinacion@vendguard.internal</code> / <code>Password123!</code>
-          </div>
-          <div>
-            <strong style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="user" size="sm" /> Técnico de Ruta:</strong> <code>jordi.ruta@vendguard.internal</code> / <code>Password123!</code>
-          </div>
-          <div>
-            <strong style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="shopping-bag" size="sm" /> Reponedor:</strong> <code>lucia.repostaje@vendguard.internal</code> / <code>Password123!</code>
           </div>
         </div>
       </div>
