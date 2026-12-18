@@ -1,22 +1,23 @@
 /**
  * VendGuard - TechnicianResolutionPartsBlock (TechnicianResolutionPartsBlock.js)
- * 
+ *
  * Bloque táctil reutilizable para la declaración obligatoria de sustitución de componentes
  * al resolver incidencias o completar inspecciones preventivas (Módulo M2: RF-REP-05, RF-REP-06, RF-REP-07).
- * 
+ *
  * Características:
  * 1. Pregunta obligatoria Sí / No con pulsadores táctiles ergonómicos (touch targets >= 44x44px).
  * 2. Bloque condicional que exige al menos una pieza si la respuesta es afirmativa (RF-REP-05).
  * 3. Selector táctil de repuestos compatibles con la máquina y opción de pieza fuera de catálogo.
  * 4. Selector cerrado de destino del material retirado: DESGUACE o TALLER (RF-REP-06).
  * 5. Contador táctil de cantidades de 1 a 50 unidades con botones paso a paso.
- * 6. Cumplimiento de WCAG 2.1 AAA (RNF-REP-03) y diseño Docker (docs/design.md).
- * 
+ * 6. Tokens «Estudio Cálido», iconografía lineal VgIcon y cumplimiento WCAG 2.1 AAA (RNF-REP-03).
+ *
  * Dogma Vanilla: Vue 3 Options API vía ES Modules (cero dependencias externas).
  * Dualismo Lingüístico: Código y propiedades en inglés, textos e interfaz en español.
  */
 
 import { api } from '../api.js';
+import { VgIcon } from './VgIcon.js';
 
 // Clasificación cerrada de destinos normativos de piezas retiradas (RF-REP-06)
 export const OLD_PART_DESTINATIONS = Object.freeze([
@@ -26,6 +27,9 @@ export const OLD_PART_DESTINATIONS = Object.freeze([
 
 export const TechnicianResolutionPartsBlock = {
   name: 'TechnicianResolutionPartsBlock',
+  components: {
+    VgIcon
+  },
   props: {
     machineId: {
       type: [Number, String],
@@ -297,15 +301,16 @@ export const TechnicianResolutionPartsBlock = {
   template: `
     <div
       class="technician-resolution-parts-block"
-      style="background-color: #ffffff; border: 1px solid #c8cfda; border-radius: 8px; padding: 16px; margin-bottom: 16px;"
+      style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px; margin-bottom: 16px; color: var(--color-slate);"
       data-testid="technician-resolution-parts-block"
     >
       <!-- Encabezado del bloque -->
       <div style="margin-bottom: 12px;">
-        <label style="display: block; font-size: 13px; font-weight: 700; color: #2c333f; margin-bottom: 4px;">
-          ⚙️ Sustitución de Componentes Físicos (RF-REP-05) *
+        <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--color-ink); margin-bottom: 4px;">
+          <VgIcon name="settings" size="sm" />
+          <span>Sustitución de Componentes Físicos (RF-REP-05) *</span>
         </label>
-        <p style="margin: 0; font-size: 12px; color: #6c7e9d; line-height: 1.4;">
+        <p style="margin: 0; font-size: 12px; color: var(--color-ink-muted); line-height: 1.4;">
           ¿Durante esta intervención se instaló o reemplazó algún componente técnico en la máquina?
         </p>
       </div>
@@ -315,77 +320,83 @@ export const TechnicianResolutionPartsBlock = {
         <!-- Botón Sí -->
         <button
           type="button"
+          class="vg-btn"
           :style="{
             minHeight: '48px',
             fontSize: '14px',
             fontWeight: '700',
             padding: '10px 14px',
-            borderRadius: '4px',
+            borderRadius: 'var(--radius-interactive)',
             border: '2px solid',
             cursor: disabled ? 'not-allowed' : 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: '8px',
-            borderColor: hasReplacedParts === true ? '#2560ff' : '#c8cfda',
-            backgroundColor: hasReplacedParts === true ? '#e5f2fc' : '#ffffff',
-            color: hasReplacedParts === true ? '#003db5' : '#2c333f',
+            borderColor: hasReplacedParts === true ? 'var(--color-primary)' : 'var(--color-hairline)',
+            backgroundColor: hasReplacedParts === true ? 'var(--color-primary-subtle)' : 'var(--color-surface-card)',
+            color: hasReplacedParts === true ? 'var(--color-primary)' : 'var(--color-ink)',
             opacity: disabled ? 0.6 : 1
           }"
           @click="setReplacedDeclaration(true)"
           data-testid="btn-declared-yes"
         >
-          <span>✅ Sí, hubo sustitución</span>
+          <VgIcon name="check-circle" size="sm" />
+          <span>Sí, hubo sustitución</span>
         </button>
 
         <!-- Botón No -->
         <button
           type="button"
+          class="vg-btn"
           :style="{
             minHeight: '48px',
             fontSize: '14px',
             fontWeight: '700',
             padding: '10px 14px',
-            borderRadius: '4px',
+            borderRadius: 'var(--radius-interactive)',
             border: '2px solid',
             cursor: disabled ? 'not-allowed' : 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: '8px',
-            borderColor: hasReplacedParts === false ? '#38bd7d' : '#c8cfda',
-            backgroundColor: hasReplacedParts === false ? '#ecfdf5' : '#ffffff',
-            color: hasReplacedParts === false ? '#065f46' : '#2c333f',
+            borderColor: hasReplacedParts === false ? 'var(--color-success-border)' : 'var(--color-hairline)',
+            backgroundColor: hasReplacedParts === false ? 'var(--color-success-bg)' : 'var(--color-surface-card)',
+            color: hasReplacedParts === false ? 'var(--color-success-text)' : 'var(--color-ink)',
             opacity: disabled ? 0.6 : 1
           }"
           @click="setReplacedDeclaration(false)"
           data-testid="btn-declared-no"
         >
-          <span>❎ No se cambiaron piezas</span>
+          <VgIcon name="x-circle" size="sm" />
+          <span>No se cambiaron piezas</span>
         </button>
       </div>
 
       <!-- Feedback si no se ha respondido -->
       <div
         v-if="hasReplacedParts === null"
-        style="padding: 10px 12px; background-color: #fffbeb; border: 1px dashed #fcd34d; border-radius: 4px; font-size: 12px; color: #92400e; margin-bottom: 8px;"
+        style="display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; background-color: var(--color-warning-bg); border: 1px dashed var(--color-warning-border); border-radius: var(--radius-interactive); font-size: 12px; color: var(--color-warning-text); margin-bottom: 8px;"
         data-testid="unanswered-alert"
       >
-        ⚠️ Respuesta obligatoria antes de poder confirmar la resolución.
+        <VgIcon name="alert-triangle" size="sm" />
+        <span>Respuesta obligatoria antes de poder confirmar la resolución.</span>
       </div>
 
       <!-- DESPLIEGUE CONDICIONAL CUANDO hasReplacedParts === true -->
-      <div v-if="hasReplacedParts === true" style="display: flex; flex-direction: column; gap: 14px; border-top: 1px solid #e5e7eb; padding-top: 14px;" data-testid="replacement-details-section">
+      <div v-if="hasReplacedParts === true" style="display: flex; flex-direction: column; gap: 14px; border-top: 1px solid var(--color-hairline); padding-top: 14px;" data-testid="replacement-details-section">
         <!-- Formulario táctil para añadir repuesto instalado -->
-        <div style="background-color: #f9fafb; border: 1px solid #c8cfda; border-radius: 6px; padding: 14px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-            <span style="font-size: 13px; font-weight: 700; color: #2c333f;">
+        <div style="background-color: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 14px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
+            <span style="font-size: 13px; font-weight: 700; color: var(--color-ink);">
               Añadir componente instalado:
             </span>
             <!-- Toggle Catálogo vs Fuera de Catálogo -->
             <button
               type="button"
-              style="font-size: 11px; font-weight: 600; color: #2560ff; background: none; border: none; cursor: pointer; text-decoration: underline;"
+              class="vg-btn vg-btn-ghost"
+              style="min-height: 44px; font-size: 12px; font-weight: 600; color: var(--color-primary); padding: 0 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"
               @click="toggleAddOutOfCatalog(!isAddingOutOfCatalog)"
               data-testid="btn-toggle-out-of-catalog"
             >
@@ -397,7 +408,7 @@ export const TechnicianResolutionPartsBlock = {
           <div v-if="!isAddingOutOfCatalog" style="margin-bottom: 10px;">
             <select
               v-model="selectedPartIdToAdd"
-              style="width: 100%; min-height: 44px; font-size: 13px; padding: 0 10px; border: 1px solid #c8cfda; border-radius: 4px; background-color: #ffffff;"
+              style="width: 100%; min-height: 44px; font-size: 16px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); color: var(--color-ink);"
               data-testid="select-replaced-part"
             >
               <option value="">-- Selecciona el repuesto instalado --</option>
@@ -413,7 +424,7 @@ export const TechnicianResolutionPartsBlock = {
               v-model="customPartNameToAdd"
               type="text"
               placeholder="Denominación técnica de la pieza fuera de catálogo..."
-              style="width: 100%; min-height: 44px; font-size: 13px; padding: 0 10px; border: 1px solid #c8cfda; border-radius: 4px; box-sizing: border-box;"
+              style="width: 100%; min-height: 44px; font-size: 16px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); color: var(--color-ink); box-sizing: border-box;"
               data-testid="input-custom-part-name"
             />
           </div>
@@ -422,58 +433,70 @@ export const TechnicianResolutionPartsBlock = {
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
             <!-- Destino del material retirado (RF-REP-06: DESGUACE o TALLER) -->
             <div>
-              <label style="display: block; font-size: 11px; font-weight: 600; color: #6c7e9d; margin-bottom: 4px;">
+              <label style="display: block; font-size: 11px; font-weight: 600; color: var(--color-ink-muted); margin-bottom: 4px;">
                 Destino pieza retirada *
               </label>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
                 <button
                   type="button"
+                  class="vg-btn"
                   :style="{
                     minHeight: '44px',
                     fontSize: '12px',
                     fontWeight: '600',
-                    borderRadius: '4px',
+                    borderRadius: 'var(--radius-interactive)',
                     border: '1px solid',
                     cursor: 'pointer',
-                    borderColor: destinationToAdd === 'DESGUACE' ? '#ef4444' : '#c8cfda',
-                    backgroundColor: destinationToAdd === 'DESGUACE' ? '#fee2e2' : '#ffffff',
-                    color: destinationToAdd === 'DESGUACE' ? '#991b1b' : '#2c333f'
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '4px',
+                    borderColor: destinationToAdd === 'DESGUACE' ? 'var(--color-error-border)' : 'var(--color-hairline)',
+                    backgroundColor: destinationToAdd === 'DESGUACE' ? 'var(--color-error-bg)' : 'var(--color-surface-card)',
+                    color: destinationToAdd === 'DESGUACE' ? 'var(--color-error-text)' : 'var(--color-ink)'
                   }"
                   @click="destinationToAdd = 'DESGUACE'"
                   data-testid="btn-destination-desguace"
                 >
-                  🗑️ Desguace
+                  <VgIcon name="trash" size="sm" />
+                  <span>Desguace</span>
                 </button>
                 <button
                   type="button"
+                  class="vg-btn"
                   :style="{
                     minHeight: '44px',
                     fontSize: '12px',
                     fontWeight: '600',
-                    borderRadius: '4px',
+                    borderRadius: 'var(--radius-interactive)',
                     border: '1px solid',
                     cursor: 'pointer',
-                    borderColor: destinationToAdd === 'TALLER' ? '#f8b60f' : '#c8cfda',
-                    backgroundColor: destinationToAdd === 'TALLER' ? '#fef3c7' : '#ffffff',
-                    color: destinationToAdd === 'TALLER' ? '#92400e' : '#2c333f'
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '4px',
+                    borderColor: destinationToAdd === 'TALLER' ? 'var(--color-warning-border)' : 'var(--color-hairline)',
+                    backgroundColor: destinationToAdd === 'TALLER' ? 'var(--color-warning-bg)' : 'var(--color-surface-card)',
+                    color: destinationToAdd === 'TALLER' ? 'var(--color-warning-text)' : 'var(--color-ink)'
                   }"
                   @click="destinationToAdd = 'TALLER'"
                   data-testid="btn-destination-taller"
                 >
-                  🔧 Taller
+                  <VgIcon name="wrench" size="sm" />
+                  <span>Taller</span>
                 </button>
               </div>
             </div>
 
             <!-- Cantidad con Stepper Táctil (>= 44px) -->
             <div>
-              <label style="display: block; font-size: 11px; font-weight: 600; color: #6c7e9d; margin-bottom: 4px;">
+              <label style="display: block; font-size: 11px; font-weight: 600; color: var(--color-ink-muted); margin-bottom: 4px;">
                 Cantidad instalada *
               </label>
               <div style="display: flex; align-items: center; gap: 4px;">
                 <button
                   type="button"
-                  style="min-width: 44px; min-height: 44px; font-size: 18px; font-weight: 700; background-color: #ffffff; border: 1px solid #c8cfda; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
+                  style="min-width: 44px; min-height: 44px; font-size: 18px; font-weight: 700; background-color: var(--color-surface-card); color: var(--color-ink); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
                   @click="stepQuantityToAdd(-1)"
                   :disabled="quantityToAdd <= 1"
                   data-testid="btn-decrement-qty"
@@ -485,12 +508,12 @@ export const TechnicianResolutionPartsBlock = {
                   type="number"
                   min="1"
                   max="50"
-                  style="flex: 1 1 auto; min-height: 44px; text-align: center; font-size: 15px; font-weight: 700; border: 1px solid #c8cfda; border-radius: 4px; width: 40px;"
+                  style="flex: 1 1 auto; min-height: 44px; text-align: center; font-size: 16px; font-weight: 700; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); color: var(--color-ink); width: 40px;"
                   data-testid="input-qty"
                 />
                 <button
                   type="button"
-                  style="min-width: 44px; min-height: 44px; font-size: 18px; font-weight: 700; background-color: #ffffff; border: 1px solid #c8cfda; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
+                  style="min-width: 44px; min-height: 44px; font-size: 18px; font-weight: 700; background-color: var(--color-surface-card); color: var(--color-ink); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
                   @click="stepQuantityToAdd(1)"
                   :disabled="quantityToAdd >= 50"
                   data-testid="btn-increment-qty"
@@ -504,23 +527,24 @@ export const TechnicianResolutionPartsBlock = {
           <!-- Botón Añadir Componente (>= 44px) -->
           <button
             type="button"
-            class="vg-btn"
-            style="width: 100%; min-height: 44px; font-size: 13px; font-weight: 700; background-color: #2560ff; color: #ffffff; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
+            class="vg-btn vg-btn-primary"
+            style="width: 100%; min-height: 44px; font-size: 13px; font-weight: 700; border-radius: var(--radius-interactive); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
             @click="addReplacedPart"
             :disabled="(!isAddingOutOfCatalog && !selectedPartIdToAdd) || (isAddingOutOfCatalog && !customPartNameToAdd.trim())"
             data-testid="btn-add-replaced-part"
           >
-            <span>+ Registrar Pieza Sustituida</span>
+            <VgIcon name="plus" size="sm" />
+            <span>Registrar Pieza Sustituida</span>
           </button>
         </div>
 
         <!-- Lista de piezas efectivamente registradas -->
         <div>
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-            <span style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #6c7e9d;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px; flex-wrap: wrap;">
+            <span style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--color-ink-muted);">
               Componentes Instalados ({{ replacedParts.length }})
             </span>
-            <span v-if="replacedParts.length > 0" style="font-size: 12px; font-weight: 600; color: #2560ff;">
+            <span v-if="replacedParts.length > 0" class="vg-num" style="font-size: 12px; font-weight: 600; color: var(--color-primary);">
               Total: {{ totalReplacedUnits }} ud(s) · Est. {{ formatPrice(estimatedTotalCost) }}
             </span>
           </div>
@@ -528,10 +552,11 @@ export const TechnicianResolutionPartsBlock = {
           <!-- Aviso si no ha añadido ninguna pieza -->
           <div
             v-if="replacedParts.length === 0"
-            style="padding: 14px; text-align: center; background-color: #fffbeb; border: 1px dashed #fcd34d; border-radius: 6px; font-size: 13px; color: #92400e;"
+            style="display: flex; align-items: flex-start; gap: 8px; padding: 14px; text-align: left; background-color: var(--color-warning-bg); border: 1px dashed var(--color-warning-border); border-radius: var(--radius-card); font-size: 13px; color: var(--color-warning-text);"
             data-testid="no-parts-added-warning"
           >
-            ⚠️ Has marcado que sí hubo sustitución: debes añadir al menos una pieza para poder resolver.
+            <VgIcon name="alert-triangle" size="sm" />
+            <span>Has marcado que sí hubo sustitución: debes añadir al menos una pieza para poder resolver.</span>
           </div>
 
           <!-- Fichas de piezas añadidas -->
@@ -539,22 +564,22 @@ export const TechnicianResolutionPartsBlock = {
             <div
               v-for="(part, idx) in replacedParts"
               :key="idx"
-              style="background-color: #ffffff; border: 1px solid #c8cfda; border-radius: 6px; padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;"
+              style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;"
               :data-testid="'replaced-part-item-' + idx"
             >
               <div style="flex: 1 1 200px;">
                 <div style="display: flex; align-items: center; gap: 6px;">
-                  <span style="font-family: monospace; font-weight: 700; font-size: 12px; color: #2560ff;">
+                  <span style="font-family: monospace; font-weight: 700; font-size: 12px; color: var(--color-primary);">
                     {{ part.part_code }}
                   </span>
                   <span
-                    style="font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px;"
-                    :style="part.old_part_destination === 'DESGUACE' ? 'background-color: #fee2e2; color: #991b1b;' : 'background-color: #fef3c7; color: #92400e;'"
+                    style="font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-badge);"
+                    :style="part.old_part_destination === 'DESGUACE' ? 'background-color: var(--color-error-bg); color: var(--color-error-text);' : 'background-color: var(--color-warning-bg); color: var(--color-warning-text);'"
                   >
                     Destino: {{ part.old_part_destination }}
                   </span>
                 </div>
-                <div style="font-size: 13px; font-weight: 600; color: #2c333f; margin-top: 2px;">
+                <div style="font-size: 13px; font-weight: 600; color: var(--color-ink); margin-top: 2px;">
                   {{ part.part_name }}
                 </div>
               </div>
@@ -563,19 +588,19 @@ export const TechnicianResolutionPartsBlock = {
               <div style="display: flex; align-items: center; gap: 6px;">
                 <button
                   type="button"
-                  style="min-width: 44px; min-height: 44px; font-size: 16px; font-weight: 700; background-color: #f9fafb; border: 1px solid #c8cfda; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
+                  style="min-width: 44px; min-height: 44px; font-size: 16px; font-weight: 700; background-color: var(--color-surface-1); color: var(--color-ink); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
                   @click="stepItemQuantity(part, -1)"
                   :disabled="part.quantity <= 1 || disabled"
                   :data-testid="'btn-item-decrement-' + idx"
                 >
                   -
                 </button>
-                <span style="min-width: 28px; text-align: center; font-weight: 700; font-size: 14px;" :data-testid="'item-qty-' + idx">
+                <span class="vg-num" style="min-width: 28px; text-align: center; font-weight: 700; font-size: 14px; color: var(--color-ink);" :data-testid="'item-qty-' + idx">
                   {{ part.quantity }}
                 </span>
                 <button
                   type="button"
-                  style="min-width: 44px; min-height: 44px; font-size: 16px; font-weight: 700; background-color: #f9fafb; border: 1px solid #c8cfda; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
+                  style="min-width: 44px; min-height: 44px; font-size: 16px; font-weight: 700; background-color: var(--color-surface-1); color: var(--color-ink); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
                   @click="stepItemQuantity(part, 1)"
                   :disabled="part.quantity >= 50 || disabled"
                   :data-testid="'btn-item-increment-' + idx"
@@ -586,13 +611,14 @@ export const TechnicianResolutionPartsBlock = {
                 <!-- Eliminar fila (>= 44px) -->
                 <button
                   type="button"
-                  style="min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; background-color: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; border-radius: 4px; cursor: pointer; font-size: 16px;"
+                  style="min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); border-radius: var(--radius-interactive); cursor: pointer; font-size: 16px;"
                   @click="removePart(idx)"
                   :disabled="disabled"
                   :data-testid="'btn-remove-replaced-part-' + idx"
+                  aria-label="Eliminar pieza"
                   title="Eliminar pieza"
                 >
-                  🗑️
+                  <VgIcon name="trash" size="sm" />
                 </button>
               </div>
             </div>

@@ -31,9 +31,11 @@ globalThis.window = {
   open: null
 };
 
+import { readFileSync } from 'node:fs';
 import { api, ApiError } from '../../public/assets/js/api.js';
 import { TechnicianMachineHistoryModal } from '../../public/assets/js/components/TechnicianMachineHistoryModal.js';
 import { ModalDialog } from '../../public/assets/js/components/ModalDialog.js';
+import { VgIcon } from '../../public/assets/js/components/VgIcon.js';
 
 let assertions = 0;
 let failures = 0;
@@ -345,6 +347,42 @@ assert('7.3 La plantilla publica el buscador por código sin importes económico
     && TechnicianMachineHistoryModal.template.includes('Art. V.4')
     && !TechnicianMachineHistoryModal.template.includes('estimated_merchandise_loss_eur')
     && !TechnicianMachineHistoryModal.template.includes('loss_adjustment_reason'));
+
+// ---------------------------------------------------------------------
+// 8. M47 T-M47-05: HOJA DE CONSULTA Q4, TOKENS Y CERO DEUDA
+// ---------------------------------------------------------------------
+console.log('\n--- Grupo 8: M47 T-M47-05 (hoja de consulta Q4, tokens y VgIcon) ---');
+
+const historySource = readFileSync(
+  new URL('../../public/assets/js/components/TechnicianMachineHistoryModal.js', import.meta.url),
+  'utf8'
+);
+const historyTemplate = TechnicianMachineHistoryModal.template;
+
+assert('8.1 TechnicianMachineHistoryModal.js queda en 0 hex y 0 emojis',
+  (historySource.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length === 0 &&
+  (historySource.match(/[\p{Extended_Pictographic}★✕✓✗✘]/gu) || []).length === 0);
+assert('8.2 El modal registra VgIcon y usa iconos lineales',
+  TechnicianMachineHistoryModal.components?.VgIcon === VgIcon &&
+  historyTemplate.includes('<VgIcon') &&
+  historyTemplate.includes(':mobile-sheet="true"'));
+assert('8.3 Hoja de consulta Q4: cierre inmediato sin guarda de borrador sucio',
+  historyTemplate.includes('<ModalDialog') &&
+  !historyTemplate.includes('!isDirty'));
+assert('8.4 Usa .vg-modal-section y conserva testids operativos',
+  historyTemplate.includes('vg-modal-section') &&
+  historyTemplate.includes('data-testid="machine-spoilage-lookup"') &&
+  historyTemplate.includes('data-testid="machine-spoilage-code"') &&
+  historyTemplate.includes('data-testid="btn-search-machine-spoilage"') &&
+  historyTemplate.includes('data-testid="machine-history-error"') &&
+  historyTemplate.includes('data-testid="btn-retry-machine-history"') &&
+  historyTemplate.includes('data-testid="btn-close-machine-history"') &&
+  historyTemplate.includes("btn-machine-history-detail-"));
+assert('8.5 Estados de error en tokens semánticos y footer táctil >= 44px',
+  historyTemplate.includes('var(--color-error-bg)') &&
+  historyTemplate.includes('var(--color-error-border)') &&
+  historyTemplate.includes('var(--color-error-text)') &&
+  historyTemplate.includes('min-height: 44px'));
 
 // ---------------------------------------------------------------------
 // SUMMARY
