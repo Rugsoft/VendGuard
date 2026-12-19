@@ -2298,7 +2298,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
     height: 44px;
     min-height: 44px;
     padding: 0 4px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   /* M46 · T-M46-08: objetivos táctiles del Portal de Sede >= 44 px en móvil. */
@@ -2385,6 +2385,13 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   max-width: 100%;
 }
 
+.vg-tech-route-actions .vg-btn,
+.vg-tech-route-actions a.vg-btn {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+
 @media (min-width: 701px) and (max-width: 768px) {
   .vg-navbar__inner {
     padding: 0 12px;
@@ -2444,7 +2451,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
     min-width: 0;
     height: 36px;
     padding: 0 8px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .vg-profile-bar__credentials {
@@ -4655,5 +4662,715 @@ input[type="date"].audit-filter-control {
 @media (max-width: 520px) {
   .vg-work-hours-kpis {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ======================================================================
+ * M47 · T-M47-02 · Shell móvil «Estudio Cálido» del Técnico de Ruta
+ *
+ * One-hand mobile shell, fixed bottom navigation under 768 px that becomes
+ * a top tab bar from 768 px, condensed route cards, bottom sheets and mobile
+ * form sheets (92dvh). Every value comes from design tokens; zero new hex.
+ * ====================================================================== */
+
+.vg-tech-shell {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-md);
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  touch-action: manipulation;
+}
+
+.vg-tech-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 80;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-height: 56px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background-color: var(--color-surface-card);
+  border-top: 1px solid var(--color-hairline);
+}
+
+.vg-tech-bottom-nav__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  border: 0;
+  background-color: transparent;
+  color: var(--color-ink-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+
+.vg-tech-bottom-nav__item--active {
+  color: var(--color-primary);
+}
+
+.vg-tech-filter-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-height: 44px;
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  touch-action: manipulation;
+}
+
+.vg-tech-active-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.vg-route-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  scroll-margin-top: 84px;
+  scroll-margin-bottom: 92px;
+  touch-action: manipulation;
+}
+
+.vg-route-card--active {
+  border-left: 3px solid var(--color-primary);
+}
+
+.vg-route-card--critical {
+  border-left: 3px solid var(--color-urgency-critical);
+}
+
+.vg-route-card__quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.vg-route-card__quick-bar .vg-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--spacing-sm);
+  justify-content: center;
+  touch-action: manipulation;
+}
+
+.vg-route-card__cta {
+  display: flex;
+  align-items: stretch;
+  gap: var(--spacing-sm);
+  min-height: 48px;
+}
+
+.vg-route-card__cta .vg-btn {
+  min-height: 48px;
+}
+
+.vg-bottom-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 720px;
+  max-height: 92dvh;
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-hairline);
+  border-bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  overflow: hidden;
+  touch-action: manipulation;
+  transition: transform 150ms ease-out, opacity 150ms ease-out;
+}
+
+.vg-bottom-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.45);
+}
+
+.vg-bottom-sheet__header {
+  flex: 0 0 auto;
+  padding: var(--spacing-md) var(--spacing-base);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.vg-bottom-sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--spacing-base);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.vg-bottom-sheet__footer {
+  flex: 0 0 auto;
+  padding: var(--spacing-md) var(--spacing-base);
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--color-hairline);
+  background-color: var(--color-canvas);
+}
+
+.vg-modal-sheet-mobile {
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+  transition: transform 150ms ease-out, opacity 150ms ease-out;
+}
+
+.vg-modal-sheet-mobile .vg-modal__header {
+  flex: 0 0 auto;
+}
+
+.vg-modal-sheet-mobile .vg-modal__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.vg-modal-sheet-mobile .vg-modal__footer {
+  flex: 0 0 auto;
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  background-color: var(--color-canvas);
+}
+
+.vg-modal-sheet-mobile .vg-btn {
+  min-height: 48px;
+}
+
+.vg-modal-sheet-mobile .vg-btn-close {
+  min-width: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vg-modal-backdrop--sheet {
+  align-items: flex-end;
+  padding: 0;
+}
+
+.vg-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+}
+
+.vg-skeleton-line {
+  height: 12px;
+  border-radius: var(--radius-badge);
+  background-color: var(--color-surface-1);
+}
+
+@media (min-width: 768px) {
+  .vg-tech-shell {
+    max-width: 720px;
+    padding-bottom: 24px;
+  }
+
+  .vg-tech-bottom-nav {
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    order: -1;
+    max-width: 720px;
+    margin: 0 auto var(--spacing-md);
+    border-top: 0;
+    border-bottom: 1px solid var(--color-hairline);
+    border-radius: var(--radius-card);
+  }
+}
+
+@media (max-width: 767px) {
+  .vg-modal-sheet-mobile {
+    width: 100%;
+    max-width: 100% !important;
+    border-radius: var(--radius-card) var(--radius-card) 0 0 !important;
+    border-bottom: 0 !important;
+  }
+
+  .vg-tech-shell .vg-input,
+  .vg-tech-shell .vg-select,
+  .vg-tech-shell .vg-textarea,
+  .vg-bottom-sheet .vg-input,
+  .vg-bottom-sheet .vg-select,
+  .vg-bottom-sheet .vg-textarea,
+  .vg-modal-sheet-mobile .vg-input,
+  .vg-modal-sheet-mobile .vg-select,
+  .vg-modal-sheet-mobile .vg-textarea {
+    font-size: 16px;
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 640px) {
+  .vg-navbar--technician-session .vg-navbar__action-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 4px;
+    justify-content: center;
+  }
+
+  .vg-navbar--technician-session .vg-navbar__compact-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .vg-navbar--technician-session .vg-navbar__actions {
+    flex-wrap: nowrap;
+    gap: 8px 4px;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .vg-navbar--technician-session .vg-navbar__site-controls {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .vg-navbar--technician-session .vg-navbar__profile-select {
+    flex: 1 1 0;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 4px;
+    font-size: 14px;
+  }
+
+  .vg-navbar--technician-session [data-testid="navbar-logout"] {
+    flex-shrink: 0;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 430px) {
+  .vg-tech-route-actions {
+    flex-wrap: nowrap;
+    gap: 4px !important;
+  }
+
+  .vg-tech-route-actions [data-testid="btn-shift-pill"] {
+    gap: 4px !important;
+    padding: 0 8px !important;
+  }
+
+  .vg-tech-shift-pill__label,
+  .vg-tech-shift-pill__sep,
+  .vg-tech-route-header [data-testid="technician-route-status"] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vg-bottom-sheet,
+  .vg-modal-sheet-mobile,
+  .vg-tech-bottom-nav,
+  .vg-skeleton-card,
+  .vg-skeleton-line {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ======================================================================
+ * H-47-UI · Correcciones de la auditoría visual M44–M47 (2026-12-19)
+ * ====================================================================== */
+
+/* H-47-UI-05: cabecera del Técnico en una sola fila a 360 px (aun con scrollbar) */
+@media (max-width: 480px) {
+  .vg-tech-route-header {
+    flex-wrap: nowrap;
+  }
+
+  .vg-tech-route-identity {
+    flex: 1 1 0;
+  }
+
+  .vg-tech-route-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+}
+
+/* H-47-UI-03: Personal Interno a 1280 px sin partir «Activo» ni el correo */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .admin-users-table th,
+  .admin-users-table td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .admin-users-table th:nth-child(1) { width: 210px; }
+  .admin-users-table th:nth-child(2) { width: 128px; }
+  .admin-users-table th:nth-child(3) { width: 122px; }
+  .admin-users-table th:nth-child(4) { width: 124px; }
+  .admin-users-table th:nth-child(5) { width: 102px; }
+  .admin-users-table th:nth-child(6) { width: 78px; }
+  .admin-users-table .admin-actions-col { width: 198px; }
+
+  .admin-users-table td:nth-child(1) {
+    overflow-wrap: normal;
+  }
+
+  .admin-users-table td:nth-child(1) .text-muted.small {
+    font-size: 11px;
+  }
+
+  .admin-users-table td:nth-child(6) .badge.bg-success {
+    white-space: nowrap;
+  }
+}
+
+/* H-47-UI-04: catálogo de repuestos legible a 1280 px con acciones visibles */
+@media (max-width: 1439px) {
+  .vg-spare-parts-table th {
+    padding: 8px 5px !important;
+    font-size: 10px !important;
+    line-height: 1.2;
+    white-space: normal !important;
+  }
+
+  .vg-spare-parts-table td {
+    padding: 8px 5px !important;
+  }
+
+  .vg-spare-parts-table td:nth-child(1) span {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+    font-size: 11px !important;
+  }
+
+  .vg-spare-parts-table td:nth-child(3) span {
+    font-size: 11px !important;
+    white-space: normal !important;
+  }
+
+  .vg-spare-parts-table td:nth-child(5) > div {
+    max-width: 190px !important;
+  }
+
+  .vg-spare-parts-table .vg-row-actions {
+    flex-wrap: nowrap !important;
+    justify-content: flex-end;
+    gap: 4px !important;
+  }
+
+  .vg-spare-parts-table .vg-row-actions .vg-btn {
+    padding-left: 7px !important;
+    padding-right: 7px !important;
+    white-space: nowrap;
+  }
+}
+
+/* H-47-UI-04: Actas APPCC con código y fecha íntegros y cabecera compacta */
+.vg-spoilage-code,
+.vg-spoilage-date {
+  white-space: nowrap;
+}
+
+@media (max-width: 1439px) {
+  .vg-spoilage-table {
+    width: 100%;
+    font-size: 10px;
+  }
+
+  .vg-spoilage-table th {
+    padding: 6px 4px;
+    font-size: 8.5px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .vg-spoilage-table td {
+    padding: 6px 4px;
+    font-size: 10px;
+  }
+
+  .vg-spoilage-code,
+  .vg-spoilage-date {
+    font-size: 9.5px;
+    white-space: nowrap;
+  }
+
+  .vg-spoilage-table td.vg-spoilage-num {
+    white-space: normal;
+  }
+
+  .vg-spoilage-table__actions .vg-row-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .vg-spoilage-table__actions .vg-btn {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+}
+
+/* H-47-UI-04: Listado de Órdenes más denso a 1280 px */
+@media (max-width: 1439px) {
+  .vg-preventive-orders-table th,
+  .vg-preventive-orders-table td {
+    padding: 8px 4px !important;
+  }
+
+  .vg-preventive-orders-table th {
+    font-size: 10.5px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .vg-preventive-orders-table td {
+    font-size: 12px;
+  }
+}
+
+/* H-47-UI-04: Desgaste y Ciclos cabe a 1280 px; a 1440 conserva su mínimo */
+@media (min-width: 641px) and (max-width: 1439px) {
+  .vg-usage-wear-machines-table {
+    min-width: 0 !important;
+  }
+
+  .vg-usage-wear-machines-table th,
+  .vg-usage-wear-machines-table td {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+
+  .vg-usage-wear-machines-table th {
+    line-height: 1.2;
+    white-space: normal;
+  }
+}
+
+/* H-47-UI-04: Planogramas con acciones en una fila y tabla ajustada a 1280 px */
+@media (max-width: 1439px) {
+  .vg-planogram-product-table th,
+  .vg-planogram-product-table td {
+    padding: 9px 7px !important;
+  }
+
+  .vg-planogram-product-table .vg-row-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .vg-planogram-product-table .vg-row-actions .vg-btn {
+    padding-left: 8px;
+    padding-right: 8px;
+    white-space: nowrap;
+  }
+}
+
+/* H-47-UI-07: filtros de Pistas de Auditoría ordenados en escritorio y móvil */
+.audit-filter-id {
+  flex: 0 1 130px;
+  width: 130px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.audit-date-range {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .audit-log-filters {
+    padding: 12px !important;
+  }
+
+  .audit-log-filters select.audit-filter-control {
+    flex: 0 1 calc(100% - 4px);
+    width: calc(100% - 4px);
+    max-width: calc(100% - 4px);
+  }
+
+  .audit-filter-id {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .audit-date-range {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .audit-date-range input[type="date"].audit-filter-control {
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .audit-log-filters .vg-btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+/* H-47-UI-09: formatos legibles aplicados en AuditLogViewer, TechnicianMachineHistoryModal y PdoSanitaryCertificateRepository */
+
+/* H-47-UI-10: «Mis Métricas» se desplaza bajo la cabecera al abrirse */
+.vg-tech-metrics-panel {
+  scroll-margin-top: 84px;
+}
+
+/* H-47-UI-12: shell móvil del Técnico y de Coordinación */
+@media (max-width: 767px) {
+  .vg-app-footer--technician {
+    padding-bottom: calc(12px + 56px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  .vg-sidebar {
+    overscroll-behavior: contain;
+  }
+
+  .vg-sidebar__brand {
+    justify-content: space-between;
+  }
+
+  .vg-sidebar__brand .vg-topbar__menu-trigger {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .vg-topbar {
+    padding: 6px 8px;
+    gap: 6px 8px;
+  }
+
+  .vg-topbar__menu-trigger {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .vg-topbar__breadcrumbs {
+    flex: 0 1 auto;
+    font-size: 12px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .vg-topbar__breadcrumbs > span:first-child,
+  .vg-topbar__breadcrumbs > span[aria-hidden="true"] {
+    display: none;
+  }
+
+  .vg-topbar__search {
+    order: 0;
+    flex: 1 1 110px;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .vg-topbar__search .vg-input {
+    min-height: 38px;
+  }
+
+  .vg-topbar__actions {
+    order: 5;
+    flex-wrap: nowrap;
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .vg-topbar__actions .vg-btn,
+  .vg-topbar__actions .vg-select {
+    flex: 0 0 auto;
+  }
+}
+
+/* H-47-UI-13: rejillas de KPIs equilibradas a 1280 px */
+.vg-preventive-semaphore-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.vg-route-planner-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .vg-preventive-semaphore-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .vg-route-planner-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* H-47-UI-14: objetivos táctiles cómodos en la vista del Reponedor */
+@media (max-width: 640px) {
+  [data-testid="restocker-route-view"] .vg-btn {
+    min-height: 44px;
   }
 }

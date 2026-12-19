@@ -431,11 +431,13 @@ assert('6.6 Switching back to triage restores the incidents tab without residue'
 
 // Assignment flow started from the territorial map (RF-MAP-09): the bulk assignment
 // modal opens directly over the site pending incidents (no triage-list redirect).
+// H-47-UI-01: a site without pending incidents derives to the preventive flow instead
+// of opening an empty bulk modal with a disabled CTA.
 const assignFlowView = createDashboardInstance();
 assignFlowView.activeTab = 'mapa-territorial';
 CoordinatorDashboardView.methods.handleTerritorialAssign.call(assignFlowView, { locationId: 9, siteCode: 'SEDE-BCN-03' });
-assert('6.7 Unassigned site click opens the bulk assignment modal for that site', assignFlowView.showBulkAssignModal === true && assignFlowView.bulkAssignSite.siteCode === 'SEDE-BCN-03');
-assert('6.8 A site without pending incidents opens an empty bulk modal (submit disabled by contract)', assignFlowView.bulkAssignIncidents.length === 0 && assignFlowView.bulkAssignSite.name === 'SEDE-BCN-03');
+assert('6.7 A site without pending incidents derives to the preventive flow', assignFlowView.showBulkAssignModal === false && assignFlowView.activeTab === 'preventive' && assignFlowView.activePreventiveSubTab === 'orders');
+assert('6.8 A site without pending incidents never opens an empty bulk modal', assignFlowView.bulkAssignIncidents.length === 0 && assignFlowView.showBulkAssignModal === false);
 
 // End-to-end: arriving from a map card must open the bulk modal over that site's
 // pending incidents (user-reported regression).

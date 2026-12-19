@@ -152,8 +152,8 @@ assert(
     && shellSet.has('/assets/js/components/OfflineSyncTrayModal.js')
 );
 assert(
-  '2.3b El shell v45 precachea el catálogo VgIcon.js y ChartTheme.js, y sube la caché a v45',
-  /const CACHE_NAME = 'vendguard-app-shell-v45'/.test(swSource)
+  '2.3b El shell v46 precachea el catálogo VgIcon.js y ChartTheme.js, y sube la caché a v46',
+  /const CACHE_NAME = 'vendguard-app-shell-v46'/.test(swSource)
     && shellSet.has('/assets/js/components/VgIcon.js')
     && shellSet.has('/assets/js/utils/ChartTheme.js')
 );
@@ -504,19 +504,62 @@ assert(
     === 'Última sincronización: sin copia local de ruta'
 );
 assert(
-  '5.4 El estado de conexión distingue en línea, sin conexión y sincronizando N de M',
-  trayComputed('connectionLabel', { connectionStatus: 'ONLINE' }) === '🟢 En línea'
-    && trayComputed('connectionLabel', { connectionStatus: 'OFFLINE' }) === '🟠 Modo sin conexión'
+  '5.4 El estado de conexión distingue en línea, sin conexión y sincronizando N de M con texto limpio',
+  trayComputed('connectionLabel', { connectionStatus: 'ONLINE' }) === 'En línea'
+    && trayComputed('connectionLabel', { connectionStatus: 'OFFLINE' }) === 'Modo sin conexión'
     && trayComputed('connectionLabel', {
       connectionStatus: 'SYNCING',
       progress: { current: 2, total: 3 }
-    }) === '🔵 Sincronizando (2/3)…'
+    }) === 'Sincronizando (2/3)…'
 );
 assert(
   '5.5 La bandeja pinta ambos indicadores de forma permanente en su cabecera',
   OfflineSyncTrayModal.template.includes('data-testid="offline-connection-state"')
     && /\{\{\s*connectionLabel\s*\}\}/.test(OfflineSyncTrayModal.template)
     && /\{\{\s*ageLabel\s*\}\}/.test(OfflineSyncTrayModal.template)
+);
+assert(
+  '5.6 La bandeja no usa emojis y resuelve la conectividad con VgIcon',
+  OfflineSyncTrayModal.template.includes('<VgIcon')
+    && !/[\p{Extended_Pictographic}★✕✓✗✘]/u.test(traySource)
+);
+assert(
+  '5.7 En estado sano la bandeja se compacta a tira de 44 px y oculta las acciones',
+  trayComputed('isCompactState', {
+    connectionStatus: 'ONLINE',
+    validity: { status: 'FRESH', ageMinutes: 5 },
+    queue: { total: 0, pending: 0, syncing: 0, conflicts: 0 },
+    items: [],
+    reauthOwner: null
+  }) === true
+    && trayComputed('isCompactState', {
+      connectionStatus: 'OFFLINE',
+      validity: { status: 'FRESH', ageMinutes: 5 },
+      queue: { total: 0, pending: 0, syncing: 0, conflicts: 0 },
+      items: [],
+      reauthOwner: null
+    }) === false
+    && trayComputed('isCompactState', {
+      connectionStatus: 'ONLINE',
+      validity: { status: 'STALE_WARNING', ageMinutes: 300 },
+      queue: { total: 0, pending: 0, syncing: 0, conflicts: 0 },
+      items: [],
+      reauthOwner: null
+    }) === false
+    && trayComputed('isCompactState', {
+      connectionStatus: 'ONLINE',
+      validity: { status: 'FRESH', ageMinutes: 5 },
+      queue: { total: 1, pending: 1, syncing: 0, conflicts: 0 },
+      items: [],
+      reauthOwner: null
+    }) === false
+    && OfflineSyncTrayModal.template.includes('vg-offline-tray--compact')
+    && OfflineSyncTrayModal.template.includes('v-if="!isCompactState"')
+);
+assert(
+  '5.8 QA-8 la bandeja saneado los prefijos emoji de OfflineStorage antes de pintar',
+  trayComputed('staleMessage', { validity: { warningMessage: '⚠️ Tu copia lleva 5 horas.' } }) === 'Tu copia lleva 5 horas.'
+    && trayComputed('readonlyMessage', { validity: { errorMessage: '🔒 Copia caducada a 13 h.' } }) === 'Copia caducada a 13 h.'
 );
 
 console.log('\n--- 6. Exclusión entre pestañas declarada en la interfaz (R2) ---');

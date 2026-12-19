@@ -71,6 +71,10 @@ export const App = {
     isSiteAuthenticated() {
       return Boolean(store.isSiteSession && store.state.location !== null);
     },
+    /** Sesión de Técnico autenticada: oculta la barra demo y consolida la cáscara (M47, Q1). */
+    isTechnicianAuthenticated() {
+      return Boolean(store.state.user && store.state.user.role === 'TECHNICIAN' && store.state.token);
+    },
     chatToken() {
       return store.state.chatToken;
     },
@@ -79,6 +83,12 @@ export const App = {
     }
   },
   watch: {
+    // H-47-UI-02: al iniciar sesión en cualquier perfil se pliega la guía demo.
+    isAuthenticated(authenticated) {
+      if (authenticated) {
+        this.showCredentialsGuide = false;
+      }
+    },
     chatToken: {
       immediate: true,
       handler(token) {
@@ -163,6 +173,12 @@ export const App = {
       } else if (store.state.user?.role === 'RESTOCKER') {
         this.currentView = 'restocker';
       }
+    }
+    // H-47-UI-02: la guía de credenciales demo es ayuda de acceso, no parte de
+    // la cáscara autenticada. Una sesión restaurada (Técnico, Sede o Reponedor)
+    // nace con la guía plegada y el usuario puede abrirla con el botón.
+    if (store.isAuthenticated) {
+      this.showCredentialsGuide = false;
     }
   },
   mounted() {
@@ -274,9 +290,9 @@ export const App = {
         </div>
       </div>
 
-      <!-- Profile Selector Bar (Oculto en las vistas públicas QR y seguimiento, en la cáscara de Coordinación autenticada y en el Portal de Sede autenticado) -->
+      <!-- Profile Selector Bar (Oculto en las vistas públicas QR y seguimiento, en la cáscara de Coordinación autenticada, en el Portal de Sede autenticado y en la cáscara del Técnico autenticado) -->
       <div
-        v-if="currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated) && !(currentView === 'portal' && isSiteAuthenticated)"
+        v-if="currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated) && !(currentView === 'portal' && isSiteAuthenticated) && !(currentView === 'technician' && isTechnicianAuthenticated)"
         class="vg-profile-bar"
         style="background-color: var(--color-surface-card); border-bottom: 1px solid var(--color-hairline); padding: 8px 16px;"
       >
@@ -415,7 +431,7 @@ export const App = {
       </main>
 
       <!-- Footer (Oculto en las vistas públicas QR y seguimiento) -->
-      <footer v-if="currentView !== 'qr' && currentView !== 'tracking'" style="background-color: var(--color-surface-card); border-top: 1px solid var(--color-hairline); padding: 12px 16px; text-align: center; font-size: 12px; color: var(--color-ink-muted);">
+      <footer v-if="currentView !== 'qr' && currentView !== 'tracking'" :class="{ 'vg-app-footer--technician': currentView === 'technician' }" style="background-color: var(--color-surface-card); border-top: 1px solid var(--color-hairline); padding: 12px 16px; text-align: center; font-size: 12px; color: var(--color-ink-muted);">
         VendGuard MVP v1.0.0 · Sistema de Gestión de Incidencias de Vending · Sistema de Diseño «Estudio Cálido»
       </footer>
     </div>

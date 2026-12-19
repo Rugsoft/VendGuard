@@ -193,7 +193,7 @@ export const AppNavbar = {
   template: `
     <header
       class="vg-navbar"
-      :class="{ 'vg-navbar--field-session': isFieldSession, 'vg-navbar--site-session': isSiteSession }"
+      :class="{ 'vg-navbar--field-session': isFieldSession, 'vg-navbar--site-session': isSiteSession, 'vg-navbar--technician-session': isTechnicianSession }"
       style="background-color: var(--color-surface-card); border-bottom: 1px solid var(--color-hairline); position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card);"
     >
       <!-- Loading progress indicator bar -->
@@ -233,11 +233,11 @@ export const AppNavbar = {
           v-if="isAuthenticated"
           class="vg-navbar__actions"
         >
-          <!-- Site Session Compact Controls (Q1: site identity lives once in the portal header; no duplicated SEDE pill) -->
+          <!-- Consolidated Shell Compact Controls (Q1: site and technician sessions share profile selector + credentials; site identity lives once in the portal header) -->
           <div
-            v-if="isSiteSession && location"
+            v-if="(isSiteSession && location) || isTechnicianSession"
             class="vg-navbar__site-controls"
-            :data-site-code="location.site_code"
+            :data-site-code="location ? location.site_code : ''"
           >
             <select
               class="vg-input vg-navbar__profile-select"

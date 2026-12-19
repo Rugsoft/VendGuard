@@ -30,6 +30,22 @@ class PdoSanitaryCertificateRepository implements SanitaryCertificateRepositoryI
     }
 
     /**
+     * Formats an ISO database date as dd/mm/yyyy for user-facing notices
+     * (H-47-UI-09), keeping the original value if it cannot be parsed.
+     */
+    private function formatDisplayDate(string $value): string
+    {
+        if ($value === '') {
+            return '';
+        }
+        try {
+            return (new DateTimeImmutable($value))->format('d/m/Y');
+        } catch (\Exception) {
+            return $value;
+        }
+    }
+
+    /**
      * {@inheritdoc}
      */
     public function createCertificate(array $data): SanitaryCertificate
@@ -394,10 +410,10 @@ class PdoSanitaryCertificateRepository implements SanitaryCertificateRepositoryI
                     $semaphore = 'YELLOW';
                     $hasObservations = true;
                     $hasSecondaryObservations = true;
-                    $detail = 'Inspección conforme con observaciones de seguimiento. Vence el ' . $certRow['valid_until'] . '.';
+                    $detail = 'Inspección conforme con observaciones de seguimiento. Vence el ' . $this->formatDisplayDate((string)$certRow['valid_until']) . '.';
                 } else {
                     $semaphore = 'GREEN';
-                    $detail = 'Inspección conforme en vigor hasta ' . $certRow['valid_until'] . '.';
+                    $detail = 'Inspección conforme en vigor hasta ' . $this->formatDisplayDate((string)$certRow['valid_until']) . '.';
                 }
             } elseif ($certRow && $certRow['valid_until'] < $today) {
                 // Certificado expirado
@@ -405,7 +421,7 @@ class PdoSanitaryCertificateRepository implements SanitaryCertificateRepositoryI
                 $issuesCount++;
                 $semaphore = 'RED';
                 $verdict = 'VENCIDO';
-                $detail = 'Certificado sanitario expirado el ' . $certRow['valid_until'] . '. Requiere inspección urgente.';
+                $detail = 'Certificado sanitario expirado el ' . $this->formatDisplayDate((string)$certRow['valid_until']) . '. Requiere inspección urgente.';
             } else {
                 // Sin certificado previo registrado
                 $nextDue = $mach['next_sanitary_inspection_due'] ?? null;
@@ -414,7 +430,7 @@ class PdoSanitaryCertificateRepository implements SanitaryCertificateRepositoryI
                     $verdict = 'PENDIENTE_INSPECCION';
                     $hasObservations = true;
                     $pendingInspectionCount++;
-                    $detail = 'Primera inspección sanitaria programada para el ' . $nextDue . '.';
+                    $detail = 'Primera inspección sanitaria programada para el ' . $this->formatDisplayDate((string)$nextDue) . '.';
                 } else {
                     $hasQuarantineOrExpired = true;
                     $issuesCount++;

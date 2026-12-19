@@ -30,11 +30,13 @@ globalThis.window = {
   open: () => {}
 };
 
+import { readFileSync } from 'node:fs';
 import { api, ApiClient } from '../../public/assets/js/api.js';
 import { CoordinatorDashboardView } from '../../public/assets/js/views/CoordinatorDashboardView.js';
 import { TechnicianRouteView } from '../../public/assets/js/views/TechnicianRouteView.js';
 import { CoordinatorMetricsView } from '../../public/assets/js/views/CoordinatorMetricsView.js';
 import { TechnicianMetricsView } from '../../public/assets/js/views/TechnicianMetricsView.js';
+import { VgIcon } from '../../public/assets/js/components/VgIcon.js';
 
 let assertions = 0;
 let failures = 0;
@@ -72,7 +74,7 @@ assert('1.4 CoordinatorDashboardView template renderiza <CoordinatorMetricsView'
 console.log('\n--- 2. Panel del Técnico: Sección "📈 Mis Métricas" ---');
 
 assert('2.1 TechnicianMetricsView registrado en TechnicianRouteView.components', Boolean(TechnicianRouteView.components?.TechnicianMetricsView));
-assert('2.2 TechnicianRouteView template contiene botón de sección "📈 Mis Métricas"', TechnicianRouteView.template.includes('📈 Mis Métricas'));
+assert('2.2 TechnicianRouteView template contiene botón de sección «Mis Métricas» sin emoji', TechnicianRouteView.template.includes('Mis Métricas') && !TechnicianRouteView.template.includes('📈 Mis Métricas'));
 assert('2.3 TechnicianRouteView template incluye data-testid="tech-tab-metrics"', TechnicianRouteView.template.includes('data-testid="tech-tab-metrics"'));
 assert('2.4 TechnicianRouteView template renderiza <TechnicianMetricsView', TechnicianRouteView.template.includes('<TechnicianMetricsView'));
 
@@ -410,6 +412,103 @@ assert('6.13 La tarjeta no expone comentarios, sedes ni códigos de sede (RF-20.
 assert('6.14 El CSAT propio vive en su propio endpoint',
   typeof realGetMyCsat === 'function'
     && realGetMyCsat.toString().includes('/technician/my-metrics/csat'));
+
+// -------------------------------------------------------------
+// 7. M47 T-M47-05: TechnicianMetricsView sin deuda, Q2 y tabular-nums
+// -------------------------------------------------------------
+console.log('\n--- 7. M47 T-M47-05: TechnicianMetricsView Q2, tokens y tabular-nums ---');
+
+const metricsViewSource = readFileSync(
+  new URL('../../public/assets/js/views/TechnicianMetricsView.js', import.meta.url),
+  'utf8'
+);
+
+assert('7.1 TechnicianMetricsView.js queda en 0 hex y 0 emojis',
+  (metricsViewSource.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length === 0 &&
+  (metricsViewSource.match(/[\p{Extended_Pictographic}★✕✓✗✘]/gu) || []).length === 0);
+assert('7.2 La vista registra VgIcon y pinta iconos lineales',
+  TechnicianMetricsView.components?.VgIcon === VgIcon &&
+  TechnicianMetricsView.template.includes('<VgIcon'));
+assert('7.3 Los KPIs usan cifras tabulares',
+  TechnicianMetricsView.template.includes('font-variant-numeric: tabular-nums') &&
+  TechnicianMetricsView.template.includes('vg-num'));
+assert('7.4 El selector de periodo usa .vg-btn y aria-pressed',
+  TechnicianMetricsView.template.includes('vg-btn') &&
+  TechnicianMetricsView.template.includes('aria-pressed'));
+assert('7.5 Q2: isInitialLoading solo es true sin datos cargados',
+  typeof TechnicianMetricsView.computed?.isInitialLoading === 'function' &&
+  TechnicianMetricsView.computed.isInitialLoading.call({ isLoading: true, metricsData: null }) === true &&
+  TechnicianMetricsView.computed.isInitialLoading.call({ isLoading: true, metricsData: { metrics: { total_resolved_tickets: 2 } } }) === false);
+assert('7.6 Q2: la plantilla conserva las métricas durante el refresco',
+  TechnicianMetricsView.template.includes('v-if="isInitialLoading"') &&
+  TechnicianMetricsView.template.includes('v-else-if="metricsData"'));
+assert('7.7 Art. V.4: la vista mantiene el aislamiento individual del técnico',
+  TechnicianMetricsView.template.includes('Autoconsulta individual protegida (Art. V.4)') &&
+  !TechnicianMetricsView.template.includes('by_site') &&
+  !TechnicianMetricsView.template.includes('site_code'));
+
+const metricsErrorBanner = TechnicianMetricsView.template.slice(
+  TechnicianMetricsView.template.indexOf('v-if="errorMessage"'),
+  TechnicianMetricsView.template.indexOf('<!-- Estado de Carga Inicial', TechnicianMetricsView.template.indexOf('v-if="errorMessage"'))
+);
+assert('7.8 Q2: el banner de error ofrece Reintentar inline que ejecuta reload()',
+  metricsErrorBanner.includes('role="alert"')
+    && metricsErrorBanner.includes('data-testid="technician-metrics-error"')
+    && metricsErrorBanner.includes('data-testid="btn-retry-metrics"')
+    && metricsErrorBanner.includes('@click="reload"')
+    && metricsErrorBanner.includes('Reintentar'));
+
+let metricsServerDown = false;
+let metricsRetryResponse = {
+  technician: { id: 2, name: 'Jordi' },
+  metrics: {
+    my_mttr_formatted: '2h 30m',
+    my_mttr_hours: 2.5,
+    total_resolved_tickets: 15,
+    current_in_progress_tickets: 1,
+    avg_first_response_formatted: '0h 35m'
+  }
+};
+api.metrics.getMyMetrics = async () => {
+  if (metricsServerDown) {
+    throw new Error('Servidor de métricas no disponible');
+  }
+  return { success: true, data: metricsRetryResponse };
+};
+const retryableView = {
+  ...TechnicianMetricsView.data(),
+  csatReloadCalls: 0,
+  loadMyMetrics: TechnicianMetricsView.methods.loadMyMetrics,
+  loadMyCsat() { this.csatReloadCalls += 1; }
+};
+await retryableView.loadMyMetrics();
+const preservedMetrics = retryableView.metricsData;
+metricsServerDown = true;
+TechnicianMetricsView.methods.reload.call(retryableView);
+await new Promise((resolve) => setTimeout(resolve, 0));
+assert('7.9 Q2: un fallo de refresco preserva las métricas previas y el Reintentar recupera con reload()',
+  retryableView.metricsData === preservedMetrics
+    && retryableView.metricsData?.metrics?.my_mttr_formatted === '2h 30m'
+    && retryableView.errorMessage === 'Servidor de métricas no disponible'
+    && TechnicianMetricsView.computed.isInitialLoading.call(retryableView) === false
+    && retryableView.csatReloadCalls === 1);
+metricsServerDown = false;
+metricsRetryResponse = {
+  technician: { id: 2, name: 'Jordi' },
+  metrics: {
+    my_mttr_formatted: '1h 50m',
+    my_mttr_hours: 1.83,
+    total_resolved_tickets: 18,
+    current_in_progress_tickets: 0,
+    avg_first_response_formatted: '0h 25m'
+  }
+};
+TechnicianMetricsView.methods.reload.call(retryableView);
+await new Promise((resolve) => setTimeout(resolve, 0));
+assert('7.10 Q2: tras Reintentar se actualizan las métricas y se limpia el error',
+  retryableView.metricsData?.metrics?.my_mttr_formatted === '1h 50m'
+    && retryableView.errorMessage === ''
+    && retryableView.csatReloadCalls === 2);
 
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions - failures} de ${assertions} aserciones superadas.`);

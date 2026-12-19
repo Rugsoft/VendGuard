@@ -34,6 +34,7 @@
 import { api, ApiError } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
 import { IncidentBadge } from './IncidentBadge.js';
+import { VgIcon } from './VgIcon.js';
 import { INCIDENT_CATEGORIES } from '../utils/IncidentStatusPermissions.js';
 
 /** Límite constitucional de la fotografía adjunta (Art. V.5). */
@@ -75,7 +76,8 @@ export const TechnicianOpportunisticModal = {
   name: 'TechnicianOpportunisticModal',
   components: {
     ModalDialog,
-    IncidentBadge
+    IncidentBadge,
+    VgIcon
   },
   props: {
     /** v-model estándar de la casa. */
@@ -249,6 +251,21 @@ export const TechnicianOpportunisticModal = {
       } catch (error) {
         return '';
       }
+    },
+    /** Hay borrador en curso: la hoja móvil no se descarta en silencio (Q4/QA-9). */
+    isDirty() {
+      return Boolean(
+        this.selectedMachineId
+          || String(this.informantName || '').trim()
+          || String(this.description || '').trim()
+          || this.photoFile
+          || this.confirmColdChainOverride
+          || this.takeoverConfirmed
+          || String(this.takeoverNote || '').trim()
+          || String(this.reopenReason || '').trim()
+          || (String(this.category || 'PRODUCT_JAM') !== 'PRODUCT_JAM')
+          || (String(this.originReason || 'SITE_VERBAL_NOTICE') !== 'SITE_VERBAL_NOTICE')
+      );
     }
   },
   watch: {
@@ -763,6 +780,10 @@ export const TechnicianOpportunisticModal = {
       :title="'Otra máquina en ' + displayLocationName"
       :subtitle="modeTitle + ' · máximo 3 toques: abrir, elegir máquina y confirmar (RNF-02)'"
       size="lg"
+      :mobile-sheet="true"
+      :close-on-backdrop="!isDirty"
+      :close-on-escape="!isDirty"
+      :show-close-button="!isDirty"
       @update:model-value="handleVisibilityChange"
     >
       <div
@@ -796,7 +817,7 @@ export const TechnicianOpportunisticModal = {
           role="alert"
           data-testid="opportunistic-cold-chain-banner"
         >
-          <strong style="font-size: 13px;">⚠️ Prioridad sanitaria pendiente en otra sede (Art. II)</strong>
+          <strong style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="alert-triangle" size="sm" /> Prioridad sanitaria pendiente en otra sede (Art. II)</strong>
           <p style="margin: 0; font-size: 12px;">
             Tienes {{ coldChainStops.length }} parada(s) crítica(s) o de cadena de frío esperando. Si te quedas aquí,
             Coordinación recibirá un aviso inmediato para supervisar el tiempo o reasignar la emergencia (RF-03.2).
@@ -920,7 +941,7 @@ export const TechnicianOpportunisticModal = {
             Categoría del fallo
             <select class="vg-input" v-model="category" data-testid="opportunistic-category">
               <option v-for="item in categories" :key="item.value" :value="item.value">
-                {{ item.icon }} {{ item.label }}
+                {{ item.label }}
               </option>
             </select>
           </label>
@@ -992,7 +1013,7 @@ export const TechnicianOpportunisticModal = {
             style="margin: 0; display: flex; flex-direction: column; gap: 4px;"
             data-testid="opportunistic-payment-privacy"
           >
-            <strong style="font-size: 13px;">💳 Monedas retenidas: no recojas datos del consumidor</strong>
+            <strong style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="coins" size="sm" /> Monedas retenidas: no recojas datos del consumidor</strong>
             <p style="margin: 0; font-size: 12px;">
               Este parte solo registra la avería técnica del monedero o billetero. Nunca pidas IBAN ni teléfono:
               invita al usuario a escanear el <strong>código QR exterior</strong> de la máquina para tramitar su
@@ -1095,8 +1116,8 @@ export const TechnicianOpportunisticModal = {
             style="margin: 0; font-size: 12px;"
             data-testid="opportunistic-chronic-warning"
           >
-            ⚠️ Será la 3.ª reincidencia: el expediente actual se cerrará como <strong>Avería Crónica</strong>
-            y se creará automáticamente un nuevo expediente limpio, ya en curso y a tu nombre (RF-05.4.2).
+            <span style="display: inline-flex; align-items: flex-start; gap: 6px;"><VgIcon name="alert-triangle" size="sm" /><span>Será la 3.ª reincidencia: el expediente actual se cerrará como <strong>Avería Crónica</strong>
+            y se creará automáticamente un nuevo expediente limpio, ya en curso y a tu nombre (RF-05.4.2).</span></span>
           </p>
         </section>
 

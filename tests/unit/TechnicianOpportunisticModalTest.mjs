@@ -28,9 +28,15 @@ const storageMock = (() => {
 })();
 globalThis.localStorage = storageMock;
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { api, ApiError } from '../../public/assets/js/api.js';
 import { TechnicianOpportunisticModal } from '../../public/assets/js/components/TechnicianOpportunisticModal.js';
 import { IncidentBadge } from '../../public/assets/js/components/IncidentBadge.js';
+
+const SOURCE_PATH = fileURLToPath(new URL('../../public/assets/js/components/TechnicianOpportunisticModal.js', import.meta.url));
+const SOURCE = readFileSync(SOURCE_PATH, 'utf8');
+const EMOJI_PATTERN = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
 
 /**
  * Contrato real del cliente API, capturado antes de que los grupos instalen sus
@@ -316,6 +322,24 @@ assert('1.5 La apertura responde a v-model o al alias is-open', TechnicianOpport
 assert('1.6 El catálogo y el formulario declaran puntos de anclaje para la suite y la vista',
   ['technician-opportunistic-modal', 'opportunistic-submit', 'opportunistic-cold-chain-banner', 'opportunistic-payment-privacy']
     .every((id) => TechnicianOpportunisticModal.template.includes(id)));
+assert('1.7 El modal usa hoja móvil con protección de borrador sucio y VgIcon (Q4/QA-9)',
+  TechnicianOpportunisticModal.components?.VgIcon?.name === 'VgIcon'
+    && TechnicianOpportunisticModal.template.includes(':mobile-sheet="true"')
+    && TechnicianOpportunisticModal.template.includes(':close-on-backdrop="!isDirty"')
+    && TechnicianOpportunisticModal.template.includes(':close-on-escape="!isDirty"')
+    && TechnicianOpportunisticModal.template.includes(':show-close-button="!isDirty"')
+    && TechnicianOpportunisticModal.template.includes('<VgIcon'));
+assert('1.8 El archivo queda en 0 hex y 0 emojis ejecutables',
+  !/#[0-9a-fA-F]{3,8}\b/.test(SOURCE) && !EMOJI_PATTERN.test(SOURCE),
+  (SOURCE.match(new RegExp(EMOJI_PATTERN.source, 'gu')) || []).join(','));
+assert('1.9 isDirty detecta selección, textos y confirmaciones del formulario',
+  TechnicianOpportunisticModal.computed.isDirty.call(createModal()) === false
+    && TechnicianOpportunisticModal.computed.isDirty.call(createModal({ selectedMachineId: 12 })) === true
+    && TechnicianOpportunisticModal.computed.isDirty.call(createModal({ description: 'Atasco en espiral' })) === true
+    && TechnicianOpportunisticModal.computed.isDirty.call(createModal({ takeoverNote: 'Nota interna' })) === true);
+assert('1.10 Las opciones de categoría pintan solo texto, sin emojis de tiempo de ejecución',
+  !TechnicianOpportunisticModal.template.includes('item.icon')
+    && TechnicianOpportunisticModal.template.includes('{{ item.label }}'));
 
 // ---------------------------------------------------------------------
 // TEST GROUP 2: Apertura del catálogo (toque 1)

@@ -1,0 +1,6 @@
+# Bloquear ejecución de scripts en el directorio de subidas (RNF-05)
+<FilesMatch "(?i)\.(php|phtml|php3|php4|php5|php7|phps|cgi|pl|exe|sh)$">
+    Order Deny,Allow
+    Deny from all
+</FilesMatch>
+Options -ExecCGI

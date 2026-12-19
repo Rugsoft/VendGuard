@@ -835,6 +835,41 @@ api.coordinator.getZones = previousGetZones;
 api.admin.getLocations = previousGetLocations;
 
 // =========================================================================
+// BLOQUE 10: H-47-UI-01 · Sede solo preventiva (sin modal vacío de asignación)
+// =========================================================================
+console.log('\n--- BLOQUE 10: Sede solo preventiva ---');
+
+const preventiveOnlySite = {
+  ...makeSites()[0],
+  total_incidents: 0,
+  total_preventives: 1,
+  has_unassigned: true,
+  is_multi_technician: false,
+  assigned_technicians: []
+};
+assert('10.1 Una sede solo preventiva no se marca como asignación de incidencias',
+  tab.isPreventiveOnlySite(preventiveOnlySite) === true
+    && tab.isUnassignedSite(preventiveOnlySite) === false);
+assert('10.2 Una sede con incidencias sin asignar sigue abriendo la asignación',
+  tab.isUnassignedSite(makeSites()[2]) === true
+    && tab.isPreventiveOnlySite(makeSites()[2]) === false);
+const preventiveTab = createTabInstance();
+preventiveTab.handlePreventiveClick(preventiveOnlySite);
+assert('10.3 Pulsar «Ver preventivo» emite open-preventive con la sede',
+  preventiveTab.emittedEvents.length === 1
+    && preventiveTab.emittedEvents[0].event === 'open-preventive'
+    && preventiveTab.emittedEvents[0].value.siteCode === 'SEDE-BCN-01');
+assert('10.4 Plantilla: botón Ver preventivo y modal de asignación solo cuando corresponde',
+  tmpl.includes('data-testid="btn-open-preventive-site"')
+    && tmpl.includes('handlePreventiveClick(site)')
+    && tmpl.includes('v-if="isPreventiveOnlySite(site)"')
+    && tmpl.includes('v-if="isUnassignedSite(site) || isConsolidableSite(site)"'));
+assert('10.5 El dashboard abre el listado de órdenes preventivas desde el mapa',
+  viewSource.includes('openPreventiveFromMap')
+    && viewSource.includes("activePreventiveSubTab = 'orders'")
+    && viewSource.includes('@open-preventive="openPreventiveFromMap"'));
+
+// =========================================================================
 // RESUMEN FINAL
 // =========================================================================
 console.log('\n======================================================================');

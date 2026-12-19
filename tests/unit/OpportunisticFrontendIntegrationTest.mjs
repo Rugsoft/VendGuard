@@ -239,7 +239,7 @@ assert('3.2 La tarjeta temporal se rotula «Sede recién visitada»',
   TechnicianRouteView.template.includes('vg-recent-location-card')
   && TechnicianRouteView.template.includes('Sede recién visitada'));
 assert('3.3 El botón de la tarjeta y el de la parada comparten el rótulo del plan',
-  TechnicianRouteView.template.includes('➕ Otra máquina en esta sede')
+  TechnicianRouteView.template.includes('Otra máquina en esta sede')
   && TechnicianRouteView.template.includes('btn-opportunistic-other-machine'));
 assert('3.4 La tarjeta temporal se ofrece desde el catálogo en un toque',
   TechnicianRouteView.template.includes('btn-open-recent-location-catalog'));
@@ -306,7 +306,8 @@ assert('4.1 La pestaña preventiva conserva la visita oportunista preventiva (EA
   && TechnicianPreventiveRouteTab.template.includes('btn-claim-order'));
 assert('4.1a La pestaña preventiva ofrece «Otra máquina en esta sede» en la inspección activa',
   TechnicianPreventiveRouteTab.template.includes('btn-preventive-opportunistic')
-  && TechnicianPreventiveRouteTab.template.includes('➕ Otra máquina en esta sede'));
+  && TechnicianPreventiveRouteTab.template.includes('Otra máquina en esta sede')
+  && !TechnicianPreventiveRouteTab.template.includes('➕ Otra máquina en esta sede'));
 assert('4.1b La pestaña preventiva pinta la tarjeta temporal de 30 min',
   TechnicianPreventiveRouteTab.template.includes('preventive-recent-location-card')
   && TechnicianPreventiveRouteTab.template.includes('Sede recién visitada (30 min)'));

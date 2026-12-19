@@ -1,9 +1,10 @@
 /**
- * VendGuard - VgIconTest (T-EC-02 M44 Wave 1 · T-M45-03 M45 Wave 1b · T-M46-01 M46)
+ * VendGuard - VgIconTest (T-EC-02 M44 Wave 1 · T-M45-03 M45 Wave 1b · T-M46-01 M46 · T-M47-01 M47)
  *
  * Certifies the native SVG line icon catalog (`public/assets/js/components/VgIcon.js`)
- * with its 61 consolidated names: the 26 M44 icons preserved intact, the 33
- * semantic icons added in M45 and the 2 icons appended in M46 (contract §3).
+ * with its 66 consolidated names: the 26 M44 icons preserved intact, the 33
+ * semantic icons added in M45, the 2 icons appended in M46 and the 5 icons
+ * appended in M47 (contract §3).
  * without a browser, network or external dependencies:
  *
  * 1. Module contract: Vue 3 ESM component with `name` and `size` props, default export,
@@ -182,12 +183,20 @@ const M46_ICON_NAMES = [
   'cup-soda'
 ];
 
-const REQUIRED_ICON_NAMES = [...M44_ICON_NAMES, ...M45_ICON_NAMES, ...M46_ICON_NAMES];
+const M47_ICON_NAMES = [
+  'navigation',
+  'more-horizontal',
+  'square',
+  'wifi',
+  'wifi-off'
+];
 
-assert('2.1 Catalog exports every required icon name from contract §3 (61 names: 26 M44 + 33 M45 + 2 M46)',
+const REQUIRED_ICON_NAMES = [...M44_ICON_NAMES, ...M45_ICON_NAMES, ...M46_ICON_NAMES, ...M47_ICON_NAMES];
+
+assert('2.1 Catalog exports every required icon name from contract §3 (66 names: 26 M44 + 33 M45 + 2 M46 + 5 M47)',
   Array.isArray(VG_ICON_NAMES)
-    && VG_ICON_NAMES.length === 61
-    && REQUIRED_ICON_NAMES.length === 61
+    && VG_ICON_NAMES.length === 66
+    && REQUIRED_ICON_NAMES.length === 66
     && REQUIRED_ICON_NAMES.every((name) => VG_ICON_NAMES.includes(name)),
   `catalog=${VG_ICON_NAMES?.length ?? 'n/a'} · missing: ${JSON.stringify(REQUIRED_ICON_NAMES.filter((name) => !VG_ICON_NAMES.includes(name)))}`);
 
@@ -199,9 +208,13 @@ assert('2.1c The 33 semantic M45 icons are present in the catalog',
   M45_ICON_NAMES.every((name) => VG_ICON_NAMES.includes(name)),
   `missing: ${JSON.stringify(M45_ICON_NAMES.filter((name) => !VG_ICON_NAMES.includes(name)))}`);
 
-assert('2.1d The 2 M46 icons (coffee, cup-soda) close the catalog in order',
-  JSON.stringify(VG_ICON_NAMES.slice(-M46_ICON_NAMES.length)) === JSON.stringify(M46_ICON_NAMES),
-  JSON.stringify(VG_ICON_NAMES.slice(-M46_ICON_NAMES.length)));
+assert('2.1d The 2 M46 icons (coffee, cup-soda) keep their position before the M47 tail',
+  JSON.stringify(VG_ICON_NAMES.slice(-(M46_ICON_NAMES.length + M47_ICON_NAMES.length), -M47_ICON_NAMES.length)) === JSON.stringify(M46_ICON_NAMES),
+  JSON.stringify(VG_ICON_NAMES.slice(-(M46_ICON_NAMES.length + M47_ICON_NAMES.length), -M47_ICON_NAMES.length)));
+
+assert('2.1e The 5 M47 icons (navigation, more-horizontal, square, wifi, wifi-off) close the catalog in order',
+  JSON.stringify(VG_ICON_NAMES.slice(-M47_ICON_NAMES.length)) === JSON.stringify(M47_ICON_NAMES),
+  JSON.stringify(VG_ICON_NAMES.slice(-M47_ICON_NAMES.length)));
 
 assert('2.2 VG_ICON_NAMES mirrors the catalog keys one-to-one',
   JSON.stringify(VG_ICON_NAMES) === JSON.stringify(Object.keys(VG_ICON_PATHS || {})));

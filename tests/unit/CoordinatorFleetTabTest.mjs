@@ -238,6 +238,13 @@ async function runTests() {
     fleetTemplate.includes('placeholder="Buscar código, modelo o planta..."')
     && !fleetTemplate.includes('Buscar por código (ej: VEND-0101)'));
 
+  assert('5.6 Singular/plural de máquinas y del total instalado sin «(s)» (H-47-UI-11)',
+    CoordinatorFleetTab.methods.machineCountLabel(1) === '1 máquina'
+    && CoordinatorFleetTab.methods.machineCountLabel(2) === '2 máquinas'
+    && CoordinatorFleetTab.methods.installedMachinesLabel(1) === '1 máquina instalada'
+    && CoordinatorFleetTab.methods.installedMachinesLabel(2) === '2 máquinas instaladas'
+    && !fleetTemplate.includes('máquina(s)'));
+
   // =====================================================================
   // Resumen Final
   // =====================================================================

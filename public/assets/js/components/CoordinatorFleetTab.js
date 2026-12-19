@@ -125,6 +125,18 @@ export const CoordinatorFleetTab = {
       }
     },
 
+    /** Singular/plural label for a location machine count (H-47-UI-11). */
+    machineCountLabel(count) {
+      const total = Number(count) || 0;
+      return total === 1 ? '1 máquina' : `${total} máquinas`;
+    },
+
+    /** Singular/plural label for the installed machines summary (H-47-UI-11). */
+    installedMachinesLabel(count) {
+      const total = Number(count) || 0;
+      return total === 1 ? '1 máquina instalada' : `${total} máquinas instaladas`;
+    },
+
     /**
      * Emite el evento para abrir el modal individual de etiqueta QR
      */
@@ -183,7 +195,7 @@ export const CoordinatorFleetTab = {
               :disabled="isLoadingLocations"
             >
               <option v-for="loc in locations" :key="loc.id" :value="loc.id">
-                {{ loc.site_code }} · {{ loc.name }} ({{ loc.machine_count ?? 0 }} máquinas)
+                {{ loc.site_code }} · {{ loc.name }} ({{ machineCountLabel(loc.machine_count ?? 0) }})
               </option>
             </select>
           </div>
@@ -221,7 +233,7 @@ export const CoordinatorFleetTab = {
           </div>
           <div class="vg-num" style="font-weight: 600; color: var(--color-primary); display: inline-flex; align-items: center; gap: 4px;">
             <VgIcon name="layout-grid" size="sm" />
-            Total: {{ metrics.total }} máquina(s) instaladas
+            Total: {{ installedMachinesLabel(metrics.total) }}
           </div>
         </div>
       </div>

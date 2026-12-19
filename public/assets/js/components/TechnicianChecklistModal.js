@@ -1,28 +1,32 @@
 /**
  * VendGuard - TechnicianChecklistModal (TechnicianChecklistModal.js)
- * 
+ *
  * Modal táctil móvil Vue 3 ESM para la cumplimentación del Checklist Digital Normativo in situ.
  * Requisitos: RF-PREV-03, RF-PREV-04, RNF-01, RNF-06, Constitución Art. II.
- * 
+ *
  * Características:
- * 1. Ergonomía táctil para smartphone (targets >= 44px, navegación ágil con una mano, RNF-01).
+ * 1. Hoja móvil accesible (ModalDialog mobile-sheet, 92dvh, pie pegado) con protección de borrador sucio.
  * 2. Validación térmica estricta en máquinas refrigeradas con rango físico [-5.0 °C, +25.0 °C] (EARS 3.1).
  * 3. Alerta visual reactiva de rotura de frío (> 4.0 °C en perecederos) advirtiendo de cuarentena obligatoria (Art. II).
- * 4. Botón de aceleración operativa "⚡ Marcar Todos Conformes" para completar checklist en < 90 segundos (RNF-06).
+ * 4. Botón de aceleración operativa "Marcar Todos Conformes" para completar checklist en < 90 segundos (RNF-06).
  * 5. Control de severidades (PASS, WARN, FAIL) con obligación de observaciones en fallos o avisos.
  * 6. Emisión oficial de certificado ante conformidad o activación automática de cuarentena y correctivo ante fallo.
- * 
+ *
  * Dogma Vanilla: Cero dependencias externas (Vue 3 ESM puro).
  * Dualismo Lingüístico: Código en inglés, interfaz y mensajes en español.
  */
 
 import { api } from '../api.js';
 import { TechnicianResolutionPartsBlock } from './TechnicianResolutionPartsBlock.js';
+import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 export const TechnicianChecklistModal = {
   name: 'TechnicianChecklistModal',
   components: {
-    TechnicianResolutionPartsBlock
+    TechnicianResolutionPartsBlock,
+    ModalDialog,
+    VgIcon
   },
   props: {
     modelValue: {
@@ -100,6 +104,33 @@ export const TechnicianChecklistModal = {
         }
       }
       return this.allAnswered;
+    },
+    isDirty() {
+      if (this.completionResult) {
+        return false;
+      }
+      if (String(this.temperatureInput ?? '').trim() !== '') {
+        return true;
+      }
+      if (String(this.generalNotes ?? '').trim() !== '') {
+        return true;
+      }
+      const parts = this.replacedPartsData || {};
+      if (parts.replaced_parts_declared === true) {
+        return true;
+      }
+      if (Array.isArray(parts.replaced_parts) && parts.replaced_parts.length > 0) {
+        return true;
+      }
+      return Object.values(this.itemsState || {}).some((state) => (
+        state && (String(state.status || '') !== '' || String(state.observations || '').trim() !== '')
+      ));
+    },
+    modalSubtitle() {
+      const orderCode = this.order?.order_code || '';
+      const machineCode = this.order?.machine?.code || (this.order?.machine_id ? '#' + this.order.machine_id : '');
+      if (!orderCode && !machineCode) return '';
+      return machineCode ? `${orderCode} · Máquina ${machineCode}` : orderCode;
     }
   },
   watch: {
@@ -114,6 +145,12 @@ export const TechnicianChecklistModal = {
     close() {
       this.$emit('update:modelValue', false);
       this.$emit('close');
+    },
+
+    handleVisibilityChange(value) {
+      if (value === false) {
+        this.close();
+      }
     },
 
     resetForm() {
@@ -249,45 +286,28 @@ export const TechnicianChecklistModal = {
     }
   },
   template: `
-    <div
-      v-if="modelValue"
-      style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); display: flex; align-items: flex-end; justify-content: center; z-index: 1060; padding: 0;"
-      data-testid="modal-technician-checklist"
+    <ModalDialog
+      :model-value="modelValue"
+      :mobile-sheet="true"
+      :close-on-backdrop="!isDirty"
+      :close-on-escape="!isDirty"
+      :show-close-button="!isDirty"
+      title="Checklist Sanitario in situ"
+      :subtitle="modalSubtitle"
+      size="md"
+      @update:model-value="handleVisibilityChange"
     >
-      <!-- Contenedor móvil Bottom Sheet / Modal (max-width 520px) -->
-      <div style="background: #ffffff; width: 100%; max-width: 520px; max-height: 94vh; border-top-left-radius: 16px; border-top-right-radius: 16px; box-shadow: 0 -4px 20px rgba(0,0,0,0.2); display: flex; flex-direction: column; overflow: hidden; animation: vg-slide-up 0.25s ease;">
-        
-        <!-- Cabecera Móvil Táctil -->
-        <div style="padding: 14px 18px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
-          <div>
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 18px;">📋</span>
-              <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #1e293b;">
-                Checklist Sanitario in situ
-              </h3>
-            </div>
-            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
-              {{ order?.order_code }} · Máquina <strong>{{ order?.machine?.code || ('#' + order?.machine_id) }}</strong>
-            </div>
-          </div>
-          <button
-            type="button"
-            @click="close"
-            style="min-width: 44px; min-height: 44px; background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b; display: flex; align-items: center; justify-content: center;"
-            aria-label="Cerrar modal"
-          >
-            ✕
-          </button>
-        </div>
-
+      <div data-testid="modal-technician-checklist" style="display: flex; flex-direction: column; gap: 16px;">
         <!-- Pantalla de Resultado si la inspección finalizó -->
-        <div v-if="completionResult" style="padding: 24px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; text-align: center;">
+        <div v-if="completionResult" style="display: flex; flex-direction: column; gap: 16px; text-align: center;">
           <div v-if="completionResult.verdict === 'CONFORME' || completionResult.verdict === 'CONFORME_CON_OBSERVACIONES'">
-            <div style="font-size: 48px; margin-bottom: 8px;">🎉</div>
-            <h3 style="margin: 0 0 6px; font-size: 18px; color: #15803d;">
+            <div style="display: flex; justify-content: center; margin-bottom: 8px; color: var(--color-success-text);">
+              <VgIcon name="check-circle" size="lg" />
+            </div>
+            <h3 style="margin: 0 0 6px; font-family: var(--font-display); font-size: 18px; color: var(--color-success-text);">
               ¡Inspección Completada Conforme!
             </h3>
-            <p style="margin: 0; font-size: 13px; color: #166534;">
+            <p style="margin: 0; font-size: 13px; color: var(--color-success-text);">
               Se ha emitido el Certificado Sanitario Oficial
               <strong v-if="completionResult.certificate?.certificate_code">
                 ({{ completionResult.certificate.certificate_code }})
@@ -297,75 +317,76 @@ export const TechnicianChecklistModal = {
           </div>
 
           <div v-else-if="completionResult.verdict === 'NO_CONFORME'">
-            <div style="font-size: 48px; margin-bottom: 8px;">🚨</div>
-            <h3 style="margin: 0 0 6px; font-size: 18px; color: #991b1b;">
+            <div style="display: flex; justify-content: center; margin-bottom: 8px; color: var(--color-error-text);">
+              <VgIcon name="alert-triangle" size="lg" />
+            </div>
+            <h3 style="margin: 0 0 6px; font-family: var(--font-display); font-size: 18px; color: var(--color-error-text);">
               Inspección NO CONFORME — Cuarentena Activada
             </h3>
-            <div style="background: #fef2f2; border: 1px solid #fecaca; padding: 12px; border-radius: 8px; font-size: 13px; color: #7f1d1d; text-align: left;">
-              <p style="margin: 0 0 6px;">
-                🛑 <strong>Seguridad Alimentaria (Art. II):</strong> La máquina ha entrado en <strong>CUARENTENA SANITARIA</strong> con ventas y reportes ciudadanos bloqueados.
+            <div style="background: var(--color-error-bg); border: 1px solid var(--color-error-border); padding: 12px; border-radius: var(--radius-interactive); font-size: 13px; color: var(--color-error-text); text-align: left;">
+              <p style="margin: 0 0 6px; display: flex; align-items: flex-start; gap: 6px;">
+                <VgIcon name="alert-triangle" size="sm" />
+                <span><strong>Seguridad Alimentaria (Art. II):</strong> La máquina ha entrado en <strong>CUARENTENA SANITARIA</strong> con ventas y reportes ciudadanos bloqueados.</span>
               </p>
-              <p v-if="completionResult.corrective_action" style="margin: 0;">
-                🔧 <strong>Acción Correctiva:</strong> Incidencia vinculada <strong>{{ completionResult.corrective_action.ticket_code }}</strong> abierta de urgencia.
+              <p v-if="completionResult.corrective_action" style="margin: 0; display: flex; align-items: flex-start; gap: 6px;">
+                <VgIcon name="wrench" size="sm" />
+                <span><strong>Acción Correctiva:</strong> Incidencia vinculada <strong>{{ completionResult.corrective_action.ticket_code }}</strong> abierta de urgencia.</span>
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            class="vg-btn"
-            style="width: 100%; min-height: 48px; background: #2560ff; color: #ffffff; font-weight: 700; font-size: 15px; border-radius: 6px; border: none; cursor: pointer; margin-top: 10px;"
-            @click="close"
-          >
-            Aceptar y Volver a la Ruta
-          </button>
         </div>
 
         <!-- Cuerpo del Checklist para responder -->
-        <div v-else style="padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px;">
+        <template v-else>
           <!-- Loader de carga -->
-          <div v-if="isLoading" style="text-align: center; padding: 30px; color: #64748b; font-size: 14px;">
-            ⏳ Cargando plantilla de checklist normativo...
+          <div v-if="isLoading" role="status" style="display: flex; align-items: center; justify-content: center; gap: 8px; padding: 30px; color: var(--color-ink-muted); font-size: 14px;">
+            <VgIcon name="clock" size="sm" />
+            <span>Cargando plantilla de checklist normativo...</span>
           </div>
 
           <div v-else style="display: flex; flex-direction: column; gap: 16px;">
             <!-- Error Alert -->
-            <div v-if="errorMessage" style="background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 10px 14px; border-radius: 6px; font-size: 13px;" data-testid="checklist-error-msg">
-              ⚠️ {{ errorMessage }}
+            <div v-if="errorMessage" role="alert" style="display: flex; align-items: flex-start; gap: 8px; background: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px 14px; border-radius: var(--radius-interactive); font-size: 13px;" data-testid="checklist-error-msg">
+              <VgIcon name="alert-triangle" size="sm" />
+              <span>{{ errorMessage }}</span>
             </div>
 
             <!-- Botón de Aceleración Operativa (RNF-06) -->
-            <div style="display: flex; justify-content: space-between; align-items: center; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 8px 12px; border-radius: 6px;">
-              <span style="font-size: 12px; color: #166534; font-weight: 600;">
-                ⚡ Inspección Rápida (&lt; 90s):
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--color-success-bg); border: 1px solid var(--color-success-border); padding: 8px 12px; border-radius: var(--radius-interactive);">
+              <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-success-text); font-weight: 600;">
+                <VgIcon name="zap" size="sm" />
+                Inspección Rápida (&lt; 90s):
               </span>
               <button
                 type="button"
-                class="vg-btn"
-                style="background: #16a34a; color: #ffffff; border: none; border-radius: 4px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; min-height: 36px;"
+                class="vg-btn vg-btn-primary"
+                style="min-height: 44px; border-radius: var(--radius-interactive); padding: 6px 12px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"
                 @click="markAllPass"
                 data-testid="btn-mark-all-pass"
               >
-                ✅ Marcar Todos Conformes (PASS)
+                <VgIcon name="check" size="sm" />
+                <span>Marcar Todos Conformes (PASS)</span>
               </button>
             </div>
 
             <!-- SECCIÓN 1: MEDICIÓN DE TEMPERATURA OBLIGATORIA (Art. II / EARS 3.1) -->
             <div
               v-if="isRefrigerated"
-              style="background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px;"
+              style="background: var(--color-canvas); border: 2px solid var(--color-hairline); border-radius: var(--radius-card); padding: 14px; display: flex; flex-direction: column; gap: 10px;"
               data-testid="temperature-section"
             >
-              <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                <label style="font-size: 13px; font-weight: 700; color: #1e293b;">
-                  🌡️ Registro Térmico de Cuba (°C) *
+              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;">
+                <label for="checklist-temperature-input" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--color-ink);">
+                  <VgIcon name="thermometer" size="sm" />
+                  Registro Térmico de Cuba (°C) *
                 </label>
-                <span style="font-size: 11px; color: #64748b;">Límites: [-5.0 °C, +25.0 °C]</span>
+                <span style="font-size: 12px; color: var(--color-ink-muted);">Límites: [-5.0 °C, +25.0 °C]</span>
               </div>
 
               <!-- Input numérico táctil optimizado para teclado móvil -->
               <div style="display: flex; gap: 10px; align-items: center;">
                 <input
+                  id="checklist-temperature-input"
                   type="number"
                   step="0.1"
                   min="-5.0"
@@ -374,59 +395,61 @@ export const TechnicianChecklistModal = {
                   v-model="temperatureInput"
                   placeholder="Ej: 3.8"
                   class="vg-input"
-                  style="flex: 1; height: 48px; font-size: 20px; font-weight: 800; text-align: center; border-radius: 6px; border: 2px solid #cbd5e1;"
-                  :style="{ borderColor: isThermalBroken ? '#ef4444' : '#cbd5e1' }"
+                  style="flex: 1; min-height: 48px; font-size: 20px; font-weight: 800; text-align: center; border-radius: var(--radius-interactive); border: 2px solid var(--color-hairline); touch-action: manipulation;"
+                  :style="{ borderColor: isThermalBroken ? 'var(--color-error)' : 'var(--color-hairline)' }"
                   data-testid="input-temperature"
                 />
-                <span style="font-size: 18px; font-weight: 700; color: #475569;">°C</span>
+                <span style="font-size: 18px; font-weight: 700; color: var(--color-slate);">°C</span>
               </div>
 
               <!-- ALERTA DE ROTURA DE FRÍO (Art. II Constitución) -->
               <div
                 v-if="isThermalBroken"
-                style="background: #fef2f2; border: 1px solid #ef4444; border-radius: 6px; padding: 10px; font-size: 12px; color: #991b1b; display: flex; align-items: flex-start; gap: 8px;"
+                role="alert"
+                style="background: var(--color-error-bg); border: 1px solid var(--color-error-border); border-radius: var(--radius-interactive); padding: 10px; font-size: 12px; color: var(--color-error-text); display: flex; align-items: flex-start; gap: 8px;"
                 data-testid="thermal-broken-alert"
               >
-                <span style="font-size: 18px;">🚨</span>
+                <VgIcon name="alert-triangle" size="md" />
                 <div>
-                  <strong>ROTURA TÉRMICA DETECTADA (> 4.0 °C en perecederos):</strong>
+                  <strong>ROTURA TÉRMICA DETECTADA (&gt; 4.0 °C en perecederos):</strong>
                   Por imperativo del Artículo II de la Constitución, este valor forzará dictamen <strong>NO_CONFORME</strong> y activará la <strong>CUARENTENA SANITARIA</strong> inmediata del dispositivo.
                 </div>
               </div>
 
-              <small v-else-if="isPerishable" style="font-size: 11px; color: #166534;">
-                ✅ Rango óptimo en perecederos: ≤ 4.0 °C para mantener la cadena de frío.
+              <small v-else-if="isPerishable" style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--color-success-text);">
+                <VgIcon name="check-circle" size="sm" />
+                Rango óptimo en perecederos: ≤ 4.0 °C para mantener la cadena de frío.
               </small>
             </div>
 
             <!-- SECCIÓN 2: ÍTEMS DEL CHECKLIST DIGITAL (RF-PREV-03) -->
             <div style="display: flex; flex-direction: column; gap: 12px;">
-              <h4 style="margin: 0; font-size: 13px; font-weight: 700; color: #475569; text-transform: uppercase;">
+              <h4 style="margin: 0; font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--color-slate); text-transform: uppercase;">
                 Puntos de Comprobación Higiénica
               </h4>
 
               <div
                 v-for="item in checklistData?.checklist_items || []"
                 :key="item.item_code"
-                style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px;"
+                style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 12px; display: flex; flex-direction: column; gap: 10px;"
                 :style="{
-                  borderLeft: itemsState[item.item_code]?.status === 'FAIL' ? '4px solid #ef4444' : itemsState[item.item_code]?.status === 'WARN' ? '4px solid #eab308' : itemsState[item.item_code]?.status === 'PASS' ? '4px solid #22c55e' : '1px solid #e2e8f0'
+                  borderLeft: itemsState[item.item_code]?.status === 'FAIL' ? '4px solid var(--color-error)' : itemsState[item.item_code]?.status === 'WARN' ? '4px solid var(--color-warning)' : itemsState[item.item_code]?.status === 'PASS' ? '4px solid var(--color-success)' : '1px solid var(--color-hairline)'
                 }"
                 data-testid="checklist-item-card"
               >
                 <!-- Título y criticidad -->
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                   <div>
-                    <strong style="font-size: 13px; color: #1e293b; display: block;">
+                    <strong style="font-size: 13px; color: var(--color-ink); display: block;">
                       {{ item.title }}
                     </strong>
-                    <span v-if="item.description" style="font-size: 11px; color: #64748b;">
+                    <span v-if="item.description" style="font-size: 11px; color: var(--color-ink-muted);">
                       {{ item.description }}
                     </span>
                   </div>
                   <span
                     v-if="item.is_critical"
-                    style="font-size: 10px; font-weight: bold; background: #fee2e2; color: #991b1b; padding: 2px 6px; border-radius: 4px; white-space: nowrap;"
+                    style="font-size: 10px; font-weight: bold; background: var(--color-error-bg); color: var(--color-error-text); padding: 2px 6px; border-radius: var(--radius-badge); white-space: nowrap;"
                     title="Fallo en este ítem activa No Conformidad"
                   >
                     CRÍTICO
@@ -439,62 +462,66 @@ export const TechnicianChecklistModal = {
                   <button
                     type="button"
                     class="vg-btn"
-                    style="min-height: 44px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid transparent; display: flex; align-items: center; justify-content: center; gap: 4px;"
+                    style="min-height: 44px; border-radius: var(--radius-interactive); font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid transparent; display: flex; align-items: center; justify-content: center; gap: 4px;"
                     :style="{
-                      background: itemsState[item.item_code]?.status === 'PASS' ? '#22c55e' : '#f0fdf4',
-                      color: itemsState[item.item_code]?.status === 'PASS' ? '#ffffff' : '#166534',
-                      borderColor: '#bbf7d0'
+                      background: itemsState[item.item_code]?.status === 'PASS' ? 'var(--color-success)' : 'var(--color-success-bg)',
+                      color: itemsState[item.item_code]?.status === 'PASS' ? 'var(--color-on-primary)' : 'var(--color-success-text)',
+                      borderColor: 'var(--color-success-border)'
                     }"
                     @click="setItemStatus(item.item_code, 'PASS')"
                     data-testid="btn-item-pass"
                   >
-                    <span>✅</span> Conforme
+                    <VgIcon name="check" size="sm" />
+                    <span>Conforme</span>
                   </button>
 
                   <!-- WARN -->
                   <button
                     type="button"
                     class="vg-btn"
-                    style="min-height: 44px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid transparent; display: flex; align-items: center; justify-content: center; gap: 4px;"
+                    style="min-height: 44px; border-radius: var(--radius-interactive); font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid transparent; display: flex; align-items: center; justify-content: center; gap: 4px;"
                     :style="{
-                      background: itemsState[item.item_code]?.status === 'WARN' ? '#eab308' : '#fefce8',
-                      color: itemsState[item.item_code]?.status === 'WARN' ? '#ffffff' : '#854d0e',
-                      borderColor: '#fef08a'
+                      background: itemsState[item.item_code]?.status === 'WARN' ? 'var(--color-warning)' : 'var(--color-warning-bg)',
+                      color: itemsState[item.item_code]?.status === 'WARN' ? 'var(--color-ink)' : 'var(--color-warning-text)',
+                      borderColor: 'var(--color-warning-border)'
                     }"
                     @click="setItemStatus(item.item_code, 'WARN')"
                     data-testid="btn-item-warn"
                   >
-                    <span>🟡</span> Obs.
+                    <VgIcon name="alert-triangle" size="sm" />
+                    <span>Obs.</span>
                   </button>
 
                   <!-- FAIL -->
                   <button
                     type="button"
                     class="vg-btn"
-                    style="min-height: 44px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid transparent; display: flex; align-items: center; justify-content: center; gap: 4px;"
+                    style="min-height: 44px; border-radius: var(--radius-interactive); font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid transparent; display: flex; align-items: center; justify-content: center; gap: 4px;"
                     :style="{
-                      background: itemsState[item.item_code]?.status === 'FAIL' ? '#ef4444' : '#fef2f2',
-                      color: itemsState[item.item_code]?.status === 'FAIL' ? '#ffffff' : '#991b1b',
-                      borderColor: '#fecaca'
+                      background: itemsState[item.item_code]?.status === 'FAIL' ? 'var(--color-error)' : 'var(--color-error-bg)',
+                      color: itemsState[item.item_code]?.status === 'FAIL' ? 'var(--color-on-primary)' : 'var(--color-error-text)',
+                      borderColor: 'var(--color-error-border)'
                     }"
                     @click="setItemStatus(item.item_code, 'FAIL')"
                     data-testid="btn-item-fail"
                   >
-                    <span>❌</span> Fallo
+                    <VgIcon name="x" size="sm" />
+                    <span>Fallo</span>
                   </button>
                 </div>
 
                 <!-- Campo de Observaciones obligatorio si WARN o FAIL -->
                 <div v-if="['WARN', 'FAIL'].includes(itemsState[item.item_code]?.status)" style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px;">
-                  <label style="font-size: 11px; font-weight: 600; color: #b91c1c;">
+                  <label :for="'checklist-item-obs-' + item.item_code" style="font-size: 12px; font-weight: 600; color: var(--color-error-text);">
                     Observaciones obligatorias *
                   </label>
                   <input
                     type="text"
+                    :id="'checklist-item-obs-' + item.item_code"
                     v-model="itemsState[item.item_code].observations"
                     placeholder="Describa brevemente la anomalía detectada..."
                     class="vg-input"
-                    style="height: 38px; padding: 0 8px; border-radius: 4px; border: 1px solid #f87171; font-size: 12px;"
+                    style="min-height: 44px; padding: 0 10px; border-radius: var(--radius-interactive); border: 1px solid var(--color-error-border); font-size: 16px; touch-action: manipulation;"
                     data-testid="input-item-obs"
                   />
                 </div>
@@ -512,26 +539,37 @@ export const TechnicianChecklistModal = {
 
             <!-- Notas Generales de la Inspección -->
             <div style="display: flex; flex-direction: column; gap: 4px;">
-              <label style="font-size: 12px; font-weight: 600; color: #334155;">
+              <label for="checklist-general-notes" style="font-size: 12px; font-weight: 600; color: var(--color-slate);">
                 Notas u Observaciones Generales (Opcional)
               </label>
               <textarea
+                id="checklist-general-notes"
                 v-model="generalNotes"
                 rows="2"
                 class="vg-input"
-                style="padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px;"
+                style="min-height: 44px; padding: 8px 10px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline); font-size: 16px; touch-action: manipulation;"
                 placeholder="Comentarios adicionales sobre el estado de la máquina..."
               ></textarea>
             </div>
           </div>
-        </div>
+        </template>
+      </div>
 
-        <!-- Barra Inferior de Acción Móvil Táctil -->
-        <div v-if="!completionResult" style="padding: 12px 18px; border-top: 1px solid #e2e8f0; background: #f8fafc; display: flex; gap: 10px;">
+      <template #footer>
+        <button
+          v-if="completionResult"
+          type="button"
+          class="vg-btn vg-btn-primary vg-btn-lg"
+          style="width: 100%; min-height: 48px; font-weight: 700; font-size: 15px;"
+          @click="close"
+        >
+          Aceptar y Volver a la Ruta
+        </button>
+        <template v-else>
           <button
             type="button"
-            class="vg-btn"
-            style="min-height: 48px; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 0 16px; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer;"
+            class="vg-btn vg-btn-secondary"
+            style="min-height: 48px; padding: 0 16px; font-weight: 600; font-size: 14px;"
             @click="close"
           >
             Cancelar
@@ -539,19 +577,21 @@ export const TechnicianChecklistModal = {
 
           <button
             type="button"
-            class="vg-btn"
-            style="flex: 1; min-height: 48px; background: #2560ff; color: #ffffff; border: none; border-radius: 6px; font-weight: 700; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
+            class="vg-btn vg-btn-primary"
+            style="flex: 1; min-height: 48px; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 6px;"
             :disabled="isSubmitting || !canSubmit"
             :style="{ opacity: canSubmit ? 1 : 0.6, cursor: canSubmit ? 'pointer' : 'not-allowed' }"
             @click="submitChecklist"
             data-testid="btn-submit-checklist"
           >
-            <span v-if="isSubmitting">⏳ Procesando dictamen...</span>
-            <span v-else>🏁 Finalizar y Emitir Dictamen</span>
+            <VgIcon v-if="isSubmitting" name="clock" size="sm" />
+            <VgIcon v-else name="check-circle" size="sm" />
+            <span v-if="isSubmitting">Procesando dictamen...</span>
+            <span v-else>Finalizar y Emitir Dictamen</span>
           </button>
-        </div>
-      </div>
-    </div>
+        </template>
+      </template>
+    </ModalDialog>
   `
 };
 export default TechnicianChecklistModal;

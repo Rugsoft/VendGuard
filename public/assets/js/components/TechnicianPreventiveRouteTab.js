@@ -25,6 +25,8 @@ import {
   USAGE_WEAR_PENDING
 } from '../utils/UsageWearOfflineQueue.js';
 import { getWearAlertStageBadge, getWearItemOutcomeBadge } from '../utils/PreventiveLabels.js';
+import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 const USAGE_WEAR_MIN_NOTES = 20;
 
@@ -42,6 +44,10 @@ const createUsageWearMutationId = () => {
 
 export const TechnicianPreventiveRouteTab = {
   name: 'TechnicianPreventiveRouteTab',
+  components: {
+    ModalDialog,
+    VgIcon
+  },
   props: {
     currentLocationId: {
       type: [Number, String],
@@ -195,6 +201,21 @@ export const TechnicianPreventiveRouteTab = {
 
     usageWearPendingCount() {
       return (this.pendingUsageWearMutations || []).filter((item) => item.status === USAGE_WEAR_PENDING).length;
+    },
+    usageWearDraftIsDirty() {
+      if (!this.showUsageWearModal) return false;
+      if (String(this.usageWearCompletionNotes || '').trim() !== '') return true;
+      const decisions = this.usageWearDecisions || {};
+      if (Object.values(decisions).some((decision) => (
+        String(decision?.outcome || '') !== ''
+          || String(decision?.technician_notes || '').trim() !== ''
+      ))) {
+        return true;
+      }
+      const reading = this.usageWearReading || {};
+      return String(reading.counter_value ?? '').trim() !== ''
+        || reading.is_counter_reset === true
+        || String(reading.counter_reset_notes || '').trim() !== '';
     }
   },
   watch: {
@@ -493,6 +514,12 @@ export const TechnicianPreventiveRouteTab = {
         this.usageWearError = error?.message || 'No se pudo cargar el detalle de desgaste.';
       } finally {
         this.usageWearLoading = false;
+      }
+    },
+
+    handleUsageWearVisibility(value) {
+      if (value === false) {
+        this.closeUsageWear();
       }
     },
 
@@ -796,31 +823,31 @@ export const TechnicianPreventiveRouteTab = {
      */
     getStatusChip(status) {
       const map = {
-        PENDING_ASSIGNMENT: { label: 'Pendiente en Sede', bg: '#fef3c7', color: '#92400e', icon: '⏳' },
-        SCHEDULED: { label: 'Programada', bg: '#e0e7ff', color: '#3730a3', icon: '📅' },
-        IN_INSPECTION: { label: 'En Inspección', bg: '#dbeafe', color: '#1e40af', icon: '🔍' },
-        EXPIRED: { label: 'Vencida Prioritaria', bg: '#fee2e2', color: '#991b1b', icon: '🔴' }
+        PENDING_ASSIGNMENT: { label: 'Pendiente en Sede', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: 'clock' },
+        SCHEDULED: { label: 'Programada', bg: 'var(--color-primary-subtle)', color: 'var(--color-primary)', icon: 'calendar' },
+        IN_INSPECTION: { label: 'En Inspección', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: 'search' },
+        EXPIRED: { label: 'Vencida Prioritaria', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', icon: 'alert-triangle' }
       };
-      return map[status] || { label: status, bg: '#f1f5f9', color: '#475569', icon: '•' };
+      return map[status] || { label: status, bg: 'var(--color-canvas)', color: 'var(--color-slate)', icon: 'info' };
     }
   },
   template: `
     <div class="vg-technician-preventive-tab" style="display: flex; flex-direction: column; gap: 14px;">
       <!-- 1. Selector de Sede Actual / In Situ (EARS 2.3) -->
-      <div style="background: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 8px;">
+      <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 8px;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 12px; font-weight: 700; color: #1e293b; text-transform: uppercase; display: flex; align-items: center; gap: 6px;">
-            <span>📍</span> Tu Ubicación Actual (In Situ)
+          <span style="font-size: 12px; font-weight: 700; color: var(--color-ink); text-transform: uppercase; display: flex; align-items: center; gap: 6px;">
+            <VgIcon name="map-pin" size="sm" /> Tu Ubicación Actual (In Situ)
           </span>
           <button
             type="button"
             class="vg-btn"
-            style="background: #f1f5f9; border: 1px solid #cbd5e1; padding: 4px 8px; font-size: 11px; border-radius: 4px; cursor: pointer;"
+            style="background: var(--color-canvas); border: 1px solid var(--color-hairline); min-height: 44px; min-width: 44px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 12px; border-radius: var(--radius-interactive); cursor: pointer;"
             @click="loadRoute"
             :disabled="isLoading"
             title="Recargar ruta"
           >
-            🔄 Actualizar
+            <VgIcon name="refresh-cw" size="sm" /> Actualizar
           </button>
         </div>
 
@@ -828,67 +855,67 @@ export const TechnicianPreventiveRouteTab = {
           v-model="selectedLocationId"
           @change="onLocationChange"
           class="vg-input"
-          style="width: 100%; height: 40px; padding: 0 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px; font-weight: 500; background: #f8fafc;"
+          style="width: 100%; height: 44px; padding: 0 10px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline); font-size: 16px; font-weight: 500; background: var(--color-canvas);"
           data-testid="select-tech-location"
         >
           <option :value="null">Todas las sedes (Ruta asignada general)</option>
           <option v-for="loc in locations" :key="loc.id" :value="loc.id">
-            🏢 {{ loc.name }}{{ loc.address ? ' — ' + loc.address : '' }}
+            {{ loc.name }}{{ loc.address ? ' — ' + loc.address : '' }}
           </option>
         </select>
-        <small style="font-size: 11px; color: #64748b;">
-          💡 Selecciona el edificio donde te encuentras para descubrir preventivos pendientes y autoasignártelos (Visita Oportunista).
+        <small style="font-size: 11px; color: var(--color-ink-muted);">
+          Selecciona el edificio donde te encuentras para descubrir preventivos pendientes y autoasignártelos (Visita Oportunista).
         </small>
       </div>
 
       <!-- Alertas en pantalla -->
-      <div v-if="successMessage" style="background: #dcfce7; border: 1px solid #86efac; color: #166534; padding: 10px 12px; border-radius: 6px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
-        <span>✅ {{ successMessage }}</span>
-        <button type="button" @click="successMessage = ''" style="background: none; border: none; font-size: 14px; cursor: pointer; color: #166534;">✕</button>
+      <div v-if="successMessage" style="background: var(--color-success-bg); border: 1px solid var(--color-success-border); color: var(--color-success-text); padding: 10px 12px; border-radius: var(--radius-interactive); font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</span>
+        <button type="button" @click="successMessage = ''" style="background: none; border: none; font-size: 14px; cursor: pointer; color: var(--color-success-text);" aria-label="Cerrar aviso"><VgIcon name="x" size="sm" /></button>
       </div>
 
-      <div v-if="errorMessage" style="background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 10px 12px; border-radius: 6px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
-        <span>⚠️ {{ errorMessage }}</span>
-        <button type="button" @click="errorMessage = ''" style="background: none; border: none; font-size: 14px; cursor: pointer; color: #991b1b;">✕</button>
+      <div v-if="errorMessage" style="background: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px 12px; border-radius: var(--radius-interactive); font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
+        <button type="button" @click="errorMessage = ''" style="background: none; border: none; font-size: 14px; cursor: pointer; color: var(--color-error-text);" aria-label="Cerrar aviso"><VgIcon name="x" size="sm" /></button>
       </div>
 
       <!-- 2. Resumen rápido de chips de ruta móvil -->
       <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; text-align: center;">
-          <span style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; display: block;">Asignadas</span>
-          <strong style="font-size: 18px; color: #1e293b;">{{ metrics.assigned }}</strong>
+        <div style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 8px; text-align: center;">
+          <span style="font-size: 10px; font-weight: 700; color: var(--color-ink-muted); text-transform: uppercase; display: block;">Asignadas</span>
+          <strong style="font-size: 18px; color: var(--color-ink);">{{ metrics.assigned }}</strong>
         </div>
 
-        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px; text-align: center;">
-          <span style="font-size: 10px; font-weight: 700; color: #166534; text-transform: uppercase; display: block;">En Curso</span>
-          <strong style="font-size: 18px; color: #15803d;">{{ metrics.inInspection }}</strong>
+        <div style="background: var(--color-success-bg); border: 1px solid var(--color-success-border); border-radius: var(--radius-card); padding: 8px; text-align: center;">
+          <span style="font-size: 10px; font-weight: 700; color: var(--color-success-text); text-transform: uppercase; display: block;">En Curso</span>
+          <strong style="font-size: 18px; color: var(--color-success-text);">{{ metrics.inInspection }}</strong>
         </div>
 
-        <div style="background: #fefce8; border: 1px solid #fef08a; border-radius: 6px; padding: 8px; text-align: center;">
-          <span style="font-size: 10px; font-weight: 700; color: #854d0e; text-transform: uppercase; display: block;">Oportunistas</span>
-          <strong style="font-size: 18px; color: #a16207;">{{ metrics.opportunistic }}</strong>
+        <div style="background: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-radius: var(--radius-card); padding: 8px; text-align: center;">
+          <span style="font-size: 10px; font-weight: 700; color: var(--color-warning-text); text-transform: uppercase; display: block;">Oportunistas</span>
+          <strong style="font-size: 18px; color: var(--color-warning-text);">{{ metrics.opportunistic }}</strong>
         </div>
       </div>
 
       <!-- 3. SECCIÓN DESTACADA: VISITAS OPORTUNISTAS (EARS 2.3) -->
       <div
         v-if="opportunisticOrders.length > 0"
-        style="background: #fffbeb; border: 2px dashed #f59e0b; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px;"
+        style="background: var(--color-warning-bg); border: 2px dashed var(--color-warning); border-radius: var(--radius-card); padding: 14px; display: flex; flex-direction: column; gap: 10px;"
         data-testid="opportunistic-section"
       >
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="font-size: 18px;">⚡</span>
-            <strong style="font-size: 14px; color: #92400e;">
+            <VgIcon name="zap" size="md" />
+            <strong style="font-size: 14px; color: var(--color-warning-text);">
               Visita Oportunista in situ ({{ opportunisticOrders.length }})
             </strong>
           </div>
-          <span style="font-size: 10px; font-weight: bold; background: #fef3c7; color: #b45309; padding: 2px 6px; border-radius: 4px;">
+          <span style="font-size: 10px; font-weight: bold; background: var(--color-warning-bg); color: var(--color-warning-text); padding: 2px 6px; border-radius: var(--radius-badge);">
             EARS 2.3
           </span>
         </div>
 
-        <p style="margin: 0; font-size: 12px; color: #78350f;">
+        <p style="margin: 0; font-size: 12px; color: var(--color-warning-text);">
           Hay máquinas pendientes de revisión en este mismo edificio. Aprovecha tu estancia para autoasignártelas inmediatamente:
         </p>
 
@@ -897,31 +924,31 @@ export const TechnicianPreventiveRouteTab = {
           <div
             v-for="order in opportunisticOrders"
             :key="order.id"
-            style="background: #ffffff; border: 1px solid #fde68a; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px;"
+            style="background: var(--color-surface-card); border: 1px solid var(--color-warning-border); border-radius: var(--radius-card); padding: 12px; display: flex; flex-direction: column; gap: 8px;"
             data-testid="opportunistic-card"
           >
             <div style="display: flex; justify-content: space-between; align-items: baseline;">
               <div>
-                <strong style="font-size: 14px; color: #1e293b;">{{ order.machine?.code || ('ID #' + order.machine_id) }}</strong>
-                <span style="font-size: 12px; color: #64748b; margin-left: 6px;">{{ order.machine?.model }}</span>
+                <strong style="font-size: 14px; color: var(--color-ink);">{{ order.machine?.code || ('ID #' + order.machine_id) }}</strong>
+                <span style="font-size: 12px; color: var(--color-ink-muted); margin-left: 6px;">{{ order.machine?.model }}</span>
               </div>
               <span
                 v-if="order.machine?.is_perishable || order.machine?.machine_type === 'PERISHABLE_FOOD'"
-                style="background: #fee2e2; color: #991b1b; font-size: 10px; font-weight: bold; padding: 1px 6px; border-radius: 4px;"
+                style="background: var(--color-error-bg); color: var(--color-error-text); font-size: 10px; font-weight: bold; padding: 1px 6px; border-radius: var(--radius-badge);"
               >
-                🥩 Perecedero
+                <VgIcon name="snowflake" size="sm" /> Perecedero
               </span>
             </div>
 
-            <div style="font-size: 12px; color: #475569;">
-              📍 {{ order.location?.name }} — {{ order.machine?.floor_wing || 'Ubicación general' }}
+            <div style="font-size: 12px; color: var(--color-slate);">
+              <VgIcon name="map-pin" size="sm" /> {{ order.location?.name }} — {{ order.machine?.floor_wing || 'Ubicación general' }}
             </div>
             <div
               v-if="isUsageWear(order)"
               data-testid="usage-wear-badge"
               style="font-size: 11px; font-weight: 700; color: var(--color-info-text);"
             >
-              🔧 Desgaste por Uso (USAGE_WEAR) · {{ orderWearItems(order).length }} componente(s)
+              <VgIcon name="wrench" size="sm" /> Desgaste por Uso (USAGE_WEAR) · {{ orderWearItems(order).length }} componente(s)
             </div>
             <div
               v-if="isUsageWear(order)"
@@ -940,25 +967,25 @@ export const TechnicianPreventiveRouteTab = {
                   v-if="wearItemStockLabel(item)"
                   data-testid="usage-wear-stock"
                   style="color: var(--color-primary); font-weight: 600;"
-                >🧰 {{ wearItemStockLabel(item) }}</span>
+                ><VgIcon name="package" size="sm" /> {{ wearItemStockLabel(item) }}</span>
               </div>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #854d0e;">
-              <span>⏰ Límite sanitario: <strong>{{ order.due_date }}</strong></span>
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--color-warning-text);">
+              <span><VgIcon name="clock" size="sm" /> Límite sanitario: <strong>{{ order.due_date }}</strong></span>
             </div>
 
             <!-- Botón de autoasignación inmediata con un solo toque (EARS 2.3) -->
             <button
               type="button"
               class="vg-btn"
-              style="width: 100%; min-height: 44px; background: #d97706; color: #ffffff; font-weight: 700; font-size: 13px; border-radius: 6px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 2px;"
+              style="width: 100%; min-height: 44px; background: var(--color-primary); color: var(--color-on-primary); font-weight: 700; font-size: 13px; border-radius: var(--radius-interactive); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 2px;"
               :disabled="actionLoadingId === order.id"
               @click="claimOrder(order)"
               data-testid="btn-claim-order"
             >
-              <span v-if="actionLoadingId === order.id">⏳ Autoasignando...</span>
-              <span v-else>⚡ Autoasignar in situ (1 toque)</span>
+              <span v-if="actionLoadingId === order.id" style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="clock" size="sm" /> Autoasignando...</span>
+              <span v-else style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="zap" size="sm" /> Autoasignar in situ (1 toque)</span>
             </button>
           </div>
         </div>
@@ -974,7 +1001,7 @@ export const TechnicianPreventiveRouteTab = {
         style="border-left: 4px solid var(--color-primary); background: var(--color-surface-card); border-radius: var(--radius-card); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;"
       >
         <strong style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; color: var(--color-ink);">
-          🏢 Sede recién visitada (30 min) · {{ recent.location_name }}
+          <VgIcon name="building" size="sm" /> Sede recién visitada (30 min) · {{ recent.location_name }}
         </strong>
         <span style="font-size: 12px; color: var(--color-ink-muted);">
           {{ graceWindowLabel(recent) }} por si surge otra avería in situ.
@@ -986,24 +1013,24 @@ export const TechnicianPreventiveRouteTab = {
           data-testid="btn-preventive-recent-location-catalog"
           @click="openOpportunisticForOrder({ location: { id: recent.location_id, name: recent.location_name } })"
         >
-          ➕ Otra máquina en esta sede
+          <VgIcon name="plus" size="sm" /> Otra máquina en esta sede
         </button>
       </div>
 
       <!-- 4. LISTADO PRINCIPAL: MIS INSPECCIONES ASIGNADAS -->
       <div style="display: flex; flex-direction: column; gap: 10px;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <h4 style="margin: 0; font-size: 14px; font-weight: 700; color: #1e293b; text-transform: uppercase;">
-            📋 Mis Inspecciones en Ruta ({{ assignedOrders.length }})
+          <h4 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--color-ink); text-transform: uppercase;">
+            <VgIcon name="clipboard" size="sm" /> Mis Inspecciones en Ruta ({{ assignedOrders.length }})
           </h4>
         </div>
 
-        <div v-if="isLoading" style="text-align: center; padding: 30px; color: #64748b; font-size: 13px;">
-          ⏳ Cargando ruta preventiva...
+        <div v-if="isLoading" style="text-align: center; padding: 30px; color: var(--color-ink-muted); font-size: 13px;">
+          <VgIcon name="clock" size="sm" /> Cargando ruta preventiva...
         </div>
 
-        <div v-else-if="assignedOrders.length === 0" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 30px 16px; text-align: center; color: #64748b;">
-          🎉 No tienes inspecciones preventivas pendientes de realización en esta ruta.
+        <div v-else-if="assignedOrders.length === 0" style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 30px 16px; text-align: center; color: var(--color-ink-muted);">
+          <span style="display: inline-flex; align-items: center; gap: 6px; justify-content: center;"><VgIcon name="check-circle" size="md" /> No tienes inspecciones preventivas pendientes de realización en esta ruta.</span>
         </div>
 
         <!-- Tarjetas de órdenes asignadas -->
@@ -1011,9 +1038,9 @@ export const TechnicianPreventiveRouteTab = {
           <div
             v-for="order in assignedOrders"
             :key="order.id"
-            style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 10px;"
+            style="background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 10px;"
             :style="{
-              borderLeft: order.status === 'EXPIRED' ? '4px solid #ef4444' : order.status === 'IN_INSPECTION' ? '4px solid #2560ff' : '4px solid #10b981'
+              borderLeft: order.status === 'EXPIRED' ? '4px solid var(--color-error)' : order.status === 'IN_INSPECTION' ? '4px solid var(--color-primary)' : '4px solid var(--color-success)'
             }"
             data-testid="assigned-order-card"
           >
@@ -1021,20 +1048,20 @@ export const TechnicianPreventiveRouteTab = {
             <div style="display: flex; justify-content: space-between; align-items: flex-start;">
               <div>
                 <div style="display: flex; align-items: center; gap: 6px;">
-                  <strong style="font-size: 15px; color: #0f172a;">{{ order.machine?.code || ('ID #' + order.machine_id) }}</strong>
+                  <strong style="font-size: 15px; color: var(--color-ink);">{{ order.machine?.code || ('ID #' + order.machine_id) }}</strong>
                   <span
                     v-if="order.machine?.is_perishable || order.machine?.machine_type === 'PERISHABLE_FOOD'"
-                    style="background: #fee2e2; color: #991b1b; font-size: 10px; font-weight: bold; padding: 1px 6px; border-radius: 4px;"
+                    style="background: var(--color-error-bg); color: var(--color-error-text); font-size: 10px; font-weight: bold; padding: 1px 6px; border-radius: var(--radius-badge);"
                   >
-                    🥩 Perecedero
+                    <VgIcon name="snowflake" size="sm" /> Perecedero
                   </span>
                 </div>
-                <div style="font-size: 12px; color: #64748b;">{{ order.machine?.model }}</div>
+                <div style="font-size: 12px; color: var(--color-ink-muted);">{{ order.machine?.model }}</div>
                 <span
                   v-if="isUsageWear(order)"
                   data-testid="usage-wear-badge"
                   style="display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; padding: 3px 7px; font-size: 10px; font-weight: 700; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);"
-                >🔧 Desgaste por Uso (USAGE_WEAR)</span>
+                ><VgIcon name="wrench" size="sm" /> Desgaste por Uso (USAGE_WEAR)</span>
               </div>
 
               <!-- Chip de Estado -->
@@ -1048,13 +1075,13 @@ export const TechnicianPreventiveRouteTab = {
                   fontWeight: '700'
                 }"
               >
-                {{ getStatusChip(order.status).icon }} {{ getStatusChip(order.status).label }}
+                <VgIcon :name="getStatusChip(order.status).icon" size="sm" /> {{ getStatusChip(order.status).label }}
               </span>
             </div>
 
             <!-- Ubicación -->
-            <div style="font-size: 13px; color: #334155; display: flex; align-items: center; gap: 6px;">
-              <span>🏢</span>
+            <div style="font-size: 13px; color: var(--color-slate); display: flex; align-items: center; gap: 6px;">
+              <VgIcon name="building" size="sm" />
               <span><strong>{{ order.location?.name }}</strong> — {{ order.machine?.floor_wing || 'Planta general' }}</span>
             </div>
 
@@ -1076,14 +1103,14 @@ export const TechnicianPreventiveRouteTab = {
                   v-if="wearItemStockLabel(item)"
                   data-testid="usage-wear-stock"
                   style="color: var(--color-primary); font-weight: 600;"
-                >🧰 {{ wearItemStockLabel(item) }}</span>
+                ><VgIcon name="package" size="sm" /> {{ wearItemStockLabel(item) }}</span>
               </div>
             </div>
 
             <!-- Datos de programación y orden -->
-            <div style="background: #f8fafc; padding: 8px 10px; border-radius: 6px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; color: #475569;">
+            <div style="background: var(--color-canvas); padding: 8px 10px; border-radius: var(--radius-interactive); font-size: 12px; display: flex; justify-content: space-between; align-items: center; color: var(--color-slate);">
               <span>Orden: <strong>{{ order.order_code }}</strong></span>
-              <span :style="{ color: order.status === 'EXPIRED' ? '#dc2626' : '#475569', fontWeight: order.status === 'EXPIRED' ? '700' : 'normal' }">
+              <span :style="{ color: order.status === 'EXPIRED' ? 'var(--color-error-text)' : 'var(--color-slate)', fontWeight: order.status === 'EXPIRED' ? '700' : 'normal' }">
                 Límite: {{ order.due_date }}
               </span>
             </div>
@@ -1100,9 +1127,9 @@ export const TechnicianPreventiveRouteTab = {
                 @click="order.status === 'IN_INSPECTION' ? openUsageWear(order) : startUsageWear(order)"
                 :data-testid="order.status === 'IN_INSPECTION' ? 'btn-open-usage-wear' : 'btn-start-usage-wear'"
               >
-                <span v-if="actionLoadingId === order.id">⏳ Guardando...</span>
-                <span v-else-if="order.status === 'IN_INSPECTION'">🔧 Dictaminar Componentes</span>
-                <span v-else>🔧 Iniciar Desgaste</span>
+                <span v-if="actionLoadingId === order.id" style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="clock" size="sm" /> Guardando...</span>
+                <span v-else-if="order.status === 'IN_INSPECTION'" style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="wrench" size="sm" /> Dictaminar Componentes</span>
+                <span v-else style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="wrench" size="sm" /> Iniciar Desgaste</span>
               </button>
 
               <!-- Caso 1: Orden SCHEDULED o EXPIRED -> Iniciar Inspección -->
@@ -1110,13 +1137,13 @@ export const TechnicianPreventiveRouteTab = {
                 v-else-if="['SCHEDULED', 'EXPIRED'].includes(order.status)"
                 type="button"
                 class="vg-btn"
-                style="flex: 1; min-height: 44px; background: #2560ff; color: #ffffff; font-weight: 700; font-size: 14px; border-radius: 6px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
+                style="flex: 1; min-height: 44px; background: var(--color-primary); color: var(--color-on-primary); font-weight: 700; font-size: 14px; border-radius: var(--radius-interactive); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
                 :disabled="actionLoadingId === order.id"
                 @click="startInspection(order)"
                 data-testid="btn-start-inspection"
               >
-                <span v-if="actionLoadingId === order.id">⏳ Iniciando...</span>
-                <span v-else>▶️ Iniciar Inspección</span>
+                <span v-if="actionLoadingId === order.id" style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="clock" size="sm" /> Iniciando...</span>
+                <span v-else style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="play" size="sm" /> Iniciar Inspección</span>
               </button>
 
               <!-- Caso 2: Orden ya IN_INSPECTION -> Continuar Checklist -->
@@ -1124,11 +1151,11 @@ export const TechnicianPreventiveRouteTab = {
                 v-else-if="order.status === 'IN_INSPECTION'"
                 type="button"
                 class="vg-btn"
-                style="flex: 1; min-height: 44px; background: #16a34a; color: #ffffff; font-weight: 700; font-size: 14px; border-radius: 6px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
+                style="flex: 1; min-height: 44px; background: var(--color-success); color: var(--color-on-primary); font-weight: 700; font-size: 14px; border-radius: var(--radius-interactive); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
                 @click="openChecklist(order)"
                 data-testid="btn-open-checklist"
               >
-                📝 Completar Checklist Sanitario
+                <VgIcon name="clipboard" size="sm" /> Completar Checklist Sanitario
               </button>
             </div>
 
@@ -1140,42 +1167,25 @@ export const TechnicianPreventiveRouteTab = {
               data-testid="btn-preventive-opportunistic"
               @click="openOpportunisticForOrder(order)"
             >
-              ➕ Otra máquina en esta sede
+              <VgIcon name="plus" size="sm" /> Otra máquina en esta sede
             </button>
           </div>
         </div>
       </div>
 
-      <!-- 5. Modal de ejecución USAGE_WEAR: dictamen por componente y lectura manual opcional -->
-      <div
-        v-if="showUsageWearModal"
-        data-testid="modal-usage-wear"
-        style="position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; padding: 0; background-color: color-mix(in srgb, var(--color-slate) 45%, transparent);"
-        @click.self="closeUsageWear"
+      <!-- 5. Modal de ejecución USAGE_WEAR en hoja móvil protegida -->
+      <ModalDialog
+        :model-value="showUsageWearModal"
+        :mobile-sheet="true"
+        :close-on-backdrop="!usageWearDraftIsDirty"
+        :close-on-escape="!usageWearDraftIsDirty"
+        :show-close-button="!usageWearDraftIsDirty"
+        title="Desgaste por Uso (USAGE_WEAR)"
+        :subtitle="(usageWearOrder?.machine?.code || ('Máquina #' + (usageWearOrder?.machine_id || '—'))) + ' · ' + (usageWearOrder?.order_code || '—')"
+        size="md"
+        @update:model-value="handleUsageWearVisibility"
       >
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="technician-usage-wear-title"
-          style="width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; box-sizing: border-box; padding: 16px; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-top-left-radius: var(--radius-card); border-top-right-radius: var(--radius-card);"
-        >
-          <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
-            <div style="min-width: 0;">
-              <h2 id="technician-usage-wear-title" style="margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 500; color: var(--color-ink);">
-                🔧 Desgaste por Uso (USAGE_WEAR)
-              </h2>
-              <p style="margin: 2px 0 0 0; font-size: 12px; color: var(--color-ink-muted);">
-                {{ usageWearOrder?.machine?.code || ('Máquina #' + (usageWearOrder?.machine_id || '—')) }} · {{ usageWearOrder?.order_code || '—' }}
-              </p>
-            </div>
-            <button
-              type="button"
-              class="vg-btn vg-btn-ghost vg-btn-sm"
-              style="min-height: 44px;"
-              data-testid="btn-close-usage-wear"
-              @click="closeUsageWear"
-            >Cerrar</button>
-          </div>
+        <div data-testid="modal-usage-wear" style="display: flex; flex-direction: column; gap: 10px;">
 
           <p
             v-if="isOffline"
@@ -1235,12 +1245,12 @@ export const TechnicianPreventiveRouteTab = {
                 <span
                   v-if="item.spare_part_name_snapshot || item.spare_part_code_snapshot"
                   style="padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-surface-1);"
-                >🔩 {{ item.spare_part_name_snapshot || item.spare_part_code_snapshot }}</span>
+                ><VgIcon name="package" size="sm" /> {{ item.spare_part_name_snapshot || item.spare_part_code_snapshot }}</span>
                 <span
                   v-if="wearItemStockLabel(item)"
                   data-testid="usage-wear-stock"
                   style="padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-primary-subtle); color: var(--color-primary); font-weight: 600;"
-                >🧰 {{ wearItemStockLabel(item) }}</span>
+                ><VgIcon name="package" size="sm" /> {{ wearItemStockLabel(item) }}</span>
                 <span
                   :style="{
                     padding: '2px 6px',
@@ -1302,7 +1312,7 @@ export const TechnicianPreventiveRouteTab = {
               :disabled="usageWearSubmitting || usageWearEditableItems.length === 0"
               @click="submitUsageWearCompletion"
             >
-              {{ usageWearSubmitting ? '⏳ Cerrando…' : '✅ Dictaminar y cerrar orden' }}
+              <template v-if="usageWearSubmitting"><VgIcon name="clock" size="sm" /><span>Cerrando…</span></template><template v-else><VgIcon name="check" size="sm" /><span>Dictaminar y cerrar orden</span></template>
             </button>
 
             <section
@@ -1310,7 +1320,7 @@ export const TechnicianPreventiveRouteTab = {
               style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background-color: var(--color-surface-1);"
             >
               <div>
-                <strong style="display: block; font-size: 12px; color: var(--color-ink);">🔢 Lectura manual opcional del contador</strong>
+                <strong style="display: block; font-size: 12px; color: var(--color-ink);"><VgIcon name="clipboard" size="sm" /> Lectura manual opcional del contador</strong>
                 <span style="display: block; font-size: 11px; color: var(--color-ink-muted);">En unidades, sin importes. Si el contador se ha reiniciado, declara el motivo.</span>
               </div>
               <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; color: var(--color-slate);">
@@ -1350,13 +1360,22 @@ export const TechnicianPreventiveRouteTab = {
                 data-testid="btn-submit-usage-wear-reading"
                 :disabled="usageWearReadingSubmitting"
                 @click="submitUsageWearReading"
-              >{{ usageWearReadingSubmitting ? '⏳ Enviando…' : 'Guardar lectura de contador' }}</button>
+              ><template v-if="usageWearReadingSubmitting"><VgIcon name="clock" size="sm" /><span>Enviando…</span></template><template v-else>Guardar lectura de contador</template></button>
               <p v-if="usageWearReadingError" style="margin: 0; font-size: 11px; color: var(--color-error-text);">{{ usageWearReadingError }}</p>
               <p v-if="usageWearReadingMessage" style="margin: 0; font-size: 11px; color: var(--color-success-text);">{{ usageWearReadingMessage }}</p>
             </section>
           </div>
         </div>
-      </div>
+        <template #footer>
+          <button
+            type="button"
+            class="vg-btn vg-btn-secondary"
+            style="min-height: 48px;"
+            data-testid="btn-close-usage-wear"
+            @click="closeUsageWear"
+          >Cerrar</button>
+        </template>
+      </ModalDialog>
     </div>
   `
 };

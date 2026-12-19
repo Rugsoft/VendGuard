@@ -55,7 +55,9 @@ const css = fs.readFileSync(cssPath, 'utf8');
 
 const marker = 'guide-empty-inline';
 const markerIndex = view.indexOf(marker);
-const block = markerIndex === -1 ? '' : view.slice(Math.max(0, markerIndex - 700), markerIndex + 350);
+const block = markerIndex === -1
+  ? ''
+  : view.slice(view.lastIndexOf('<p', markerIndex), view.indexOf('</p>', markerIndex) + 4);
 
 console.log('\n--- 1. El estado informativo existe y dice qué ocurre ---');
 

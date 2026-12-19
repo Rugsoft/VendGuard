@@ -12,11 +12,13 @@
 
 import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 export const TechnicianSanitaryQuarantineListModal = {
   name: 'TechnicianSanitaryQuarantineListModal',
   components: {
-    ModalDialog
+    ModalDialog,
+    VgIcon
   },
   props: {
     modelValue: {
@@ -135,6 +137,7 @@ export const TechnicianSanitaryQuarantineListModal = {
       title="Cuarentenas sanitarias activas"
       subtitle="Cualquier técnico activo puede certificar la reapertura (C2). El acta oficial no incluye importes."
       size="lg"
+      :mobile-sheet="true"
       @close="close"
     >
       <div data-testid="technician-quarantine-list-modal">
@@ -143,11 +146,11 @@ export const TechnicianSanitaryQuarantineListModal = {
           role="alert"
           style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px 12px; border-radius: var(--radius-interactive); font-family: var(--font-body); font-size: 13px; margin-bottom: 14px; line-height: 1.45;"
         >
-          ⛔ Sin conexión: la consulta y el levantamiento exigen conexión activa con la central (C3).
+          <VgIcon name="ban" size="sm" /> Sin conexión: la consulta y el levantamiento exigen conexión activa con la central (C3).
         </div>
 
         <div v-if="isLoading" role="status" style="font-family: var(--font-body); font-size: 13px; color: var(--color-ink-muted); padding: 12px 0;">
-          ⏳ Cargando cuarentenas sanitarias activas...
+          <VgIcon name="clock" size="sm" /> Cargando cuarentenas sanitarias activas...
         </div>
 
         <div
@@ -203,7 +206,7 @@ export const TechnicianSanitaryQuarantineListModal = {
                 class="vg-chip vg-chip-warning"
                 :data-testid="'technician-quarantine-open-incident-' + machine.machine_code"
               >
-                🔒 Bloqueada por avería abierta {{ machine.open_incident_code || '' }}
+                <VgIcon name="lock" size="sm" /> Bloqueada por avería abierta {{ machine.open_incident_code || '' }}
               </span>
               <span v-else class="vg-spoilage-muted">
                 Sin avería abierta: procede el acta de merma y el levantamiento.
@@ -217,7 +220,7 @@ export const TechnicianSanitaryQuarantineListModal = {
                 @click="requestLift(machine)"
                 :data-testid="'technician-spoilage-lift-' + machine.machine_code"
               >
-                🧾 Emitir Acta y Levantar Cuarentena
+                <VgIcon name="file-text" size="sm" /> Emitir Acta y Levantar Cuarentena
               </button>
             </div>
           </article>

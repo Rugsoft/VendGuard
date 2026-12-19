@@ -18,12 +18,16 @@
 import { api, ApiError } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
 import { IncidentBadge } from './IncidentBadge.js';
+import { VgIcon } from './VgIcon.js';
+import { formatDateTime as formatDateTimeValue } from '../utils/DateTimeFormat.js';
+import { MACHINE_TYPE_LABELS } from '../utils/IncidentStatusPermissions.js';
 
 export const TechnicianMachineHistoryModal = {
   name: 'TechnicianMachineHistoryModal',
   components: {
     ModalDialog,
-    IncidentBadge
+    IncidentBadge,
+    VgIcon
   },
   props: {
     /**
@@ -252,16 +256,7 @@ export const TechnicianMachineHistoryModal = {
      * @returns {string}
      */
     formatDateTime(value) {
-      if (!value) return '—';
-      const parsed = new Date(String(value).replace(' ', 'T'));
-      if (Number.isNaN(parsed.getTime())) return String(value);
-      return parsed.toLocaleString('es-ES', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
+      return formatDateTimeValue(value);
     },
 
     handleBackdropClose() {
@@ -272,6 +267,7 @@ export const TechnicianMachineHistoryModal = {
   template: `
     <ModalDialog
       :model-value="modelValue"
+      :mobile-sheet="true"
       title="Historial y actas de la máquina"
       :subtitle="machineSubtitle"
       size="md"
@@ -280,8 +276,9 @@ export const TechnicianMachineHistoryModal = {
     >
       <!-- Búsqueda directa de actas de cualquier máquina (QA 3.1) -->
       <section
+        class="vg-modal-section"
         data-testid="machine-spoilage-lookup"
-        style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 12px; margin-bottom: 16px; background-color: var(--color-surface-1);"
+        style="padding: 12px; margin-bottom: 16px; background-color: var(--color-surface-1);"
       >
         <div style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 15px; font-weight: 600; color: var(--color-slate); margin-bottom: 4px;">
           Actas Oficiales APPCC
@@ -315,9 +312,10 @@ export const TechnicianMachineHistoryModal = {
           v-if="spoilageError"
           role="alert"
           data-testid="machine-spoilage-error"
-          style="margin-top: 8px; font-size: 12px; color: var(--color-error-text); line-height: 1.4;"
+          style="display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--color-error-text); line-height: 1.4;"
         >
-          ⚠️ {{ spoilageError }}
+          <VgIcon name="alert-triangle" size="sm" />
+          <span>{{ spoilageError }}</span>
         </div>
         <div v-else-if="spoilageRecords.length > 0" style="margin-top: 10px;">
           <div data-testid="machine-spoilage-machine" style="font-size: 12px; font-weight: 600; color: var(--color-slate); margin-bottom: 6px;">
@@ -357,7 +355,7 @@ export const TechnicianMachineHistoryModal = {
       </section>
 
       <!-- Loading state -->
-      <div v-if="isLoading" style="padding: 28px 0; text-align: center; font-size: 13px; color: var(--color-slate, #2c333f);">
+      <div v-if="isLoading" role="status" style="padding: 28px 0; text-align: center; font-size: 13px; color: var(--color-slate);">
         Cargando historial de averías...
       </div>
 
@@ -365,19 +363,22 @@ export const TechnicianMachineHistoryModal = {
       <div
         v-else-if="errorMessage"
         data-testid="machine-history-error"
-        style="background-color: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-interactive, 4px); padding: 12px; font-size: 13px; color: #991b1b; line-height: 1.4;"
+        style="display: flex; align-items: flex-start; gap: 8px; background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); border-radius: var(--radius-interactive); padding: 12px; font-size: 13px; color: var(--color-error-text); line-height: 1.4;"
       >
-        ⚠️ {{ errorMessage }}
-        <div style="margin-top: 10px;">
-          <button
-            type="button"
-            class="vg-btn vg-btn-secondary"
-            style="height: 32px; font-size: 12px; padding: 0 12px;"
-            data-testid="btn-retry-machine-history"
-            @click="fetchHistory"
-          >
-            Reintentar
-          </button>
+        <VgIcon name="alert-triangle" size="sm" />
+        <div>
+          <div>{{ errorMessage }}</div>
+          <div style="margin-top: 10px;">
+            <button
+              type="button"
+              class="vg-btn vg-btn-secondary"
+              style="min-height: 44px; font-size: 12px; padding: 0 12px;"
+              data-testid="btn-retry-machine-history"
+              @click="fetchHistory"
+            >
+              Reintentar
+            </button>
+          </div>
         </div>
       </div>
 
@@ -385,7 +386,7 @@ export const TechnicianMachineHistoryModal = {
       <template v-else-if="hasMachineContext">
         <div
           data-testid="machine-history-count"
-          style="font-size: 12px; color: var(--color-ink-muted, #6c7e9d); margin-bottom: 10px;"
+          style="font-size: 12px; color: var(--color-ink-muted); margin-bottom: 10px;"
         >
           {{ history.length }} {{ history.length === 1 ? 'avería registrada' : 'averías registradas' }} · ordenadas de más reciente a más antigua
         </div>
@@ -394,7 +395,7 @@ export const TechnicianMachineHistoryModal = {
         <div
           v-if="history.length === 0"
           data-testid="machine-history-empty"
-          style="padding: 20px 0; text-align: center; font-size: 13px; color: var(--color-slate, #2c333f);"
+          style="padding: 20px 0; text-align: center; font-size: 13px; color: var(--color-slate);"
         >
           No hay averías registradas para esta máquina.
         </div>
@@ -405,10 +406,10 @@ export const TechnicianMachineHistoryModal = {
             v-for="entry in history"
             :key="entry.id"
             :data-testid="'machine-history-entry-' + entry.id"
-            style="background-color: #f9fafb; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); padding: 10px 12px;"
+            style="background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); padding: 10px 12px;"
           >
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
-              <span style="font-family: monospace; font-size: 12px; font-weight: 700; color: var(--color-slate, #2c333f);">
+              <span style="font-family: monospace; font-size: 12px; font-weight: 700; color: var(--color-slate);">
                 #{{ entry.ticket_code }}
               </span>
               <div style="display: flex; gap: 6px; align-items: center;">
@@ -417,7 +418,7 @@ export const TechnicianMachineHistoryModal = {
               </div>
             </div>
 
-            <div style="font-size: 13px; color: var(--color-ink, #000000); line-height: 1.35; margin-bottom: 6px;">
+            <div style="font-size: 13px; color: var(--color-ink); line-height: 1.35; margin-bottom: 6px;">
               {{ entry.description }}
             </div>
 
@@ -452,26 +453,30 @@ export const TechnicianMachineHistoryModal = {
             <div
               v-else-if="detailErrors[entry.id]"
               :data-testid="'machine-history-detail-error-' + entry.id"
-              style="background-color: var(--color-error-bg); border: 1px solid var(--color-error); border-radius: var(--radius-interactive, 4px); padding: 8px 10px; margin-bottom: 6px; font-size: 12px; color: var(--color-error); line-height: 1.4;"
+              style="display: flex; align-items: flex-start; gap: 6px; background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); border-radius: var(--radius-interactive); padding: 8px 10px; margin-bottom: 6px; font-size: 12px; color: var(--color-error-text); line-height: 1.4;"
             >
-              ⚠️ {{ detailErrors[entry.id] }}
-              <div style="margin-top: 8px;">
-                <button
-                  type="button"
-                  class="vg-btn vg-btn-secondary"
-                  :data-testid="'btn-retry-machine-history-detail-' + entry.id"
-                  style="min-height: 44px; font-size: 12px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
-                  @click="fetchDetail(entry)"
-                >
-                  Reintentar
-                </button>
+              <VgIcon name="alert-triangle" size="sm" />
+              <div>
+                <div>{{ detailErrors[entry.id] }}</div>
+                <div style="margin-top: 8px;">
+                  <button
+                    type="button"
+                    class="vg-btn vg-btn-secondary"
+                    :data-testid="'btn-retry-machine-history-detail-' + entry.id"
+                    style="min-height: 44px; font-size: 12px; padding: 0 12px; border-radius: var(--radius-interactive);"
+                    @click="fetchDetail(entry)"
+                  >
+                    Reintentar
+                  </button>
+                </div>
               </div>
             </div>
 
             <div
               v-else-if="details[entry.id]"
+              class="vg-modal-section"
               :data-testid="'machine-history-detail-' + entry.id"
-              style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive, 4px); padding: 10px; margin-bottom: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-slate); line-height: 1.5;"
+              style="background-color: var(--color-surface-card); padding: 10px; margin-bottom: 6px; font-family: var(--font-body); font-size: 12px; color: var(--color-slate); line-height: 1.5;"
             >
               <div v-if="details[entry.id].resolution.diagnosis">
                 <span style="font-weight: 700;">Diagnóstico:</span>
@@ -504,13 +509,14 @@ export const TechnicianMachineHistoryModal = {
               </div>
             </div>
 
-            <div style="font-size: 11px; color: var(--color-ink-muted, #6c7e9d); line-height: 1.5;">
+            <div style="font-size: 11px; color: var(--color-ink-muted); line-height: 1.5;">
               <div>Reportada: {{ formatDateTime(entry.created_at) }}</div>
               <div v-if="entry.resolved_at">Resuelta: {{ formatDateTime(entry.resolved_at) }}</div>
               <div v-if="entry.closed_at">Cerrada: {{ formatDateTime(entry.closed_at) }}</div>
               <div v-if="entry.technician_name">Técnico: {{ entry.technician_name }}</div>
-              <div v-if="entry.reopen_count > 0" style="font-weight: 700; color: #b45309;">
-                ♻️ Reabierta {{ entry.reopen_count }} {{ entry.reopen_count === 1 ? 'vez' : 'veces' }} (garantía 48 h)
+              <div v-if="entry.reopen_count > 0" style="display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--color-warning-text);">
+                <VgIcon name="rotate-ccw" size="sm" />
+                <span>Reabierta {{ entry.reopen_count }} {{ entry.reopen_count === 1 ? 'vez' : 'veces' }} (garantía 48 h)</span>
               </div>
             </div>
           </div>
@@ -529,7 +535,7 @@ export const TechnicianMachineHistoryModal = {
         <button
           type="button"
           class="vg-btn vg-btn-primary"
-          style="height: 36px; font-size: 13px; padding: 0 16px;"
+          style="min-height: 44px; font-size: 14px; padding: 0 16px;"
           data-testid="btn-close-machine-history"
           @click="handleBackdropClose"
         >
@@ -545,7 +551,8 @@ export const TechnicianMachineHistoryModal = {
     },
     spoilageMachineLabel() {
       const machine = this.spoilageMachine || {};
-      return [machine.machine_code, machine.machine_type].filter(Boolean).join(' · ') || 'Máquina consultada';
+      const typeLabel = MACHINE_TYPE_LABELS[machine.machine_type] || machine.machine_type;
+      return [machine.machine_code, typeLabel].filter(Boolean).join(' · ') || 'Máquina consultada';
     },
     /**
      * Header subtitle with the machine identity (falls back to the prop payload

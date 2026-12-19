@@ -125,7 +125,7 @@ assert('1.1 La tarjeta de parada declara la clase de la insignia de conversació
   'Se esperaba `vg-stop-comments-badge` en la plantilla de TechnicianRouteView.');
 
 assert('1.2 La insignia se renderiza dentro del bucle de paradas de la ruta',
-  /v-for="incident in filteredIncidents"[\s\S]*vg-stop-comments-badge/.test(template),
+  /v-for="incident in presentedRouteIncidents"[\s\S]*vg-stop-comments-badge/.test(template),
   'La insignia debe declararse dentro del bucle de tarjetas de parada.');
 
 assert('1.3 La insignia es un botón interactivo real, no un adorno estático',
@@ -133,7 +133,7 @@ assert('1.3 La insignia es un botón interactivo real, no un adorno estático',
   'El botón de la insignia debe enlazar @click="openCommentsModal(incident)".');
 
 assert('1.4 La insignia incorpora el icono de conversación',
-  template.includes('💬'),
+  template.includes('<VgIcon name="message-square"'),
   'Se esperaba el icono de diálogo en la insignia.');
 
 assert('1.5 El contador numérico se renderiza desde la computada commentCountOf',
@@ -149,7 +149,7 @@ assert('1.7 La insignia declara identificadores estables y etiqueta accesible',
   'Se esperaban el data-testid y el aria-label de la insignia.');
 
 assert('1.8 La insignia respeta el objetivo táctil móvil de una sola mano (RNF-03)',
-  /vg-stop-comments-badge[\s\S]{0,400}height: 34px/.test(template),
+  /vg-stop-comments-badge[\s\S]{0,400}min-height:\s*44px/.test(template),
   'Se esperaba una altura táctil móvil explícita en la insignia.');
 
 // ─── Grupo 2: Contador TOTAL de mensajes, públicos e internos (RF-01.1, RF-02.3) ──
