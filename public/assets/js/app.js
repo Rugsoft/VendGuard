@@ -83,6 +83,12 @@ export const App = {
     }
   },
   watch: {
+    // H-47-UI-02: al iniciar sesión en cualquier perfil se pliega la guía demo.
+    isAuthenticated(authenticated) {
+      if (authenticated) {
+        this.showCredentialsGuide = false;
+      }
+    },
     chatToken: {
       immediate: true,
       handler(token) {
@@ -167,6 +173,12 @@ export const App = {
       } else if (store.state.user?.role === 'RESTOCKER') {
         this.currentView = 'restocker';
       }
+    }
+    // H-47-UI-02: la guía de credenciales demo es ayuda de acceso, no parte de
+    // la cáscara autenticada. Una sesión restaurada (Técnico, Sede o Reponedor)
+    // nace con la guía plegada y el usuario puede abrirla con el botón.
+    if (store.isAuthenticated) {
+      this.showCredentialsGuide = false;
     }
   },
   mounted() {

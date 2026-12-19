@@ -842,7 +842,7 @@ export const TechnicianPreventiveRouteTab = {
           <button
             type="button"
             class="vg-btn"
-            style="background: var(--color-canvas); border: 1px solid var(--color-hairline); padding: 4px 8px; font-size: 11px; border-radius: var(--radius-interactive); cursor: pointer;"
+            style="background: var(--color-canvas); border: 1px solid var(--color-hairline); min-height: 44px; min-width: 44px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 12px; border-radius: var(--radius-interactive); cursor: pointer;"
             @click="loadRoute"
             :disabled="isLoading"
             title="Recargar ruta"

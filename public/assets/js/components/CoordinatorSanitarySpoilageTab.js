@@ -833,10 +833,10 @@ export const CoordinatorSanitarySpoilageTab = {
             <tbody>
               <tr v-for="record in records" :key="record.id" :data-testid="'spoilage-record-' + record.record_code">
                 <td>
-                  <strong>{{ record.record_code }}</strong>
+                  <strong class="vg-spoilage-code">{{ record.record_code }}</strong>
                   <span class="vg-spoilage-muted">{{ record.certificate_code }}</span>
                 </td>
-                <td>{{ formatDateTime(record.created_at) }}</td>
+                <td class="vg-spoilage-date">{{ formatDateTime(record.created_at) }}</td>
                 <td>
                   <strong>{{ record.machine_code }}</strong>
                   <span class="vg-spoilage-muted">{{ record.machine_model }} · {{ record.location_name }}</span>

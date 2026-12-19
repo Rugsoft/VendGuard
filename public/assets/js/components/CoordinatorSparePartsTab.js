@@ -567,7 +567,7 @@ export const CoordinatorSparePartsTab = {
         </div>
 
         <div v-else class="vg-table-wrap">
-          <table class="vg-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+          <table class="vg-table vg-spare-parts-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
             <thead>
               <tr style="background-color: var(--color-canvas); border-bottom: 1px solid var(--color-hairline); color: var(--color-ink-muted); font-weight: 600; font-size: 12px; text-transform: uppercase;">
                 <th style="padding: 12px 16px;">Código</th>

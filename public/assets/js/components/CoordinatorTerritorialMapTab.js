@@ -100,7 +100,7 @@ export const CoordinatorTerritorialMapTab = {
       default: null
     }
   },
-  emits: ['assign-incidents'],
+  emits: ['assign-incidents', 'open-preventive'],
   data() {
     return {
       sites: [],
@@ -578,7 +578,19 @@ export const CoordinatorTerritorialMapTab = {
      * Marks unassigned sites so they can start the assignment flow (RF-MAP-09).
      */
     isUnassignedSite(site) {
-      return Boolean(site.has_unassigned);
+      // H-47-UI-01: `has_unassigned` also covers preventive orders, but the
+      // assignment modal works on incidents. A preventive-only site must not
+      // open an empty incident assignment dialog.
+      return Number(site.total_incidents || 0) > 0 && Boolean(site.has_unassigned);
+    },
+    /**
+     * Site whose only active work is preventive. Preventive orders keep their
+     * own assignment flow in the preventive tab (RF-PREV-02), so the map offers
+     * a direct link there instead of the incident assignment dialog.
+     */
+    isPreventiveOnlySite(site) {
+      return Number(site.total_incidents || 0) === 0
+        && Number(site.total_preventives || 0) > 0;
     },
 
     /**
@@ -614,6 +626,11 @@ export const CoordinatorTerritorialMapTab = {
         return;
       }
       this.$emit('assign-incidents', { locationId: site.location_id, siteCode: site.site_code });
+    },
+    /** Opens the preventive orders tab for a preventive-only site. */
+    handlePreventiveClick(site) {
+      this.focusOnSite(site);
+      this.$emit('open-preventive', { locationId: site.location_id, siteCode: site.site_code });
     },
     /**
      * Centers the site marker on the canvas and zooms in up to x2 the fitted scale
@@ -800,9 +817,20 @@ export const CoordinatorTerritorialMapTab = {
               <small class="d-block" :class="{ 'text-danger fw-bold': site.is_multi_technician }">
                 <template v-if="site.is_multi_technician"><VgIcon name="users" size="sm" /> {{ technicianNames(site) }}</template>
                 <template v-else-if="site.assigned_technicians && site.assigned_technicians.length > 0">{{ technicianNames(site) }}</template>
+                <template v-else-if="isPreventiveOnlySite(site)">Preventivo sin asignar</template>
                 <template v-else>Sin asignar</template>
               </small>
             </span>
+            <button
+              v-if="isPreventiveOnlySite(site)"
+              type="button"
+              class="vg-btn vg-btn-sm vg-btn-secondary"
+              data-testid="btn-open-preventive-site"
+              title="Abrir las órdenes preventivas de esta sede"
+              @click="handlePreventiveClick(site)"
+            >
+              <VgIcon name="clipboard" size="sm" /> Ver preventivo
+            </button>
             <button
               v-if="isUnassignedSite(site) || isConsolidableSite(site)"
               type="button"

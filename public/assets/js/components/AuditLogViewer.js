@@ -252,28 +252,30 @@ export const AuditLogViewer = {
           v-model="filterEntityId"
           placeholder="ID Entidad..."
           @keyup.enter="applyFilters"
-          class="vg-input"
-          style="width: 100px; padding: 6px 10px; font-size: 13px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
+          class="vg-input audit-filter-id"
+          style="padding: 6px 10px; font-size: 13px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
         />
 
-        <!-- Filtro Rango de Fechas -->
-        <input
-          type="date"
-          v-model="filterFrom"
-          @change="applyFilters"
-          title="Fecha Desde"
-          class="vg-input audit-filter-control"
-          style="padding: 5px 8px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
-        />
-        <span style="font-size: 12px; color: var(--color-ink-muted);">a</span>
-        <input
-          type="date"
-          v-model="filterTo"
-          @change="applyFilters"
-          title="Fecha Hasta"
-          class="vg-input audit-filter-control"
-          style="padding: 5px 8px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
-        />
+        <!-- Filtro Rango de Fechas (agrupado para no partir la «a» en móvil) -->
+        <div class="audit-date-range">
+          <input
+            type="date"
+            v-model="filterFrom"
+            @change="applyFilters"
+            title="Fecha Desde"
+            class="vg-input audit-filter-control"
+            style="padding: 5px 8px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
+          />
+          <span style="font-size: 12px; color: var(--color-ink-muted);">a</span>
+          <input
+            type="date"
+            v-model="filterTo"
+            @change="applyFilters"
+            title="Fecha Hasta"
+            class="vg-input audit-filter-control"
+            style="padding: 5px 8px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
+          />
+        </div>
 
         <button
           type="button"

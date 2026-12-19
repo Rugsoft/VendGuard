@@ -1023,6 +1023,14 @@ export const CoordinatorDashboardView = {
         return matchesSite && !isTerminalStatus(inc.status);
       });
 
+      // H-47-UI-01: una sede solo con preventivo no tiene expedientes que asignar
+      // aquí; se abre su flujo propio en lugar de un modal de lote vacío.
+      if (pending.length === 0) {
+        this.closeBulkAssignModal();
+        this.openPreventiveFromMap(payload);
+        return;
+      }
+
       // Un solo expediente pendiente: el lote nada aporta sobre el panel asistido
       // completo (sugerido + ranking + reclasificación auditada por ticket), así que
       // se abre directamente (RF-04.1 / RF-MAP-09).
@@ -1054,6 +1062,16 @@ export const CoordinatorDashboardView = {
       // La sugerencia territorial llega en paralelo y preselecciona al sugerido del
       // primer expediente del lote; si falla, el despacho manual sigue operativo (RF-06.3).
       this.loadBulkAssignSuggestions();
+    },
+
+    /**
+     * Opens the preventive orders tab from a preventive-only map site
+     * (H-47-UI-01): preventive orders are assigned from their own tab
+     * (RF-PREV-02), not from the incident bulk assignment dialog.
+     */
+    openPreventiveFromMap() {
+      this.activePreventiveSubTab = 'orders';
+      this.selectSidebarTab('preventive');
     },
 
     closeBulkAssignModal() {
@@ -3549,6 +3567,7 @@ export const CoordinatorDashboardView = {
         ref="territorialMap"
         :current-user="currentUser"
         @assign-incidents="handleTerritorialAssign"
+        @open-preventive="openPreventiveFromMap"
       />
 
       <!-- CONTENIDO PESTAÑA 4: MÉTRICAS Y AUDITORÍA (RF-01, RF-02, RF-03, RF-05, RF-06) -->

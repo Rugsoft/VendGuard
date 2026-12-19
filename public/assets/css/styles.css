@@ -5008,3 +5008,245 @@ input[type="date"].audit-filter-control {
     animation: none;
   }
 }
+
+/* ======================================================================
+ * H-47-UI · Correcciones de la auditoría visual M44–M47 (2026-12-19)
+ * ====================================================================== */
+
+/* H-47-UI-05: cabecera del Técnico en una sola fila a 360 px (aun con scrollbar) */
+@media (max-width: 480px) {
+  .vg-tech-route-header {
+    flex-wrap: nowrap;
+  }
+
+  .vg-tech-route-identity {
+    flex: 1 1 0;
+  }
+
+  .vg-tech-route-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+}
+
+/* H-47-UI-03: Personal Interno a 1280 px sin partir «Activo» ni el correo */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .admin-users-table th,
+  .admin-users-table td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .admin-users-table th:nth-child(1) { width: 210px; }
+  .admin-users-table th:nth-child(2) { width: 128px; }
+  .admin-users-table th:nth-child(3) { width: 122px; }
+  .admin-users-table th:nth-child(4) { width: 124px; }
+  .admin-users-table th:nth-child(5) { width: 102px; }
+  .admin-users-table th:nth-child(6) { width: 78px; }
+  .admin-users-table .admin-actions-col { width: 198px; }
+
+  .admin-users-table td:nth-child(1) {
+    overflow-wrap: normal;
+  }
+
+  .admin-users-table td:nth-child(1) .text-muted.small {
+    font-size: 11px;
+  }
+
+  .admin-users-table td:nth-child(6) .badge.bg-success {
+    white-space: nowrap;
+  }
+}
+
+/* H-47-UI-04: catálogo de repuestos legible a 1280 px con acciones visibles */
+@media (max-width: 1439px) {
+  .vg-spare-parts-table th {
+    padding: 8px 5px !important;
+    font-size: 10px !important;
+    line-height: 1.2;
+    white-space: normal !important;
+  }
+
+  .vg-spare-parts-table td {
+    padding: 8px 5px !important;
+  }
+
+  .vg-spare-parts-table td:nth-child(1) span {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+    font-size: 11px !important;
+  }
+
+  .vg-spare-parts-table td:nth-child(3) span {
+    font-size: 11px !important;
+    white-space: normal !important;
+  }
+
+  .vg-spare-parts-table td:nth-child(5) > div {
+    max-width: 190px !important;
+  }
+
+  .vg-spare-parts-table .vg-row-actions {
+    flex-wrap: nowrap !important;
+    justify-content: flex-end;
+    gap: 4px !important;
+  }
+
+  .vg-spare-parts-table .vg-row-actions .vg-btn {
+    padding-left: 7px !important;
+    padding-right: 7px !important;
+    white-space: nowrap;
+  }
+}
+
+/* H-47-UI-04: Actas APPCC con código y fecha íntegros y cabecera compacta */
+.vg-spoilage-code,
+.vg-spoilage-date {
+  white-space: nowrap;
+}
+
+@media (max-width: 1439px) {
+  .vg-spoilage-table {
+    width: 100%;
+    font-size: 10px;
+  }
+
+  .vg-spoilage-table th {
+    padding: 6px 4px;
+    font-size: 8.5px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .vg-spoilage-table td {
+    padding: 6px 4px;
+    font-size: 10px;
+  }
+
+  .vg-spoilage-code,
+  .vg-spoilage-date {
+    font-size: 9.5px;
+    white-space: nowrap;
+  }
+
+  .vg-spoilage-table td.vg-spoilage-num {
+    white-space: normal;
+  }
+
+  .vg-spoilage-table__actions .vg-row-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .vg-spoilage-table__actions .vg-btn {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+}
+
+/* H-47-UI-04: Listado de Órdenes más denso a 1280 px */
+@media (max-width: 1439px) {
+  .vg-preventive-orders-table th,
+  .vg-preventive-orders-table td {
+    padding: 8px 4px !important;
+  }
+
+  .vg-preventive-orders-table th {
+    font-size: 10.5px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .vg-preventive-orders-table td {
+    font-size: 12px;
+  }
+}
+
+/* H-47-UI-04: Desgaste y Ciclos cabe a 1280 px; a 1440 conserva su mínimo */
+@media (min-width: 641px) and (max-width: 1439px) {
+  .vg-usage-wear-machines-table {
+    min-width: 0 !important;
+  }
+
+  .vg-usage-wear-machines-table th,
+  .vg-usage-wear-machines-table td {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+
+  .vg-usage-wear-machines-table th {
+    line-height: 1.2;
+    white-space: normal;
+  }
+}
+
+/* H-47-UI-04: Planogramas con acciones en una fila y tabla ajustada a 1280 px */
+@media (max-width: 1439px) {
+  .vg-planogram-product-table th,
+  .vg-planogram-product-table td {
+    padding: 9px 7px !important;
+  }
+
+  .vg-planogram-product-table .vg-row-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .vg-planogram-product-table .vg-row-actions .vg-btn {
+    padding-left: 8px;
+    padding-right: 8px;
+    white-space: nowrap;
+  }
+}
+
+/* H-47-UI-07: filtros de Pistas de Auditoría ordenados en escritorio y móvil */
+.audit-filter-id {
+  flex: 0 1 130px;
+  width: 130px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.audit-date-range {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .audit-log-filters {
+    padding: 12px !important;
+  }
+
+  .audit-log-filters select.audit-filter-control {
+    flex: 0 1 calc(100% - 4px);
+    width: calc(100% - 4px);
+    max-width: calc(100% - 4px);
+  }
+
+  .audit-filter-id {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .audit-date-range {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .audit-date-range input[type="date"].audit-filter-control {
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .audit-log-filters .vg-btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
