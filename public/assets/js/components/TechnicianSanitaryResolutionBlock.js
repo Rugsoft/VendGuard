@@ -20,9 +20,13 @@
  */
 
 import { SANITARY_TEMPERATURE_RANGE } from '../utils/IncidentStatusPermissions.js';
+import { VgIcon } from './VgIcon.js';
 
 export const TechnicianSanitaryResolutionBlock = {
   name: 'TechnicianSanitaryResolutionBlock',
+  components: {
+    VgIcon
+  },
   props: {
     disabled: {
       type: Boolean,
@@ -148,7 +152,7 @@ export const TechnicianSanitaryResolutionBlock = {
       data-testid="sanitary-resolution-block"
     >
       <div style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px;">
-        <span aria-hidden="true" style="font-size: 18px; line-height: 1;">🛡️</span>
+        <span style="display: inline-flex; align-items: center; color: var(--color-error-text); flex-shrink: 0;"><VgIcon name="shield-check" size="lg" /></span>
         <div>
           <div style="font-size: 13px; font-weight: 700; color: var(--color-error-text);">
             Declaraciones sanitarias obligatorias (Art. II)

@@ -728,7 +728,7 @@ export const CoordinatorPlanogramTab = {
 
         <div v-if="isLoadingProducts" style="padding: 28px; text-align: center; color: var(--color-ink-muted);">Cargando catálogo…</div>
         <div v-else class="table-responsive vg-card" style="padding: 0; overflow: auto;">
-          <table class="table table-hover" data-testid="planogram-product-table">
+          <table class="table table-hover vg-planogram-product-table" data-testid="planogram-product-table">
             <thead>
               <tr>
                 <th>SKU</th>

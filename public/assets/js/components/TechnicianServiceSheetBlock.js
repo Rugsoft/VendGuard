@@ -29,6 +29,8 @@
  * Dogma Vanilla: Vue 3 Options API vía ES Modules (cero dependencias externas).
  */
 
+import { VgIcon } from './VgIcon.js';
+
 /** Límites compartidos con `ServiceSheetValidator` (contratos §3.2). */
 export const SERVICE_SHEET_LIMITS = Object.freeze({
   MIN_SIGNER_NAME: 3,
@@ -99,6 +101,9 @@ export function countInkPixels(rgba, threshold = SERVICE_SHEET_LIMITS.INK_LUMINA
 
 export const TechnicianServiceSheetBlock = {
   name: 'TechnicianServiceSheetBlock',
+  components: {
+    VgIcon
+  },
   props: {
     disabled: {
       type: Boolean,
@@ -578,8 +583,8 @@ export const TechnicianServiceSheetBlock = {
   template: `
     <div class="vg-signature-block" data-testid="technician-service-sheet-block">
       <div class="vg-signature-block__intro">
-        <label class="vg-signature-block__title">
-          ✍️ Conformidad del responsable de sede *
+        <label class="vg-signature-block__title" style="display: inline-flex; align-items: center; gap: 6px;">
+          <VgIcon name="pencil" size="sm" /> Conformidad del responsable de sede *
         </label>
         <p class="vg-signature-block__hint">
           Recoge la firma manuscrita digitalizada de quien recibe el servicio o declara que no había nadie.
@@ -595,7 +600,7 @@ export const TechnicianServiceSheetBlock = {
           data-testid="btn-mode-signature"
           @click="setMode('signature')"
         >
-          ✍️ Firma del responsable
+          <VgIcon name="pencil" size="sm" /> Firma del responsable
         </button>
         <button
           type="button"
@@ -605,7 +610,7 @@ export const TechnicianServiceSheetBlock = {
           data-testid="btn-mode-absence"
           @click="setMode('absence')"
         >
-          🚫 No había responsable disponible en la sede
+          <VgIcon name="ban" size="sm" /> No había responsable disponible en la sede
         </button>
       </div>
 
@@ -650,7 +655,7 @@ export const TechnicianServiceSheetBlock = {
               data-testid="btn-clear-stroke"
               @click="clearStroke()"
             >
-              🧽 Borrar el trazo
+              <VgIcon name="trash" size="sm" /> Borrar el trazo
             </button>
           </div>
 

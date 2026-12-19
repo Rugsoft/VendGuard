@@ -321,12 +321,13 @@ assert('4.4 computed.isCoordinatorAuthenticated reacts only to an authenticated 
 
 const HIDE_CHROME_CONDITION = "currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated)";
 const HIDE_SITE_PROFILE_BAR_CONDITION = `${HIDE_CHROME_CONDITION} && !(currentView === 'portal' && isSiteAuthenticated)`;
+const HIDE_TECH_PROFILE_BAR_CONDITION = `${HIDE_SITE_PROFILE_BAR_CONDITION} && !(currentView === 'technician' && isTechnicianAuthenticated)`;
 const navbarTag = (App.template.match(/<AppNavbar[\s\S]*?\/>/) || [''])[0];
 const profileBarStart = App.template.lastIndexOf('<div', App.template.indexOf('class="vg-profile-bar"'));
 const profileBarTag = App.template.slice(profileBarStart, App.template.indexOf('>', profileBarStart) + 1);
-assert('4.5 AppNavbar and profile bar hide in the coordinator shell; profile bar also hides in the authenticated site portal',
+assert('4.5 AppNavbar and profile bar hide in the coordinator shell; profile bar also hides in the authenticated site portal and technician shell',
   navbarTag.includes(`v-if="${HIDE_CHROME_CONDITION}"`)
-    && profileBarTag.includes(`v-if="${HIDE_SITE_PROFILE_BAR_CONDITION}"`));
+    && profileBarTag.includes(`v-if="${HIDE_TECH_PROFILE_BAR_CONDITION}"`));
 
 const coordinatorViewTag = (App.template.match(/<CoordinatorDashboardView[\s\S]*?\/>/) || [''])[0];
 assert('4.6 CoordinatorDashboardView receives shell props and events',
@@ -402,6 +403,181 @@ assert('4.14 styles.css adds the 3-zone machine card accents, compact secondary 
     && /\.vg-machine-card--accent-success\s*\{[^}]*border-left:\s*3px solid var\(--color-success-border\)/.test(cssSource)
     && cssSource.includes('.vg-machine-secondary-compact')
     && /\.vg-csat-star--active svg\s*\{[^}]*fill:\s*currentColor[^}]*color:\s*var\(--color-warning-text\)/.test(cssSource));
+
+// ---------------------------------------------------------------------
+// TEST GROUP 5: M47 T-M47-02 · Mobile shell, compact navbar and modal sheets
+// ---------------------------------------------------------------------
+console.log('\n--- Group 5: M47 T-M47-02 Mobile shell, compact navbar and modal sheets ---');
+
+clearSession();
+const techComputed = App.computed?.isTechnicianAuthenticated;
+const techUnauthenticated = typeof techComputed === 'function' ? techComputed.call({}) : null;
+setInternalSession({ id: 2, name: 'Jordi Ruta', email: 'jordi@vendguard.internal', role: 'TECHNICIAN' }, null);
+const techWithoutToken = typeof techComputed === 'function' ? techComputed.call({}) : null;
+setInternalSession({ id: 2, name: 'Jordi Ruta', email: 'jordi@vendguard.internal', role: 'TECHNICIAN' }, 'auth_token_tech');
+const techAuthenticated = typeof techComputed === 'function' ? techComputed.call({}) : null;
+setSiteSession({ site_code: 'SEDE-BCN-01', name: 'Hospital del Mar' }, 'site_token_test');
+const techWithSite = typeof techComputed === 'function' ? techComputed.call({}) : null;
+setInternalSession({ id: 1, name: 'Laura Coordinación', email: 'laura@vendguard.internal', role: 'COORDINATOR' }, 'auth_token_coord');
+const techWithCoordinator = typeof techComputed === 'function' ? techComputed.call({}) : null;
+clearSession();
+
+assert('5.1 computed.isTechnicianAuthenticated reacts only to an authenticated technician with token',
+  typeof techComputed === 'function'
+    && techUnauthenticated === false
+    && techWithoutToken === false
+    && techAuthenticated === true
+    && techWithSite === false
+    && techWithCoordinator === false);
+
+assert('5.2 App hides .vg-profile-bar in the authenticated technician shell while keeping State A and coordinator/site guards',
+  profileBarTag.includes("!(currentView === 'technician' && isTechnicianAuthenticated)")
+    && profileBarTag.includes(HIDE_SITE_PROFILE_BAR_CONDITION));
+
+const techNavbarTag = (App.template.match(/<AppNavbar[\s\S]*?\/>/) || [''])[0];
+assert('5.3 App wires current-view, show-credentials-guide and shell events to AppNavbar and resets the credentials guide',
+  techNavbarTag.includes(':current-view="currentView"')
+    && techNavbarTag.includes(':show-credentials-guide="showCredentialsGuide"')
+    && techNavbarTag.includes('@switch-view="switchView"')
+    && techNavbarTag.includes('@toggle-credentials="showCredentialsGuide = !showCredentialsGuide"')
+    && /handleLogout\(\)\s*\{[\s\S]*?this\.showCredentialsGuide = false/.test(appSource)
+    && /switchView\(view\)\s*\{[\s\S]*?this\.showCredentialsGuide = false/.test(appSource));
+
+const navbarTemplate = AppNavbar.template;
+assert('5.4 AppNavbar renders compact profile controls for technician sessions and preserves .vg-navbar__session under v-else-if="user"',
+  navbarTemplate.includes('(isSiteSession && location) || isTechnicianSession')
+    && /v-else-if="user"[\s\S]{0,400}class="vg-navbar__session"/.test(navbarTemplate)
+    && navbarTemplate.includes("'vg-navbar--technician-session': isTechnicianSession")
+    && navbarTemplate.includes("'vg-navbar--field-session': isFieldSession"));
+
+assert('5.5 styles.css compacts the technician navbar at 360px with icon-only 44px actions, flexible selector and preserved logout badge',
+  /@media \(max-width: 640px\)\s*\{[\s\S]*?\.vg-navbar--technician-session \.vg-navbar__action-btn\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/.test(cssSource)
+    && /\.vg-navbar--technician-session \.vg-navbar__compact-label\s*\{[^}]*position:\s*absolute[^}]*width:\s*1px[^}]*height:\s*1px[^}]*overflow:\s*hidden[^}]*clip:\s*rect\(0,\s*0,\s*0,\s*0\)/.test(cssSource)
+    && /\.vg-navbar--technician-session \.vg-navbar__site-controls\s*\{[^}]*flex:\s*1 1 0[^}]*flex-wrap:\s*nowrap/.test(cssSource)
+    && /\.vg-navbar--technician-session \.vg-navbar__profile-select\s*\{[^}]*flex:\s*1 1 0[^}]*min-width:\s*0/.test(cssSource)
+    && /\.vg-navbar--technician-session \.vg-navbar__actions\s*\{[^}]*flex-wrap:\s*nowrap/.test(cssSource)
+    && /\.vg-navbar--technician-session \[data-testid="navbar-logout"\]\s*\{[^}]*flex-shrink:\s*0/.test(cssSource));
+
+assert('5.6 ModalDialog declares opt-in mobileSheet (false) and closeOnEscape (true) props keeping defaults intact',
+  ModalDialog.props?.mobileSheet?.type === Boolean
+    && ModalDialog.props?.mobileSheet?.default === false
+    && ModalDialog.props?.closeOnEscape?.type === Boolean
+    && ModalDialog.props?.closeOnEscape?.default === true
+    && ModalDialog.props?.closeOnBackdrop?.default === true
+    && ModalDialog.props?.showCloseButton?.default === true);
+
+emittedEvents = [];
+ModalDialog.methods.handleKeyDown.call(
+  {
+    modelValue: true,
+    closeOnEscape: false,
+    close: ModalDialog.methods.close,
+    $emit: (evt, val) => emittedEvents.push({ evt, val })
+  },
+  { key: 'Escape' }
+);
+const dirtyEscapeBlocked = emittedEvents.length === 0;
+emittedEvents = [];
+ModalDialog.methods.handleKeyDown.call(
+  {
+    modelValue: true,
+    closeOnEscape: true,
+    close: ModalDialog.methods.close,
+    $emit: (evt, val) => emittedEvents.push({ evt, val })
+  },
+  { key: 'Escape' }
+);
+assert('5.7 Escape respects closeOnEscape=false and closes by default when allowed',
+  dirtyEscapeBlocked && emittedEvents.some((entry) => entry.evt === 'close'));
+
+assert('5.8 ModalDialog template binds the mobile sheet class, backdrop modifier and 92dvh geometry only when mobileSheet is opted in',
+  ModalDialog.template.includes("'vg-modal-sheet-mobile': mobileSheet")
+    && ModalDialog.template.includes("'vg-modal-backdrop--sheet': mobileSheet")
+    && /maxHeight:\s*mobileSheet \? '92dvh' : '90vh'/.test(ModalDialog.template)
+    && !/style="[^"]*max-height:\s*90vh/.test(ModalDialog.template)
+    && ModalDialog.template.includes('vg-modal__header')
+    && ModalDialog.template.includes('vg-modal__body')
+    && ModalDialog.template.includes('vg-modal__footer'));
+
+const m47CssStart = cssSource.indexOf('M47 · T-M47-02');
+const m47Css = m47CssStart >= 0 ? cssSource.slice(m47CssStart) : '';
+const m47Rule = (selector) => {
+  const start = m47Css.indexOf(selector);
+  if (start < 0) return '';
+  const open = m47Css.indexOf('{', start);
+  const close = m47Css.indexOf('}', open);
+  return open >= 0 && close > open ? m47Css.slice(open + 1, close) : '';
+};
+
+assert('5.9 styles.css M47 block defines the one-hand tech shell and switches the bottom nav to a top bar at 768px',
+  m47CssStart >= 0
+    && /max-width:\s*500px/.test(m47Rule('.vg-tech-shell'))
+    && /padding-bottom:\s*calc\(80px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(m47Rule('.vg-tech-shell'))
+    && /@media \(min-width: 768px\)\s*\{[\s\S]*?\.vg-tech-shell\s*\{[^}]*max-width:\s*720px[^}]*padding-bottom:\s*24px/.test(m47Css)
+    && /position:\s*fixed/.test(m47Rule('.vg-tech-bottom-nav'))
+    && /min-height:\s*56px/.test(m47Rule('.vg-tech-bottom-nav'))
+    && /padding-bottom:\s*env\(safe-area-inset-bottom, 0px\)/.test(m47Rule('.vg-tech-bottom-nav'))
+    && /grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/.test(m47Rule('.vg-tech-bottom-nav'))
+    && /@media \(min-width: 768px\)\s*\{[\s\S]*?\.vg-tech-bottom-nav\s*\{[^}]*position:\s*static[^}]*max-width:\s*720px/.test(m47Css));
+
+assert('5.10 styles.css M47 block defines the filter strip, active section and 3-zone route card metrics',
+  /min-height:\s*44px/.test(m47Rule('.vg-tech-filter-strip'))
+    && /overflow-x:\s*auto/.test(m47Rule('.vg-tech-filter-strip'))
+    && /touch-action:\s*manipulation/.test(m47Rule('.vg-tech-filter-strip'))
+    && m47Rule('.vg-tech-active-section') !== ''
+    && /border-radius:\s*var\(--radius-card\)/.test(m47Rule('.vg-route-card'))
+    && /scroll-margin-top:\s*84px/.test(m47Rule('.vg-route-card'))
+    && /scroll-margin-bottom:\s*92px/.test(m47Rule('.vg-route-card'))
+    && /border-left:\s*3px solid var\(--color-primary\)/.test(m47Rule('.vg-route-card--active'))
+    && /border-left:\s*3px solid var\(--color-urgency-critical\)/.test(m47Rule('.vg-route-card--critical'))
+    && /min-width:\s*44px/.test(m47Rule('.vg-route-card__quick-bar .vg-btn'))
+    && /min-height:\s*44px/.test(m47Rule('.vg-route-card__quick-bar .vg-btn'))
+    && /min-height:\s*48px/.test(m47Rule('.vg-route-card__cta')));
+
+assert('5.11 styles.css M47 block defines bottom sheets, mobile modal sheets (92dvh), skeletons and 16px mobile inputs with zero hex',
+  /max-height:\s*92dvh/.test(m47Rule('.vg-bottom-sheet'))
+    && /overscroll-behavior:\s*contain/.test(m47Rule('.vg-bottom-sheet__body'))
+    && /safe-area-inset-bottom/.test(m47Rule('.vg-bottom-sheet__footer'))
+    && /max-height:\s*92dvh/.test(m47Rule('.vg-modal-sheet-mobile'))
+    && /overscroll-behavior:\s*contain/.test(m47Rule('.vg-modal-sheet-mobile .vg-modal__body'))
+    && /padding-bottom:\s*calc\(14px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(m47Rule('.vg-modal-sheet-mobile .vg-modal__footer'))
+    && /min-height:\s*48px/.test(m47Rule('.vg-modal-sheet-mobile .vg-btn'))
+    && /font-size:\s*16px/.test(m47Rule('.vg-tech-shell .vg-input'))
+    && m47Rule('.vg-skeleton-card') !== ''
+    && m47Rule('.vg-skeleton-line') !== ''
+    && /touch-action:\s*manipulation/.test(m47Rule('.vg-modal-sheet-mobile'))
+    && m47Css.includes('@media (prefers-reduced-motion: reduce)')
+    && (m47Css.match(hexPattern) || []).length === 0);
+
+const technicianRouteSource = readFileSync(
+  fileURLToPath(new URL('../../public/assets/js/views/TechnicianRouteView.js', import.meta.url)),
+  'utf8'
+);
+const technicianModalBlock = (title) => {
+  const titleAt = technicianRouteSource.indexOf(`title="${title}"`);
+  if (titleAt < 0) return '';
+  const start = technicianRouteSource.lastIndexOf('<ModalDialog', titleAt);
+  const end = technicianRouteSource.indexOf('</ModalDialog>', titleAt);
+  return start >= 0 && end > titleAt
+    ? technicianRouteSource.slice(start, end + '</ModalDialog>'.length)
+    : '';
+};
+const dexSheet = technicianModalBlock('Auditoría EVA-DTS');
+const handoverSheet = technicianModalBlock('Fin de Jornada y Relevo de Ruta');
+
+assert('5.12 TechnicianRouteView mounts .dex and Relevo de turno as protected mobile ModalDialog sheets',
+  dexSheet.includes(':mobile-sheet="true"')
+    && dexSheet.includes(':close-on-backdrop="!dexDraftIsDirty"')
+    && dexSheet.includes(':close-on-escape="!dexDraftIsDirty"')
+    && dexSheet.includes(':show-close-button="!dexDraftIsDirty"')
+    && dexSheet.includes('<template #footer>')
+    && handoverSheet.includes(':mobile-sheet="true"')
+    && handoverSheet.includes(':close-on-backdrop="!handoverDraftIsDirty"')
+    && handoverSheet.includes(':close-on-escape="!handoverDraftIsDirty"')
+    && handoverSheet.includes(':show-close-button="!handoverDraftIsDirty"')
+    && handoverSheet.includes('<template #footer>')
+    && /id="handover-target-tech"[\s\S]{0,260}font-size:\s*16px/.test(handoverSheet)
+    && /id="handover-notes"[\s\S]{0,220}font-size:\s*16px/.test(handoverSheet));
 
 // Summary
 console.log('\n======================================================================');

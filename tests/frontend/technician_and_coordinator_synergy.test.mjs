@@ -324,16 +324,16 @@ assert(
 assert(
   'La tarjeta incluye la insignia y la Nota Interna/foto del escalado',
   technicianSource.includes('data-testid="tech-escalated-by-restocker"')
-    && technicianSource.includes('⚡ Escalado por Reponedor In Situ')
+    && technicianSource.includes('Escalado por Reponedor In Situ')
     && technicianSource.includes('data-testid="tech-workshop-internal-note"')
     && technicianSource.includes('workshop_internal_note')
     && technicianSource.includes('workshop_internal_photo_path')
     && technicianSource.includes('data-testid="tech-workshop-internal-photo"')
 );
 assert(
-  'La tarjeta incluye el banner 🤝 Coincidencia en Sede',
+  'La tarjeta incluye el banner Coincidencia en Sede',
   technicianSource.includes('data-testid="tech-site-coincidence"')
-    && technicianSource.includes('🤝 Coincidencia en Sede')
+    && technicianSource.includes('Coincidencia en Sede')
 );
 assert(
   'La vista técnica no publica dispatch_level en su plantilla',

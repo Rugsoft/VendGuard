@@ -110,6 +110,24 @@ assert(
     && viewSource.includes("'Ningún archivo seleccionado'")
     && /id="technician-dex-file-input"[\s\S]{0,220}class="visually-hidden"/.test(viewSource)
 );
+const dexModalTitleAt = viewSource.indexOf('title="Auditoría EVA-DTS"');
+const dexModalBlock = dexModalTitleAt >= 0
+  ? viewSource.slice(
+    viewSource.lastIndexOf('<ModalDialog', dexModalTitleAt),
+    viewSource.indexOf('</ModalDialog>', dexModalTitleAt) + '</ModalDialog>'.length
+  )
+  : '';
+assert(
+  'El modal .dex es una hoja móvil ModalDialog con borrador protegido y CTA en el pie',
+  dexModalBlock.includes(':mobile-sheet="true"')
+    && dexModalBlock.includes(':close-on-backdrop="!dexDraftIsDirty"')
+    && dexModalBlock.includes(':close-on-escape="!dexDraftIsDirty"')
+    && dexModalBlock.includes(':show-close-button="!dexDraftIsDirty"')
+    && dexModalBlock.includes('<template #footer>')
+    && dexModalBlock.indexOf('data-testid="btn-import-dex"') > dexModalBlock.indexOf('<template #footer>')
+    && dexModalBlock.includes('data-testid="technician-dex-modal"')
+    && !dexModalBlock.includes('max-height: 92vh')
+);
 assert(
   'La vista del técnico no publica el prefill económico ni CA3',
   !viewSource.includes('va1_total_sales_eur')
@@ -175,6 +193,7 @@ const vm = buildViewModel(TechnicianRouteView, {
 
 await vm.openDexModal(incident);
 assert('openDexModal fija la parada y carga el historial', vm.showDexModal === true && vm.dexHistory.length === 1);
+assert('El borrador .dex arranca limpio', vm.dexDraftIsDirty === false);
 assert(
   'El historial se publica en unidades y delta de unidades',
   vm.dexAuditUnits(vm.dexHistory[0]) === 30 && vm.dexAuditDeltaUnits(vm.dexHistory[0]) === 4
@@ -205,6 +224,7 @@ assert(
 );
 
 await vm.handleDexFile({ target: { files: [dexFile] } });
+assert('El archivo .dex seleccionado marca el borrador como sucio', vm.dexDraftIsDirty === true);
 assert(
   'El pre-filtro del técnico no recibe el importe VA1',
   vm.dexPreview?.ok === true

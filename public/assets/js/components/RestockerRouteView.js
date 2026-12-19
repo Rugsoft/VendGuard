@@ -11,7 +11,7 @@
  *    sus zonas asignadas (`Titular` / `Suplente`).
  * 3. Barra de jornada completa (`Iniciar Turno`, `Pausa para Comer`, `Reanudar`,
  *    `Cerrar Turno`) con cierre directo, sin modal de relevo de averías SAT.
- * 4. Contador diario en vivo y autoconsulta de solo lectura «⏱️ Mis Horas», que
+ * 4. Contador diario en vivo y autoconsulta de solo lectura «Mis Horas», que
  *    no envía ningún identificador ajeno: el backend resuelve el `user_id` del
  *    token (Art. V.4).
  * 5. Estado de la ruta de abastecimiento con las paradas que asigna
@@ -164,7 +164,7 @@ const ROUTE_TIME_WINDOW_LABELS = Object.freeze({
 });
 
 const ROUTE_TRIGGER_LABELS = Object.freeze({
-  BATCH_RECALL_ALERT: '🚨 Retirada de lote',
+  BATCH_RECALL_ALERT: 'Retirada de lote',
   FEFO_ALERT: 'FEFO',
   L1_INCIDENT: 'Aviso L1',
   EMPTY_SLOT: 'qty=0',
@@ -415,7 +415,7 @@ export const RestockerRouteView = {
       shiftError: '',
       feedbackMessage: '',
 
-      // «⏱️ Mis Horas» (RF-04.3)
+      // «Mis Horas» (RF-04.3)
       showMyHoursModal: false,
       myHoursLoading: false,
       myHoursError: '',
@@ -1715,12 +1715,6 @@ export const RestockerRouteView = {
       return labels[status] || status || '—';
     },
 
-    visitStatusIcon(status) {
-      if (status === 'ABORTED_THERMAL_BREACH') return '🌡️';
-      if (status === 'PENDING') return '📥';
-      return '✅';
-    },
-
     visitStatusStyle(status) {
       if (status === 'ABORTED_THERMAL_BREACH') {
         return { backgroundColor: 'var(--color-error-bg)', color: 'var(--color-error-text)' };
@@ -2809,12 +2803,6 @@ export const RestockerRouteView = {
     expiryStatusLabel(status) {
       const labels = { EXPIRED: 'Lote caducado', EXPIRING_SOON: 'Caducidad próxima ≤ 48 h', OK: 'Vigente' };
       return labels[status] || status || 'Sin estado';
-    },
-
-    expiryStatusIcon(status) {
-      if (status === 'EXPIRED') return '🔴';
-      if (status === 'EXPIRING_SOON') return '🟡';
-      return '🟢';
     },
 
     expiryStatusStyle(status) {
@@ -4260,7 +4248,7 @@ export const RestockerRouteView = {
         data-testid="restocker-login"
         style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 20px; margin-top: 16px;"
       >
-        <h1 style="font-family: var(--font-display); font-size: 22px; margin: 0 0 6px 0;">📦 Ruta de Reposición</h1>
+        <h1 style="font-family: var(--font-display); font-size: 22px; margin: 0 0 6px 0;">Ruta de Reposición</h1>
         <p style="font-size: 13px; color: var(--color-ink-muted); margin: 0 0 16px 0;">
           Acceso exclusivo para Cargadores / Reponedores de Ruta.
         </p>
@@ -4373,7 +4361,7 @@ export const RestockerRouteView = {
                 :disabled="isShiftLoading"
                 @click="startShift"
               >
-                ▶ Iniciar Turno
+                Iniciar Turno
               </button>
 
               <template v-else-if="shiftStatus === 'ON_SHIFT'">
@@ -4384,7 +4372,7 @@ export const RestockerRouteView = {
                   :disabled="isShiftLoading"
                   @click="pauseMealShift"
                 >
-                  🥪 Pausa para Comer
+                  Pausa para Comer
                 </button>
                 <button
                   type="button"
@@ -4393,7 +4381,7 @@ export const RestockerRouteView = {
                   :disabled="isShiftLoading"
                   @click="closeShift"
                 >
-                  ⏹ Cerrar Turno
+                  Cerrar Turno
                 </button>
               </template>
 
@@ -4405,7 +4393,7 @@ export const RestockerRouteView = {
                   :disabled="isShiftLoading"
                   @click="resumeMealShift"
                 >
-                  ▶ Reanudar Turno
+                  Reanudar Turno
                 </button>
                 <button
                   type="button"
@@ -4414,7 +4402,7 @@ export const RestockerRouteView = {
                   :disabled="isShiftLoading"
                   @click="closeShift"
                 >
-                  ⏹ Cerrar Turno
+                  Cerrar Turno
                 </button>
               </template>
             </div>
@@ -4438,7 +4426,7 @@ export const RestockerRouteView = {
               data-testid="btn-open-my-hours"
               @click="openMyHours"
             >
-              ⏱️ Mis Horas
+              Mis Horas
             </button>
           </div>
         </section>
@@ -4463,14 +4451,14 @@ export const RestockerRouteView = {
           data-testid="restocker-loading-feedback"
           style="font-size: 12px; color: var(--color-success-text); background: var(--color-success-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;"
         >
-          ✅ {{ loadingActionMessage }}
+          {{ loadingActionMessage }}
         </div>
         <div
           v-if="loadingActionError"
           data-testid="restocker-loading-error"
           style="font-size: 12px; color: var(--color-error-text); background: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;"
         >
-          ⚠️ {{ loadingActionError }}
+          {{ loadingActionError }}
         </div>
 
         <!-- H-41-UI-05: alerta sanitaria en cabeza, antes de stock y orden de carga -->
@@ -4482,7 +4470,7 @@ export const RestockerRouteView = {
         >
           <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px;">
             <div style="min-width: 0; flex: 1 1 180px;">
-              <h2 style="font-family: var(--font-display); font-size: 15px; margin: 0 0 3px 0; color: var(--color-error-text);">🚨 Retiradas sanitarias pendientes</h2>
+              <h2 style="font-family: var(--font-display); font-size: 15px; margin: 0 0 3px 0; color: var(--color-error-text);">Retiradas sanitarias pendientes</h2>
               <p style="font-size: 12px; color: var(--color-error-text); margin: 0;">
                 {{ pluralizeCount(pendingBatchRecallMachines.length, 'máquina', 'máquinas') }} y {{ pluralizeCount(pendingBatchRecallVanTargets.length, 'objetivo', 'objetivos') }} de furgoneta.
               </p>
@@ -4516,7 +4504,7 @@ export const RestockerRouteView = {
                 data-testid="btn-route-batch-recall-van"
                 :data-target-id="target.id"
                 @click="openBatchRecallVan(target)"
-              >🚨 Retirar</button>
+              >Retirar</button>
             </article>
           </div>
 
@@ -4525,13 +4513,13 @@ export const RestockerRouteView = {
             data-testid="restocker-batch-recall-result"
             style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 8px; border-radius: var(--radius-interactive); background-color: var(--color-surface-card); font-size: 11px;"
           >
-            <span>✅ Retirada registrada · <strong>{{ batchRecallResult.spoilage_record.record_code }}</strong></span>
+            <span>Retirada registrada · <strong>{{ batchRecallResult.spoilage_record.record_code }}</strong></span>
             <button
               type="button"
               class="vg-btn vg-btn-secondary vg-btn-sm"
               data-testid="btn-open-batch-recall-act"
               @click="openRecallOfficialAct(batchRecallResult.spoilage_record.id)"
-            >📄 Ver Acta A4</button>
+            >Ver Acta A4</button>
           </div>
 
           <p v-if="pendingBatchRecallMachines.length > 0" style="font-size: 11px; color: var(--color-error-text); margin: 6px 0 0 0;">
@@ -4547,7 +4535,7 @@ export const RestockerRouteView = {
         >
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
             <div>
-              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">🚚 Orden de carga</h2>
+              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">Orden de carga</h2>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">
                 <strong style="color: var(--color-slate);">{{ activeLoadingOrderData.order_code }}</strong>
                 · {{ activeLoadingOrderData.demand_mode_label }} · {{ activeLoadingOrderData.safety_buffer_pct }} % colchón
@@ -4564,7 +4552,7 @@ export const RestockerRouteView = {
             data-testid="restocker-loading-confirm-banner"
             style="margin-top: 12px; padding: 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background-color: var(--color-primary-subtle);"
           >
-            <strong style="display: block; font-size: 13px; color: var(--color-slate);">📦 Mercancía despachada desde almacén</strong>
+            <strong style="display: block; font-size: 13px; color: var(--color-slate);">Mercancía despachada desde almacén</strong>
             <p style="font-size: 12px; color: var(--color-ink-muted); margin: 4px 0 0 0;">
               Salida de cámara:
               <strong style="color: var(--color-slate);">{{ activeLoadingOrderData.cold_chamber_exit_temp_celsius ?? '—' }} °C</strong>
@@ -4577,7 +4565,7 @@ export const RestockerRouteView = {
               :disabled="isConfirmingLoading"
               @click="confirmActiveLoadingOrder"
             >
-              {{ isConfirmingLoading ? 'Confirmando recepción…' : '✅ Confirmar Recepción en Furgoneta (1 Toque)' }}
+              {{ isConfirmingLoading ? 'Confirmando recepción…' : 'Confirmar Recepción en Furgoneta (1 Toque)' }}
             </button>
           </div>
 
@@ -4586,7 +4574,7 @@ export const RestockerRouteView = {
             data-testid="restocker-loading-reconcile-card"
             style="margin-top: 12px; padding: 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background-color: var(--color-success-bg);"
           >
-            <strong style="display: block; font-size: 13px; color: var(--color-success-text);">✅ Orden recibida en tu furgoneta</strong>
+            <strong style="display: block; font-size: 13px; color: var(--color-success-text);">Orden recibida en tu furgoneta</strong>
             <p style="font-size: 12px; color: var(--color-ink-muted); margin: 4px 0 0 0;">
               Al terminar el recorrido, declara abastecidas, mermas y retorno físico.
             </p>
@@ -4596,7 +4584,7 @@ export const RestockerRouteView = {
               data-testid="btn-open-reconcile-loading"
               @click="openReconcileLoadingModal"
             >
-              📋 Liquidar Cierre de Furgoneta
+              Liquidar Cierre de Furgoneta
             </button>
           </div>
 
@@ -4621,7 +4609,7 @@ export const RestockerRouteView = {
                 </span>
               </div>
               <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 10px; color: var(--color-ink-muted); margin-top: 5px;">
-                <span v-if="item.requires_cold_chain" style="padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);">❄️ Frío</span>
+                <span v-if="item.requires_cold_chain" style="padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);">Frío</span>
                 <span>Lote {{ item.batch_code || '—' }}</span>
                 <span>Caduca {{ item.expiration_date || '—' }}</span>
                 <span>{{ item.reason_label }}</span>
@@ -4637,7 +4625,7 @@ export const RestockerRouteView = {
         >
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
             <div>
-              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">🚐 Mi Stock en Furgoneta (Por Lote / FEFO)</h2>
+              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">Mi Stock en Furgoneta (Por Lote / FEFO)</h2>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">Rotación por caducidad más próxima primero.</p>
             </div>
             <span style="font-size: 10px; padding: 3px 7px; border-radius: var(--radius-interactive); background-color: var(--color-surface-1); color: var(--color-slate); white-space: nowrap;">
@@ -4650,7 +4638,7 @@ export const RestockerRouteView = {
             data-testid="restocker-van-stock-expired-alert"
             style="margin-top: 10px; padding: 8px 10px; border-radius: var(--radius-interactive); background-color: var(--color-error-bg); color: var(--color-error-text); font-size: 12px;"
           >
-            🔴 Hay lotes caducados en la furgoneta. Retíralos antes de continuar la ruta (Art. II).
+            Hay lotes caducados en la furgoneta. Retíralos antes de continuar la ruta (Art. II).
           </div>
 
           <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;">
@@ -4683,10 +4671,10 @@ export const RestockerRouteView = {
                   :data-expiry-status="lot.expiry_status"
                   :style="expiryStatusStyle(lot.expiry_status)"
                   style="padding: 2px 6px; border-radius: var(--radius-interactive); font-weight: 600;"
-                >{{ expiryStatusIcon(lot.expiry_status) }} {{ lot.expiry_status_label || expiryStatusLabel(lot.expiry_status) }}</span>
+                >{{ lot.expiry_status_label || expiryStatusLabel(lot.expiry_status) }}</span>
                 <span>Lote {{ lot.batch_code }}</span>
                 <span>Caduca {{ lot.expiration_date || '—' }}</span>
-                <span v-if="lot.requires_cold_chain">❄️ Frío</span>
+                <span v-if="lot.requires_cold_chain">Frío</span>
               </div>
             </li>
           </ul>
@@ -4700,7 +4688,7 @@ export const RestockerRouteView = {
         >
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
             <div>
-              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">🧾 Última orden liquidada</h2>
+              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">Última orden liquidada</h2>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">
                 {{ lastReconciledOrderData.order_code }} · {{ formatShiftDate(lastReconciledOrderData.reconciled_at) }}
               </p>
@@ -4751,7 +4739,7 @@ export const RestockerRouteView = {
               data-testid="btn-open-restocker-route-map"
               :disabled="!routePlan"
               @click="openRouteMap"
-            >🗺️ Mapa</button>
+            >Mapa</button>
           </div>
 
           <div v-if="isLoading" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-ink-muted); margin: 10px 0 0 0;">
@@ -4770,13 +4758,13 @@ export const RestockerRouteView = {
               data-testid="restocker-route-snapshot-notice"
               style="font-size: 11px; background-color: var(--color-warning-bg); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 6px 8px; margin-top: 10px;"
             >
-              📴 Estás viendo la copia local de la ruta de hoy. Se actualizará al recuperar cobertura.
+              Estás viendo la copia local de la ruta de hoy. Se actualizará al recuperar cobertura.
             </div>
 
             <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;">
               <span class="vg-badge vg-badge-neutral" data-testid="route-summary-stops">{{ routePlanSummary.pending_stops_count }} paradas</span>
               <span class="vg-badge vg-badge-neutral">{{ routePlanSummary.pending_machines_count }} máquinas</span>
-              <span v-if="routePlanSummary.fefo_alerts_count > 0" class="vg-badge vg-badge-danger">⚠️ {{ routePlanSummary.fefo_alerts_count }} FEFO</span>
+              <span v-if="routePlanSummary.fefo_alerts_count > 0" class="vg-badge vg-badge-danger">{{ routePlanSummary.fefo_alerts_count }} FEFO</span>
               <span v-if="routePlanSummary.unmapped_stops_count > 0" class="vg-badge vg-badge-warning">{{ routePlanSummary.unmapped_stops_count }} sin GPS</span>
               <span class="vg-badge vg-badge-neutral">{{ routePlanDistanceLabel }}</span>
             </div>
@@ -4821,7 +4809,7 @@ export const RestockerRouteView = {
                   data-testid="restocker-route-stop-coincidence"
                   style="font-size: 11px; background-color: var(--color-info-bg); color: var(--color-info-text); border-radius: var(--radius-interactive); padding: 6px 8px; margin-top: 6px;"
                 >
-                  <div style="font-weight: 600; margin-bottom: 2px;">🤝 Coincidencia en Sede</div>
+                  <div style="font-weight: 600; margin-bottom: 2px;">Coincidencia en Sede</div>
                   <div
                     v-for="entry in siteCoincidenceForLocation(stop.location_id)"
                     :key="'stop-coinc-' + stop.location_id + '-' + (entry.user_id || entry.operator_code || entry.name)"
@@ -4859,28 +4847,28 @@ export const RestockerRouteView = {
                         data-testid="btn-route-start-visit"
                         :data-machine-id="machine.machine_id"
                         @click="openVisitAssistant(routeMachineAsMachine(machine, stop))"
-                      >📋 Visitar</button>
+                      >Visitar</button>
                       <button
                         type="button"
                         class="vg-btn vg-btn-secondary vg-btn-sm"
                         data-testid="btn-route-open-dex"
                         :data-machine-id="machine.machine_id"
                         @click="openDexModal(routeMachineAsMachine(machine, stop))"
-                      >📄 .dex</button>
+                      >.dex</button>
                       <button
                         type="button"
                         class="vg-btn vg-btn-secondary vg-btn-sm"
                         data-testid="btn-route-skip-stop"
                         :data-machine-id="machine.machine_id"
                         @click="openSkipRouteModal(machine, stop, $event)"
-                      >⏭️ Omitir parada hoy</button>
+                      >Omitir parada hoy</button>
                       <template v-if="batchRecallTargetsForMachine(machine.machine_id).length > 0">
                         <div
                           v-if="batchRecallRequiresTechnician(machine.machine_id)"
                           data-testid="batch-recall-prior-quarantine-warning"
                           style="flex-basis: 100%; font-size: 11px; color: var(--color-warning-text); background-color: var(--color-warning-bg); border-radius: var(--radius-interactive); padding: 5px 7px;"
                         >
-                          ⚠️ Cuarentena previa ajena a la campaña (QA-1): la retirada la ejecuta el Técnico SAT.
+                          Cuarentena previa ajena a la campaña (QA-1): la retirada la ejecuta el Técnico SAT.
                         </div>
                         <button
                           type="button"
@@ -4889,7 +4877,7 @@ export const RestockerRouteView = {
                           :data-machine-id="machine.machine_id"
                           :disabled="batchRecallRequiresTechnician(machine.machine_id)"
                           @click="openBatchRecallMachine(machine, stop)"
-                        >🚨 Ejecutar Retirada de Lote</button>
+                        >Ejecutar Retirada de Lote</button>
                         <span style="font-size: 10px; color: var(--color-ink-muted); align-self: center;">{{ batchRecallCampaignsLabel(machine.machine_id) }}</span>
                       </template>
                     </div>
@@ -4953,7 +4941,7 @@ export const RestockerRouteView = {
         >
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
             <div>
-              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">🗄️ Máquinas de mis zonas</h2>
+              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">Máquinas de mis zonas</h2>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">
                 Consulta de solo lectura. La configuración la define Coordinación.
               </p>
@@ -4996,7 +4984,7 @@ export const RestockerRouteView = {
                   v-if="machineHasAlert(machine)"
                   data-testid="restocker-machine-alert"
                   style="font-size: 10px; font-weight: 600; padding: 3px 7px; border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); color: var(--color-warning-text); white-space: nowrap;"
-                >⚠️ Reponer</span>
+                >Reponer</span>
                 <span
                   v-else
                   style="font-size: 10px; font-weight: 600; padding: 3px 7px; border-radius: var(--radius-interactive); background-color: var(--color-success-bg); color: var(--color-success-text); white-space: nowrap;"
@@ -5024,28 +5012,28 @@ export const RestockerRouteView = {
                   v-if="Number(machine.expired_slots_count || 0) > 0"
                   data-testid="restocker-machine-expired-slots"
                   style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-error-bg); color: var(--color-error-text);"
-                >🔴 {{ machine.expired_slots_count }} lote(s) caducado(s)</span>
+                >{{ machine.expired_slots_count }} lote(s) caducado(s)</span>
                 <span
                   v-if="Number(machine.expiring_soon_slots_count || 0) > 0"
                   data-testid="restocker-machine-expiring-slots"
                   style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); color: var(--color-warning-text);"
-                >🟡 {{ machine.expiring_soon_slots_count }} caducidad(es) próxima(s)</span>
+                >{{ machine.expiring_soon_slots_count }} caducidad(es) próxima(s)</span>
                 <span
                   v-if="machine.pending_visit_sync"
                   data-testid="restocker-machine-pending-visit"
                   style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); color: var(--color-warning-text);"
-                >📥 Visita pendiente</span>
+                >Visita pendiente</span>
                 <span
                   v-if="machine.pending_usage_reading_sync || usageWearMachinePending(machine)"
                   data-testid="restocker-machine-pending-usage"
                   style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);"
-                >🔢 Contador pendiente</span>
+                >Contador pendiente</span>
                 <span
                   v-if="machinePendingRefundsCount(machine) > 0"
                   data-testid="restocker-machine-pending-refunds"
                   :data-pending-refunds-count="machinePendingRefundsCount(machine)"
                   style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);"
-                >🪙 {{ machinePendingRefundsCount(machine) }} reintegro(s)</span>
+                >{{ machinePendingRefundsCount(machine) }} reintegro(s)</span>
               </div>
 
               <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
@@ -5067,7 +5055,7 @@ export const RestockerRouteView = {
                   :title="machineCanRestock(machine) ? 'Abrir el asistente de visita in situ' : machineRestockBlockReason(machine)"
                   @click="openVisitAssistant(machine)"
                 >
-                  📋 Iniciar Visita de Reposición
+                  Iniciar Visita de Reposición
                 </button>
                 <button
                   type="button"
@@ -5078,7 +5066,7 @@ export const RestockerRouteView = {
                   :title="machineCanRestock(machine) ? 'Recaudar hucha, cargar cambio y entregar reintegros en conserjería' : machineRestockBlockReason(machine)"
                   @click="openCashCollection(machine)"
                 >
-                  🪙 Recaudación / Cambio
+                  Recaudación / Cambio
                 </button>
                 <button
                   type="button"
@@ -5087,7 +5075,7 @@ export const RestockerRouteView = {
                   :data-machine-id="machine.id"
                   @click="openDexModal(machine)"
                 >
-                  📄 Importar .dex
+                  Importar .dex
                 </button>
                 <button
                   type="button"
@@ -5096,7 +5084,7 @@ export const RestockerRouteView = {
                   :data-machine-id="machine.id"
                   @click="openUsageReading(machine)"
                 >
-                  🔢 Contador (uds)
+                  Contador (uds)
                 </button>
               </div>
               <div
@@ -5104,7 +5092,7 @@ export const RestockerRouteView = {
                 data-testid="restocker-site-coincidence"
                 style="font-size: 11px; background-color: var(--color-info-bg); color: var(--color-info-text); border-radius: var(--radius-interactive); padding: 6px 8px; margin-top: 8px;"
               >
-                <div style="font-weight: 600; margin-bottom: 2px;">🤝 Coincidencia en Sede</div>
+                <div style="font-weight: 600; margin-bottom: 2px;">Coincidencia en Sede</div>
                 <div
                   v-for="entry in siteCoincidenceForLocation(machine.location_id)"
                   :key="entry.user_id || entry.operator_code || entry.name"
@@ -5116,12 +5104,12 @@ export const RestockerRouteView = {
                     v-if="entry.phone"
                     :href="'tel:' + entry.phone"
                     style="color: inherit; font-weight: 600; text-decoration: underline;"
-                  >📞 {{ entry.phone }}</a>
+                  >{{ entry.phone }}</a>
                 </div>
               </div>
               <div v-if="machineHasActiveL1(machine) || machineHasActiveSat(machine)" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
-                <span v-if="machineHasActiveL1(machine)" data-testid="restocker-machine-l1-badge" style="font-size: 10px; font-weight: 600; padding: 3px 7px; border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); color: var(--color-warning-text);">🛒 Aviso Nivel 1</span>
-                <span v-if="machineHasActiveSat(machine)" data-testid="restocker-machine-sat-badge" style="font-size: 10px; font-weight: 600; padding: 3px 7px; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);">🔧 SAT en curso</span>
+                <span v-if="machineHasActiveL1(machine)" data-testid="restocker-machine-l1-badge" style="font-size: 10px; font-weight: 600; padding: 3px 7px; border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); color: var(--color-warning-text);">Aviso Nivel 1</span>
+                <span v-if="machineHasActiveSat(machine)" data-testid="restocker-machine-sat-badge" style="font-size: 10px; font-weight: 600; padding: 3px 7px; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);">SAT en curso</span>
               </div>
 
               <p
@@ -5129,7 +5117,7 @@ export const RestockerRouteView = {
                 data-testid="restocker-machine-block-reason"
                 style="font-size: 11px; color: var(--color-warning-text); background-color: var(--color-warning-bg); border-radius: var(--radius-interactive); padding: 6px 8px; margin: 6px 0 0 0;"
               >
-                ⚠️ {{ machineRestockBlockReason(machine) }}
+                {{ machineRestockBlockReason(machine) }}
               </p>
               <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
                 <button
@@ -5139,7 +5127,7 @@ export const RestockerRouteView = {
                   :data-machine-id="machine.id"
                   @click="openEscalate(machine)"
                 >
-                  ⚡ Escalar Avería al SAT
+                  Escalar Avería al SAT
                 </button>
                 <button
                   v-if="machineHasActiveL1(machine)"
@@ -5148,7 +5136,7 @@ export const RestockerRouteView = {
                   data-testid="btn-open-l1-incidents"
                   @click="scrollToL1Incidents"
                 >
-                  🛒 Atender aviso Nivel 1
+                  Atender aviso Nivel 1
                 </button>
               </div>
             </li>
@@ -5163,7 +5151,7 @@ export const RestockerRouteView = {
         >
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
             <div>
-              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">🛒 Avisos de Nivel 1</h2>
+              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">Avisos de Nivel 1</h2>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">
                 Resuelve in situ los avisos leves de tu zona o escálalos al SAT.
               </p>
@@ -5176,11 +5164,11 @@ export const RestockerRouteView = {
               :disabled="isSyncingIncidents"
               @click="syncPendingIncidentMutations"
             >
-              🔄 Sincronizar ({{ pendingIncidentCount }})
+              Sincronizar ({{ pendingIncidentCount }})
             </button>
           </div>
 
-          <div v-if="incidentSyncError" data-testid="restocker-l1-sync-error" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">⚠️ {{ incidentSyncError }}</div>
+          <div v-if="incidentSyncError" data-testid="restocker-l1-sync-error" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">{{ incidentSyncError }}</div>
           <div v-if="incidentSyncMessage" data-testid="restocker-l1-sync-message" style="font-size: 12px; color: var(--color-success-text); background-color: var(--color-success-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">{{ incidentSyncMessage }}</div>
 
           <p v-if="assignedL1Incidents.length === 0" data-testid="restocker-l1-empty" style="font-size: 13px; color: var(--color-ink-muted); margin: 12px 0 0 0;">
@@ -5199,7 +5187,7 @@ export const RestockerRouteView = {
                 <span data-testid="restocker-l1-status" style="font-size: 10px; font-weight: 600; padding: 3px 7px; border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); color: var(--color-warning-text);">{{ l1StatusLabel(incident.status) }}</span>
               </div>
               <div style="font-size: 12px; color: var(--color-slate); margin-top: 3px;">
-                🛒 {{ l1IssueLabel(incident.level1_issue_type) }} · {{ incident.machine_code }} · {{ incident.location_name }}
+                {{ l1IssueLabel(incident.level1_issue_type) }} · {{ incident.machine_code }} · {{ incident.location_name }}
               </div>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 4px 0 0 0;">{{ incident.description }}</p>
               <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
@@ -5209,31 +5197,31 @@ export const RestockerRouteView = {
                   class="vg-btn vg-btn-primary vg-btn-sm"
                   data-testid="btn-start-l1-incident"
                   @click="startL1(incident)"
-                >▶ Iniciar Nivel 1</button>
+                >Iniciar Nivel 1</button>
                 <button
                   v-if="incident.status === 'IN_PROGRESS'"
                   type="button"
                   class="vg-btn vg-btn-primary vg-btn-sm"
                   data-testid="btn-resolve-l1-incident"
                   @click="openL1Resolve(incident)"
-                >✓ Resolver en 1 toque</button>
+                >Resolver en 1 toque</button>
                 <button
                   type="button"
                   class="vg-btn vg-btn-secondary vg-btn-sm"
                   data-testid="btn-escalate-l1-incident"
                   @click="openEscalate(machines.find((row) => Number(row.id) === Number(incident.machine_id)) || { id: incident.machine_id, code: incident.machine_code }, incident)"
-                >⚡ Escalar Avería al SAT</button>
+                >Escalar Avería al SAT</button>
               </div>
             </li>
           </ul>
 
           <div v-if="pendingIncidentMutations.length > 0" data-testid="restocker-offline-incident-queue" style="margin-top: 10px; padding: 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background-color: var(--color-warning-bg);">
-            <strong style="display: block; font-size: 12px; color: var(--color-warning-text);">📥 Cola offline de avisos L1 · {{ pendingIncidentCount }} pendiente(s) · {{ conflictIncidentCount }} conflicto(s)</strong>
+            <strong style="display: block; font-size: 12px; color: var(--color-warning-text);">Cola offline de avisos L1 · {{ pendingIncidentCount }} pendiente(s) · {{ conflictIncidentCount }} conflicto(s)</strong>
             <ul style="margin: 8px 0 0 0; padding: 0; list-style: none; display: grid; gap: 6px;">
               <li v-for="item in pendingIncidentMutations" :key="item.client_mutation_id" data-testid="restocker-offline-incident-item" style="font-size: 11px; color: var(--color-slate);">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;">
                   <span><strong>{{ item.machine_code || ('Máquina #' + item.machine_id) }}</strong> · {{ item.operation_type }} · {{ item.status === 'CONFLICT' ? 'Conflicto' : 'Pendiente' }}</span>
-                  <button v-if="item.status === 'CONFLICT'" type="button" class="vg-btn vg-btn-ghost vg-btn-sm" data-testid="btn-archive-l1-conflict" :disabled="isSyncingIncidents" @click="archiveIncidentConflict(item)">📥 Archivar</button>
+                  <button v-if="item.status === 'CONFLICT'" type="button" class="vg-btn vg-btn-ghost vg-btn-sm" data-testid="btn-archive-l1-conflict" :disabled="isSyncingIncidents" @click="archiveIncidentConflict(item)">Archivar</button>
                 </div>
               </li>
             </ul>
@@ -5247,7 +5235,7 @@ export const RestockerRouteView = {
         >
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
             <div>
-              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">🕓 Mis Visitas de Reposición Recientes</h2>
+              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">Mis Visitas de Reposición Recientes</h2>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">
                 Últimas cinco visitas registradas en tus zonas.
               </p>
@@ -5260,7 +5248,7 @@ export const RestockerRouteView = {
               :disabled="isSyncingVisits"
               @click="syncPendingVisits"
             >
-              {{ isSyncingVisits ? 'Sincronizando…' : '🔄 Sincronizar Visitas Pendientes' }}
+              {{ isSyncingVisits ? 'Sincronizando…' : 'Sincronizar Visitas Pendientes' }}
             </button>
           </div>
 
@@ -5276,7 +5264,7 @@ export const RestockerRouteView = {
             data-testid="restocker-visit-sync-error"
             style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;"
           >
-            ⚠️ {{ visitSyncError }}
+            {{ visitSyncError }}
           </div>
 
           <div
@@ -5285,7 +5273,7 @@ export const RestockerRouteView = {
             style="margin-top: 10px; padding: 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background-color: var(--color-warning-bg);"
           >
             <strong style="display: block; font-size: 12px; color: var(--color-warning-text);">
-              📥 Cola offline de visitas · {{ pendingVisitCount }} pendiente(s) · {{ conflictVisitCount }} conflicto(s)
+              Cola offline de visitas · {{ pendingVisitCount }} pendiente(s) · {{ conflictVisitCount }} conflicto(s)
             </strong>
             <ul style="margin: 8px 0 0 0; padding: 0; list-style: none; display: grid; gap: 6px;">
               <li
@@ -5308,7 +5296,7 @@ export const RestockerRouteView = {
                     :disabled="isSyncingVisits"
                     @click="archiveVisitConflict(item)"
                   >
-                    📥 Archivar Conflicto Offline en Auditoría
+                    Archivar Conflicto Offline en Auditoría
                   </button>
                 </div>
                 <span v-if="item.conflict_reason" style="display: block; color: var(--color-error-text); margin-top: 2px;">
@@ -5340,13 +5328,13 @@ export const RestockerRouteView = {
                 <span
                   :style="visitStatusStyle(visit.status)"
                   style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-interactive); white-space: nowrap;"
-                >{{ visitStatusIcon(visit.status) }} {{ visit.status_label || visitStatusLabel(visit.status) }}</span>
+                >{{ visit.status_label || visitStatusLabel(visit.status) }}</span>
               </div>
               <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--color-ink-muted); margin-top: 5px;">
                 <span>{{ visit.cabin_temp_celsius ?? '—' }} °C</span>
                 <span>+{{ visit.units_added ?? 0 }} uds. cargadas</span>
                 <span>−{{ visit.units_withdrawn ?? 0 }} uds. retiradas</span>
-                <span v-if="visit.cash_collection_pending" data-testid="restocker-visit-cash-pending">🪙 Recaudación pendiente</span>
+                <span v-if="visit.cash_collection_pending" data-testid="restocker-visit-cash-pending">Recaudación pendiente</span>
               </div>
             </li>
           </ul>
@@ -5359,7 +5347,7 @@ export const RestockerRouteView = {
         >
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
             <div>
-              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">🪙 Mis Bolsas Precintadas y Cambios de Ruta</h2>
+              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">Mis Bolsas Precintadas y Cambios de Ruta</h2>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">
                 Arqueo Ciego: solo consta lo que declaraste en ruta. La cámara concilia en privado.
               </p>
@@ -5372,7 +5360,7 @@ export const RestockerRouteView = {
               :disabled="isSyncingCash"
               @click="syncPendingCashCollections"
             >
-              {{ isSyncingCash ? 'Sincronizando…' : '🔄 Sincronizar Recaudaciones' }}
+              {{ isSyncingCash ? 'Sincronizando…' : 'Sincronizar Recaudaciones' }}
             </button>
           </div>
 
@@ -5407,7 +5395,7 @@ export const RestockerRouteView = {
             data-testid="restocker-cash-sync-error"
             style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;"
           >
-            ⚠️ {{ cashSyncError }}
+            {{ cashSyncError }}
           </div>
 
           <div
@@ -5416,7 +5404,7 @@ export const RestockerRouteView = {
             style="margin-top: 10px; padding: 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background-color: var(--color-warning-bg);"
           >
             <strong style="display: block; font-size: 12px; color: var(--color-warning-text);">
-              📥 Cola offline de recaudaciones · {{ pendingCashCount }} pendiente(s) · {{ conflictCashCount }} conflicto(s)
+              Cola offline de recaudaciones · {{ pendingCashCount }} pendiente(s) · {{ conflictCashCount }} conflicto(s)
             </strong>
             <ul style="margin: 8px 0 0 0; padding: 0; list-style: none; display: grid; gap: 6px;">
               <li
@@ -5439,7 +5427,7 @@ export const RestockerRouteView = {
                     :disabled="isSyncingCash"
                     @click="archiveCashConflict(item)"
                   >
-                    📥 Archivar Conflicto en Auditoría
+                    Archivar Conflicto en Auditoría
                   </button>
                 </div>
                 <span v-if="item.conflict_reason" style="display: block; color: var(--color-error-text); margin-top: 2px;">
@@ -5486,7 +5474,7 @@ export const RestockerRouteView = {
                 data-testid="btn-open-cash-receipt"
                 @click="openCashReceipt(collection)"
               >
-                🧾 Ver Recibo de Conserjería
+                Ver Recibo de Conserjería
               </button>
             </li>
           </ul>
@@ -5524,7 +5512,7 @@ export const RestockerRouteView = {
             <p
               style="display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0 0; padding: 4px 8px; font-size: 10px; font-weight: 600; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);"
             >
-              🔒 Solo lectura · sin coste interno
+              Solo lectura · sin coste interno
             </p>
 
             <p v-if="planogramLoading" style="font-size: 13px; color: var(--color-ink-muted); margin-top: 12px;">
@@ -5583,8 +5571,8 @@ export const RestockerRouteView = {
 
                   <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;">
                     <span style="font-size: 10px; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-surface-1); color: var(--color-slate);">{{ categoryLabel(slot.product_category) }} · {{ unitTypeLabel(slot.product_unit_type) }}</span>
-                    <span v-if="slot.requires_cold_chain" style="font-size: 10px; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);">❄️ Frío</span>
-                    <span v-if="slot.product_is_active === false" style="font-size: 10px; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-error-bg); color: var(--color-error-text);">⚠️ Producto dado de baja (Sustituir)</span>
+                    <span v-if="slot.requires_cold_chain" style="font-size: 10px; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);">Frío</span>
+                    <span v-if="slot.product_is_active === false" style="font-size: 10px; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-error-bg); color: var(--color-error-text);">Producto dado de baja (Sustituir)</span>
                   </div>
 
                   <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 11px; margin-top: 8px;">
@@ -5619,7 +5607,7 @@ export const RestockerRouteView = {
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
               <div style="min-width: 0;">
                 <h2 style="font-family: var(--font-display); font-size: 18px; font-weight: 500; margin: 0;">
-                  🪙 {{ cashContextIsVisit ? 'Recaudación integrada en la visita' : 'Recaudación / Cambio en ruta' }}
+                  {{ cashContextIsVisit ? 'Recaudación integrada en la visita' : 'Recaudación / Cambio en ruta' }}
                 </h2>
                 <p style="font-size: 12px; color: var(--color-ink-muted); margin: 2px 0 0 0;">
                   {{ cashModalMachine?.code || 'Máquina' }} · {{ cashModalMachine?.location_name || '—' }}
@@ -5635,7 +5623,7 @@ export const RestockerRouteView = {
               data-testid="restocker-cash-error"
               style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;"
             >
-              ⚠️ {{ cashError }}
+              {{ cashError }}
             </div>
 
             <p style="font-size: 10px; color: var(--color-ink-muted); margin: 10px 0 0 0;">
@@ -5704,7 +5692,7 @@ export const RestockerRouteView = {
               v-if="cashMachineHasReception"
               style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 10px; margin-top: 12px;"
             >
-              <strong style="display: block; font-size: 12px; color: var(--color-slate);">🏢 Entrega en conserjería · máximo 10,00 €</strong>
+              <strong style="display: block; font-size: 12px; color: var(--color-slate);">Entrega en conserjería · máximo 10,00 €</strong>
               <p style="font-size: 10px; color: var(--color-ink-muted); margin: 4px 0 0 0;">
                 Selecciona un reintegro EN_MANO_SEDE para igualar importe y reclamante, o declara una entrega manual con el nombre del conserje.
               </p>
@@ -5798,7 +5786,7 @@ export const RestockerRouteView = {
           >
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
               <div>
-                <h2 style="font-family: var(--font-display); font-size: 18px; font-weight: 500; margin: 0;">🧾 Recibo de Conserjería</h2>
+                <h2 style="font-family: var(--font-display); font-size: 18px; font-weight: 500; margin: 0;">Recibo de Conserjería</h2>
                 <p style="font-size: 12px; color: var(--color-ink-muted); margin: 2px 0 0 0;">
                   Entrega de efectivo en sede · sin datos de la bolsa ni PIN del reclamante.
                 </p>
@@ -5808,7 +5796,7 @@ export const RestockerRouteView = {
               </button>
             </div>
             <p v-if="cashReceiptLoading" style="font-size: 13px; color: var(--color-ink-muted); margin-top: 12px;">Cargando el recibo…</p>
-            <p v-if="cashReceiptError" data-testid="restocker-cash-receipt-error" style="font-size: 12px; color: var(--color-error-text); margin-top: 12px;">⚠️ {{ cashReceiptError }}</p>
+            <p v-if="cashReceiptError" data-testid="restocker-cash-receipt-error" style="font-size: 12px; color: var(--color-error-text); margin-top: 12px;">{{ cashReceiptError }}</p>
             <div v-if="!cashReceiptLoading && !cashReceiptError" style="margin-top: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 12px;">
               <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 4px 0;">
                 <span style="color: var(--color-ink-muted);">Recaudación</span><strong>{{ cashReceipt.collection_code || '—' }}</strong>
@@ -5841,7 +5829,7 @@ export const RestockerRouteView = {
               data-testid="btn-print-cash-receipt"
               @click="printCashReceipt"
             >
-              🖨️ Imprimir recibo
+              Imprimir recibo
             </button>
           </div>
         </div>
@@ -5859,7 +5847,7 @@ export const RestockerRouteView = {
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
               <div style="min-width: 0;">
                 <h2 style="font-family: var(--font-display); font-size: 18px; font-weight: 500; margin: 0;">
-                  📋 Visita in situ · {{ visitMachine?.code || 'Máquina' }}
+                  Visita in situ · {{ visitMachine?.code || 'Máquina' }}
                 </h2>
                 <p style="font-size: 12px; color: var(--color-ink-muted); margin: 2px 0 0 0;">
                   {{ visitMachine?.model }} · {{ visitMachine?.location_name }}<template v-if="visitMachine?.zone_name"> · {{ visitMachine.zone_name }}</template>
@@ -5882,10 +5870,10 @@ export const RestockerRouteView = {
                 data-testid="btn-open-dex-from-visit"
                 @click="openDexModal(visitMachine, { fromVisit: true })"
               >
-                📄 Importar volcado .dex
+                Importar volcado .dex
               </button>
               <span v-if="visitForm.dex_audit_id" data-testid="visit-dex-linked" style="font-size: 11px; color: var(--color-success-text); align-self: center;">
-                ✓ DEX #{{ visitForm.dex_audit_id }} vinculado a esta visita
+                DEX #{{ visitForm.dex_audit_id }} vinculado a esta visita
               </span>
             </div>
 
@@ -5897,7 +5885,7 @@ export const RestockerRouteView = {
               data-testid="restocker-visit-error"
               style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 12px;"
             >
-              ⚠️ {{ visitError }}
+              {{ visitError }}
             </div>
 
             <template v-if="visitPlanogram && !visitLoading">
@@ -5925,7 +5913,7 @@ export const RestockerRouteView = {
                   data-testid="visit-thermal-breach"
                   style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 8px;"
                 >
-                  🌡️ <strong>ABORTED_THERMAL_BREACH</strong> · La cabina supera el techo sanitario. La carga y la retirada quedan bloqueadas. Precinta la máquina, fotografía la evidencia y justifica el aborto.
+                  <strong>ABORTED_THERMAL_BREACH</strong> · La cabina supera el techo sanitario. La carga y la retirada quedan bloqueadas. Precinta la máquina, fotografía la evidencia y justifica el aborto.
                 </div>
               </div>
 
@@ -5962,7 +5950,7 @@ export const RestockerRouteView = {
                         data-testid="visit-slot-fefo-badge"
                         :style="expiryStatusStyle(item.slot_expiry_status)"
                         style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-interactive); white-space: nowrap;"
-                      >{{ expiryStatusIcon(item.slot_expiry_status) }} {{ expiryStatusLabel(item.slot_expiry_status) }}</span>
+                      >{{ expiryStatusLabel(item.slot_expiry_status) }}</span>
                     </div>
 
                     <div
@@ -5970,14 +5958,14 @@ export const RestockerRouteView = {
                       data-testid="visit-fefo-warning"
                       style="font-size: 11px; color: var(--color-warning-text); background-color: var(--color-warning-bg); border-radius: var(--radius-interactive); padding: 7px 8px; margin-top: 7px;"
                     >
-                      <span style="display: block;">⚠️ FEFO: retira todo el remanente de este carril antes de cargar el lote nuevo.</span>
+                      <span style="display: block;">FEFO: retira todo el remanente de este carril antes de cargar el lote nuevo.</span>
                       <button
                         type="button"
                         class="vg-btn vg-btn-secondary vg-btn-sm mt-1"
                         data-testid="btn-withdraw-fefo"
                         @click="withdrawVisitRemainder(item)"
                       >
-                        🗑️ Retirar remanente {{ item.slot_expiry_status === 'EXPIRED' ? 'caducado' : 'próximo a caducar' }} ({{ item.qty_before }} uds.)
+                        Retirar remanente {{ item.slot_expiry_status === 'EXPIRED' ? 'caducado' : 'próximo a caducar' }} ({{ item.qty_before }} uds.)
                       </button>
                     </div>
 
@@ -6022,7 +6010,7 @@ export const RestockerRouteView = {
                         :disabled="visitInputsLocked || visitItemMustWithdrawBeforeLoading(item) || visitItemMaxAddable(item) <= 0"
                         @click="fillVisitItem(item)"
                       >
-                        ⚡ Llenar al máximo ({{ visitItemMaxAddable(item) }})
+                        Llenar al máximo ({{ visitItemMaxAddable(item) }})
                       </button>
                     </div>
 
@@ -6036,7 +6024,7 @@ export const RestockerRouteView = {
                 <!-- Checklist adaptativo (RF-02, Art. II) -->
                 <div style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 10px; margin-top: 12px;">
                   <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                    <strong style="font-size: 12px; color: var(--color-slate);">🧽 Checklist de higiene</strong>
+                    <strong style="font-size: 12px; color: var(--color-slate);">Checklist de higiene</strong>
                     <button type="button" class="vg-btn vg-btn-ghost vg-btn-sm" data-testid="btn-complete-hygiene" @click="markHygieneComplete">
                       Marcar completo
                     </button>
@@ -6069,7 +6057,7 @@ export const RestockerRouteView = {
                       style="margin-top: 2px;"
                       @change="onVisitCashToggle"
                     />
-                    <span>🪙 Recaudar Hucha / Cargar Cambio / Conserjería (opcional)</span>
+                    <span>Recaudar Hucha / Cargar Cambio / Conserjería (opcional)</span>
                   </label>
                   <p style="font-size: 10px; color: var(--color-ink-muted); margin: 5px 0 0 0;">
                     Se registrará de forma atómica dentro de esta visita. El esperado de caja y el arqueo de la cámara quedan ocultos.
@@ -6107,7 +6095,7 @@ export const RestockerRouteView = {
 
               <!-- Evidencia común: foto y notas (Art. II, Art. V.5) -->
               <div style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 10px; margin-top: 12px;">
-                <strong style="display: block; font-size: 12px; color: var(--color-slate);">📷 Evidencia de la visita</strong>
+                <strong style="display: block; font-size: 12px; color: var(--color-slate);">Evidencia de la visita</strong>
                 <p style="font-size: 10px; color: var(--color-ink-muted); margin: 4px 0 0 0;">
                   JPG, PNG o WebP · máximo 5 MB. Obligatoria en aborto térmico o si retiras existencias.
                 </p>
@@ -6157,7 +6145,7 @@ export const RestockerRouteView = {
                 :data-machine-id="visitMachine?.id"
                 @click="openEscalate(visitMachine, visitMachine?.active_l1_incident || null)"
               >
-                ⚡ Escalar Avería al SAT
+                Escalar Avería al SAT
               </button>
 
               <div style="display: flex; gap: 8px; margin-top: 14px;">
@@ -6190,7 +6178,7 @@ export const RestockerRouteView = {
           >
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
               <div>
-                <h2 style="font-family: var(--font-display); font-size: 18px; font-weight: 500; margin: 0;">📋 Liquidar cierre de furgoneta</h2>
+                <h2 style="font-family: var(--font-display); font-size: 18px; font-weight: 500; margin: 0;">Liquidar cierre de furgoneta</h2>
                 <p style="font-size: 12px; color: var(--color-ink-muted); margin: 2px 0 0 0;">
                   {{ activeLoadingOrderData?.order_code || 'Orden en ruta' }} · declara el cuadre por lote.
                 </p>
@@ -6210,7 +6198,7 @@ export const RestockerRouteView = {
               data-testid="restocker-reconcile-error"
               style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 12px;"
             >
-              ⚠️ {{ reconcileLoadingError }}
+              {{ reconcileLoadingError }}
             </div>
 
             <p style="font-size: 11px; color: var(--color-ink-muted); margin: 10px 0 0 0;">
@@ -6220,7 +6208,7 @@ export const RestockerRouteView = {
               data-testid="restocker-c4-prefill"
               style="font-size: 11px; color: var(--color-info-text); background-color: var(--color-info-bg); border-radius: var(--radius-interactive); padding: 7px 9px; margin: 8px 0 0 0;"
             >
-              📋 Abastecidas y mermas vienen precargadas desde tus visitas in situ (C4), sin costes.
+              Abastecidas y mermas vienen precargadas desde tus visitas in situ (C4), sin costes.
             </p>
 
             <ul style="margin: 12px 0 0 0; padding: 0; list-style: none; display: grid; gap: 10px;">
@@ -6299,7 +6287,7 @@ export const RestockerRouteView = {
           </div>
         </div>
 
-        <!-- Modal de solo lectura «⏱️ Mis Horas» (RF-04.3, Art. V.4) -->
+        <!-- Modal de solo lectura «Mis Horas» (RF-04.3, Art. V.4) -->
         <div
           v-if="showMyHoursModal"
           data-testid="modal-my-hours"
@@ -6311,7 +6299,7 @@ export const RestockerRouteView = {
           >
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
               <div>
-                <h2 style="font-family: var(--font-display); font-size: 18px; margin: 0;">⏱️ Mis Horas</h2>
+                <h2 style="font-family: var(--font-display); font-size: 18px; margin: 0;">Mis Horas</h2>
                 <p style="font-size: 12px; color: var(--color-ink-muted); margin: 2px 0 0 0;">{{ myHoursMonthLabel }}</p>
               </div>
               <button
@@ -6373,7 +6361,7 @@ export const RestockerRouteView = {
         style="position: fixed; inset: 0; background-color: color-mix(in srgb, var(--color-slate) 45%, transparent); display: flex; align-items: flex-end; justify-content: center; z-index: 85; padding: 0;"
       >
         <div style="background-color: var(--color-surface-card); width: 100%; max-height: 92vh; overflow-y: auto; border-radius: var(--radius-card) var(--radius-card) 0 0; padding: 18px 16px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));">
-          <h2 style="font-family: var(--font-display); font-size: 17px; margin: 0 0 4px 0;">✓ Resolver Nivel 1</h2>
+          <h2 style="font-family: var(--font-display); font-size: 17px; margin: 0 0 4px 0;">Resolver Nivel 1</h2>
           <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0 0 12px 0;">#{{ l1ResolveIncident?.ticket_code }} · Diagnóstico y acción de al menos 20 caracteres.</p>
           <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;">Causa raíz</label>
           <select v-model="l1ResolveForm.root_cause_id" class="vg-select" data-testid="l1-root-cause" @change="onL1RootCauseChange">
@@ -6390,7 +6378,7 @@ export const RestockerRouteView = {
           <textarea v-model="l1ResolveForm.diagnosis" class="vg-textarea" rows="3" data-testid="l1-diagnosis" placeholder="Qué has encontrado al abrir la máquina…"></textarea>
           <label style="display: block; font-size: 12px; font-weight: 600; margin: 10px 0 4px 0;">Acción ejecutada ({{ charCount(l1ResolveForm.action) }}/20)</label>
           <textarea v-model="l1ResolveForm.action" class="vg-textarea" rows="3" data-testid="l1-action" placeholder="Qué has reparado o repuesto in situ…"></textarea>
-          <p v-if="l1ResolveError" role="alert" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); padding: 8px; border-radius: var(--radius-interactive);">⚠️ {{ l1ResolveError }}</p>
+          <p v-if="l1ResolveError" role="alert" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); padding: 8px; border-radius: var(--radius-interactive);">{{ l1ResolveError }}</p>
           <div style="display: flex; gap: 8px; margin-top: 14px;">
             <button type="button" class="vg-btn vg-btn-secondary" :disabled="isResolvingL1" @click="showL1ResolveModal = false">Cancelar</button>
             <button type="button" class="vg-btn vg-btn-primary" data-testid="btn-submit-l1-resolution" :disabled="isResolvingL1 || l1ResolveCauseOptions.length === 0" @click="submitL1Resolution">Confirmar resolución</button>
@@ -6405,7 +6393,7 @@ export const RestockerRouteView = {
         style="position: fixed; inset: 0; background-color: color-mix(in srgb, var(--color-slate) 45%, transparent); display: flex; align-items: flex-end; justify-content: center; z-index: 86; padding: 0;"
       >
         <div style="background-color: var(--color-surface-card); width: 100%; max-height: 92vh; overflow-y: auto; border-radius: var(--radius-card) var(--radius-card) 0 0; padding: 18px 16px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));">
-          <h2 style="font-family: var(--font-display); font-size: 17px; margin: 0 0 4px 0;">⚡ Escalar Avería al SAT</h2>
+          <h2 style="font-family: var(--font-display); font-size: 17px; margin: 0 0 4px 0;">Escalar Avería al SAT</h2>
           <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0 0 12px 0;">{{ escalateMachine?.code || 'Máquina' }} · La nota y la foto viajan al SAT como nota interna.</p>
           <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px;">Categoría técnica</label>
           <select v-model="escalateForm.category" class="vg-select" data-testid="escalate-category">
@@ -6419,8 +6407,8 @@ export const RestockerRouteView = {
           <textarea v-model="escalateForm.workshop_internal_note" class="vg-textarea" rows="3" data-testid="escalate-internal-note" placeholder="Describe el fallo electromecánico observado…"></textarea>
           <label style="display: block; font-size: 12px; font-weight: 600; margin: 10px 0 4px 0;">Fotografía de evidencia (máx. 5 MB)</label>
           <input type="file" accept="image/jpeg,image/png,image/webp" class="vg-input" data-testid="escalate-photo" @change="onEscalatePhotoChange" />
-          <p v-if="escalatePhotoName" style="font-size: 11px; color: var(--color-ink-muted); margin: 4px 0 0 0;">📷 {{ escalatePhotoName }}</p>
-          <p v-if="escalateError" role="alert" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); padding: 8px; border-radius: var(--radius-interactive); margin-top: 10px;">⚠️ {{ escalateError }}</p>
+          <p v-if="escalatePhotoName" style="font-size: 11px; color: var(--color-ink-muted); margin: 4px 0 0 0;">{{ escalatePhotoName }}</p>
+          <p v-if="escalateError" role="alert" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); padding: 8px; border-radius: var(--radius-interactive); margin-top: 10px;">{{ escalateError }}</p>
           <div style="display: flex; gap: 8px; margin-top: 14px;">
             <button type="button" class="vg-btn vg-btn-secondary" :disabled="isEscalating" @click="showEscalateModal = false">Cancelar</button>
             <button type="button" class="vg-btn vg-btn-primary" data-testid="btn-submit-escalation" :disabled="isEscalating" @click="submitEscalation">Escalar al SAT</button>
@@ -6442,7 +6430,7 @@ export const RestockerRouteView = {
         <div style="background-color: var(--color-surface-card); width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; border-radius: var(--radius-card) var(--radius-card) 0 0; padding: 18px 16px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
             <div style="min-width: 0;">
-              <h2 id="route-skip-modal-title" style="font-family: var(--font-display); font-size: 17px; margin: 0 0 4px 0;">⏭️ Omitir parada hoy</h2>
+              <h2 id="route-skip-modal-title" style="font-family: var(--font-display); font-size: 17px; margin: 0 0 4px 0;">Omitir parada hoy</h2>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">
                 {{ skipRouteMachine?.machine_code || 'Máquina' }} · {{ skipRouteStop?.location_name || 'Sede' }}
               </p>
@@ -6456,7 +6444,7 @@ export const RestockerRouteView = {
             data-testid="route-skip-fefo-warning"
             style="margin-top: 14px; padding: 10px 12px; background-color: var(--color-error-bg); color: var(--color-error-text); border-left: 4px solid var(--color-error-text); border-radius: var(--radius-interactive);"
           >
-            <strong style="display: block; font-size: 12px;">⚠️ {{ skipRouteFefoWarning.title }}</strong>
+            <strong style="display: block; font-size: 12px;">{{ skipRouteFefoWarning.title }}</strong>
             <span style="display: block; font-size: 12px; margin-top: 2px;">{{ skipRouteFefoWarning.message }}</span>
             <span v-if="skipRouteFefoWarning.earliest_fefo_expiration_date" style="display: block; font-size: 11px; margin-top: 4px;">
               Caducidad: {{ routeFormatDate(skipRouteFefoWarning.earliest_fefo_expiration_date) }}
@@ -6486,8 +6474,8 @@ export const RestockerRouteView = {
             Mínimo 20 caracteres reales y 3 bloques de texto. La omisión queda auditada y no cuenta como visita completada.
           </p>
 
-          <p v-if="skipRouteError" role="alert" data-testid="route-skip-error" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); padding: 8px; border-radius: var(--radius-interactive); margin-top: 10px;">⚠️ {{ skipRouteError }}</p>
-          <p v-if="skipRouteSuccess" data-testid="route-skip-success" style="font-size: 12px; color: var(--color-success-text); background-color: var(--color-success-bg); padding: 8px; border-radius: var(--radius-interactive); margin-top: 10px;">✓ {{ skipRouteSuccess }}</p>
+          <p v-if="skipRouteError" role="alert" data-testid="route-skip-error" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); padding: 8px; border-radius: var(--radius-interactive); margin-top: 10px;">{{ skipRouteError }}</p>
+          <p v-if="skipRouteSuccess" data-testid="route-skip-success" style="font-size: 12px; color: var(--color-success-text); background-color: var(--color-success-bg); padding: 8px; border-radius: var(--radius-interactive); margin-top: 10px;">{{ skipRouteSuccess }}</p>
 
           <div style="display: flex; gap: 8px; margin-top: 14px;">
             <button type="button" class="vg-btn vg-btn-secondary" :disabled="isSkippingRoute" @click="closeSkipRouteModal">Cancelar</button>
@@ -6513,7 +6501,7 @@ export const RestockerRouteView = {
         <div style="background-color: var(--color-surface-card); width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; border-radius: var(--radius-card) var(--radius-card) 0 0; padding: 18px 16px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
             <div>
-              <h2 id="restocker-dex-title" style="font-family: var(--font-display); font-size: 17px; margin: 0 0 4px 0;">📄 Auditoría EVA-DTS</h2>
+              <h2 id="restocker-dex-title" style="font-family: var(--font-display); font-size: 17px; margin: 0 0 4px 0;">Auditoría EVA-DTS</h2>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">
                 {{ dexMachine?.code || dexMachine?.machine_code || 'Máquina' }} · volcado .dex
               </p>
@@ -6521,8 +6509,8 @@ export const RestockerRouteView = {
             <button ref="dexCloseButton" type="button" class="vg-btn vg-btn-ghost vg-btn-sm" data-testid="btn-close-dex" @click="closeDexModal">Cerrar</button>
           </div>
 
-          <p v-if="dexError" role="alert" data-testid="restocker-dex-error" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">⚠️ {{ dexError }}</p>
-          <p v-if="dexSuccess" data-testid="restocker-dex-success" style="font-size: 12px; color: var(--color-success-text); background-color: var(--color-success-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">✓ {{ dexSuccess }}</p>
+          <p v-if="dexError" role="alert" data-testid="restocker-dex-error" style="font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">{{ dexError }}</p>
+          <p v-if="dexSuccess" data-testid="restocker-dex-success" style="font-size: 12px; color: var(--color-success-text); background-color: var(--color-success-bg); border-radius: var(--radius-interactive); padding: 8px 10px; margin-top: 10px;">{{ dexSuccess }}</p>
 
           <label style="display: block; font-size: 12px; font-weight: 600; margin: 14px 0 4px 0;">Volcado EVA-DTS (.dex, máx. 1 MB)</label>
           <div class="vg-file-field">
@@ -6542,7 +6530,7 @@ export const RestockerRouteView = {
               style="display: inline-flex; cursor: pointer;"
             >Seleccionar archivo .dex</label>
           </div>
-          <p style="font-size: 11px; color: var(--color-ink-muted); margin: 4px 0 0 0;">{{ dexFileName ? '📄 ' + dexFileName : 'Ningún archivo seleccionado' }}</p>
+          <p style="font-size: 11px; color: var(--color-ink-muted); margin: 4px 0 0 0;">{{ dexFileName || 'Ningún archivo seleccionado' }}</p>
 
           <div v-if="dexPreview" data-testid="restocker-dex-preview" style="margin-top: 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); padding: 9px 10px; font-size: 12px;">
             <div style="display: flex; justify-content: space-between; gap: 8px;">
@@ -6561,10 +6549,10 @@ export const RestockerRouteView = {
           </div>
 
           <div v-if="dexThermalAudit" data-testid="restocker-dex-thermal-banner" style="margin-top: 10px; border-left: 3px solid var(--color-error-text); background-color: var(--color-error-bg); color: var(--color-error-text); border-radius: var(--radius-interactive); padding: 9px 10px; font-size: 12px;">
-            <strong style="display: block;">🌡️ Alerta térmica · {{ dexThermalAudit.audit_code || 'DEX' }}</strong>
+            <strong style="display: block;">Alerta térmica · {{ dexThermalAudit.audit_code || 'DEX' }}</strong>
             <span>El volcado registra una rotura de frío. Escala al SAT con la nota interna y los códigos detectados.</span>
             <div style="margin-top: 7px;">
-              <button type="button" class="vg-btn vg-btn-primary vg-btn-sm" data-testid="restocker-dex-escalate" @click="openDexEscalation(dexThermalAudit)">⚡ Escalar al SAT en un toque</button>
+              <button type="button" class="vg-btn vg-btn-primary vg-btn-sm" data-testid="restocker-dex-escalate" @click="openDexEscalation(dexThermalAudit)">Escalar al SAT en un toque</button>
             </div>
           </div>
 
@@ -6588,7 +6576,7 @@ export const RestockerRouteView = {
                   VA1 {{ dexAuditUnits(audit) }} u · Δ {{ dexAuditDeltaLabel(audit) }} · {{ audit.delta_source || '—' }}
                 </div>
                 <div v-if="dexAuditHasThermal(audit)" style="margin-top: 5px;">
-                  <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" data-testid="restocker-dex-history-escalate" @click="openDexEscalation(audit)">⚡ Escalar alerta térmica</button>
+                  <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" data-testid="restocker-dex-history-escalate" @click="openDexEscalation(audit)">Escalar alerta térmica</button>
                 </div>
               </li>
             </ul>
@@ -6629,7 +6617,7 @@ export const RestockerRouteView = {
           <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
             <div style="min-width: 0;">
               <h2 id="restocker-usage-reading-title" style="margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 500; color: var(--color-ink);">
-                🔢 Contador de uso
+                Contador de uso
               </h2>
               <p style="margin: 2px 0 0 0; font-size: 12px; color: var(--color-ink-muted);">
                 {{ usageReadingMachine?.code || 'Máquina' }} · {{ usageReadingMachine?.model }}<template v-if="usageReadingMachine?.location_name"> · {{ usageReadingMachine.location_name }}</template>
@@ -6699,7 +6687,7 @@ export const RestockerRouteView = {
               data-testid="btn-submit-usage-reading"
               :disabled="usageReadingSubmitting"
               @click="submitUsageReading"
-            >{{ usageReadingSubmitting ? '⏳ Guardando…' : 'Guardar lectura de contador' }}</button>
+            >{{ usageReadingSubmitting ? 'Guardando…' : 'Guardar lectura de contador' }}</button>
 
             <p v-if="usageWearSyncMessage" style="margin: 0; font-size: 11px; color: var(--color-success-text);">{{ usageWearSyncMessage }}</p>
             <p v-if="usageWearSyncError" style="margin: 0; font-size: 11px; color: var(--color-error-text);">{{ usageWearSyncError }}</p>

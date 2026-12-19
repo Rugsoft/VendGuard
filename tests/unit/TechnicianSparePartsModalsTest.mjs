@@ -29,7 +29,10 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import { readFileSync } from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
+import { ModalDialog } from '../../public/assets/js/components/ModalDialog.js';
+import { VgIcon } from '../../public/assets/js/components/VgIcon.js';
 import { TechnicianSparePartsPauseModal } from '../../public/assets/js/components/TechnicianSparePartsPauseModal.js';
 import { TechnicianResolutionPartsBlock } from '../../public/assets/js/components/TechnicianResolutionPartsBlock.js';
 
@@ -199,7 +202,8 @@ assert('1.15 submitPause envía payload fuera de catálogo con requested_parts v
 const pauseTemplate = TechnicianSparePartsPauseModal.template;
 assert('1.16 Template del modal incluye touch targets >= 44px (min-height / min-width)',
   pauseTemplate.includes('min-height: 44px') || pauseTemplate.includes('minHeight: \'44px\''));
-assert('1.17 Template incluye color de advertencia #f8b60f', pauseTemplate.includes('#f8b60f'));
+assert('1.17 Template usa el token de advertencia --color-warning sin hex #f8b60f',
+  pauseTemplate.includes('var(--color-warning') && !pauseTemplate.includes('#f8b60f'));
 assert('1.18 Template incluye data-testids requeridos',
   pauseTemplate.includes('data-testid="technician-spare-parts-pause-modal"') &&
   pauseTemplate.includes('data-testid="toggle-mode-catalog"') &&
@@ -325,6 +329,70 @@ assert('2.31 Template incluye data-testids requeridos',
   resolutionTemplate.includes('data-testid="btn-declared-no"') &&
   resolutionTemplate.includes('data-testid="btn-destination-desguace"') &&
   resolutionTemplate.includes('data-testid="btn-destination-taller"'));
+
+// =========================================================================
+// PARTE 3: M47 T-M47-05 — Hojas móviles, borradores sucios, tokens y cero deuda
+// =========================================================================
+console.log('\n--- PARTE 3: M47 T-M47-05 (tokens, ModalDialog móvil y VgIcon) ---');
+
+const readComponentSource = (name) => readFileSync(
+  new URL('../../public/assets/js/components/' + name, import.meta.url),
+  'utf8'
+);
+const countHex = (source) => (source.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length;
+const countEmoji = (source) => (source.match(/[\p{Extended_Pictographic}★✕✓✗✘]/gu) || []).length;
+
+const pauseSource = readComponentSource('TechnicianSparePartsPauseModal.js');
+const resolutionSource = readComponentSource('TechnicianResolutionPartsBlock.js');
+
+assert('3.1 TechnicianSparePartsPauseModal.js queda en 0 hex y 0 emojis',
+  countHex(pauseSource) === 0 && countEmoji(pauseSource) === 0,
+  `hex=${countHex(pauseSource)} emoji=${countEmoji(pauseSource)}`);
+assert('3.2 TechnicianResolutionPartsBlock.js queda en 0 hex y 0 emojis',
+  countHex(resolutionSource) === 0 && countEmoji(resolutionSource) === 0,
+  `hex=${countHex(resolutionSource)} emoji=${countEmoji(resolutionSource)}`);
+
+assert('3.3 PauseModal registra ModalDialog y VgIcon',
+  TechnicianSparePartsPauseModal.components?.ModalDialog === ModalDialog &&
+  TechnicianSparePartsPauseModal.components?.VgIcon === VgIcon);
+assert('3.4 PauseModal se monta como hoja móvil protegida por borrador sucio',
+  pauseTemplate.includes('<ModalDialog') &&
+  pauseTemplate.includes(':mobile-sheet="true"') &&
+  pauseTemplate.includes(':close-on-backdrop="!isDirty"') &&
+  pauseTemplate.includes(':close-on-escape="!isDirty"') &&
+  pauseTemplate.includes(':show-close-button="!isDirty"') &&
+  pauseTemplate.includes('<template #footer>') &&
+  pauseTemplate.includes('data-testid="technician-spare-parts-pause-modal"'));
+
+const pauseClean = { selectedParts: [], customPartDescription: '', selectedPartIdToAdd: '' };
+assert('3.5 computed isDirty es false sin piezas ni justificación',
+  TechnicianSparePartsPauseModal.computed?.isDirty?.call(pauseClean) === false);
+assert('3.6 computed isDirty es true con pieza seleccionada o justificación',
+  TechnicianSparePartsPauseModal.computed?.isDirty?.call({ ...pauseClean, selectedParts: [{ spare_part_id: 1, quantity: 1 }] }) === true &&
+  TechnicianSparePartsPauseModal.computed?.isDirty?.call({ ...pauseClean, customPartDescription: 'Sensor especial' }) === true &&
+  TechnicianSparePartsPauseModal.computed?.isDirty?.call({ ...pauseClean, selectedPartIdToAdd: '1' }) === true);
+
+assert('3.7 PauseModal usa VgIcon, CTA de 48px e inputs >= 16px',
+  pauseTemplate.includes('<VgIcon') &&
+  pauseTemplate.includes('min-height: 48px') &&
+  (pauseTemplate.match(/font-size: 16px/g) || []).length >= 2);
+
+assert('3.8 ResolutionPartsBlock registra VgIcon y pinta iconos lineales',
+  TechnicianResolutionPartsBlock.components?.VgIcon === VgIcon &&
+  resolutionTemplate.includes('<VgIcon'));
+assert('3.9 ResolutionPartsBlock usa tokens Estudio Cálido y conserva sus testid',
+  resolutionTemplate.includes('var(--color-surface-card)') &&
+  resolutionTemplate.includes('var(--color-hairline)') &&
+  resolutionTemplate.includes('var(--radius-card)') &&
+  resolutionTemplate.includes('data-testid="technician-resolution-parts-block"') &&
+  resolutionTemplate.includes('data-testid="btn-declared-yes"') &&
+  resolutionTemplate.includes('data-testid="btn-declared-no"') &&
+  resolutionTemplate.includes('data-testid="btn-destination-desguace"') &&
+  resolutionTemplate.includes('data-testid="btn-destination-taller"'));
+assert('3.10 ResolutionPartsBlock usa inputs >= 16px y conserva controles >= 44px',
+  resolutionTemplate.includes('font-size: 16px') &&
+  resolutionTemplate.includes('min-height: 44px') &&
+  resolutionTemplate.includes('minHeight: \'48px\''));
 
 console.log('\n======================================================================');
 console.log(` RESULTADOS TEST: ${assertions} aserciones ejecutadas.`);

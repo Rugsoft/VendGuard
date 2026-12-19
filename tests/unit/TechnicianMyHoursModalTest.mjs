@@ -210,8 +210,8 @@ assert(
   viewSource.includes('todaySummary.effective_formatted') && viewSource.includes('todaySummary.meal_break_formatted')
 );
 assert(
-  'El botón «⏱️ Mis Horas» existe con su gancho de prueba',
-  viewSource.includes('data-testid="btn-open-my-hours"') && viewSource.includes('⏱️ Mis Horas')
+  'El botón «Mis Horas» existe con su gancho de prueba',
+  viewSource.includes('data-testid="btn-open-my-hours"') && viewSource.includes('Mis Horas')
 );
 assert(
   'El modal es de solo lectura: no contiene acciones de ajuste ni cierre',

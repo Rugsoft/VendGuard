@@ -166,13 +166,20 @@ assert('1.16 C1 blocks the lift action for an open corrective incident',
   technicianListSource.includes('v-if="machine.has_open_incident"')
     && technicianListSource.includes('v-if="!machine.has_open_incident"')
     && technicianListSource.includes('Bloqueada por avería abierta')
-    && technicianListSource.includes('🧾 Emitir Acta y Levantar Cuarentena'));
+    && technicianListSource.includes('Emitir Acta y Levantar Cuarentena'));
 
 assert('1.17 The technician list carries no acts or financial fields (Art. V.4)',
   ['estimated_merchandise_loss_eur', 'loss_adjusted_by', 'loss_adjustment_reason']
     .every((key) => !technicianListSource.includes(key))
     && !/records\s*:/.test(technicianListSource)
     && !technicianListSource.includes('Registro histórico de actas'));
+
+assert('1.18 The quarantine modal is an immediate-close mobile sheet with VgIcon and zero emojis',
+  technicianListSource.includes(':mobile-sheet="true"')
+    && !technicianListSource.includes('!isDirty')
+    && TechnicianSanitaryQuarantineListModal.components?.VgIcon?.name === 'VgIcon'
+    && technicianListSource.includes('<VgIcon')
+    && !/[\p{Extended_Pictographic}★✕✓✗✘]/u.test(technicianListSource));
 
 // ─── 2. Behaviour with a mocked API ──────────────────────────────────────────
 

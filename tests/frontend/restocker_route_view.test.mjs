@@ -524,7 +524,8 @@ assert('categoryLabel() y unitTypeLabel() traducen la referencia', routeVm.categ
 assert('slotFillPercent() respeta el porcentaje del servidor', routeVm.slotFillPercent(routeVm.planogramSlots[1]) === 30);
 assert('formatPrice() publica el PVP sin coste interno', routeVm.formatPrice(routeVm.planogramSlots[0].sale_price_eur) === '2.40 €');
 assert('El modal identifica el producto dado de baja para sustituirlo', routeVm.planogramSlots[1].product_is_active === false);
-assert('La insignia de baja usa el copy canónico', viewSource.includes('⚠️ Producto dado de baja (Sustituir)'));
+assert('La insignia de baja usa el copy canónico', viewSource.includes('Producto dado de baja (Sustituir)'));
+assert('La vista usa el lenguaje visual Estudio Cálido sin emojis', !/[\p{Extended_Pictographic}★✕✓✗✘]/u.test(viewSource));
 
 routeVm.closePlanogram();
 assert('Cerrar el modal limpia selección y planograma', routeVm.showPlanogramModal === false && routeVm.selectedMachine === null && routeVm.planogram === null);
@@ -740,7 +741,7 @@ assert('vanStockLots() ordena FEFO con el lote caducado primero', loadingVm.vanS
 assert(
   'El semáforo FEFO usa tokens y etiquetas canónicas',
   loadingVm.expiryStatusLabel('EXPIRED') === 'Lote caducado'
-    && loadingVm.expiryStatusIcon('EXPIRING_SOON') === '🟡'
+    && loadingVm.expiryStatusLabel('EXPIRING_SOON') === 'Caducidad próxima ≤ 48 h'
     && loadingVm.expiryStatusStyle('EXPIRED').backgroundColor === 'var(--color-error-bg)'
 );
 
@@ -971,7 +972,7 @@ assert(
   'El asistente de visita ofrece el escalado al SAT con la máquina y su aviso L1',
   visitModalSource.includes('data-testid="btn-escalate-from-visit"')
     && visitModalSource.includes('@click="openEscalate(visitMachine, visitMachine?.active_l1_incident || null)"')
-    && visitModalSource.includes('⚡ Escalar Avería al SAT')
+    && visitModalSource.includes('Escalar Avería al SAT')
 );
 const visitEscalationIncident = { id: 501, machine_id: 7, status: 'ASSIGNED' };
 const visitEscalationMachine = { ...visitVm.visitMachine, active_l1_incident: visitEscalationIncident };
@@ -1726,7 +1727,7 @@ assert(
 );
 assert(
   'El historial usa el copy canónico y no publica las cinco claves privadas',
-  cashHistorySource.includes('🪙 Mis Bolsas Precintadas y Cambios de Ruta')
+  cashHistorySource.includes('Mis Bolsas Precintadas y Cambios de Ruta')
     && !cashHistorySource.includes('expected_cashbox_eur')
     && !cashHistorySource.includes('previous_sales_counter_reading')
     && !cashHistorySource.includes('vault_counted_eur')
@@ -1753,7 +1754,7 @@ assert(
   readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
     .includes('/assets/js/utils/CashCollectionOfflineQueue.js')
     && readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
-      .includes('vendguard-app-shell-v45')
+      .includes('vendguard-app-shell-v46')
 );
 assert(
   'La vista completa no expone ninguna de las cinco claves del Arqueo Ciego',
@@ -1811,7 +1812,7 @@ assert(
   viewSource.includes('data-testid="restocker-l1-incidents"')
     && viewSource.includes('data-testid="restocker-machine-l1-badge"')
     && viewSource.includes('data-testid="restocker-site-coincidence"')
-    && viewSource.includes('⚡ Escalar Avería al SAT')
+    && viewSource.includes('Escalar Avería al SAT')
 );
 assert(
   'El modal de resolución exige taxonomía y 20 caracteres en diagnóstico y acción',
@@ -1906,7 +1907,7 @@ assert(
   readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
     .includes('/assets/js/utils/RestockerIncidentOfflineQueue.js')
     && readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
-      .includes('vendguard-app-shell-v45')
+      .includes('vendguard-app-shell-v46')
 );
 assert(
   'El cliente API expone inicio, resolución, escalado y volcado de conflicto L1',

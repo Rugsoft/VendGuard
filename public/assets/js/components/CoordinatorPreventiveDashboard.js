@@ -256,7 +256,7 @@ export const CoordinatorPreventiveDashboard = {
       </div>
 
       <!-- 3. Tarjetas de Semáforos Sanitarios de Parque (RF-PREV-06, EARS 6.1) -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;">
+      <div class="vg-preventive-semaphore-grid">
         <!-- Total de Máquinas -->
         <div class="vg-card" style="background: var(--color-surface-card); padding: 16px; border-radius: var(--radius-card); border: 1px solid var(--color-hairline); display: flex; flex-direction: column; gap: 6px;">
           <span style="font-size: 12px; font-weight: 700; color: var(--color-ink-muted); text-transform: uppercase;">Parque Total</span>

@@ -640,6 +640,26 @@ assert('5.7 All three components register VgIcon and use <VgIcon> tags', Boolean
 assert('5.8 Printable A4 markers and window.print remain intact (QA-6, QA-11)', certModalTemplate.includes('vg-cert-printable-container') && certModalTemplate.includes('no-print') && globalTemplate.includes('vg-cert-printable-container') && globalTemplate.includes('no-print') && typeof SanitaryCertificateModal.methods.printCertificate === 'function' && typeof SiteGlobalCertificateModal.methods.printCertificate === 'function');
 assert('5.9 SiteSanitaryStatusTab keeps the official Módulo title contract', componentFiles.tab.includes('Control Higiénico-Sanitario'));
 
+// ---------------------------------------------------------------------
+// TEST GROUP 6: H-47-UI-08 · Pending initial inspection without official certificate
+// ---------------------------------------------------------------------
+console.log('\n--- Group 6: H-47-UI-08 Pending certificate state ---');
+
+const hasOfficialCertificate = SiteSanitaryStatusTab.methods.hasOfficialCertificate;
+assert('6.1 A machine pending initial inspection has no official certificate',
+  hasOfficialCertificate({ certificate_status: null, valid_until: null }) === false
+    && hasOfficialCertificate({ certificate_status: '', valid_until: null }) === false
+    && hasOfficialCertificate({}) === false
+    && hasOfficialCertificate(null) === false);
+assert('6.2 Issued, suspended or legacy valid_until certificates keep the official document',
+  hasOfficialCertificate({ certificate_status: 'VALID', valid_until: '2027-01-01' }) === true
+    && hasOfficialCertificate({ certificate_status: 'SUSPENDED', valid_until: null }) === true
+    && hasOfficialCertificate({ certificate_status: null, valid_until: '2027-01-01' }) === true);
+assert('6.3 The table shows an informative Sin certificado note instead of a dead button',
+  componentFiles.tab.includes('v-if="hasOfficialCertificate(mach)"')
+    && componentFiles.tab.includes('data-testid="sanitary-certificate-pending"')
+    && componentFiles.tab.includes('Sin certificado'));
+
 // Summary
 console.log('\n======================================================================');
 console.log(` Total Assertions: ${assertions} | Passed: ${assertions - failures} | Failed: ${failures}`);

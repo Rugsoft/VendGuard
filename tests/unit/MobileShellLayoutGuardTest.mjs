@@ -216,10 +216,10 @@ assert(
 );
 
 assert(
-  '1.21 Mobile site navbar gives the profile selector full-label width with compact gaps and 12px text',
+  '1.21 Mobile site navbar gives the profile selector full-label width with compact gaps and 14px text',
   /\.vg-navbar--site-session\s+\.vg-navbar__actions\s*\{[^}]*gap:\s*8px 4px;/.test(css)
     && /\.vg-navbar--site-session\s+\.vg-navbar__site-controls\s*\{[^}]*gap:\s*4px;/.test(css)
-    && /\.vg-navbar--site-session\s+\.vg-navbar__profile-select\s*\{[^}]*padding:\s*0 4px;[^}]*font-size:\s*12px;/.test(css)
+    && /\.vg-navbar--site-session\s+\.vg-navbar__profile-select\s*\{[^}]*padding:\s*0 4px;[^}]*font-size:\s*14px;/.test(css)
     && /\.vg-navbar--site-session\s+\.vg-navbar__action-btn\s*\{[^}]*padding:\s*0 4px;/.test(css),
   'mobile profile selector density rules missing'
 );

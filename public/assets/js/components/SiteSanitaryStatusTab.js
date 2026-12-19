@@ -181,6 +181,17 @@ export const SiteSanitaryStatusTab = {
       }
     },
 
+    /**
+     * True only when the machine has an issued certificate (valid, expiring,
+     * suspended or expired). A pending initial inspection has no certificate
+     * yet, so the table must not offer a button that opens an error dialog
+     * (H-47-UI-08).
+     */
+    hasOfficialCertificate(machine) {
+      if (!machine || typeof machine !== 'object') return false;
+      return Boolean(machine.certificate_status || machine.valid_until);
+    },
+
     onViewCertificate(machine) {
       this.$emit('view-certificate', machine.code);
     },
@@ -520,6 +531,7 @@ export const SiteSanitaryStatusTab = {
               <!-- Certificate Action Button -->
               <td style="text-align: right;">
                 <button
+                  v-if="hasOfficialCertificate(mach)"
                   type="button"
                   class="vg-btn vg-btn-secondary vg-btn-sm"
                   @click="onViewCertificate(mach)"
@@ -527,6 +539,14 @@ export const SiteSanitaryStatusTab = {
                   <VgIcon name="file-text" size="sm" />
                   <span>Ver Certificado</span>
                 </button>
+                <span
+                  v-else
+                  class="vg-inline-note"
+                  style="display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;"
+                  data-testid="sanitary-certificate-pending"
+                >
+                  <VgIcon name="clock" size="sm" /> Sin certificado
+                </span>
               </td>
             </tr>
           </tbody>

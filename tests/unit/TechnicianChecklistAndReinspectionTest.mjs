@@ -24,6 +24,7 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import { readFileSync } from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { TechnicianChecklistModal } from '../../public/assets/js/components/TechnicianChecklistModal.js';
 import { TechnicianReinspectionModal } from '../../public/assets/js/components/TechnicianReinspectionModal.js';
@@ -297,6 +298,80 @@ assert('3.2 TechnicianRouteView incluye TechnicianReinspectionModal en component
 assert('3.3 TechnicianRouteView template contiene los componentes modales',
   TechnicianRouteView.template.includes('TechnicianChecklistModal') &&
   TechnicianRouteView.template.includes('TechnicianReinspectionModal'));
+
+console.log('\n--- BLOQUE 4: M47 T-M47-04 hojas móviles, borradores sucios y cero deuda ---');
+
+const checklistSource = readFileSync(
+  new URL('../../public/assets/js/components/TechnicianChecklistModal.js', import.meta.url),
+  'utf8'
+);
+const reinspectionSource = readFileSync(
+  new URL('../../public/assets/js/components/TechnicianReinspectionModal.js', import.meta.url),
+  'utf8'
+);
+
+assert('4.1 TechnicianChecklistModal.js queda en 0 hex y 0 emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(checklistSource)
+    && !/[\p{Extended_Pictographic}★✕✓✗✘]/u.test(checklistSource));
+
+assert('4.2 Checklist usa ModalDialog móvil con guardas de borrador, VgIcon y CTA de 48px',
+  TechnicianChecklistModal.components?.VgIcon !== undefined
+    && TechnicianChecklistModal.components?.ModalDialog !== undefined
+    && TechnicianChecklistModal.template.includes('<ModalDialog')
+    && TechnicianChecklistModal.template.includes(':mobile-sheet="true"')
+    && TechnicianChecklistModal.template.includes(':close-on-backdrop="!isDirty"')
+    && TechnicianChecklistModal.template.includes(':close-on-escape="!isDirty"')
+    && TechnicianChecklistModal.template.includes('data-testid="modal-technician-checklist"')
+    && TechnicianChecklistModal.template.includes('<VgIcon')
+    && TechnicianChecklistModal.template.includes('min-height: 48px')
+    && TechnicianChecklistModal.template.includes('font-size: 16px'));
+
+const cleanChecklist = TechnicianChecklistModal.data();
+const tempChecklist = { ...TechnicianChecklistModal.data(), temperatureInput: '3.8' };
+const itemChecklist = {
+  ...TechnicianChecklistModal.data(),
+  itemsState: { CLEAN_EVAPORATOR: { status: 'PASS', observations: '' } }
+};
+const doneChecklist = {
+  ...TechnicianChecklistModal.data(),
+  temperatureInput: '3.8',
+  completionResult: { verdict: 'CONFORME' }
+};
+assert('4.3 Checklist isDirty detecta cambios y se libera tras el dictamen',
+  TechnicianChecklistModal.computed.isDirty.call(cleanChecklist) === false
+    && TechnicianChecklistModal.computed.isDirty.call(tempChecklist) === true
+    && TechnicianChecklistModal.computed.isDirty.call(itemChecklist) === true
+    && TechnicianChecklistModal.computed.isDirty.call(doneChecklist) === false);
+
+assert('4.4 TechnicianReinspectionModal.js queda en 0 hex y 0 emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(reinspectionSource)
+    && !/[\p{Extended_Pictographic}★✕✓✗✘]/u.test(reinspectionSource));
+
+assert('4.5 Reinspección usa ModalDialog móvil con guardas de borrador, VgIcon y CTA de 48px',
+  TechnicianReinspectionModal.components?.VgIcon !== undefined
+    && TechnicianReinspectionModal.components?.ModalDialog !== undefined
+    && TechnicianReinspectionModal.template.includes('<ModalDialog')
+    && TechnicianReinspectionModal.template.includes(':mobile-sheet="true"')
+    && TechnicianReinspectionModal.template.includes(':close-on-backdrop="!isDirty"')
+    && TechnicianReinspectionModal.template.includes(':close-on-escape="!isDirty"')
+    && TechnicianReinspectionModal.template.includes('data-testid="modal-technician-reinspection"')
+    && TechnicianReinspectionModal.template.includes('<VgIcon')
+    && TechnicianReinspectionModal.template.includes('min-height: 48px')
+    && TechnicianReinspectionModal.template.includes('font-size: 16px'));
+
+const cleanReinspect = TechnicianReinspectionModal.data();
+const tempReinspect = { ...TechnicianReinspectionModal.data(), temperatureInput: '3.2' };
+const notesReinspect = { ...TechnicianReinspectionModal.data(), reinspectionNotes: 'Prueba térmica estable.' };
+const doneReinspect = {
+  ...TechnicianReinspectionModal.data(),
+  temperatureInput: '3.2',
+  reinspectionResult: { quarantine_lifted: true }
+};
+assert('4.6 Reinspección isDirty detecta cambios y se libera tras el dictamen',
+  TechnicianReinspectionModal.computed.isDirty.call(cleanReinspect) === false
+    && TechnicianReinspectionModal.computed.isDirty.call(tempReinspect) === true
+    && TechnicianReinspectionModal.computed.isDirty.call(notesReinspect) === true
+    && TechnicianReinspectionModal.computed.isDirty.call(doneReinspect) === false);
 
 console.log('\n======================================================================');
 if (failures === 0) {

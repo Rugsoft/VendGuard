@@ -6,6 +6,8 @@
  * instruction; claimant identity and payment instruments are never projected.
  */
 
+import { VgIcon } from './VgIcon.js';
+
 const FINDINGS = [
   {
     value: 'FOUND_PHYSICAL',
@@ -25,6 +27,9 @@ const RECEPTION_LIMIT = 10;
 
 export const TechnicianResolutionRefundBlock = {
   name: 'TechnicianResolutionRefundBlock',
+  components: {
+    VgIcon
+  },
   props: {
     refundRequests: {
       type: Array,
@@ -220,7 +225,7 @@ export const TechnicianResolutionRefundBlock = {
   },
   template: `
     <section v-if="hasPendingRequests || canRegisterUnclaimedCash" class="technician-resolution-refund-block" data-testid="technician-resolution-refund-block" style="margin-bottom: 16px; padding: 16px; background: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card);">
-      <h3 style="margin: 0 0 6px; font-size: 16px; color: var(--color-ink-slate);">💶 Efectivo retenido (RF-REF-04/05)</h3>
+      <h3 style="margin: 0 0 6px; font-size: 16px; color: var(--color-ink-slate); display: flex; align-items: center; gap: 6px;"><VgIcon name="coins" size="sm" /> Efectivo retenido (RF-REF-04/05)</h3>
       <p style="margin: 0 0 14px; color: var(--color-ink-muted); font-size: 12px; line-height: 1.45;">
         {{ hasPendingRequests ? 'Esta avería tiene reclamaciones pendientes: registra el dictamen antes de resolver.' : 'Si encuentras monedas atascadas sin reclamación previa, puedes anotarlas aquí.' }}
       </p>

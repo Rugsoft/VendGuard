@@ -74,8 +74,12 @@ const HEX_PATTERN = /#[0-9a-fA-F]{3,8}\b/g;
  * hex del Portal de Sede (`IncidentReportModal`, `ImagePreview` y `ReopenTicketModal`)
  * migran a tokens CSS y dejan los 12 archivos exclusivos de la sede en 0 hex; el
  * contador baja a **531** y el techo lo acompaña.
+ *
+ * Décimo tramo (18/12, Módulo 47 · T-M47-06): `TechnicianRouteMapModal` resuelve sus
+ * 5 tonos de parada desde `--color-chart-*` vía `getComputedStyle` y deja el mapa SVG
+ * en 0 hex y 0 emojis; el contador baja a **48** y el techo lo acompaña.
  */
-const CEILING = 531;
+const CEILING = 48;
 
 let assertions = 0;
 let failures = 0;

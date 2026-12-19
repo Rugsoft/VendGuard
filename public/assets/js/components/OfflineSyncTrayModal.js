@@ -7,6 +7,9 @@
  *  - **Reloj de antigüedad (`EARS 02.2`, `D6`)**: muestra siempre el estado de
  *    conexión (en línea, sin conexión o sincronizando N de M) y el tiempo
  *    transcurrido desde la última copia local de la ruta.
+ *  - **Tira compacta (`Q3`)**: en estado sano la cabecera se compacta a 44 px
+ *    con conexión y antigüedad; las acciones y avisos se despliegan solos al
+ *    perder cobertura, superar 4 h / 12 h, faltar copia local o haber cola.
  *  - **Aviso ámbar a las 4 horas (`EARS 02.3`)**: la política no se reimplementa
  *    aquí; la decide `evaluateSnapshotValidity` y este componente solo la pinta.
  *  - **Bloqueo de solo lectura a las 12 horas (`EARS 02.4`)**: se anuncia que no
@@ -14,11 +17,9 @@
  *  - **Contador de cola (`EARS 04.1`)**: pendientes, en envío y conflictos.
  *  - **Cierre obligatorio de conflictos (`EARS 05.3`, `QA 1`, Art. III.1)**: cada
  *    conflicto ofrece un único botón de un toque —«Volcar trabajo al expediente y
- *    cerrar conflicto»—. No existe ningún botón de descarte silencioso: retirar
- *    el trabajo sin rastro del servidor no es una opción de la interfaz.
+ *    cerrar conflicto»—. No existe ningún botón de descarte silencioso.
  *  - **Re-autenticación del mismo técnico (`EARS 06.3`, `D4`)**: si la sesión
- *    caducó al sincronizar, la bandeja identifica al titular de la cola para que
- *    vuelva a identificarse él, y no otro operario del dispositivo compartido.
+ *    caducó al sincronizar, la bandeja identifica al titular de la cola.
  *
  * Dogma Vanilla: Vue 3 ESM nativo, sin dependencias externas. Todos los colores,
  * radios y tipografías entran por token (`var(--color-*)`, `var(--radius-*)`,
@@ -26,12 +27,27 @@
  */
 
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 import { MUTATION_STATUS, SNAPSHOT_VALIDITY } from '../utils/OfflineStorage.js';
+
+/**
+ * Retira prefijos pictográficos heredados de los textos normativos de
+ * `OfflineStorage.js` (`QA-8`) antes de pintarlos junto a `<VgIcon>`.
+ *
+ * @param {*} value Texto de aviso o error.
+ * @returns {string} Texto limpio sin prefijos emoji.
+ */
+function stripNoticeEmoji(value) {
+  return String(value ?? '')
+    .replace(/^(?:[\p{Extended_Pictographic}\uFE0F\u200D]+\s*)+/u, '')
+    .trim();
+}
 
 export const OfflineSyncTrayModal = {
   name: 'OfflineSyncTrayModal',
   components: {
-    ModalDialog
+    ModalDialog,
+    VgIcon
   },
   props: {
     /** Sesión autenticada: sin técnico no hay bandeja que mostrar. */
@@ -161,10 +177,17 @@ export const OfflineSyncTrayModal = {
       if (this.isSyncing) {
         const total = Math.max(0, Number(this.progress?.total) || 0);
         const current = Math.max(0, Number(this.progress?.current) || 0);
-        return `🔵 Sincronizando (${Math.min(current, total)}/${total})…`;
+        return `Sincronizando (${Math.min(current, total)}/${total})…`;
       }
 
-      return this.isOffline ? '🟠 Modo sin conexión' : '🟢 En línea';
+      return this.isOffline ? 'Modo sin conexión' : 'En línea';
+    },
+    connectionIcon() {
+      if (this.isSyncing) {
+        return 'refresh-cw';
+      }
+
+      return this.isOffline ? 'wifi-off' : 'wifi';
     },
     connectionTone() {
       if (this.isSyncing) {
@@ -213,6 +236,20 @@ export const OfflineSyncTrayModal = {
     hasQueue() {
       return this.pendingCount > 0;
     },
+    /**
+     * Estado sano (`Q3`): en línea, copia fresca, cola vacía y sin conflictos.
+     * La cabecera queda como tira de 44 px y oculta acciones y avisos.
+     */
+    isCompactState() {
+      return !this.isSyncing
+        && !this.isOffline
+        && !this.isStale
+        && !this.isExpiredReadonly
+        && !this.isMissingCopy
+        && !this.hasQueue
+        && this.conflictCount === 0
+        && !this.reauthOwner;
+    },
     queueSummaryLabel() {
       if (!this.hasQueue) {
         return 'Bandeja vacía';
@@ -226,12 +263,16 @@ export const OfflineSyncTrayModal = {
       return parts.join(' · ');
     },
     staleMessage() {
-      return this.validity?.warningMessage
-        || '⚠️ Tu copia de ruta lleva más de 4 horas sin actualizarse. Recupera cobertura cuanto antes.';
+      const message = this.validity?.warningMessage
+        || 'Tu copia de ruta lleva más de 4 horas sin actualizarse. Recupera cobertura cuanto antes.';
+
+      return stripNoticeEmoji(message);
     },
     readonlyMessage() {
-      return this.validity?.errorMessage
-        || '🔒 Copia de ruta caducada (> 12 h sin conexión). Conéctate para actualizar tu ruta antes de registrar nuevas intervenciones.';
+      const message = this.validity?.errorMessage
+        || 'Copia de ruta caducada (> 12 h sin conexión). Conéctate para actualizar tu ruta antes de registrar nuevas intervenciones.';
+
+      return stripNoticeEmoji(message);
     },
     photoQuotaLabel() {
       const count = Number(this.queue?.photoCount) || 0;
@@ -249,6 +290,7 @@ export const OfflineSyncTrayModal = {
     }
   },
   methods: {
+    stripNoticeEmoji,
     closeTray() {
       this.showTray = false;
       this.$emit('update:open', false);
@@ -338,94 +380,109 @@ export const OfflineSyncTrayModal = {
     <section
       v-if="visible"
       data-testid="offline-sync-tray"
+      class="vg-offline-tray"
+      :class="{ 'vg-offline-tray--compact': isCompactState }"
       aria-live="polite"
       style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 10px 12px; margin-bottom: 12px;"
     >
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-height: 44px;">
         <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
           <span
             data-testid="offline-connection-state"
             style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid; border-radius: var(--radius-interactive); font-family: var(--font-body); font-size: 12px; font-weight: 700;"
             :style="connectionTone"
           >
-            {{ connectionLabel }}
+            <VgIcon :name="connectionIcon" size="sm" />
+            <span
+              aria-hidden="true"
+              :style="{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: connectionTone.color, flex: '0 0 auto' }"
+            ></span>
+            <span>{{ connectionLabel }}</span>
           </span>
-          <span style="font-family: var(--font-body); font-size: 12px; color: var(--color-ink-muted);">
+          <span style="font-family: var(--font-body); font-size: 12px; color: var(--color-ink-muted); font-variant-numeric: tabular-nums;">
             {{ ageLabel }}
           </span>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+        <div v-if="!isCompactState" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
           <button
             type="button"
             class="vg-btn vg-btn-secondary"
             data-testid="offline-open-tray"
-            style="min-height: 44px; padding: 0 12px; font-size: 12px; font-weight: 600;"
+            style="min-height: 44px; padding: 0 12px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"
             @click="openTray"
           >
-            🧺 {{ queueSummaryLabel }}
+            <VgIcon name="clipboard" size="sm" />
+            <span>{{ queueSummaryLabel }}</span>
           </button>
           <button
             type="button"
             class="vg-btn vg-btn-primary"
             data-testid="offline-sync-now"
-            style="min-height: 44px; padding: 0 12px; font-size: 12px; font-weight: 600;"
+            style="min-height: 44px; padding: 0 12px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"
             :disabled="syncDisabled"
             @click="syncNow"
           >
-            ⟳ Sincronizar ahora
+            <VgIcon name="refresh-cw" size="sm" />
+            <span>Sincronizar ahora</span>
           </button>
         </div>
       </div>
 
-      <div
-        v-if="isStale"
-        role="alert"
-        data-testid="offline-stale-warning"
-        style="margin-top: 10px; background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 10px 12px; font-family: var(--font-body); font-size: 12px; line-height: 1.4;"
-      >
-        {{ staleMessage }}
-      </div>
+      <template v-if="!isCompactState">
+        <div
+          v-if="isStale"
+          role="alert"
+          data-testid="offline-stale-warning"
+          style="margin-top: 10px; background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 10px 12px; font-family: var(--font-body); font-size: 12px; line-height: 1.4; display: flex; align-items: flex-start; gap: 6px;"
+        >
+          <VgIcon name="alert-triangle" size="sm" />
+          <span>{{ staleMessage }}</span>
+        </div>
 
-      <div
-        v-if="lockWarningMessage"
-        role="alert"
-        data-testid="offline-lock-warning"
-        style="margin-top: 10px; background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 10px 12px; font-family: var(--font-body); font-size: 12px; line-height: 1.4;"
-      >
-        {{ lockWarningMessage }}
-      </div>
+        <div
+          v-if="lockWarningMessage"
+          role="alert"
+          data-testid="offline-lock-warning"
+          style="margin-top: 10px; background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 10px 12px; font-family: var(--font-body); font-size: 12px; line-height: 1.4;"
+        >
+          {{ lockWarningMessage }}
+        </div>
 
-      <div
-        v-if="isExpiredReadonly"
-        role="alert"
-        data-testid="offline-readonly-warning"
-        style="margin-top: 10px; background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); border-radius: var(--radius-interactive); padding: 10px 12px; font-family: var(--font-body); font-size: 12px; line-height: 1.4;"
-      >
-        {{ readonlyMessage }}
-      </div>
+        <div
+          v-if="isExpiredReadonly"
+          role="alert"
+          data-testid="offline-readonly-warning"
+          style="margin-top: 10px; background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); border-radius: var(--radius-interactive); padding: 10px 12px; font-family: var(--font-body); font-size: 12px; line-height: 1.4; display: flex; align-items: flex-start; gap: 6px;"
+        >
+          <VgIcon name="lock" size="sm" />
+          <span>{{ readonlyMessage }}</span>
+        </div>
 
-      <div
-        v-else-if="isMissingCopy && isOffline"
-        role="status"
-        data-testid="offline-missing-copy"
-        style="margin-top: 10px; background-color: var(--color-neutral-bg); border: 1px solid var(--color-neutral-border); color: var(--color-slate); border-radius: var(--radius-interactive); padding: 10px 12px; font-family: var(--font-body); font-size: 12px; line-height: 1.4;"
-      >
-        No hay copia local de tu ruta en este dispositivo. Conéctate una vez para descargarla antes de trabajar sin cobertura.
-      </div>
+        <div
+          v-else-if="isMissingCopy && isOffline"
+          role="status"
+          data-testid="offline-missing-copy"
+          style="margin-top: 10px; background-color: var(--color-neutral-bg); border: 1px solid var(--color-neutral-border); color: var(--color-slate); border-radius: var(--radius-interactive); padding: 10px 12px; font-family: var(--font-body); font-size: 12px; line-height: 1.4;"
+        >
+          No hay copia local de tu ruta en este dispositivo. Conéctate una vez para descargarla antes de trabajar sin cobertura.
+        </div>
 
-      <button
-        v-if="conflictCount > 0"
-        type="button"
-        data-testid="offline-conflict-alert"
-        style="margin-top: 10px; width: 100%; min-height: 44px; text-align: left; background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); border-radius: var(--radius-interactive); padding: 10px 12px; font-family: var(--font-body); font-size: 13px; font-weight: 700; cursor: pointer;"
-        @click="openTray"
-      >
-        ⚠️ {{ conflictCount }} intervención(es) en conflicto: deben volcarse al expediente antes de cerrar sesión.
-      </button>
+        <button
+          v-if="conflictCount > 0"
+          type="button"
+          data-testid="offline-conflict-alert"
+          style="margin-top: 10px; width: 100%; min-height: 44px; text-align: left; background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); border-radius: var(--radius-interactive); padding: 10px 12px; font-family: var(--font-body); font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;"
+          @click="openTray"
+        >
+          <VgIcon name="alert-triangle" size="sm" />
+          <span>{{ conflictCount }} intervención(es) en conflicto: deben volcarse al expediente antes de cerrar sesión.</span>
+        </button>
+      </template>
 
       <ModalDialog
         :model-value="showTray"
+        :mobile-sheet="true"
         title="Bandeja sin conexión"
         subtitle="Trabajo realizado in situ pendiente de sincronizar con el servidor"
         size="md"
@@ -517,8 +574,9 @@ export const OfflineSyncTrayModal = {
             style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 10px 12px;"
           >
             <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-              <span style="font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--color-slate);">
-                ⏳ {{ stopLabel(item) }}
+              <span style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--color-slate);">
+                <VgIcon name="clock" size="sm" />
+                <span>{{ stopLabel(item) }}</span>
               </span>
               <span style="font-family: var(--font-body); font-size: 12px; color: var(--color-ink-muted);">
                 {{ inSituTime(item) }}
@@ -537,11 +595,12 @@ export const OfflineSyncTrayModal = {
           <button
             type="button"
             class="vg-btn vg-btn-primary"
-            style="min-height: 44px; padding: 0 14px; font-weight: 600;"
+            style="min-height: 44px; padding: 0 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"
             :disabled="syncDisabled"
             @click="syncNow"
           >
-            ⟳ Sincronizar ahora
+            <VgIcon name="refresh-cw" size="sm" />
+            <span>Sincronizar ahora</span>
           </button>
         </template>
       </ModalDialog>

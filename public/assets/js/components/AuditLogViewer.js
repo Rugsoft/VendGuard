@@ -23,6 +23,7 @@ import {
   getAuditActionGroups,
   getAuditEntityLabel
 } from '../utils/AuditActionLabels.js';
+import { formatDateTime } from '../utils/DateTimeFormat.js';
 
 export const AuditLogViewer = {
   name: 'AuditLogViewer',
@@ -149,6 +150,14 @@ export const AuditLogViewer = {
     formatActionBadge(action) {
       return getAuditActionBadge(action);
     },
+    /**
+     * Formats the immutable audit timestamp for display (H-47-UI-09).
+     * PostgreSQL TIMESTAMPTZ values with short offsets or microsecond
+     * precision are normalised by the shared formatter.
+     */
+    formatTimestamp(value) {
+      return formatDateTime(value);
+    },
     formatEntityName(type, id) {
       if (type === 'TICKET') return `Avería #${id}`;
       if (type === 'MACHINE') return `Máquina #${id}`;
@@ -252,28 +261,30 @@ export const AuditLogViewer = {
           v-model="filterEntityId"
           placeholder="ID Entidad..."
           @keyup.enter="applyFilters"
-          class="vg-input"
-          style="width: 100px; padding: 6px 10px; font-size: 13px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
+          class="vg-input audit-filter-id"
+          style="padding: 6px 10px; font-size: 13px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
         />
 
-        <!-- Filtro Rango de Fechas -->
-        <input
-          type="date"
-          v-model="filterFrom"
-          @change="applyFilters"
-          title="Fecha Desde"
-          class="vg-input audit-filter-control"
-          style="padding: 5px 8px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
-        />
-        <span style="font-size: 12px; color: var(--color-ink-muted);">a</span>
-        <input
-          type="date"
-          v-model="filterTo"
-          @change="applyFilters"
-          title="Fecha Hasta"
-          class="vg-input audit-filter-control"
-          style="padding: 5px 8px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
-        />
+        <!-- Filtro Rango de Fechas (agrupado para no partir la «a» en móvil) -->
+        <div class="audit-date-range">
+          <input
+            type="date"
+            v-model="filterFrom"
+            @change="applyFilters"
+            title="Fecha Desde"
+            class="vg-input audit-filter-control"
+            style="padding: 5px 8px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
+          />
+          <span style="font-size: 12px; color: var(--color-ink-muted);">a</span>
+          <input
+            type="date"
+            v-model="filterTo"
+            @change="applyFilters"
+            title="Fecha Hasta"
+            class="vg-input audit-filter-control"
+            style="padding: 5px 8px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background: var(--color-surface-card);"
+          />
+        </div>
 
         <button
           type="button"
@@ -338,7 +349,7 @@ export const AuditLogViewer = {
                 #{{ ev.id }}
               </td>
               <td style="padding: 12px 16px; font-size: 12px; color: var(--color-ink); white-space: nowrap;">
-                {{ ev.timestamp }}
+                {{ formatTimestamp(ev.timestamp) }}
               </td>
               <td style="padding: 12px 16px; font-weight: 600; color: var(--color-ink);">
                 {{ formatEntityName(ev.entity_type, ev.entity_id) }}
@@ -431,7 +442,7 @@ export const AuditLogViewer = {
           <div style="padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; font-size: 13px;">
             
             <div class="vg-modal-section" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--color-neutral-bg); padding: 12px; border-radius: var(--radius-interactive);">
-              <div><strong>Marca de Tiempo:</strong> {{ selectedEvent.timestamp }}</div>
+              <div><strong>Marca de Tiempo:</strong> {{ formatTimestamp(selectedEvent.timestamp) }}</div>
               <div><strong>Entidad:</strong> {{ formatEntityName(selectedEvent.entity_type, selectedEvent.entity_id) }}</div>
               <div><strong>Acción:</strong> {{ selectedEvent.action }}</div>
               <div><strong>Actor:</strong> {{ selectedEvent.user?.name || 'Sistema' }} ({{ selectedEvent.user?.role || 'SYSTEM' }})</div>

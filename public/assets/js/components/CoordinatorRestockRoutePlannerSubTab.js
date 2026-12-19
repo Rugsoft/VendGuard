@@ -694,7 +694,7 @@ export const CoordinatorRestockRoutePlannerSubTab = {
         <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm ms-2" @click="loadPlannerOptions">Reintentar</button>
       </div>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px;" data-testid="route-planner-kpis">
+      <div class="vg-route-planner-kpis" data-testid="route-planner-kpis">
         <div class="vg-card" style="padding: 14px;">
           <div class="vg-label">Programadas</div>
           <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-primary);">{{ kpis.scheduled_machines_count }}</div>

@@ -28,17 +28,53 @@
  */
 
 import { api } from '../api.js';
+import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 import { Mercator, computeTileWindow, buildMapTiles, projectToWindow } from '../utils/Mercator.js';
 import { mapZoomPanState, MapZoomPanMethods, MAP_ZOOM_PAN_DEFAULTS } from '../utils/MapZoomPan.js';
 import { describeStopSlaContract } from '../utils/OfflineStorage.js';
 
-const STOP_COLORS = {
-  inProgress: '#f8b60f',
-  critical: '#e02424',
-  ordinary: '#2560ff',
-  preventive: '#38bd7d',
-  completed: '#c8cfda'
-};
+const STOP_COLOR_TOKENS = Object.freeze({
+  inProgress: '--color-chart-ochre',
+  critical: '--color-chart-crimson',
+  ordinary: '--color-chart-slate',
+  preventive: '--color-chart-sage',
+  completed: '--color-chart-neutral'
+});
+
+const STOP_COLORS = Object.freeze({
+  inProgress: `var(${STOP_COLOR_TOKENS.inProgress})`,
+  critical: `var(${STOP_COLOR_TOKENS.critical})`,
+  ordinary: `var(${STOP_COLOR_TOKENS.ordinary})`,
+  preventive: `var(${STOP_COLOR_TOKENS.preventive})`,
+  completed: `var(${STOP_COLOR_TOKENS.completed})`
+});
+
+/**
+ * Resolves a CSS custom property at call time through getComputedStyle.
+ * Falls back to the CSS var() reference when the DOM is unavailable (SSR/Node).
+ */
+function resolveCssToken(token, fallback) {
+  const scope = typeof globalThis !== 'undefined' ? globalThis : null;
+  const view = scope && scope.window ? scope.window : scope;
+  const root = ((view && view.document) || (scope && scope.document) || {}).documentElement;
+  const computeStyle = (view && typeof view.getComputedStyle === 'function' ? view.getComputedStyle : null)
+    || (scope && typeof scope.getComputedStyle === 'function' ? scope.getComputedStyle : null);
+  if (!root || !computeStyle) {
+    return fallback;
+  }
+  try {
+    const rawValue = computeStyle.call(view || scope, root).getPropertyValue(token);
+    const value = typeof rawValue === 'string' ? rawValue.trim() : '';
+    return value || fallback;
+  } catch (error) {
+    return fallback;
+  }
+}
+
+function stopColorFromTokens(key) {
+  return resolveCssToken(STOP_COLOR_TOKENS[key], STOP_COLORS[key]);
+}
 
 /**
  * Standard public map tiles covering the route viewport (RF-MAP-07, plan.md §5).
@@ -47,6 +83,10 @@ export { Mercator, STOP_COLORS };
 
 export const TechnicianRouteMapModal = {
   name: 'TechnicianRouteMapModal',
+  components: {
+    ModalDialog,
+    VgIcon
+  },
   props: {
     /**
      * Controls modal visibility (v-model).
@@ -167,6 +207,11 @@ export const TechnicianRouteMapModal = {
     close() {
       this.$emit('update:modelValue', false);
     },
+    handleVisibilityChange(visible) {
+      if (visible === false) {
+        this.close();
+      }
+    },
     async openMap() {
       this.errorMessage = '';
       this.selectedStopOrder = null;
@@ -286,18 +331,18 @@ export const TechnicianRouteMapModal = {
      */
     stopColor(stop) {
       if (stop.status === 'IN_PROGRESS') {
-        return STOP_COLORS.inProgress;
+        return stopColorFromTokens('inProgress');
       }
       if (stop.status === 'COMPLETED') {
-        return STOP_COLORS.completed;
+        return stopColorFromTokens('completed');
       }
       if (stop.is_critical) {
-        return STOP_COLORS.critical;
+        return stopColorFromTokens('critical');
       }
       if (stop.is_preventive_only) {
-        return STOP_COLORS.preventive;
+        return stopColorFromTokens('preventive');
       }
-      return STOP_COLORS.ordinary;
+      return stopColorFromTokens('ordinary');
     },
     stopStatusLabel(stop) {
       const labels = {
@@ -397,14 +442,13 @@ export const TechnicianRouteMapModal = {
     }
   },
   template: `
-  <div v-if="isVisible" class="route-map-backdrop" @click.self="close">
-    <div class="route-map-modal" role="dialog" aria-modal="true" aria-labelledby="routeMapTitle">
-      <div class="route-map-header d-flex align-items-center justify-content-between">
-        <h5 id="routeMapTitle" class="fw-bold mb-0">🗺️ Mi Ruta de Hoy</h5>
-        <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" aria-label="Cerrar mapa" @click="close"></button>
-      </div>
-
-      <div class="route-map-body">
+  <ModalDialog
+    :model-value="modelValue"
+    :mobile-sheet="true"
+    title="Mi Ruta de Hoy"
+    size="md"
+    @update:model-value="handleVisibilityChange"
+  >
         <div v-if="isLoading" class="text-center py-5">
           <div class="spinner-border text-primary" role="status"></div>
           <p class="mt-3 mb-0 small">Calculando la secuencia óptima de paradas…</p>
@@ -416,7 +460,7 @@ export const TechnicianRouteMapModal = {
 
         <template v-else>
           <div v-if="showBaseCentralNotice" class="alert alert-info py-2 small mb-2">
-            📍 {{ gpsNotice }}
+            <VgIcon name="map-pin" size="sm" /> <span>{{ gpsNotice }}</span>
           </div>
 
           <div v-if="!hasStops" class="empty-route text-center py-5">
@@ -483,10 +527,15 @@ export const TechnicianRouteMapModal = {
                     <circle r="10" fill="transparent" class="route-marker-hit" />
                     <circle r="4.6" :fill="stopColor(stop)" class="route-marker-circle" />
                     <text v-if="stop.status !== 'COMPLETED'" y="1.6" text-anchor="middle" class="route-marker-text">{{ stop.order }}</text>
-                    <text v-else y="1.6" text-anchor="middle" class="route-marker-check">✔</text>
+                    <path
+                      v-else
+                      d="M -1.9 0.1 L -0.6 1.4 L 2 -1.4"
+                      class="route-marker-check"
+                      style="fill: none; stroke: var(--color-success); stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round;"
+                    />
                   </g>
                 </svg>
-                <div class="route-map-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+                <div class="route-map-attribution">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
                 <div class="territorial-map-controls">
                   <button type="button" class="territorial-map-btn" data-testid="btn-zoom-in" :disabled="view.scale >= zoomMaxScale" @click="zoomIn" aria-label="Acercar el mapa">+</button>
                   <button type="button" class="territorial-map-btn" data-testid="btn-zoom-out" :disabled="view.scale <= zoomMinScale" @click="zoomOut" aria-label="Alejar el mapa">−</button>
@@ -494,18 +543,19 @@ export const TechnicianRouteMapModal = {
                 </div>
               </div>
               <div class="route-map-legend small">
-                <span><i class="route-dot" style="background:#f8b60f"></i> En curso</span>
-                <span><i class="route-dot" style="background:#e02424"></i> Crítica</span>
-                <span><i class="route-dot" style="background:#2560ff"></i> Ordinaria</span>
-                <span><i class="route-dot" style="background:#38bd7d"></i> Preventiva</span>
-                <span><i class="route-dot" style="background:#c8cfda"></i> Completada</span>
+                <span style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="clock" size="sm" style="color: var(--color-chart-ochre)" /> En curso</span>
+                <span style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="alert-triangle" size="sm" style="color: var(--color-chart-crimson)" /> Crítica</span>
+                <span style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="map-pin" size="sm" style="color: var(--color-chart-slate)" /> Ordinaria</span>
+                <span style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="refresh-cw" size="sm" style="color: var(--color-chart-sage)" /> Preventiva</span>
+                <span style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="check" size="sm" style="color: var(--color-chart-neutral)" /> Completada</span>
               </div>
             </div>
 
             <!-- Full-day navigation with waypoints (RF-MAP-08) -->
             <div class="d-grid mb-3">
-              <button type="button" class="vg-btn vg-btn-primary" @click="navigateFullRoute">
-                🚗 Abrir ruta completa en Google Maps
+              <button type="button" class="vg-btn vg-btn-primary" style="min-height: 48px;" @click="navigateFullRoute">
+                <VgIcon name="navigation" size="sm" />
+                <span>Abrir ruta completa en Google Maps</span>
               </button>
             </div>
             <div v-if="waypointsTruncated" class="alert alert-warning py-2 small mb-3">
@@ -522,7 +572,7 @@ export const TechnicianRouteMapModal = {
                 @click="selectStop(stop)"
               >
                 <span class="route-stop-badge" :style="{ background: stopColor(stop) }">
-                  <template v-if="stop.status === 'COMPLETED'">✔</template>
+                  <VgIcon v-if="stop.status === 'COMPLETED'" name="check" size="sm" />
                   <template v-else>{{ stop.order }}</template>
                 </span>
                 <span class="route-stop-main">
@@ -590,14 +640,13 @@ export const TechnicianRouteMapModal = {
                   </span>
                 </li>
               </ul>
-              <button type="button" class="vg-btn vg-btn-primary w-100" @click="navigateToStop(selectedStop)">
-                🧭 Navegar con GPS
+              <button type="button" class="vg-btn vg-btn-primary w-100" style="min-height: 48px;" @click="navigateToStop(selectedStop)">
+                <VgIcon name="navigation" size="sm" />
+                <span>Navegar con GPS</span>
               </button>
             </div>
           </template>
         </template>
-      </div>
-    </div>
-  </div>
+  </ModalDialog>
   `
 };
