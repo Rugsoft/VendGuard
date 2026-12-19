@@ -1,0 +1,102 @@
+name: CI · batería global
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  battery:
+    name: Batería global (PostgreSQL 16 + TLS)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar PHP 8.3, PostgreSQL 16 y OpenSSL
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            php8.3-cli php8.3-pgsql php8.3-curl php8.3-mbstring php8.3-xml \
+            php8.3-gd php8.3-bcmath postgresql-16 postgresql-client-16 \
+            openssl ca-certificates
+
+      - name: Levantar PostgreSQL 16 con TLS y crear la base de la batería
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          php -r 'foreach (["pdo_pgsql","curl","mbstring","openssl","xml","dom","json"] as $ext) { if (!extension_loaded($ext)) { fwrite(STDERR, "Falta extensión PHP: $ext\n"); exit(1); } } echo "PHP " . PHP_VERSION . " con extensiones requeridas\n";'
+          node --version
+
+          PG_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -n 1)"
+          "$PG_BIN/postgres" --version
+
+          TLS_DIR="${RUNNER_TEMP}/pg-tls"
+          PGDATA="${RUNNER_TEMP}/pgdata"
+          PGSOCK="${RUNNER_TEMP}/pgsock"
+          mkdir -p "$TLS_DIR" "$PGSOCK"
+
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 \
+            -keyout "$TLS_DIR/ca.key" -out "$TLS_DIR/ca.crt" \
+            -subj "/CN=VendGuard CI CA" \
+            -addext "basicConstraints=critical,CA:TRUE" \
+            -addext "keyUsage=critical,keyCertSign,cRLSign" >/dev/null 2>&1
+          openssl req -newkey rsa:2048 -nodes \
+            -keyout "$TLS_DIR/server.key" -out "$TLS_DIR/server.csr" \
+            -subj "/CN=127.0.0.1" >/dev/null 2>&1
+          printf 'subjectAltName=IP:127.0.0.1,DNS:localhost\n' > "$TLS_DIR/server.ext"
+          openssl x509 -req -in "$TLS_DIR/server.csr" \
+            -CA "$TLS_DIR/ca.crt" -CAkey "$TLS_DIR/ca.key" -CAcreateserial \
+            -out "$TLS_DIR/server.crt" -days 2 -extfile "$TLS_DIR/server.ext" >/dev/null 2>&1
+          chmod 600 "$TLS_DIR/server.key" "$TLS_DIR/ca.key"
+
+          "$PG_BIN/initdb" -D "$PGDATA" -U postgres \
+            --auth-local=trust --auth-host=scram-sha-256 --encoding=UTF8 >/dev/null
+          cp "$TLS_DIR/server.crt" "$TLS_DIR/server.key" "$PGDATA/"
+          chmod 600 "$PGDATA/server.key"
+          cat >> "$PGDATA/postgresql.conf" <<EOF
+          listen_addresses = '127.0.0.1'
+          port = 55433
+          unix_socket_directories = '${PGSOCK}'
+          ssl = on
+          ssl_cert_file = 'server.crt'
+          ssl_key_file = 'server.key'
+          password_encryption = 'scram-sha-256'
+          EOF
+
+          "$PG_BIN/pg_ctl" -D "$PGDATA" -l "${RUNNER_TEMP}/postgres.log" -w start >/dev/null
+
+          DB_PASS="$(openssl rand -hex 16)"
+          echo "::add-mask::${DB_PASS}"
+          "$PG_BIN/psql" -h "$PGSOCK" -p 55433 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE vendguard_pg WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '${DB_PASS}';" >/dev/null
+          "$PG_BIN/psql" -h "$PGSOCK" -p 55433 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE DATABASE vendguard_battery OWNER vendguard_pg;" >/dev/null
+
+          DSN="pgsql:host=127.0.0.1;port=55433;dbname=vendguard_battery;user=vendguard_pg;password=${DB_PASS};sslmode=verify-full;sslrootcert=${TLS_DIR}/ca.crt"
+          echo "DATABASE_URL=${DSN}" >> "$GITHUB_ENV"
+          echo "PostgreSQL listo en 127.0.0.1:55433 con TLS verify-full"
+
+      - name: Inicializar esquema, migraciones y catálogo
+        env:
+          VENDGUARD_DEMO_HISTORY: '0'
+        run: php bin/init_cloud_db.php
+
+      - name: Ejecutar batería global
+        run: php tests/run_all.php
+
+      - name: Mostrar el registro de PostgreSQL si el trabajo falla
+        if: failure()
+        run: |
+          if [ -f "${RUNNER_TEMP}/postgres.log" ]; then
+            tail -n 80 "${RUNNER_TEMP}/postgres.log"
+          fi
