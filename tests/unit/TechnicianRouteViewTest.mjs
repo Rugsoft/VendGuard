@@ -2306,6 +2306,21 @@ console.log('\n--- Group 23: M47 shell móvil, En curso ahora, sheets y guardas 
       && /id="handover-target-tech"[\s\S]{0,260}font-size:\s*16px/.test(handoverSheetBlock)
       && /id="handover-notes"[\s\S]{0,220}font-size:\s*16px/.test(handoverSheetBlock)
       && !handoverSheetBlock.includes('height: 38px; font-size: 13px'));
+
+  let metricsScrollOptions = null;
+  const metricsVm = createRouteInstance();
+  metricsVm.$refs = { metricsPanel: { scrollIntoView: (options) => { metricsScrollOptions = options; } } };
+  metricsVm.$nextTick = (callback) => callback();
+  metricsVm.showMetricsInMore = false;
+  metricsVm.toggleMetricsInMore();
+  const metricsToggledAndScrolled = metricsVm.showMetricsInMore === true && metricsScrollOptions && metricsScrollOptions.block === 'start';
+  metricsVm.toggleMetricsInMore();
+  assert('23.16 «Mis Métricas» despliega el panel y lo trae a la vista (H-47-UI-10)',
+    metricsToggledAndScrolled
+      && metricsVm.showMetricsInMore === false
+      && routeTemplate.includes('ref="metricsPanel"')
+      && routeTemplate.includes('@click="toggleMetricsInMore"')
+      && stylesSource.includes('scroll-margin-top: 84px'));
 }
 
 // ---------------------------------------------------------------------

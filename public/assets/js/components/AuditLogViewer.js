@@ -23,6 +23,7 @@ import {
   getAuditActionGroups,
   getAuditEntityLabel
 } from '../utils/AuditActionLabels.js';
+import { formatDateTime } from '../utils/DateTimeFormat.js';
 
 export const AuditLogViewer = {
   name: 'AuditLogViewer',
@@ -148,6 +149,14 @@ export const AuditLogViewer = {
      */
     formatActionBadge(action) {
       return getAuditActionBadge(action);
+    },
+    /**
+     * Formats the immutable audit timestamp for display (H-47-UI-09).
+     * PostgreSQL TIMESTAMPTZ values with short offsets or microsecond
+     * precision are normalised by the shared formatter.
+     */
+    formatTimestamp(value) {
+      return formatDateTime(value);
     },
     formatEntityName(type, id) {
       if (type === 'TICKET') return `Avería #${id}`;
@@ -340,7 +349,7 @@ export const AuditLogViewer = {
                 #{{ ev.id }}
               </td>
               <td style="padding: 12px 16px; font-size: 12px; color: var(--color-ink); white-space: nowrap;">
-                {{ ev.timestamp }}
+                {{ formatTimestamp(ev.timestamp) }}
               </td>
               <td style="padding: 12px 16px; font-weight: 600; color: var(--color-ink);">
                 {{ formatEntityName(ev.entity_type, ev.entity_id) }}
@@ -433,7 +442,7 @@ export const AuditLogViewer = {
           <div style="padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; font-size: 13px;">
             
             <div class="vg-modal-section" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--color-neutral-bg); padding: 12px; border-radius: var(--radius-interactive);">
-              <div><strong>Marca de Tiempo:</strong> {{ selectedEvent.timestamp }}</div>
+              <div><strong>Marca de Tiempo:</strong> {{ formatTimestamp(selectedEvent.timestamp) }}</div>
               <div><strong>Entidad:</strong> {{ formatEntityName(selectedEvent.entity_type, selectedEvent.entity_id) }}</div>
               <div><strong>Acción:</strong> {{ selectedEvent.action }}</div>
               <div><strong>Actor:</strong> {{ selectedEvent.user?.name || 'Sistema' }} ({{ selectedEvent.user?.role || 'SYSTEM' }})</div>

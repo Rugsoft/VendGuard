@@ -384,6 +384,16 @@ assert('8.5 Estados de error en tokens semánticos y footer táctil >= 44px',
   historyTemplate.includes('var(--color-error-text)') &&
   historyTemplate.includes('min-height: 44px'));
 
+const spoilageTypeLabel = TechnicianMachineHistoryModal.computed.spoilageMachineLabel.call({
+  spoilageMachine: { machine_code: 'VEND-0101', machine_type: 'PERISHABLE_FOOD' }
+});
+const formattedSpoilageDate = TechnicianMachineHistoryModal.methods.formatDateTime('2026-09-14 08:40:00+00');
+assert('8.6 Las actas traducen el tipo de máquina y formatean la fecha (H-47-UI-09)',
+  spoilageTypeLabel === 'VEND-0101 · Comida Perecedera' &&
+  !formattedSpoilageDate.includes('+00') &&
+  /\d{1,2}\/\d{1,2}\/\d{2}/.test(formattedSpoilageDate),
+  JSON.stringify({ spoilageTypeLabel, formattedSpoilageDate }));
+
 // ---------------------------------------------------------------------
 // SUMMARY
 // ---------------------------------------------------------------------

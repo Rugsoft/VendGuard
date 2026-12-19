@@ -331,6 +331,13 @@ assert('7.8 El rango de fechas agrupa «a» con sus dos campos y el ID no tiene 
   auditStyles.includes('.audit-date-range') &&
   auditStyles.includes('.audit-filter-id'));
 
+const formattedAuditTimestamp = AuditLogViewer.methods.formatTimestamp('2026-12-19 07:30:21.70082+00');
+assert('7.9 La tabla y el modal formatean la marca de tiempo (H-47-UI-09)',
+  formattedAuditTimestamp !== '2026-12-19 07:30:21.70082+00' &&
+  /\d{1,2}\/\d{1,2}\/\d{2}/.test(formattedAuditTimestamp) &&
+  auditTemplate.includes('{{ formatTimestamp(ev.timestamp) }}') &&
+  auditTemplate.includes('{{ formatTimestamp(selectedEvent.timestamp) }}'));
+
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions} aserciones superadas exitosamente (100% PASS).`);
 console.log(' CONDICIÓN T-MET-13 VERIFICADA SATISFACTORIAMENTE.');

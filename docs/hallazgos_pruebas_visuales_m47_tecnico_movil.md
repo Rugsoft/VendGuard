@@ -13,8 +13,8 @@
 - **Viewports:** `360 × 800`, `1280 × 720` y `1440 × 900` (mediciones parciales).
 - **Sesiones reales probadas:** Técnico (`jordi.ruta@vendguard.internal`), Coordinador (`coordinacion@vendguard.internal`), Responsable de Sede (`SEDE-BCN-01`) y Reponedor (`lucia.repostaje@vendguard.internal`).
 - **Naturaleza:** acta de verificación manual/visual sobre la aplicación ensamblada. **No sustituye** las suites automatizadas de la rama ni la matriz de trazabilidad.
-- **Cambios en el repositorio:** ninguno durante la corrida inicial. El único efecto en la BD local fue el evento de auditoría normal (`VIEW_SERVICE_SHEET`) generado al abrir un acta A4 desde Técnico. Las correcciones de los hallazgos Alta/Media se aplicaron el 2026-12-19 (ver §3 bis); no se hicieron commits.
-- **Estado:** los 8 hallazgos Alta/Media quedan **Cerrados (2026-12-19)** tras su corrección y repetición; los 6 hallazgos Baja siguen **Abiertos**.
+- **Cambios en el repositorio:** ninguno durante la corrida inicial. El único efecto en la BD local fue el evento de auditoría normal (`VIEW_SERVICE_SHEET`) generado al abrir un acta A4 desde Técnico. Las correcciones Alta/Media se aplicaron el 2026-12-19 y se commitearon en `81f22118` (ver §3 bis); las correcciones Baja se aplicaron el 2026-12-19 (ver §3 ter).
+- **Estado:** los 14 hallazgos quedan **Cerrados (2026-12-19)** tras su corrección y repetición.
 
 > Se registran **14 hallazgos**: 1 de prioridad alta, 7 media y 6 baja. El alto es un callejón sin salida funcional en una acción principal de Coordinación. Los de prioridad media afectan legibilidad, densidad, accesibilidad táctil o coherencia visual en pantallas principales. Los de prioridad baja son pulido, formatos crudos o deuda preexistente fuera del diff de la rama.
 
@@ -32,12 +32,12 @@
 | 6 | **H-47-UI-06** | Media | Botón «Actualizar» de Preventivo Técnico por debajo del objetivo táctil | Técnico móvil | Cerrado (2026-12-19) |
 | 7 | **H-47-UI-07** | Media | Filtros de «Pistas de Auditoría» rotos a `360 × 800` | Coordinación móvil | Cerrado (2026-12-19) |
 | 8 | **H-47-UI-08** | Media | «Ver Certificado» en una máquina con inspección pendiente abre un aviso de error con «Reintentar» | Portal de Sede | Cerrado (2026-12-19) |
-| 9 | **H-47-UI-09** | Baja | Formatos crudos o inconsistentes en la interfaz | Actas APPCC, Pistas de Auditoría, Control Higiénico de Sede | Abierto |
-| 10 | **H-47-UI-10** | Baja | En «Más» del Técnico, abrir «Mis Métricas» no desplaza la vista | Técnico móvil | Abierto |
-| 11 | **H-47-UI-11** | Baja | Plurales incorrectos en Parque de Máquinas | Parque de Máquinas | Abierto |
-| 12 | **H-47-UI-12** | Baja | Detalles de shell móvil: pie tapado, selector de 12 px, topbar de 141 px y cajón que oculta el inicio | Técnico y Coordinación móvil | Abierto |
-| 13 | **H-47-UI-13** | Baja | KPIs huérfanos a `1280 px` | Preventivo / Ruta del día | Abierto |
-| 14 | **H-47-UI-14** | Baja | Reponedor conserva el lenguaje visual antiguo con emojis | RestockerView (fuera del diff de la rama) | Abierto |
+| 9 | **H-47-UI-09** | Baja | Formatos crudos o inconsistentes en la interfaz | Actas APPCC, Pistas de Auditoría, Control Higiénico de Sede | Cerrado (2026-12-19) |
+| 10 | **H-47-UI-10** | Baja | En «Más» del Técnico, abrir «Mis Métricas» no desplaza la vista | Técnico móvil | Cerrado (2026-12-19) |
+| 11 | **H-47-UI-11** | Baja | Plurales incorrectos en Parque de Máquinas | Parque de Máquinas | Cerrado (2026-12-19) |
+| 12 | **H-47-UI-12** | Baja | Detalles de shell móvil: pie tapado, selector de 12 px, topbar de 141 px y cajón que oculta el inicio | Técnico y Coordinación móvil | Cerrado (2026-12-19) |
+| 13 | **H-47-UI-13** | Baja | KPIs huérfanos a `1280 px` | Preventivo / Ruta del día | Cerrado (2026-12-19) |
+| 14 | **H-47-UI-14** | Baja | Reponedor conserva el lenguaje visual antiguo con emojis | RestockerRouteView (fuera del diff inicial de la rama) | Cerrado (2026-12-19) |
 
 **Lectura de prioridades:**
 
@@ -156,14 +156,16 @@
   - **Pistas de Auditoría:** fecha cruda `2026-12-19 07:30:21.70082+00`.
   - **Control Higiénico de Sede:** el aviso dice «Primera inspección sanitaria programada para el 2026-12-20», mientras la misma tabla usa `17/12/2026` y `01/01/2027`.
 - **Impacto:** texto técnico expuesto al usuario y formato de fecha inconsistente. No impide operar.
-- **Estado:** Abierto.
+- **Corrección (2026-12-19):** `AuditLogViewer` formatea la marca de tiempo con `formatDateTime` en la tabla y en el modal de detalle; `TechnicianMachineHistoryModal` usa el mismo formateador y traduce `machine_type` con `MACHINE_TYPE_LABELS` (`PERISHABLE_FOOD` → «Comida Perecedera»); `PdoSanitaryCertificateRepository` formatea con `formatDisplayDate` (`dd/mm/aaaa`) las fechas de los avisos sanitarios. Verificado en la repetición (§3 ter).
+- **Estado:** Cerrado (2026-12-19).
 
 ### H-47-UI-10 · Baja · En «Más» del Técnico, abrir «Mis Métricas» no desplaza la vista
 
 - **Dónde:** Técnico móvil > Más > Mis Métricas a `360 × 800`.
 - **Qué ocurre:** el panel de métricas se despliega debajo de los seis botones de «Más» sin hacer scroll; el usuario no ve un cambio inmediato y debe bajar manualmente.
 - **Impacto:** descubribilidad reducida de una acción recién pulsada.
-- **Estado:** Abierto.
+- **Corrección (2026-12-19):** «Mis Métricas» despliega el panel y lo trae a la vista con `scrollIntoView({ block: 'start' })` y `scroll-margin-top: 84px`; la ruta heredada `selectSection('metrics')` hace lo mismo. Verificado en la repetición (§3 ter).
+- **Estado:** Cerrado (2026-12-19).
 
 ### H-47-UI-11 · Baja · Plurales incorrectos en Parque de Máquinas
 
@@ -172,7 +174,8 @@
   - selector de sede: «SEDE-BCN-02 · Torre Glòries - Planta 4 Oficinas (1 máquinas)» (también en otras sedes con una sola máquina);
   - resumen: «Total: 2 máquina(s) instaladas».
 - **Impacto:** texto poco cuidado visible en la cabecera de la vista.
-- **Estado:** Abierto.
+- **Corrección (2026-12-19):** `CoordinatorFleetTab` usa `machineCountLabel` e `installedMachinesLabel` para singular y plural («1 máquina», «2 máquinas»; «1 máquina instalada», «2 máquinas instaladas»). Verificado en la repetición (§3 ter).
+- **Estado:** Cerrado (2026-12-19).
 
 ### H-47-UI-12 · Baja · Detalles de shell móvil: pie tapado, selector de 12 px, topbar de 141 px y cajón que oculta el inicio
 
@@ -181,22 +184,25 @@
   - **Técnico:** el pie de página queda tapado por la barra inferior fija (`y=724.6..800` frente a nav fija `y=743..800`); el selector de perfil del navbar mide `font-size: 12px`.
   - **Coordinación:** la topbar se apila en tres filas y ocupa `141 px`; el cajón lateral se abre con `scrollTop=111` y deja ocultos arriba «Triaje y Avisos» y parte de «Mapa Territorial»; el botón de cierre mide `41 × 36 px` y el fondo no bloquea el scroll (`body overflow: visible`).
 - **Impacto:** pulido de navegación móvil; ninguna función queda bloqueada.
-- **Estado:** Abierto.
+- **Corrección (2026-12-19):** el pie del Técnico reserva el alto de la barra fija (`.vg-app-footer--technician`), el selector de perfil pasa a `14px`, la topbar de Coordinación compacta miga y búsqueda en la primera fila y deja las acciones en una fila con scroll horizontal, el cajón reinicia su `scrollTop` al abrirse, bloquea el scroll del fondo con `body overflow: hidden`, el botón de cierre mide `44 × 44 px` y el fondo restaura el scroll al cerrarse. Verificado en la repetición (§3 ter).
+- **Estado:** Cerrado (2026-12-19).
 
 ### H-47-UI-13 · Baja · KPIs huérfanos a `1280 px`
 
 - **Dónde:** Coordinación > Preventivo y Sanitario > Semáforos; Cargas y Rutas > Ruta del día.
 - **Evidencia:** Semáforos preventivos muestra 5 tarjetas en la primera fila y una sola en la segunda; Ruta del día muestra 6 + 1.
 - **Impacto:** composición visual desequilibrada en escritorio estándar.
-- **Estado:** Abierto.
+- **Corrección (2026-12-19):** entre 1024 y 1439 px, `.vg-preventive-semaphore-grid` usa 3 columnas (2 filas de 3) y `.vg-route-planner-kpis` usa 4 columnas (4 + 3); a 1440 px conservan la rejilla auto-ajustable original. Verificado en la repetición (§3 ter).
+- **Estado:** Cerrado (2026-12-19).
 
 ### H-47-UI-14 · Baja · Reponedor conserva el lenguaje visual antiguo con emojis
 
 - **Dónde:** `RestockerView.js` (login y vista autenticada).
 - **Qué ocurre:** el login muestra «📦 Ruta de Reposición» y, ya autenticado, aparecen `🚐`, `🟡`, `❄️`, `🟢`, `🧾`, `🗺️`, `🗄️`, `⚠️`, `📋`, `🪙`, `📄`, etc. A `360 × 800` la página alcanza `4826 px` de scroll y se midieron 35 botones de menos de `36 px` de alto.
-- **Nota de alcance:** `RestockerView.js` **no está en el diff de la rama**; es deuda preexistente y no una regresión de M44–M47. Se registra porque la pasada de prueba incluyó el perfil Reponedor.
+- **Nota de alcance:** el archivo real es `RestockerRouteView.js` y **no estaba en el diff inicial de la rama**; es deuda preexistente y no una regresión de M44–M47. Se registra porque la pasada de prueba incluyó el perfil Reponedor.
 - **Impacto:** incoherencia visual con el sistema «Estudio Cálido» y con la regla de cero emojis ya aplicada a Coordinación, Sede y Técnico.
-- **Estado:** Abierto (fuera del alcance de esta rama).
+- **Corrección (2026-12-19):** `RestockerRouteView.js` queda sin emojis ni glifos decorativos (`✓`); los estados y mensajes usan texto plano con los estilos de color existentes. A `<= 640 px`, los botones de la vista tienen `min-height: 44px`. Se actualizaron las expectativas de `restocker_route_view.test.mjs` y `restocker_route_planner_view.test.mjs` y se añadió una guarda de cero emojis para la vista. Verificado en la repetición (§3 ter).
+- **Estado:** Cerrado (2026-12-19).
 
 ---
 
@@ -228,6 +234,33 @@ Se corrigieron los 8 hallazgos Alta/Media y se repitieron las pruebas visuales e
 
 ---
 
+## 3 ter. Corrección y repetición de los hallazgos Baja (2026-12-19)
+
+Se corrigieron los 6 hallazgos Baja y se repitieron las pruebas visuales en `http://127.0.0.1:8000` (pestaña incógnita, service worker y caché limpiados) y los runners Chromium de layout.
+
+| ID | Comprobación en la repetición | Resultado |
+|---|---|---|
+| H-47-UI-09 | Técnico `360 × 800` > Más > Actas APPCC por máquina (`VEND-0101`); Coordinación > Pistas de Auditoría (tabla y modal); Sede `SEDE-BCN-01` > Control Higiénico | Actas: «VEND-0101 · Comida Perecedera · 1 acta(s)» y fecha «14/9/26, 10:40»; Auditoría: «19/12/26, 8:30» en tabla y «Marca de Tiempo: 19/12/26, 8:30» en el modal; Sede: «Primera inspección sanitaria programada para el 20/12/2026.» (el payload JSON conserva el timestamp crudo) |
+| H-47-UI-10 | Técnico `360 × 800` > Más > «Mis Métricas» | `scrollY` pasa de `0` a `336` al abrir; el panel queda visible con su cabecera en `y=325` sobre `800 px` de alto, sin scroll manual |
+| H-47-UI-11 | Coordinación > Parque de Máquinas | Selector: «… (1 máquina)» y «… (2 máquinas)»; resumen: «Total: 1 máquina instalada» y «Total: 2 máquinas instaladas»; sin «máquina(s)» |
+| H-47-UI-12 | Técnico `360 × 800` (pie y selector de perfil); Coordinación `360 × 800` (topbar y cajón) | Pie: última línea de texto en `y=730`, por encima de la barra fija en `y=743`; selector de perfil `14px` (`170 × 44`). Topbar `105 px` en 2 filas (antes `141 px`), búsqueda en la primera fila y acciones en una fila con scroll (`609/329`); cajón: `scrollTop=0` en `nav` y `aside`, `body overflow: hidden`, cierre `44 × 44 px`, primer ítem en `y=70`; al cerrar se restaura `overflow` |
+| H-47-UI-13 | Coordinación `1280 × 720`: Preventivo y Sanitario > Semáforos; Cargas y Rutas > Ruta del día | Semáforos: 6 tarjetas en 2 filas de `3 + 3` (columnas de `317,66 px`); Ruta del día: 7 tarjetas en `4 + 3` (columnas de `237,25 px`) |
+| H-47-UI-14 | Reponedor `360 × 800`: login y vista autenticada | Login sin emoji («Ruta de Reposición»); vista autenticada con `0` emojis/glifos decorativos y `0` botones de menos de `36 px` (33 botones visibles, todos `>= 44 px`); sin desbordamiento horizontal; scroll total `4965 px` (antes `4826 px`, mayor por los objetivos táctiles de `44 px`) |
+
+**Checks automatizados observados tras los cambios:**
+
+- `node tests/unit/AuditLogViewerTest.mjs`, `TechnicianMachineHistoryModalTest.mjs`, `CoordinatorFleetTabTest.mjs`, `TechnicianRouteViewTest.mjs`, `CoordinatorDashboardViewTest.mjs`, `MobileShellLayoutGuardTest.mjs` (21/21; 1.21 actualizado a `14px`), `UIComponentsTest.mjs`, `TechnicianMobileZeroEmojiGuardTest.mjs`, `CoordinatorPreventiveComponentsTest.mjs`, `tests/frontend/restocker_route_view.test.mjs` (280/280, con guarda de cero emojis), `restocker_route_planner_view.test.mjs` (54/54) y `coordinator_restock_route_planner.test.mjs` (43/43): todos en verde.
+- `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`: `367/367`.
+- `node tests/Support/TechnicianMobileEstudioCalidoLayoutBrowserRunner.mjs`: `361/361`.
+- `node tests/Support/SitePortalEstudioCalidoLayoutBrowserRunner.mjs`: `335/335`.
+- `node tests/Support/RestockerSatLayoutBrowserRunner.mjs`: `22/22`; `CashCollectionLayoutBrowserRunner.mjs`: `32/32`; `RestockRoutePlannerLayoutBrowserRunner.mjs`: `38/38`.
+- `php -l src/Infrastructure/Repository/PdoSanitaryCertificateRepository.php`: sin errores de sintaxis.
+- Se corrigió una aserción obsoleta de `CoordinatorDashboardViewTest.mjs` (6.7/6.8) que aún esperaba el modal de lote vacío para una sede sin incidencias, comportamiento cerrado en H-47-UI-01.
+
+**Limitación de la repetición:** la BD local sigue con **0 incidencias activas**; no se sembraron datos. Los flujos activos del Técnico y los listados vacíos de Coordinación/Sede no se pudieron verificar con datos reales, igual que en las corridas anteriores.
+
+---
+
 ## 4. Comprobaciones que pasaron
 
 - Login de Coordinación, Técnico, Sede y Reponedor.
@@ -248,7 +281,7 @@ Se corrigieron los 8 hallazgos Alta/Media y se repitieron las pruebas visuales e
 - No se sembraron incidencias ni datos para no alterar la BD local.
 - Reintegros, Ausencias y varios listados solo se pudieron revisar en estado vacío.
 - La medición a `1440 × 900` fue parcial (comprobaciones concretas, no recorrido completo).
-- No se ejecutaron suites automatizadas en esta corrida; la validación fue manual y visual.
+- No se ejecutaron suites automatizadas en la corrida inicial; las validaciones manuales y los checks posteriores están en §3 bis y §3 ter.
 - El viewport lógico móvil se probó con ventana física de escritorio y capturas recortadas; las mediciones de layout se hicieron con `preview_debug evaluate` (`innerWidth`, `scrollWidth`, `clientWidth`, rectángulos y estilos calculados).
 
 ---

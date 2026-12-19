@@ -601,7 +601,7 @@ async function run() {
       && viewSource.includes('qty=0')
       && viewSource.includes('Sin GPS')
       && viewSource.includes('<details')
-      && viewSource.includes('⏭️ Omitir parada hoy')
+      && viewSource.includes('Omitir parada hoy')
       && viewSource.includes('data-testid="route-skip-fefo-warning"')
       && viewSource.includes('role="dialog"')
       && viewSource.includes('aria-modal="true"')

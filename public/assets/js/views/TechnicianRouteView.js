@@ -2742,10 +2742,33 @@ export const TechnicianRouteView = {
       if (section === 'metrics') {
         this.activeSection = 'more';
         this.showMetricsInMore = true;
+        this.scrollMetricsPanelIntoView();
         return;
       }
       this.showMetricsInMore = false;
       this.activeSection = ['route', 'preventive', 'van', 'more'].includes(section) ? section : 'route';
+    },
+
+    /** Expands «Mis Métricas» and brings the panel into view (H-47-UI-10). */
+    toggleMetricsInMore() {
+      this.showMetricsInMore = !this.showMetricsInMore;
+      if (this.showMetricsInMore) {
+        this.scrollMetricsPanelIntoView();
+      }
+    },
+
+    scrollMetricsPanelIntoView() {
+      const scroll = () => {
+        const panel = this.$refs && this.$refs.metricsPanel;
+        if (panel && typeof panel.scrollIntoView === 'function') {
+          panel.scrollIntoView({ block: 'start' });
+        }
+      };
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(scroll);
+      } else {
+        scroll();
+      }
     },
 
     /** Hoja contextual «Más» de la parada; cierra la de pausa (`QA-14`). */
@@ -4557,7 +4580,7 @@ export const TechnicianRouteView = {
               class="vg-btn vg-btn-secondary"
               data-testid="tech-tab-metrics"
               style="min-height: 48px; justify-content: flex-start; gap: 8px;"
-              @click="showMetricsInMore = !showMetricsInMore"
+              @click="toggleMetricsInMore"
             >
               <VgIcon name="trending-up" size="sm" />
               <span>Mis Métricas</span>
@@ -4620,7 +4643,7 @@ export const TechnicianRouteView = {
               <span>Guía rápida del técnico (A4)</span>
             </a>
           </div>
-          <div v-if="metricsPanelVisible">
+          <div v-if="metricsPanelVisible" ref="metricsPanel" class="vg-tech-metrics-panel">
             <TechnicianMetricsView />
           </div>
         </div>

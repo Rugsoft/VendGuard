@@ -19,6 +19,8 @@ import { api, ApiError } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
 import { IncidentBadge } from './IncidentBadge.js';
 import { VgIcon } from './VgIcon.js';
+import { formatDateTime as formatDateTimeValue } from '../utils/DateTimeFormat.js';
+import { MACHINE_TYPE_LABELS } from '../utils/IncidentStatusPermissions.js';
 
 export const TechnicianMachineHistoryModal = {
   name: 'TechnicianMachineHistoryModal',
@@ -254,16 +256,7 @@ export const TechnicianMachineHistoryModal = {
      * @returns {string}
      */
     formatDateTime(value) {
-      if (!value) return '—';
-      const parsed = new Date(String(value).replace(' ', 'T'));
-      if (Number.isNaN(parsed.getTime())) return String(value);
-      return parsed.toLocaleString('es-ES', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
+      return formatDateTimeValue(value);
     },
 
     handleBackdropClose() {
@@ -558,7 +551,8 @@ export const TechnicianMachineHistoryModal = {
     },
     spoilageMachineLabel() {
       const machine = this.spoilageMachine || {};
-      return [machine.machine_code, machine.machine_type].filter(Boolean).join(' · ') || 'Máquina consultada';
+      const typeLabel = MACHINE_TYPE_LABELS[machine.machine_type] || machine.machine_type;
+      return [machine.machine_code, typeLabel].filter(Boolean).join(' · ') || 'Máquina consultada';
     },
     /**
      * Header subtitle with the machine identity (falls back to the prop payload

@@ -766,6 +766,9 @@ export const CoordinatorDashboardView = {
     if (typeof this.teardownSidebarEscapeListener === 'function') {
       this.teardownSidebarEscapeListener();
     }
+    if (typeof this.unlockDrawerBodyScroll === 'function') {
+      this.unlockDrawerBodyScroll();
+    }
   },
   methods: {
     teardownSidebarEscapeListener() {
@@ -784,8 +787,39 @@ export const CoordinatorDashboardView = {
         // La preferencia visual no debe romper la navegación si el almacenamiento falla.
       }
     },
+    /** Blocks page scroll behind the mobile drawer (H-47-UI-12). */
+    lockDrawerBodyScroll() {
+      if (typeof document === 'undefined' || !document.body) return;
+      if (this._drawerBodyOverflow === undefined) {
+        this._drawerBodyOverflow = document.body.style.overflow;
+      }
+      document.body.style.overflow = 'hidden';
+    },
+    unlockDrawerBodyScroll() {
+      if (typeof document === 'undefined' || !document.body) return;
+      if (this._drawerBodyOverflow !== undefined) {
+        document.body.style.overflow = this._drawerBodyOverflow;
+        this._drawerBodyOverflow = undefined;
+      }
+    },
+    /** Opens the drawer at the top of the navigation list (H-47-UI-12). */
+    resetDrawerScroll() {
+      const reset = () => {
+        const drawer = this.$refs && this.$refs.sidebarDrawer;
+        const nav = this.$refs && this.$refs.sidebarNav;
+        if (drawer) drawer.scrollTop = 0;
+        if (nav) nav.scrollTop = 0;
+      };
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(reset);
+      } else {
+        reset();
+      }
+    },
     openMobileDrawer() {
       this.mobileDrawerOpen = true;
+      this.lockDrawerBodyScroll();
+      this.resetDrawerScroll();
       if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
         if (!this._sidebarEscapeHandler) {
           this._sidebarEscapeHandler = (event) => {
@@ -810,6 +844,7 @@ export const CoordinatorDashboardView = {
         ? options
         : !(options && options.restoreFocus === false);
       this.mobileDrawerOpen = false;
+      this.unlockDrawerBodyScroll();
       this.teardownSidebarEscapeListener();
       if (restoreFocus) {
         const trigger = this.$refs && this.$refs.mobileMenuTrigger;
@@ -826,6 +861,7 @@ export const CoordinatorDashboardView = {
     },
     handleLogout() {
       this.mobileDrawerOpen = false;
+      this.unlockDrawerBodyScroll();
       this.teardownSidebarEscapeListener();
       if (typeof this.$emit === 'function') this.$emit('logout');
     },
@@ -2370,6 +2406,7 @@ export const CoordinatorDashboardView = {
 
         <aside
           id="coord-sidebar"
+          ref="sidebarDrawer"
           class="vg-sidebar"
           :class="{ 'vg-sidebar--collapsed': sidebarCollapsed, 'vg-sidebar--mobile-open': mobileDrawerOpen }"
           aria-label="Navegación de Coordinación"
@@ -2388,7 +2425,7 @@ export const CoordinatorDashboardView = {
           </div>
 
           <div class="vg-sidebar__nav-wrap">
-            <nav class="vg-sidebar__nav" aria-label="Vistas de Coordinación">
+            <nav class="vg-sidebar__nav" ref="sidebarNav" aria-label="Vistas de Coordinación">
             <div class="vg-sidebar__group">
               <button
                 type="button"

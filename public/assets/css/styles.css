@@ -2298,7 +2298,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
     height: 44px;
     min-height: 44px;
     padding: 0 4px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   /* M46 · T-M46-08: objetivos táctiles del Portal de Sede >= 44 px en móvil. */
@@ -2451,7 +2451,7 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
     min-width: 0;
     height: 36px;
     padding: 0 8px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .vg-profile-bar__credentials {
@@ -4970,7 +4970,7 @@ input[type="date"].audit-filter-control {
     height: 44px;
     min-height: 44px;
     padding: 0 4px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .vg-navbar--technician-session [data-testid="navbar-logout"] {
@@ -5248,5 +5248,129 @@ input[type="date"].audit-filter-control {
   .audit-log-filters .vg-btn {
     flex: 1 1 100%;
     justify-content: center;
+  }
+}
+
+/* H-47-UI-09: formatos legibles aplicados en AuditLogViewer, TechnicianMachineHistoryModal y PdoSanitaryCertificateRepository */
+
+/* H-47-UI-10: «Mis Métricas» se desplaza bajo la cabecera al abrirse */
+.vg-tech-metrics-panel {
+  scroll-margin-top: 84px;
+}
+
+/* H-47-UI-12: shell móvil del Técnico y de Coordinación */
+@media (max-width: 767px) {
+  .vg-app-footer--technician {
+    padding-bottom: calc(12px + 56px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  .vg-sidebar {
+    overscroll-behavior: contain;
+  }
+
+  .vg-sidebar__brand {
+    justify-content: space-between;
+  }
+
+  .vg-sidebar__brand .vg-topbar__menu-trigger {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .vg-topbar {
+    padding: 6px 8px;
+    gap: 6px 8px;
+  }
+
+  .vg-topbar__menu-trigger {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .vg-topbar__breadcrumbs {
+    flex: 0 1 auto;
+    font-size: 12px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .vg-topbar__breadcrumbs > span:first-child,
+  .vg-topbar__breadcrumbs > span[aria-hidden="true"] {
+    display: none;
+  }
+
+  .vg-topbar__search {
+    order: 0;
+    flex: 1 1 110px;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .vg-topbar__search .vg-input {
+    min-height: 38px;
+  }
+
+  .vg-topbar__actions {
+    order: 5;
+    flex-wrap: nowrap;
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .vg-topbar__actions .vg-btn,
+  .vg-topbar__actions .vg-select {
+    flex: 0 0 auto;
+  }
+}
+
+/* H-47-UI-13: rejillas de KPIs equilibradas a 1280 px */
+.vg-preventive-semaphore-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.vg-route-planner-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .vg-preventive-semaphore-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .vg-route-planner-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* H-47-UI-14: objetivos táctiles cómodos en la vista del Reponedor */
+@media (max-width: 640px) {
+  [data-testid="restocker-route-view"] .vg-btn {
+    min-height: 44px;
   }
 }
