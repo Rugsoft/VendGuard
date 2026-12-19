@@ -223,7 +223,7 @@ Se corrigieron los 8 hallazgos Alta/Media y se repitieron las pruebas visuales e
 
 **Checks automatizados observados tras los cambios:**
 
-- `node tests/unit/AuditLogViewerTest.mjs` (44 aserciones), `SiteSanitaryComponentsTest.mjs` (106), `CoordinatorTerritorialMapTabTest.mjs` (124), `CoordinatorSparePartsTabTest.mjs` (57), `AdminUsersTabTest.mjs` (78), `TechnicianPreventiveRouteTabTest.mjs` (28), `SanitarySpoilageFrontendTest.mjs` (82), `UIComponentsTest.mjs` (72) y `MobileShellLayoutGuardTest.mjs` (21): todos en verde.
+- `node tests/unit/AuditLogViewerTest.mjs` (45 aserciones), `SiteSanitaryComponentsTest.mjs` (106), `CoordinatorTerritorialMapTabTest.mjs` (124), `CoordinatorSparePartsTabTest.mjs` (57), `AdminUsersTabTest.mjs` (78), `TechnicianPreventiveRouteTabTest.mjs` (28), `SanitarySpoilageFrontendTest.mjs` (82), `UIComponentsTest.mjs` (72) y `MobileShellLayoutGuardTest.mjs` (21): todos en verde.
 - `node tests/Support/CoordinatorEstudioCalidoLayoutBrowserRunner.mjs`: `367/367` aserciones.
 - `node tests/Support/UsageWearLayoutBrowserRunner.mjs`: `36/36`.
 - `node tests/Support/TechnicianMobileEstudioCalidoLayoutBrowserRunner.mjs`: `361/361`.
