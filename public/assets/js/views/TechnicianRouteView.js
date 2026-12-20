@@ -297,6 +297,10 @@ export const TechnicianRouteView = {
 
       // Módulo 22: contador del día y autoconsulta «Mis Horas» (RF-07, D4, Art. V.4)
       todaySummary: null,
+      // Reloj local del contador diario (RF-07.1): se ancla en cada respuesta
+      // del ciclo de jornada y avanza sin esperar otra petición.
+      shiftClockAnchorAt: 0,
+      shiftClockNow: 0,
       showMyHoursModal: false,
       myHoursLoading: false,
       myHoursError: '',
@@ -388,6 +392,21 @@ export const TechnicianRouteView = {
     /**
      * Metrics summary for route header chips.
      */
+    /** Resumen vivo del día: base del servidor más el tramo abierto desde la última respuesta. */
+    liveTodaySummary() {
+      return this.buildLiveTodaySummary(this.shiftClockNow || Date.now());
+    },
+
+    /** Contador efectivo del día que ve el técnico en la cabecera y en «Turno y jornada». */
+    todayEffectiveFormatted() {
+      return this.liveTodaySummary.effective_formatted;
+    },
+
+    /** Pausa de comida acumulada del día, también en vivo durante MEAL_BREAK. */
+    todayMealBreakFormatted() {
+      return this.liveTodaySummary.meal_break_formatted;
+    },
+
     /** Totales del mes propio que publica `GET /api/technician/shift/my-hours` (RF-07.2). */
     myHoursSummary() {
       return this.myHours?.summary || {};
@@ -866,6 +885,7 @@ export const TechnicianRouteView = {
     // 12 h sin que el técnico toque nada (`EARS 02.2` a `EARS 02.4`).
     if (typeof setInterval === 'function') {
       this._offlineClock = setInterval(() => this.refreshOfflineState(), 60 * 1000);
+      this.startShiftClock();
     }
 
     if (this.isAuthenticated) {
@@ -881,6 +901,7 @@ export const TechnicianRouteView = {
       clearInterval(this._offlineClock);
       this._offlineClock = null;
     }
+    this.stopShiftClock();
   },
   methods: {
     formatDateTime,
@@ -896,9 +917,160 @@ export const TechnicianRouteView = {
         : response;
       this.shiftStatus = data?.status || fallbackStatus;
       if (data?.today_summary && typeof data.today_summary === 'object') {
+        const receivedAt = Date.now();
         this.todaySummary = data.today_summary;
+        this.shiftClockAnchorAt = receivedAt;
+        this.shiftClockNow = receivedAt;
       }
+      this.startShiftClock();
       return data;
+    },
+
+    /** Cálculo en vivo para un instante dado, compartido por el reloj y los tests. */
+    buildLiveTodaySummary(now) {
+      const base = this.todaySummary && typeof this.todaySummary === 'object' ? this.todaySummary : null;
+      if (!base) {
+        return {
+          gross_formatted: '00h 00m',
+          meal_break_formatted: '00h 00m',
+          effective_formatted: '00h 00m'
+        };
+      }
+
+      const grossSeconds = Number(base.gross_seconds);
+      const mealSeconds = Number(base.meal_break_seconds);
+      const effectiveSeconds = Number(base.effective_seconds);
+      const hasSeconds = Number.isFinite(grossSeconds)
+        && Number.isFinite(mealSeconds)
+        && Number.isFinite(effectiveSeconds);
+
+      if (!hasSeconds) {
+        return {
+          ...base,
+          effective_formatted: base.effective_formatted || '00h 00m',
+          meal_break_formatted: base.meal_break_formatted || '00h 00m'
+        };
+      }
+
+      const delta = this.liveShiftElapsedSeconds(now);
+      const isMealBreak = this.shiftStatus === 'MEAL_BREAK';
+      const isOnShift = this.shiftStatus === 'ON_SHIFT';
+      const gross = Math.max(0, grossSeconds) + (isOnShift || isMealBreak ? delta : 0);
+      const meal = Math.max(0, mealSeconds) + (isMealBreak ? delta : 0);
+      const effective = Math.max(0, effectiveSeconds) + (isOnShift ? delta : 0);
+
+      return {
+        ...base,
+        gross_seconds: gross,
+        gross_formatted: this.formatShiftDuration(gross),
+        meal_break_seconds: meal,
+        meal_break_formatted: this.formatShiftDuration(meal),
+        effective_seconds: effective,
+        effective_formatted: this.formatShiftDuration(effective)
+      };
+    },
+
+    /** Segundos transcurridos desde la última respuesta con el turno abierto. */
+    liveShiftElapsedSeconds(now = this.shiftClockNow) {
+      if (this.shiftStatus !== 'ON_SHIFT' && this.shiftStatus !== 'MEAL_BREAK') {
+        return 0;
+      }
+
+      const anchor = Number(this.shiftClockAnchorAt);
+      const reference = Number(now);
+      if (!Number.isFinite(anchor) || !Number.isFinite(reference) || anchor <= 0) {
+        return 0;
+      }
+
+      return Math.max(0, Math.floor((reference - anchor) / 1000));
+    },
+
+    /**
+     * Milisegundos hasta que cambia el minuto visible del contador activo.
+     * Devuelve null si el turno no está abierto o no hay segundos de base.
+     */
+    msUntilShiftMinuteChange(now = Date.now()) {
+      if (this.shiftStatus !== 'ON_SHIFT' && this.shiftStatus !== 'MEAL_BREAK') {
+        return null;
+      }
+
+      const base = this.todaySummary;
+      if (!base || typeof base !== 'object') {
+        return null;
+      }
+
+      const anchor = Number(this.shiftClockAnchorAt);
+      const reference = Number(now);
+      if (!Number.isFinite(anchor) || !Number.isFinite(reference) || anchor <= 0) {
+        return null;
+      }
+
+      const activeBase = Number(
+        this.shiftStatus === 'ON_SHIFT' ? base.effective_seconds : base.meal_break_seconds
+      );
+      if (!Number.isFinite(activeBase)) {
+        return null;
+      }
+
+      const safeBase = Math.max(0, activeBase);
+      const elapsedMs = Math.max(0, reference - anchor);
+      const elapsedSeconds = Math.floor(elapsedMs / 1000);
+      const nextMinuteSeconds = (Math.floor((safeBase + elapsedSeconds) / 60) + 1) * 60;
+      const targetElapsedMs = (nextMinuteSeconds - safeBase) * 1000;
+
+      return Math.max(100, targetElapsedMs - elapsedMs);
+    },
+
+    /** Programa el próximo refresco del contador justo al cambiar el minuto mostrado. */
+    scheduleNextShiftClockTick() {
+      if (typeof setTimeout !== 'function') {
+        return;
+      }
+
+      const delay = this.msUntilShiftMinuteChange(Date.now());
+      if (delay === null) {
+        return;
+      }
+
+      const timer = setTimeout(() => {
+        this._shiftClock = null;
+        const nextNow = Date.now();
+        const previous = this.buildLiveTodaySummary(this.shiftClockNow || nextNow);
+        const current = this.buildLiveTodaySummary(nextNow);
+        if (
+          previous.effective_formatted !== current.effective_formatted
+          || previous.meal_break_formatted !== current.meal_break_formatted
+        ) {
+          this.tickShiftClock(nextNow);
+        }
+        this.scheduleNextShiftClockTick();
+      }, delay);
+      if (timer && typeof timer.unref === 'function') {
+        timer.unref();
+      }
+      this._shiftClock = timer;
+    },
+
+    /** Arranca el reloj liviano que refresca el contador cuando cambia el minuto. */
+    startShiftClock() {
+      this.stopShiftClock();
+      this.scheduleNextShiftClockTick();
+    },
+
+    /** Libera el temporizador del contador al desmontar la vista. */
+    stopShiftClock() {
+      if (this._shiftClock && typeof clearTimeout === 'function') {
+        clearTimeout(this._shiftClock);
+      }
+      this._shiftClock = null;
+    },
+
+    /** Actualiza el instante de referencia local del contador. */
+    tickShiftClock(now = Date.now()) {
+      const numericNow = Number(now);
+      if (Number.isFinite(numericNow)) {
+        this.shiftClockNow = numericNow;
+      }
     },
 
     async loadShiftStatus() {
@@ -4512,7 +4684,7 @@ export const TechnicianRouteView = {
               data-testid="btn-shift-pill"
               style="min-height: 44px; padding: 0 12px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"
               :disabled="isShiftLoading"
-              :aria-label="shiftStatus === 'MEAL_BREAK' ? 'Pausa comida' : ('En turno · ' + ((todaySummary && todaySummary.effective_formatted) || '00h 00m'))"
+              :aria-label="shiftStatus === 'MEAL_BREAK' ? 'Pausa comida' : ('En turno · ' + todayEffectiveFormatted)"
               @click="openShiftSheet"
             >
               <VgIcon :name="shiftStatus === 'MEAL_BREAK' ? 'coffee' : 'clock'" size="sm" />
@@ -4520,7 +4692,7 @@ export const TechnicianRouteView = {
               <template v-else>
                 <span class="vg-tech-shift-pill__label">En turno</span>
                 <span class="vg-tech-shift-pill__sep" aria-hidden="true">·</span>
-                <span class="vg-tech-shift-pill__time">{{ (todaySummary && todaySummary.effective_formatted) || '00h 00m' }}</span>
+                <span class="vg-tech-shift-pill__time">{{ todayEffectiveFormatted }}</span>
               </template>
             </button>
             <button
@@ -5592,11 +5764,11 @@ export const TechnicianRouteView = {
               <span style="font-family: var(--font-body); font-size: 12px; color: var(--color-ink-muted);">
                 Hoy:
                 <strong style="font-family: var(--font-display); font-size: 14px; font-weight: 500; color: var(--color-slate); font-variant-numeric: tabular-nums;">
-                  {{ (todaySummary && todaySummary.effective_formatted) || '00h 00m' }}
+                  {{ todayEffectiveFormatted }}
                 </strong>
                 efectivas ·
                 <strong style="font-family: var(--font-display); font-size: 14px; font-weight: 500; color: var(--color-slate); font-variant-numeric: tabular-nums;">
-                  {{ (todaySummary && todaySummary.meal_break_formatted) || '00h 00m' }}
+                  {{ todayMealBreakFormatted }}
                 </strong>
                 de comida
               </span>
