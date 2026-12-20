@@ -395,7 +395,7 @@ class PdoSanitaryCertificateRepository implements SanitaryCertificateRepositoryI
                 $detail = 'En cuarentena sanitaria por no conformidad higiénica o avería de frío.';
             } elseif ($sanitaryStatus === 'SEASONAL_PAUSE') {
                 $verdict = 'PAUSA_ESTACIONAL';
-                $semaphore = 'BLUE';
+                $semaphore = 'SEASONAL_PAUSE';
                 $detail = 'Dispositivo en pausa estacional programada. Sin alimentos perecederos.';
             } elseif ($certRow && $certRow['status'] === 'SUSPENDED') {
                 $verdict = 'SUSPENDIDO';
