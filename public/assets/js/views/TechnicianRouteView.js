@@ -19,6 +19,7 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { formatDateTime } from '../utils/DateTimeFormat.js';
+import { shiftClockMethods } from '../utils/ShiftClock.js';
 import { VgIcon } from '../components/VgIcon.js';
 import { IncidentBadge } from '../components/IncidentBadge.js';
 import { ModalDialog } from '../components/ModalDialog.js';
@@ -297,6 +298,10 @@ export const TechnicianRouteView = {
 
       // Módulo 22: contador del día y autoconsulta «Mis Horas» (RF-07, D4, Art. V.4)
       todaySummary: null,
+      // Reloj local del contador diario (RF-07.1): se ancla en cada respuesta
+      // del ciclo de jornada y avanza sin esperar otra petición.
+      shiftClockAnchorAt: 0,
+      shiftClockNow: 0,
       showMyHoursModal: false,
       myHoursLoading: false,
       myHoursError: '',
@@ -388,6 +393,21 @@ export const TechnicianRouteView = {
     /**
      * Metrics summary for route header chips.
      */
+    /** Resumen vivo del día: base del servidor más el tramo abierto desde la última respuesta. */
+    liveTodaySummary() {
+      return this.buildLiveTodaySummary(this.shiftClockNow || Date.now());
+    },
+
+    /** Contador efectivo del día que ve el técnico en la cabecera y en «Turno y jornada». */
+    todayEffectiveFormatted() {
+      return this.liveTodaySummary.effective_formatted;
+    },
+
+    /** Pausa de comida acumulada del día, también en vivo durante MEAL_BREAK. */
+    todayMealBreakFormatted() {
+      return this.liveTodaySummary.meal_break_formatted;
+    },
+
     /** Totales del mes propio que publica `GET /api/technician/shift/my-hours` (RF-07.2). */
     myHoursSummary() {
       return this.myHours?.summary || {};
@@ -866,6 +886,7 @@ export const TechnicianRouteView = {
     // 12 h sin que el técnico toque nada (`EARS 02.2` a `EARS 02.4`).
     if (typeof setInterval === 'function') {
       this._offlineClock = setInterval(() => this.refreshOfflineState(), 60 * 1000);
+      this.startShiftClock();
     }
 
     if (this.isAuthenticated) {
@@ -881,9 +902,11 @@ export const TechnicianRouteView = {
       clearInterval(this._offlineClock);
       this._offlineClock = null;
     }
+    this.stopShiftClock();
   },
   methods: {
     formatDateTime,
+    ...shiftClockMethods,
     /**
      * Aplica la respuesta del ciclo de jornada: estado y acumulado del día.
      *
@@ -897,7 +920,9 @@ export const TechnicianRouteView = {
       this.shiftStatus = data?.status || fallbackStatus;
       if (data?.today_summary && typeof data.today_summary === 'object') {
         this.todaySummary = data.today_summary;
+        this.anchorShiftClock();
       }
+      this.startShiftClock();
       return data;
     },
 
@@ -4512,7 +4537,7 @@ export const TechnicianRouteView = {
               data-testid="btn-shift-pill"
               style="min-height: 44px; padding: 0 12px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"
               :disabled="isShiftLoading"
-              :aria-label="shiftStatus === 'MEAL_BREAK' ? 'Pausa comida' : ('En turno · ' + ((todaySummary && todaySummary.effective_formatted) || '00h 00m'))"
+              :aria-label="shiftStatus === 'MEAL_BREAK' ? 'Pausa comida' : ('En turno · ' + todayEffectiveFormatted)"
               @click="openShiftSheet"
             >
               <VgIcon :name="shiftStatus === 'MEAL_BREAK' ? 'coffee' : 'clock'" size="sm" />
@@ -4520,7 +4545,7 @@ export const TechnicianRouteView = {
               <template v-else>
                 <span class="vg-tech-shift-pill__label">En turno</span>
                 <span class="vg-tech-shift-pill__sep" aria-hidden="true">·</span>
-                <span class="vg-tech-shift-pill__time">{{ (todaySummary && todaySummary.effective_formatted) || '00h 00m' }}</span>
+                <span class="vg-tech-shift-pill__time">{{ todayEffectiveFormatted }}</span>
               </template>
             </button>
             <button
@@ -5592,11 +5617,11 @@ export const TechnicianRouteView = {
               <span style="font-family: var(--font-body); font-size: 12px; color: var(--color-ink-muted);">
                 Hoy:
                 <strong style="font-family: var(--font-display); font-size: 14px; font-weight: 500; color: var(--color-slate); font-variant-numeric: tabular-nums;">
-                  {{ (todaySummary && todaySummary.effective_formatted) || '00h 00m' }}
+                  {{ todayEffectiveFormatted }}
                 </strong>
                 efectivas ·
                 <strong style="font-family: var(--font-display); font-size: 14px; font-weight: 500; color: var(--color-slate); font-variant-numeric: tabular-nums;">
-                  {{ (todaySummary && todaySummary.meal_break_formatted) || '00h 00m' }}
+                  {{ todayMealBreakFormatted }}
                 </strong>
                 de comida
               </span>

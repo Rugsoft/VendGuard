@@ -22,7 +22,7 @@
 'use strict';
 
 /** Nombre de caché versionado (contratos §2.2). Subirlo es lo que invalida el shell. */
-const CACHE_NAME = 'vendguard-app-shell-v46';
+const CACHE_NAME = 'vendguard-app-shell-v47';
 
 /** Prefijo de la superficie HTTP que jamás entra en caché (Art. V.4). */
 const API_PATH_PREFIX = '/api/';
@@ -74,6 +74,7 @@ const APP_SHELL_ASSETS = [
   '/assets/js/utils/UsageWearOfflineQueue.js',
   '/assets/js/utils/RestockVisitOfflineQueue.js',
   '/assets/js/utils/RestockRouteOverrideOfflineQueue.js',
+  '/assets/js/utils/ShiftClock.js',
   '/assets/js/utils/CashCollectionOfflineQueue.js',
   '/assets/js/utils/RestockerIncidentOfflineQueue.js',
   '/assets/js/utils/SuggestionFormat.js',

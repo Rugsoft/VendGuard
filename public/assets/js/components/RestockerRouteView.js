@@ -65,6 +65,7 @@ import {
 } from '../utils/UsageWearOfflineQueue.js';
 import { previewDexFile, readDexFileText, DEX_PREVIEW_ROLES } from '../utils/EvaDtsClientPreview.js';
 import { formatDateTime } from '../utils/DateTimeFormat.js';
+import { shiftClockMethods } from '../utils/ShiftClock.js';
 
 const HYGIENE_ITEMS = [
   { key: 'coffee_grounds_emptied', label: 'Cajón de posos vaciado', scope: 'hot' },
@@ -411,6 +412,10 @@ export const RestockerRouteView = {
       shiftStatus: 'OFF_SHIFT',
       activeShiftId: null,
       todaySummary: null,
+      // Reloj local del contador diario (RF-04.3): se ancla en cada respuesta
+      // del ciclo de jornada y avanza sin esperar otra petición.
+      shiftClockAnchorAt: 0,
+      shiftClockNow: 0,
       isShiftLoading: false,
       shiftError: '',
       feedbackMessage: '',
@@ -463,11 +468,17 @@ export const RestockerRouteView = {
       if (this.shiftStatus === 'MEAL_BREAK') return 'Pausa comida';
       return 'Fuera de turno';
     },
-    todayEffectiveFormatted() {
-      return this.todaySummary?.effective_formatted || '00h 00m';
+    /** Resumen vivo del día: base del servidor más el tramo abierto desde la última respuesta. */
+    liveTodaySummary() {
+      return this.buildLiveTodaySummary(this.shiftClockNow || Date.now());
     },
+    /** Contador efectivo del día que ve el reponedor en la barra de jornada. */
+    todayEffectiveFormatted() {
+      return this.liveTodaySummary.effective_formatted;
+    },
+    /** Pausa de comida acumulada del día, también en vivo durante MEAL_BREAK. */
     todayMealFormatted() {
-      return this.todaySummary?.meal_break_formatted || '00h 00m';
+      return this.liveTodaySummary.meal_break_formatted;
     },
     myHoursSummary() {
       return this.myHours?.summary || {};
@@ -797,9 +808,11 @@ export const RestockerRouteView = {
     if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function' && this.dexKeydownHandler) {
       document.removeEventListener('keydown', this.dexKeydownHandler);
     }
+    this.stopShiftClock();
   },
   methods: {
     formatDateTime,
+    ...shiftClockMethods,
 
     /**
      * Acceso del reponedor (RF-04.1). El rol se comprueba en el cliente y el
@@ -1398,9 +1411,12 @@ export const RestockerRouteView = {
       if (data?.active_shift_id) {
         this.activeShiftId = data.active_shift_id;
       }
+      let receivedAt = null;
       if (data?.today_summary && typeof data.today_summary === 'object') {
+        receivedAt = Date.now();
         this.todaySummary = data.today_summary;
       } else if (typeof data?.today_effective_seconds === 'number') {
+        receivedAt = Date.now();
         const seconds = Math.max(0, data.today_effective_seconds);
         this.todaySummary = {
           ...(this.todaySummary || {}),
@@ -1408,6 +1424,10 @@ export const RestockerRouteView = {
           effective_formatted: this.formatDuration(seconds)
         };
       }
+      if (receivedAt !== null) {
+        this.anchorShiftClock(receivedAt);
+      }
+      this.startShiftClock();
       return data;
     },
 
@@ -4233,8 +4253,11 @@ export const RestockerRouteView = {
       this.showCashReceiptModal = false;
       this.cashReceipt = {};
       this.clearVisitPhoto();
+      this.stopShiftClock();
       this.shiftStatus = 'OFF_SHIFT';
       this.todaySummary = null;
+      this.shiftClockAnchorAt = 0;
+      this.shiftClockNow = 0;
     }
   },
   template: `
