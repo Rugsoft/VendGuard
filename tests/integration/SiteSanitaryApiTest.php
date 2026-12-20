@@ -287,7 +287,27 @@ foreach ($globalQData['machines_breakdown'] ?? [] as $mb) {
         break;
     }
 }
-$assert("6.4 VEND-0101 aparece en breakdown con quarantine=true", $quarantineMachine !== null && ($quarantineMachine['quarantine'] ?? false) === true);// =========================================================================
+$assert("6.4 VEND-0101 aparece en breakdown con quarantine=true", $quarantineMachine !== null && ($quarantineMachine['quarantine'] ?? false) === true);
+
+// Verificar contrato SEASONAL_PAUSE (no 'BLUE') en el semáforo de sede
+$settingsRepo->updateSanitaryStatus($machine2->getId(), 'SEASONAL_PAUSE');
+$reqStatusPause = new Request('GET', '/api/site/sanitary-status', [], [], ['Authorization' => 'Bearer ' . $siteToken]);
+$resStatusPause = $router->dispatch($reqStatusPause);
+$pauseData = json_decode($resStatusPause->getBody(), true)['data'] ?? [];
+$pauseMachine = null;
+foreach ($pauseData['machines'] ?? [] as $pm) {
+    if (($pm['code'] ?? '') === 'VEND-0102') {
+        $pauseMachine = $pm;
+        break;
+    }
+}
+$assert(
+    "6.5 VEND-0102 en SEASONAL_PAUSE devuelve semaphore='SEASONAL_PAUSE' (no 'BLUE')",
+    $pauseMachine !== null && ($pauseMachine['semaphore'] ?? '') === 'SEASONAL_PAUSE' && ($pauseMachine['semaphore'] ?? '') !== 'BLUE',
+    'Obtenido: ' . json_encode($pauseMachine['semaphore'] ?? null)
+);
+
+// =========================================================================
 // BLOQUE 7: La cabecera X-Site-Code está retirada (hallazgo S-4)
 // =========================================================================
 

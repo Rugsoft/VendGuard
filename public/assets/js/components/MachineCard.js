@@ -341,7 +341,7 @@ export const MachineCard = {
             marginBottom: '14px'
           }"
         >
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
             <span
               class="vg-num"
               :style="{
@@ -421,14 +421,14 @@ export const MachineCard = {
             marginBottom: '14px'
           }"
         >
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
             <span
               class="vg-num"
               style="font-family: var(--font-body); font-size: 11px; font-weight: 700; color: var(--color-ink);"
             >
               Ticket #{{ activeIncident.ticket_code }}
             </span>
-            <div style="display: flex; gap: 4px;">
+            <div style="display: flex; flex-wrap: wrap; max-width: 100%; gap: 4px;">
               <IncidentBadge
                 v-if="activeIncident.urgency"
                 :value="activeIncident.urgency"
@@ -469,7 +469,7 @@ export const MachineCard = {
           v-else-if="hasActiveIncident && isUnderWarranty"
           style="background-color: var(--color-success-bg); border: 1px solid var(--color-success-border); border-radius: var(--radius-interactive); padding: 10px; margin-bottom: 14px;"
         >
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
             <span
               class="vg-num"
               style="font-family: var(--font-body); font-size: 11px; font-weight: 700; color: var(--color-success-text);"

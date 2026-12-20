@@ -349,6 +349,12 @@ assert('4.5 La recarga reutiliza el canal autenticado de la sede y no inventa en
   portalSource.includes('api.locations.getMachines(this.location.site_code)'),
   'La recarga debe hacerlo por el endpoint oficial del parque de máquinas.');
 
+const ticketHeaderWrapCount = (cardTemplate.match(/justify-content:\s*space-between;\s*flex-wrap:\s*wrap;/g) || []).length;
+assert('4.6 Las cabeceras de ticket y el contenedor de badges permiten flex-wrap para evitar desborde a 1280px',
+  ticketHeaderWrapCount >= 3
+    && /display:\s*flex;\s*flex-wrap:\s*wrap;\s*max-width:\s*100%;\s*gap:\s*4px;/.test(cardTemplate),
+  `Cabeceras con flex-wrap encontradas: ${ticketHeaderWrapCount}`);
+
 // RESUMEN DE EJECUCIÓN
 console.log('\n======================================================================');
 console.log(` Total Aserciones: ${assertions} | Exitosas: ${assertions - failures} | Fallidas: ${failures}`);
