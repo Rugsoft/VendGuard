@@ -523,7 +523,7 @@ console.log('\n--- 6. App Shell v37 y precache de la consola (Art. IV) ---');
 const swSource = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
 assert(
   '6.1 El App Shell sube a v39 y precachea la cola de desgaste',
-  /const CACHE_NAME = 'vendguard-app-shell-v46'/.test(swSource)
+  /const CACHE_NAME = 'vendguard-app-shell-v47'/.test(swSource)
     && swSource.includes("'/assets/js/utils/UsageWearOfflineQueue.js'")
 );
 assert(

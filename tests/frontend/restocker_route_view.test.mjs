@@ -230,6 +230,135 @@ assert('loadShiftStatus() consulta la ruta compartida del turno', requestedUrls[
 assert('loadShiftStatus() refresca el contador con today_summary', routeVm.todayEffectiveFormatted === '02h 30m');
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 2 bis. Contador diario en vivo (RF-04.3)
+// ─────────────────────────────────────────────────────────────────────────────
+const liveSummary = {
+  date: '2026-10-25',
+  sessions_count: 1,
+  gross_seconds: 14400,
+  gross_formatted: '04h 00m',
+  meal_break_seconds: 1800,
+  meal_break_formatted: '00h 30m',
+  effective_seconds: 12600,
+  effective_formatted: '03h 30m'
+};
+
+const originalDateNow = Date.now;
+let fakeNow = 1760000000000;
+Date.now = () => fakeNow;
+const liveVm = buildVm();
+try {
+  liveVm.applyShiftResponse({ status: 'ON_SHIFT', today_summary: liveSummary }, 'OFF_SHIFT');
+  assert(
+    'El contador en vivo del reponedor parte del acumulado del servidor',
+    liveVm.todayEffectiveFormatted === '03h 30m' && liveVm.todayMealFormatted === '00h 30m',
+    `${liveVm.todayEffectiveFormatted} · ${liveVm.todayMealFormatted}`
+  );
+
+  fakeNow += 65 * 1000;
+  liveVm.tickShiftClock();
+  assert(
+    'El contador del reponedor suma los minutos trabajados sin nueva petición',
+    liveVm.todayEffectiveFormatted === '03h 31m',
+    liveVm.todayEffectiveFormatted
+  );
+  assert(
+    'En turno la pausa de comida del reponedor permanece congelada',
+    liveVm.todayMealFormatted === '00h 30m',
+    liveVm.todayMealFormatted
+  );
+
+  liveVm.applyShiftResponse({ status: 'MEAL_BREAK', today_summary: liveSummary }, 'ON_SHIFT');
+  fakeNow += 65 * 1000;
+  liveVm.tickShiftClock();
+  assert(
+    'En pausa de comida el tiempo efectivo del reponedor se congela',
+    liveVm.todayEffectiveFormatted === '03h 30m',
+    liveVm.todayEffectiveFormatted
+  );
+  assert(
+    'En pausa de comida el contador de comida del reponedor avanza en vivo',
+    liveVm.todayMealFormatted === '00h 31m',
+    liveVm.todayMealFormatted
+  );
+
+  liveVm.applyShiftResponse({ status: 'OFF_SHIFT', today_summary: liveSummary }, 'OFF_SHIFT');
+  fakeNow += 120 * 1000;
+  liveVm.tickShiftClock();
+  assert(
+    'Fuera de turno el contador del reponedor no avanza',
+    liveVm.todayEffectiveFormatted === '03h 30m' && liveVm.todayMealFormatted === '00h 30m',
+    `${liveVm.todayEffectiveFormatted} · ${liveVm.todayMealFormatted}`
+  );
+} finally {
+  liveVm.stopShiftClock();
+  Date.now = originalDateNow;
+}
+
+const originalSetTimeout = globalThis.setTimeout;
+const originalClearTimeout = globalThis.clearTimeout;
+let timeoutCallback = null;
+let timeoutMs = null;
+let clearedTimer = null;
+globalThis.setTimeout = (callback, ms) => {
+  timeoutCallback = callback;
+  timeoutMs = ms;
+  return 777;
+};
+globalThis.clearTimeout = (id) => {
+  clearedTimer = id;
+};
+Date.now = () => 1760000000000;
+try {
+  const timerVm = buildVm();
+  timerVm.applyShiftResponse({ status: 'ON_SHIFT', today_summary: liveSummary }, 'OFF_SHIFT');
+  assert(
+    'El contador del reponedor programa una actualización al cambiar el minuto, sin intervalo de un segundo',
+    typeof timeoutCallback === 'function' && timeoutMs === 60000
+      && !viewSource.includes('setInterval(() => this.tickShiftClock()'),
+    `callback=${typeof timeoutCallback} ms=${timeoutMs}`
+  );
+
+  Date.now = () => 1760000060000;
+  timeoutCallback();
+  assert(
+    'Al cambiar el minuto el reloj del reponedor actualiza el contador y reprograma el siguiente',
+    timerVm.todayEffectiveFormatted === '03h 31m'
+      && typeof timeoutCallback === 'function' && timeoutMs === 60000,
+    `${timerVm.todayEffectiveFormatted} · ms=${timeoutMs}`
+  );
+
+  const offsetVm = buildVm();
+  offsetVm.applyShiftResponse(
+    {
+      status: 'ON_SHIFT',
+      today_summary: { ...liveSummary, effective_seconds: 12630, effective_formatted: '03h 30m' }
+    },
+    'OFF_SHIFT'
+  );
+  assert(
+    'El reloj del reponedor espera solo hasta el próximo minuto visible (30 s si el acumulado va a mitad de minuto)',
+    timeoutMs === 30000,
+    `ms=${timeoutMs}`
+  );
+
+  timerVm.stopShiftClock();
+  assert('stopShiftClock limpia el temporizador del turno del reponedor', clearedTimer === 777);
+
+  const unmountVm = buildVm();
+  unmountVm._shiftClock = 888;
+  RestockerRouteView.beforeUnmount.call(unmountVm);
+  assert(
+    'beforeUnmount limpia el temporizador del turno del reponedor',
+    clearedTimer === 888 && unmountVm._shiftClock === null
+  );
+} finally {
+  Date.now = originalDateNow;
+  globalThis.setTimeout = originalSetTimeout;
+  globalThis.clearTimeout = originalClearTimeout;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // 3. Ciclo de jornada y cierre directo (RF-04.2, D1)
 // ─────────────────────────────────────────────────────────────────────────────
 const posts = [];
@@ -410,6 +539,13 @@ assert('La vista no consume la ruta SAT', !viewSource.includes('/technician/my-r
 assert('El estado base de ruta está presente con el copy vigente', viewSource.includes('data-testid="restocker-route-base"') && viewSource.includes('aparecerán aquí cuando coordinación las asigne') && !viewSource.includes('Features 24, 26 y 27'));
 assert('«Mis Horas» es un modal de solo lectura con sus insignias', viewSource.includes('data-testid="modal-my-hours"') && viewSource.includes('Cierre forzado') && viewSource.includes('Ajustado por Coordinación'));
 assert('El contador diario y su acceso están en la barra', viewSource.includes('data-testid="restocker-today-summary"') && viewSource.includes('data-testid="btn-open-my-hours"'));
+assert(
+  'El contador diario del reponedor usa el resumen vivo con reloj local',
+  viewSource.includes('todayEffectiveFormatted') &&
+    viewSource.includes('todayMealFormatted') &&
+    viewSource.includes('liveTodaySummary') &&
+    viewSource.includes('this.stopShiftClock()')
+);
 
 const styleBlocks = templateBlock;
 assert(
@@ -1754,7 +1890,7 @@ assert(
   readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
     .includes('/assets/js/utils/CashCollectionOfflineQueue.js')
     && readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
-      .includes('vendguard-app-shell-v46')
+      .includes('vendguard-app-shell-v47')
 );
 assert(
   'La vista completa no expone ninguna de las cinco claves del Arqueo Ciego',
@@ -1907,7 +2043,7 @@ assert(
   readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
     .includes('/assets/js/utils/RestockerIncidentOfflineQueue.js')
     && readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
-      .includes('vendguard-app-shell-v46')
+      .includes('vendguard-app-shell-v47')
 );
 assert(
   'El cliente API expone inicio, resolución, escalado y volcado de conflicto L1',
