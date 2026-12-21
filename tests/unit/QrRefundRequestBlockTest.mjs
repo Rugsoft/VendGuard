@@ -101,6 +101,30 @@ async function runTests() {
       && Object.hasOwn(QrRefundRequestBlock.computed, 'bizumValid')
       && Object.hasOwn(QrRefundRequestBlock.computed, 'ibanValid'));
   assert('The handover option is conditional on physical reception', QrRefundRequestBlock.template.includes('hasPhysicalReception'));
+  assert('The refund block registers VgIcon and builds the method selector as a touch radiogroup (QA-13)',
+    QrRefundRequestBlock.components?.VgIcon !== undefined
+      && QrRefundRequestBlock.template.includes('<fieldset')
+      && QrRefundRequestBlock.template.includes('id="refund-compensation-method"')
+      && QrRefundRequestBlock.template.includes('role="radiogroup"')
+      && QrRefundRequestBlock.template.includes('data-testid="refund-compensation-method"')
+      && QrRefundRequestBlock.template.includes('<legend')
+      && QrRefundRequestBlock.template.includes('class="vg-public-method-group"')
+      && QrRefundRequestBlock.template.includes('class="vg-public-method-option"')
+      && QrRefundRequestBlock.template.includes('type="radio"')
+      && QrRefundRequestBlock.template.includes('name="refund-compensation-method"')
+      && QrRefundRequestBlock.template.includes('v-model="compensationMethod"')
+      && QrRefundRequestBlock.template.includes('@change="publishClaim"')
+      && QrRefundRequestBlock.template.includes('class="sr-only"')
+      && !QrRefundRequestBlock.template.includes('<select'));
+  assert('The refund block adopts Estudio Calido tokens, .vg-input fields and aria-describedby',
+    QrRefundRequestBlock.template.includes('vg-public-refund-block')
+      && QrRefundRequestBlock.template.includes('vg-input')
+      && QrRefundRequestBlock.template.includes('aria-describedby=')
+      && QrRefundRequestBlock.template.includes('data-testid="refund-claimed-amount"')
+      && QrRefundRequestBlock.template.includes('data-testid="refund-bizum-phone"')
+      && QrRefundRequestBlock.template.includes('data-testid="refund-iban"')
+      && !QrRefundRequestBlock.template.includes('form-control')
+      && !QrRefundRequestBlock.template.includes('form-label'));
 
   const view = createView();
   let capturedPayload = null;

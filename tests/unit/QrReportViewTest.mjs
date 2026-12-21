@@ -454,6 +454,385 @@ async function runTests() {
   storageMock.removeItem('vendguard_session');
 
   // =====================================================================
+  // CASO 7: Rediseño «Estudio Cálido» de QrReportView (M49 · T-M49-04)
+  // =====================================================================
+  console.log('\n--- Caso 7: Rediseño Estudio Cálido (Q1, Q2, Q4, Q5, QA-14, QA-17) ---');
+
+  function createQrView(overrides = {}) {
+    const instance = {
+      ...QrReportView.data(),
+      code: 'VEND-0101',
+      site: 'SEDE-BCN-01',
+      machine: { code: 'VEND-0101', model: 'Sanden Vendo G-Drink', machine_type: 'PERISHABLE_FOOD' },
+      location: mockLocation,
+      $emit: () => {},
+      ...overrides
+    };
+    Object.assign(instance, QrReportView.methods);
+    for (const [key, getter] of Object.entries(QrReportView.computed)) {
+      Object.defineProperty(instance, key, { get: getter });
+    }
+    return instance;
+  }
+
+  assert('7.1 QrReportView registra VgIcon junto a los componentes públicos existentes',
+    QrReportView.components?.VgIcon !== undefined &&
+    QrReportView.components?.QrInactiveMachineNotice !== undefined &&
+    QrReportView.components?.QrRefundRequestBlock !== undefined &&
+    QrReportView.components?.QrSanitaryQuarantineModal !== undefined &&
+    QrReportView.components?.QrSeasonalPauseNotice !== undefined);
+
+  assert('7.2 La vista adopta la cáscara .vg-public-shell, skeleton y spinner tokenizados',
+    QrReportView.template.includes('vg-public-shell') &&
+    QrReportView.template.includes('vg-public-header') &&
+    QrReportView.template.includes('vg-public-main') &&
+    QrReportView.template.includes('vg-public-footer') &&
+    QrReportView.template.includes('data-testid="loading-state"') &&
+    QrReportView.template.includes('vg-public-skeleton') &&
+    QrReportView.template.includes('vg-public-spinner'));
+
+  const emojisInQrTemplate = (QrReportView.template.match(/\p{Extended_Pictographic}/gu) || [])
+    .filter((character) => character !== '\u00A9');
+  assert('7.3 El template elimina emojis (salvo © legal) y hex legados',
+    emojisInQrTemplate.length === 0 &&
+    !/#c8cfda|#f9fafb|#2560ff/i.test(QrReportView.template),
+    emojisInQrTemplate.join(' '));
+
+  assert('7.4 El chip de máquina usa MACHINE_TYPE_VG_ICONS, VgIcon lock/map-pin y estado bloqueado accesible',
+    QrReportView.template.includes('machine-locked-chip') &&
+    QrReportView.template.includes('machineTypeIcon') &&
+    QrReportView.template.includes('<VgIcon name="lock"') &&
+    QrReportView.template.includes('<VgIcon name="map-pin"') &&
+    QrReportView.template.includes('Bloqueada en selección'));
+
+  assert('7.5 El selector de categoría es un radiogroup táctil con VgIcon y aviso sanitario en perecederos (QA-13, A3)',
+    QrReportView.template.includes('<fieldset') &&
+    QrReportView.template.includes('role="radiogroup"') &&
+    QrReportView.template.includes('id="category-select"') &&
+    QrReportView.template.includes('data-testid="category-select"') &&
+    QrReportView.template.includes('vg-public-radio-option') &&
+    QrReportView.template.includes('name="incident-category"') &&
+    QrReportView.template.includes('v-model="category"') &&
+    QrReportView.template.includes('cat.vgIcon') &&
+    QrReportView.template.includes('Prioridad sanitaria') &&
+    !QrReportView.template.includes('<select'));
+
+  let alertCalls = 0;
+  const previousAlert = globalThis.alert;
+  globalThis.alert = () => { alertCalls++; };
+
+  const originalCreateObjectURL = URL.createObjectURL;
+  const originalRevokeObjectURL = URL.revokeObjectURL;
+  const revokedUrls = [];
+  URL.createObjectURL = (file) => `blob:test/${file.name}`;
+  URL.revokeObjectURL = (url) => { revokedUrls.push(url); };
+
+  const photoView = createQrView();
+  const oversizedEvent = {
+    target: {
+      value: 'C:\\fakepath\\grande.jpg',
+      files: [{ name: 'grande.jpg', size: 6 * 1024 * 1024, type: 'image/jpeg' }]
+    }
+  };
+  photoView.handlePhotoChange(oversizedEvent);
+  assert('7.6 Una foto mayor de 5 MB fija photoError inline, limpia el input y no llama a window.alert (QA-17)',
+    photoView.photoError === 'La fotografía no debe superar los 5 MB de tamaño.' &&
+    oversizedEvent.target.value === '' &&
+    alertCalls === 0);
+
+  const invalidTypeEvent = {
+    target: {
+      value: 'C:\\fakepath\\doc.pdf',
+      files: [{ name: 'doc.pdf', size: 1000, type: 'application/pdf' }]
+    }
+  };
+  photoView.handlePhotoChange(invalidTypeEvent);
+  assert('7.7 Un tipo de archivo no permitido fija photoError y limpia el input (QA-17)',
+    photoView.photoError === 'Formato no válido. Usa JPG, PNG o WebP.' &&
+    invalidTypeEvent.target.value === '' &&
+    photoView.photoFile === null);
+
+  assert('7.8 El template renderiza photoError con role=alert y aria-describedby en el input de foto',
+    QrReportView.template.includes('photoError') &&
+    QrReportView.template.includes('id="photo-error"') &&
+    QrReportView.template.includes('aria-describedby="photo-error"') &&
+    QrReportView.template.includes('role="alert"'));
+
+  const previewView = createQrView();
+  const firstPhoto = { name: 'uno.jpg', size: 1024, type: 'image/jpeg' };
+  previewView.handlePhotoChange({ target: { value: 'uno.jpg', files: [firstPhoto] } });
+  const firstPreviewUrl = previewView.photoPreviewUrl;
+  const secondPhoto = { name: 'dos.png', size: 2048, type: 'image/png' };
+  previewView.handlePhotoChange({ target: { value: 'dos.png', files: [secondPhoto] } });
+  assert('7.9 Reemplazar la foto revoca la vista previa anterior y limpia photoError',
+    Boolean(firstPreviewUrl) &&
+    revokedUrls.includes(firstPreviewUrl) &&
+    previewView.photoPreviewUrl === 'blob:test/dos.png' &&
+    previewView.photoError === '');
+
+  const secondPreviewUrl = previewView.photoPreviewUrl;
+  if (typeof previewView.clearPhoto === 'function') previewView.clearPhoto();
+  assert('7.10 clearPhoto revoca la vista previa y limpia archivo, URL y error',
+    revokedUrls.includes(secondPreviewUrl) &&
+    previewView.photoFile === null &&
+    previewView.photoPreviewUrl === null &&
+    previewView.photoError === '');
+
+  const thirdPhoto = { name: 'tres.webp', size: 512, type: 'image/webp' };
+  previewView.handlePhotoChange({ target: { value: 'tres.webp', files: [thirdPhoto] } });
+  const thirdPreviewUrl = previewView.photoPreviewUrl;
+  const unmountHook = QrReportView.beforeUnmount || previewView.beforeUnmount;
+  if (typeof unmountHook === 'function') unmountHook.call(previewView);
+  assert('7.11 beforeUnmount revoca la vista previa pendiente',
+    revokedUrls.includes(thirdPreviewUrl));
+
+  URL.createObjectURL = originalCreateObjectURL;
+  URL.revokeObjectURL = originalRevokeObjectURL;
+  if (previousAlert === undefined) {
+    delete globalThis.alert;
+  } else {
+    globalThis.alert = previousAlert;
+  }
+
+  const precedencePayloads = [];
+  api.qr.report = async (payload) => {
+    precedencePayloads.push(payload);
+    return {
+      success: true,
+      data: {
+        ticket_code: 'INC-2026-0201',
+        status: 'REGISTERED',
+        merged: false,
+        refund: { claimed_amount: 2.5, pickup_pin: '4821', tracking_url: '/?track=abc' }
+      }
+    };
+  };
+
+  const refundView = createQrView({
+    description: 'La máquina retuvo dos euros y no dio producto.',
+    reporterName: 'Valor Oculto',
+    reporterPhone: '999888777',
+    reporterEmail: '',
+    refundClaim: {
+      refund_requested: true,
+      claimed_amount: 2.5,
+      contact_name: 'Laura Sanitaria',
+      contact_phone: '611222333',
+      compensation_method: 'BIZUM',
+      bizum_phone: '600111222',
+      iban: '',
+      product_attempted: ''
+    },
+    refundClaimValid: true
+  });
+  await refundView.submitReport();
+  assert('7.12 Con devolución, contact_name/contact_phone visibles prevalecen sobre reporterName/reporterPhone ocultos (Q1, QA-14)',
+    precedencePayloads.length === 1 &&
+    precedencePayloads[0].reporter_name === 'Laura Sanitaria' &&
+    precedencePayloads[0].reporter_phone === '611222333' &&
+    precedencePayloads[0].contact_name === 'Laura Sanitaria' &&
+    precedencePayloads[0].contact_phone === '611222333' &&
+    !Object.prototype.hasOwnProperty.call(precedencePayloads[0], 'reporter_email'));
+
+  const emailInContactView = createQrView({
+    description: 'La máquina retuvo dos euros y no dio producto.',
+    reporterName: 'Valor Oculto',
+    reporterPhone: '999888777',
+    reporterEmail: '',
+    refundClaim: {
+      refund_requested: true,
+      claimed_amount: 2.5,
+      contact_name: 'Laura Sanitaria',
+      contact_phone: 'laura@correo.es',
+      compensation_method: 'BIZUM',
+      bizum_phone: '600111222',
+      iban: '',
+      product_attempted: ''
+    },
+    refundClaimValid: true
+  });
+  await emailInContactView.submitReport();
+  assert('7.13 Si contact_phone trae un correo, reporter_phone viaja null y reporter_email no se autorrellena (Q1, QA-14)',
+    precedencePayloads.length === 2 &&
+    precedencePayloads[1].reporter_phone === null &&
+    !Object.prototype.hasOwnProperty.call(precedencePayloads[1], 'reporter_email'));
+
+  const nonRefundView = createQrView({
+    description: 'La máquina no enfría y los yogures están templados.',
+    reporterName: 'Ciudadano Normal',
+    reporterPhone: '655443322'
+  });
+  await nonRefundView.submitReport();
+  assert('7.14 Sin devolución, los campos de contacto normales siguen viajando (Q1)',
+    precedencePayloads.length === 3 &&
+    precedencePayloads[2].reporter_name === 'Ciudadano Normal' &&
+    precedencePayloads[2].reporter_phone === '655443322');
+
+  assert('7.15 Los datos de contacto se pliegan en .vg-public-details y se ocultan si hay devolución',
+    QrReportView.template.includes('vg-public-details') &&
+    QrReportView.template.includes('v-if="!refundRequested"') &&
+    QrReportView.template.includes('reporter-name-input') &&
+    QrReportView.template.includes('reporter-phone-input') &&
+    QrReportView.template.includes('reporter-email-input') &&
+    QrReportView.template.includes('Tu correo no se publica.'));
+
+  const helperView = createQrView();
+  assert('7.16 isEmailLike reconoce correos y descarta teléfonos (helper compartido)',
+    typeof helperView.isEmailLike === 'function' &&
+    helperView.isEmailLike(' laura@correo.es ') === true &&
+    helperView.isEmailLike('611222333') === false &&
+    helperView.isEmailLike('') === false);
+
+  assert('7.17 machineTypeIcon resuelve el icono VgIcon por tipo de máquina con fallback package',
+    (() => {
+      const machineIconView = createQrView({
+        machine: { code: 'VEND-0101', model: 'Sanden', machine_type: 'PERISHABLE_FOOD' }
+      });
+      const unknownIconView = createQrView({
+        machine: { code: 'VEND-0101', model: 'Sanden', machine_type: 'UNKNOWN_TYPE' }
+      });
+      return machineIconView.machineTypeIcon === 'snowflake' && unknownIconView.machineTypeIcon === 'package';
+    })());
+
+  const transientCases = [
+    { label: 'status 0', error: Object.assign(new Error('Sin conexión'), { status: 0 }) },
+    { label: 'status 503', error: Object.assign(new Error('Servicio no disponible'), { status: 503 }) },
+    { label: 'REQUEST_TIMEOUT', error: Object.assign(new Error('Tiempo agotado'), { code: 'REQUEST_TIMEOUT' }) },
+    { label: 'NETWORK_ERROR', error: Object.assign(new Error('Fallo de red'), { code: 'NETWORK_ERROR' }) }
+  ];
+  const transientResults = [];
+  for (const transientCase of transientCases) {
+    api.qr.scan = async () => { throw transientCase.error; };
+    const transientView = createQrView({ code: 'VEND-0101' });
+    await transientView.resolveMachine();
+    transientResults.push(transientView.statusMode);
+  }
+  assert('7.18 Los fallos transitorios se clasifican como LOAD_ERROR (Q2)',
+    transientResults.every((mode) => mode === 'LOAD_ERROR'),
+    transientResults.join(', '));
+
+  api.qr.scan = async () => { throw Object.assign(new Error('No encontrada'), { status: 404 }); };
+  const notFound404View = createQrView({ code: 'VEND-9999' });
+  await notFound404View.resolveMachine();
+  assert('7.19 Un 404 se clasifica como NOT_FOUND (Q2)', notFound404View.statusMode === 'NOT_FOUND');
+
+  assert('7.20 El template muestra LOAD_ERROR con Reintentar y salida a portada, y NOT_FOUND con tel: primario',
+    QrReportView.template.includes('No pudimos conectar con el servicio') &&
+    QrReportView.template.includes('Reintentar') &&
+    QrReportView.template.includes('@click="resolveMachine"') &&
+    QrReportView.template.includes("'tel:' + location.contact_phone") &&
+    QrReportView.template.includes('Ir a la portada de VendGuard'));
+
+  assert('7.21 ACTIVE_INCIDENT conserva testids, usa la copy «Aportar observación adicional» y no filtra datos internos (Q4)',
+    QrReportView.template.includes('data-testid="active-incident-panel"') &&
+    QrReportView.template.includes('data-testid="btn-add-comment"') &&
+    QrReportView.template.includes('Aportar observación adicional') &&
+    QrReportView.template.includes('data-testid="additional-comment-form"') &&
+    QrReportView.template.includes('data-testid="comment-reporter-email-input"') &&
+    QrReportView.template.includes('data-testid="comment-reporter-email-error"') &&
+    QrReportView.template.includes('data-testid="warranty-panel"') &&
+    QrReportView.template.includes('vg-btn-warning') &&
+    !QrReportView.template.includes('assigned_technician') &&
+    !QrReportView.template.includes('technician_phone'));
+
+  const commentView = createQrView({ showCommentForm: true, submitError: 'Error previo de envío' });
+  if (typeof commentView.cancelCommentForm === 'function') commentView.cancelCommentForm();
+  assert('7.22 Cancelar el formulario de comentario lo cierra y limpia submitError (QA-17)',
+    commentView.showCommentForm === false &&
+    commentView.submitError === '');
+  assert('7.23 El botón Cancelar del formulario de comentario invoca cancelCommentForm',
+    QrReportView.template.includes('@click="cancelCommentForm"'));
+
+  const originalNavigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const originalDocument = globalThis.document;
+
+  function installClipboard(writeTextImpl) {
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { clipboard: writeTextImpl ? { writeText: writeTextImpl } : undefined },
+      configurable: true,
+      writable: true
+    });
+  }
+
+  let copiedText = '';
+  installClipboard(async (text) => { copiedText = text; });
+  const copySuccessView = createQrView({
+    submittedTicket: { ticket_code: 'INC-2026-0201', refund: { pickup_pin: '4821' } }
+  });
+  if (typeof copySuccessView.copyPickupPin === 'function') await copySuccessView.copyPickupPin();
+  assert('7.24 copyPickupPin copia el PIN por Clipboard API y anuncia «Copiado» (Q5)',
+    copiedText === '4821' &&
+    copySuccessView.pinCopied === true &&
+    copySuccessView.pinCopyFeedback === 'Copiado' &&
+    copySuccessView.pinCopyError === false);
+  if (copySuccessView.pinCopyTimer) clearTimeout(copySuccessView.pinCopyTimer);
+
+  let execCommandResult = true;
+  const executedCommands = [];
+  globalThis.document = {
+    createElement: () => ({
+      value: '',
+      style: {},
+      setAttribute() {},
+      focus() {},
+      select() {},
+      setSelectionRange() {}
+    }),
+    body: {
+      appendChild() {},
+      removeChild() {}
+    },
+    execCommand: (command) => {
+      executedCommands.push(command);
+      return execCommandResult;
+    }
+  };
+  installClipboard(async () => { throw new Error('Clipboard bloqueado'); });
+
+  const copyFallbackView = createQrView({
+    submittedTicket: { ticket_code: 'INC-2026-0201', refund: { pickup_pin: '4821' } }
+  });
+  if (typeof copyFallbackView.copyPickupPin === 'function') await copyFallbackView.copyPickupPin();
+  assert('7.25 copyPickupPin usa el fallback textarea + execCommand si Clipboard falla (Q5)',
+    executedCommands.includes('copy') &&
+    copyFallbackView.pinCopied === true &&
+    copyFallbackView.pinCopyFeedback === 'Copiado' &&
+    copyFallbackView.pinCopyError === false);
+  if (copyFallbackView.pinCopyTimer) clearTimeout(copyFallbackView.pinCopyTimer);
+
+  execCommandResult = false;
+  const copyFailView = createQrView({
+    submittedTicket: { ticket_code: 'INC-2026-0201', refund: { pickup_pin: '4821' } }
+  });
+  if (typeof copyFailView.copyPickupPin === 'function') await copyFailView.copyPickupPin();
+  assert('7.26 Si ambos métodos fallan, copyPickupPin muestra el aviso inline anunciado (Q5)',
+    copyFailView.pinCopyError === true &&
+    copyFailView.pinCopied === false &&
+    copyFailView.pinCopyFeedback === 'No se pudo copiar; anota el PIN mostrado arriba');
+
+  if (originalNavigatorDescriptor) {
+    Object.defineProperty(globalThis, 'navigator', originalNavigatorDescriptor);
+  } else {
+    delete globalThis.navigator;
+  }
+  if (originalDocument === undefined) {
+    delete globalThis.document;
+  } else {
+    globalThis.document = originalDocument;
+  }
+
+  assert('7.27 La confirmación muestra Copiar PIN solo con pickup_pin, enlace primario y salida secundaria (Q5, QA-17)',
+    QrReportView.template.includes('data-testid="refund-receipt-card"') &&
+    QrReportView.template.includes('data-testid="refund-pickup-pin"') &&
+    QrReportView.template.includes('v-if="submittedTicket.refund.pickup_pin"') &&
+    QrReportView.template.includes('@click="copyPickupPin"') &&
+    QrReportView.template.includes('Copiar PIN') &&
+    QrReportView.template.includes('aria-live="polite"') &&
+    QrReportView.template.includes('data-testid="refund-tracking-link"') &&
+    QrReportView.template.includes('Seguir mi devolución') &&
+    QrReportView.template.includes('vg-btn-primary'));
+
+  // =====================================================================
   // Resumen Final
   // =====================================================================
   console.log('\n======================================================================');

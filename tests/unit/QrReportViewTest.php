@@ -63,9 +63,10 @@ $viewContent = (string) file_get_contents($viewPath);
 // =====================================================================
 echo "\n--- Grupo 2: Contratos de QrReportView.js ---\n";
 
-$assert("2.1 Dispone de chip de máquina bloqueada en selección (EARS 3.2)",
+$assert("2.1 Dispone de chip de máquina bloqueada en selección (EARS 3.2 / QA-4)",
     strpos($viewContent, 'data-testid="machine-locked-chip"') !== false &&
-    strpos($viewContent, '🔒 Bloqueada en selección') !== false
+    strpos($viewContent, '<VgIcon name="lock"') !== false &&
+    strpos($viewContent, 'Bloqueada en selección') !== false
 );
 
 $assert("2.2 Dispone de banner de alerta sanitaria en alimentos perecederos (Art. II / EARS 3.3)",
