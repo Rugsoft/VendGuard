@@ -2,7 +2,7 @@
 
 **Módulo:** `49-ui-redesign-estudio-calido-public-views` (Oleada 5 · Vistas Públicas QR + Tracking en 3 Bloques)  
 **Versión:** 1.2 (Alineado con `spec.md` v1.2, `plan.md` v1.2 y contrato técnico v1.2: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-17`, `K1`–`K3`)  
-**Estado:** v1.2 · Puerta SDD Fase 2 superada (2026-12-21) · Pendiente de ejecución (`0/7` tareas)  
+**Estado:** v1.2 · Puerta SDD Fase 2 superada (2026-12-21) · En ejecución (`1/7` tareas)  
 **Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG AA y Cero Emojis  
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)  
 
@@ -22,7 +22,7 @@ flowchart LR
 
 | Tarea | Bloque | Descripción Resumida | Estado |
 | :--- | :---: | :--- | :---: |
-| **`T-M49-01`** | B1 | `public/sw.js` (`v48` → `v49`) + `OfflinePwaAssetsAndUiGuardTest.mjs` y las 9 suites SW congeladas (`QA-1`) | ⏳ Pendiente |
+| **`T-M49-01`** | B1 | `public/sw.js` (`v48` → `v49`) + `OfflinePwaAssetsAndUiGuardTest.mjs` y las 9 suites SW congeladas (`QA-1`) | ✅ Completada |
 | **`T-M49-02`** | B1 | `public/assets/css/design-tokens.css`: primitivas `.vg-public-*`, `.vg-public-spinner` (`QA-2`), `.vg-public-timeline` (`--color-ink-muted` `QA-16`), `prefers-reduced-motion`, inputs `>= 16px`, preservando `.qr-card`/`.qr-card-center`/`.qr-spinner` (`QA-12`) | ⏳ Pendiente |
 | **`T-M49-03`** | B1 | Migración `0` hex / `0` emojis de `QrSanitaryQuarantineModal.js` (`24→0`, `QA-3`, `QA-5`, `K3`), `QrSeasonalPauseNotice.js` (`15→0`, `QA-5`) y `QrInactiveMachineNotice.js` (`5→0`, retiro Bootstrap, `.vg-badge`, `tel:` primario, `QA-6`) | ⏳ Pendiente |
 | **`T-M49-04`** | B2 | Rediseño `QrRefundRequestBlock.js` (`<fieldset role="radiogroup">` `QA-13`) + `QrReportView.js` (`3→0` hex, `0` emojis, *skeleton*, `Prioridad sanitaria` `A3`, foto inline + `revokeObjectURL` `QA-17`, precedencia `Q1`/`QA-14`, `LOAD_ERROR` `Q2`, *«Aportar observación adicional»* `Q4`, `vg-btn-warning` `A2`, «Copiar PIN» bajo `v-if="pickup_pin"` `Q5`/`QA-17`, salida secundaria `goHome()`) | ⏳ Pendiente |
@@ -34,7 +34,7 @@ flowchart LR
 
 ## Detalle de Tareas
 
-- [ ] **T-M49-01 · Service Worker `public/sw.js` (`v48` → `v49`) y 10 suites congeladas de versión SW**
+- [x] **T-M49-01 · Service Worker `public/sw.js` (`v48` → `v49`) y 10 suites congeladas de versión SW**
   - **Requisitos:** `RF-06.2`, `D6`, `QA-1`.
   - **Ficheros:**
     - Modificar: `public/sw.js`.
@@ -46,6 +46,7 @@ flowchart LR
   - **Comando de verificación:**
     `node --test tests/unit/OfflinePwaAssetsAndUiGuardTest.mjs tests/unit/eva_dts_offline_queue.test.mjs tests/unit/N8nChatScopeTest.mjs tests/unit/usage_wear_offline_queue.test.mjs tests/frontend/batch_recall_modals.test.mjs tests/frontend/coordinator_product_loading_tab.test.mjs tests/frontend/restocker_route_view.test.mjs tests/frontend/restocking_bi_tab.test.mjs tests/frontend/site_service_history_tab.test.mjs tests/frontend/unit_economics_bi_tab.test.mjs`
   - **Riesgo estimado:** Bajo (`Risk: none` — solo bump de versión SW alineado en todas las suites).
+  - **Cierre (2026-12-21):** RED observado antes de editar producción: `node --test` exit `1` con las 10 suites SW en fallo al exigir `'vendguard-app-shell-v49'` frente a `public/sw.js` aún en `v48` (`OfflinePwaAssetsAndUiGuardTest`, `eva_dts_offline_queue`, `N8nChatScopeTest`, `usage_wear_offline_queue`, `batch_recall_modals`, `coordinator_product_loading_tab`, `restocker_route_view` ×2, `restocking_bi_tab`, `site_service_history_tab`, `unit_economics_bi_tab`). GREEN: `public/sw.js` eleva `CACHE_NAME` a `'vendguard-app-shell-v49'` y las 10 suites pasan `10/10` (exit `0`). Evidencia: `node --check` limpio en `public/sw.js` y las 10 suites; `git diff --check` limpio; guardas transversales `LegacyButtonPaletteRetirementTest.mjs`, `FrontendTemplateCompileTest.mjs`, `WcagContrastTest.mjs` y `DesignTokenDebtRatchetTest.mjs` en verde (exit `0`); `0` referencias residuales a `v48` en `public/` y `tests/`; `0` cambios en `src/`, `database/`, `VgIcon.js`, `ConnectionStateBanner.js`, hojas A4 y `constitution.md`.
 
 - [ ] **T-M49-02 · Primitivas CSS `.vg-public-*` y refactor de §13 `.qr-*` en `design-tokens.css`**
   - **Requisitos:** `RF-01`, `RNF-01`–`RNF-04`, `D1`, `QA-2`, `QA-12`, `QA-16`.
