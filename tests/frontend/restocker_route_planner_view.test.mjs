@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { api, ApiError } from '../../public/assets/js/api.js';
 import { RestockerRouteView } from '../../public/assets/js/components/RestockerRouteView.js';
 import { RestockerRouteMapModal } from '../../public/assets/js/components/RestockerRouteMapModal.js';
+import { VgIcon } from '../../public/assets/js/components/VgIcon.js';
 import {
   RestockRouteOverrideOfflineQueue,
   RESTOCK_ROUTE_OVERRIDE_PENDING,
@@ -621,6 +622,34 @@ async function run() {
       && mapSource.includes('ref="routeMapCloseButton"')
       && mapSource.includes('ref="routeMapDialog"')
       && mapSource.includes('tabindex="-1"')
+  );
+
+  assert(
+    '5.13b El mapa sustituye los 3 emojis UI por VgIcon y conserva la atribución legal OSM',
+    RestockerRouteMapModal.components?.VgIcon === VgIcon
+      && mapSource.includes('<VgIcon name="map" size="sm" />')
+      && mapSource.includes('<VgIcon name="navigation" size="sm" />')
+      && !/🗺|🚗|🧭/.test(mapSource)
+      && !/\p{Extended_Pictographic}/u.test(mapSource.replace(/©/g, ''))
+      && mapSource.includes('© <a href="https://www.openstreetmap.org/copyright"'),
+    'El mapa debe usar VgIcon y conservar la atribución legal © OpenStreetMap.'
+  );
+  assert(
+    '5.13c El mapa alinea marcadores y leyenda con los tokens --color-chart-*',
+    mapVm.stopColor(mapVm.stops[0]) === 'var(--color-chart-crimson)'
+      && mapVm.stopColor({ machines: [{ active_l1_incident: { id: 7 } }] }) === 'var(--color-chart-ochre)'
+      && mapVm.stopColor({ machines: [{ is_temporary_reassignment: true }] }) === 'var(--color-chart-slate)'
+      && mapVm.stopColor({ machines: [{ has_fefo_alert: false }] }) === 'var(--color-chart-sage)'
+      && ['crimson', 'ochre', 'slate', 'sage'].every((tone) => mapSource.includes(`var(--color-chart-${tone})`))
+  );
+  assert(
+    '5.13d El mapa usa la hoja móvil 92dvh con cierre inmediato (consulta)',
+    mapSource.includes('vg-restock-modal-backdrop')
+      && mapSource.includes('vg-restock-modal-sheet')
+      && mapSource.includes('vg-restock-z-base')
+      && !mapSource.includes('route-map-backdrop')
+      && !mapSource.includes('94vh')
+      && !/#[0-9a-fA-F]{3,8}\b/.test(mapSource)
   );
 
   let mapCloseFocused = false;

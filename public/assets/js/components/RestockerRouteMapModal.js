@@ -15,9 +15,11 @@
 
 import { Mercator, computeTileWindow, buildMapTiles, projectToWindow } from '../utils/Mercator.js';
 import { mapZoomPanState, MapZoomPanMethods, MAP_ZOOM_PAN_DEFAULTS } from '../utils/MapZoomPan.js';
+import { VgIcon } from './VgIcon.js';
 
 export const RestockerRouteMapModal = {
   name: 'RestockerRouteMapModal',
+  components: { VgIcon },
   props: {
     modelValue: {
       type: Boolean,
@@ -239,10 +241,10 @@ export const RestockerRouteMapModal = {
       return projectToWindow(Number(this.origin.latitude), Number(this.origin.longitude), window);
     },
     stopColor(stop) {
-      if (stop?.machines?.some((machine) => machine.has_fefo_alert)) return 'var(--color-error)';
-      if (stop?.machines?.some((machine) => machine.active_l1_incident)) return 'var(--color-warning)';
-      if (stop?.machines?.some((machine) => machine.is_temporary_reassignment)) return 'var(--color-info)';
-      return 'var(--color-primary)';
+      if (stop?.machines?.some((machine) => machine.has_fefo_alert)) return 'var(--color-chart-crimson)';
+      if (stop?.machines?.some((machine) => machine.active_l1_incident)) return 'var(--color-chart-ochre)';
+      if (stop?.machines?.some((machine) => machine.is_temporary_reassignment)) return 'var(--color-chart-slate)';
+      return 'var(--color-chart-sage)';
     },
     stopLabel(stop) {
       return stop?.location_name || `Parada ${stop?.stop_order ?? ''}`.trim();
@@ -293,17 +295,17 @@ export const RestockerRouteMapModal = {
     }
   },
   template: `
-    <div v-if="isVisible" class="route-map-backdrop" data-testid="restocker-route-map-modal" @click.self="close">
-      <div ref="routeMapDialog" class="route-map-modal" role="dialog" aria-modal="true" aria-labelledby="restockerRouteMapTitle" tabindex="-1">
-        <div class="route-map-header" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+    <div v-if="isVisible" class="vg-restock-modal-backdrop vg-restock-z-base" data-testid="restocker-route-map-modal" @click.self="close">
+      <div ref="routeMapDialog" class="vg-restock-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="restockerRouteMapTitle" tabindex="-1">
+        <div class="route-map-header vg-restock-modal-sheet__header" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
           <div>
-            <h2 id="restockerRouteMapTitle" style="font-family: var(--font-display); font-size: 17px; margin: 0;">🗺️ Mapa de mi ruta</h2>
+            <h2 id="restockerRouteMapTitle" style="font-family: var(--font-display); font-size: 17px; margin: 0;"><VgIcon name="map" size="sm" /> Mapa de mi ruta</h2>
             <p style="font-size: 11px; margin: 2px 0 0 0; opacity: 0.9;">{{ serviceDate || 'Hoy' }} · {{ originLabel }}</p>
           </div>
           <button ref="routeMapCloseButton" type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-sm" data-testid="btn-close-route-map" aria-label="Cerrar mapa" @click="close">Cerrar</button>
         </div>
 
-        <div class="route-map-body">
+        <div class="route-map-body vg-restock-modal-sheet__body">
           <div v-if="!hasStops" class="text-center" style="padding: 28px 12px; color: var(--color-ink-muted);">
             <p style="font-weight: 600; margin: 0 0 4px 0;">No hay paradas pendientes para hoy.</p>
             <p style="font-size: 12px; margin: 0;">Las paradas aparecerán aquí cuando Coordinación las asigne.</p>
@@ -370,10 +372,10 @@ export const RestockerRouteMapModal = {
                 </div>
               </div>
               <div class="route-map-legend small">
-                <span><i class="route-dot" style="background: var(--color-error);"></i> FEFO</span>
-                <span><i class="route-dot" style="background: var(--color-warning);"></i> L1</span>
-                <span><i class="route-dot" style="background: var(--color-info);"></i> Desvío</span>
-                <span><i class="route-dot" style="background: var(--color-primary);"></i> Cadencia</span>
+                <span><i class="route-dot" style="background: var(--color-chart-crimson);"></i> FEFO</span>
+                <span><i class="route-dot" style="background: var(--color-chart-ochre);"></i> L1</span>
+                <span><i class="route-dot" style="background: var(--color-chart-slate);"></i> Desvío</span>
+                <span><i class="route-dot" style="background: var(--color-chart-sage);"></i> Cadencia</span>
               </div>
             </div>
 
@@ -386,7 +388,7 @@ export const RestockerRouteMapModal = {
 
             <div class="d-grid" style="margin-bottom: 10px;">
               <button type="button" class="vg-btn vg-btn-primary" data-testid="btn-route-map-full-navigation" :disabled="!fullRouteUrl" @click="navigateFullRoute">
-                🚗 Abrir ruta completa en Google Maps
+                <VgIcon name="navigation" size="sm" /> <span>Abrir ruta completa en Google Maps</span>
               </button>
             </div>
             <p v-if="waypointsTruncated" class="vg-alert vg-alert-warning" style="font-size: 11px; margin-bottom: 10px;">
@@ -427,9 +429,8 @@ export const RestockerRouteMapModal = {
                 :disabled="!stopNavigationUrl(selectedStop)"
                 @click="navigateToStop(selectedStop)"
               >
-                🧭 Navegar con GPS
-              </button>
-            </div>
+                <VgIcon name="navigation" size="sm" /> <span>Navegar con GPS</span>
+              </button>            </div>
           </template>
         </div>
       </div>
