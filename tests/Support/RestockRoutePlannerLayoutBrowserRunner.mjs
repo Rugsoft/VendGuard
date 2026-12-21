@@ -682,7 +682,7 @@ try {
     formatDetails(summaryBadge)
   );
 
-  const routeActions = await restocker.evaluate(`(() => [...document.querySelectorAll('[data-testid="btn-route-start-visit"], [data-testid="btn-route-skip-stop"]')]
+  const routeActions = await restocker.evaluate(`(() => [...document.querySelectorAll('[data-testid="btn-route-start-visit"], [data-testid="btn-route-stop-more"]')]
     .map((element) => {
       const rect = element.getBoundingClientRect();
       return {
@@ -692,12 +692,53 @@ try {
         width: Number(rect.width.toFixed(1))
       };
     }))()`);
+  const visitActions = routeActions.filter((action) => action.testid === 'btn-route-start-visit');
+  const moreActions = routeActions.filter((action) => action.testid === 'btn-route-stop-more');
   assert(
-    '1.8 Las acciones Visitar y Omitir de las cuatro máquinas caben en el ancho móvil',
-    routeActions.length === 8
+    '1.8 (QA-7) Las acciones Visitar y ••• Más de las cuatro máquinas caben en el ancho móvil',
+    visitActions.length === 4
+      && moreActions.length === 4
       && routeActions.every((action) => action.left >= 0 && action.right <= 360 && action.width > 0),
     formatDetails(routeActions)
   );
+
+  const moreClicked = await restocker.evaluate(`(() => {
+    const button = document.querySelector('[data-testid="btn-route-stop-more"]');
+    if (button === null) return false;
+    button.click();
+    return true;
+  })()`);
+  const moreReady = moreClicked === true
+    && await waitForSelector(restocker, '[data-testid="restock-stop-more-sheet"]');
+  assert('1.8b (QA-7) El sheet ••• Más se abre desde la tarjeta de máquina', moreReady === true);
+  if (moreReady) {
+    await restocker.evaluate('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+    const skipAction = await measureElement(restocker, '[data-testid="btn-route-skip-stop"]');
+    assert(
+      '1.8c (QA-7) Omitir parada hoy vive dentro de ••• Más y cabe a 360 px',
+      skipAction.found === true
+        && skipAction.left >= 0
+        && skipAction.right <= 360
+        && skipAction.width > 0
+        && skipAction.height >= 44,
+      formatDetails(skipAction)
+    );
+    await restocker.evaluate(`(() => {
+      const button = document.querySelector('[data-testid="btn-close-more-sheet"]');
+      if (button !== null) button.click();
+    })()`);
+    await restocker.evaluate(`new Promise((resolve) => {
+      const startedAt = Date.now();
+      const check = () => {
+        if (document.querySelector('[data-testid="restock-stop-more-sheet"]') === null || Date.now() - startedAt > 3000) {
+          resolve(true);
+          return;
+        }
+        setTimeout(check, 50);
+      };
+      check();
+    })`);
+  }
 
   const accordions = await restocker.evaluate(`(() => [...document.querySelectorAll('[data-testid="restocker-route-completed"], [data-testid="restocker-route-skipped"], [data-testid="restocker-route-blocked"]')]
     .map((element) => {

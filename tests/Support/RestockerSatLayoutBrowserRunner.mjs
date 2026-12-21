@@ -497,6 +497,19 @@ try {
 
   console.log('--- 1. Bandeja de Avisos de Nivel 1 (L1) ---');
   const l1 = await openSurface(cdp, 'l1');
+  // QA-6: en el shell M48 la bandeja L1 vive en la pestaña «L1 / Máq.».
+  const l1TabClicked = await l1.evaluate(`(() => {
+    const tab = document.querySelector('[data-testid="restocker-tab-l1"]');
+    if (tab === null) return false;
+    tab.click();
+    return true;
+  })()`);
+  assert(
+    '1.0b QA-6: la pestaña L1 / Máquinas se activa antes de medir la bandeja',
+    l1TabClicked === true,
+    `clicked=${l1TabClicked}`
+  );
+  await l1.evaluate('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
   const l1Ready = await waitForSelector(l1, '[data-testid="restocker-l1-incident-card"]');
   assert('1.1 La tarjeta L1 se monta con datos reales', l1Ready === true);
 

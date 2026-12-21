@@ -4898,11 +4898,11 @@ export const RestockerRouteView = {
         <section
           v-if="hasPendingBatchRecalls || batchRecallResult"
           data-testid="restocker-batch-recall-banner"
-          style="background-color: var(--color-error-bg); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 12px 14px; margin-top: 12px; min-width: 0;"
+          style="background-color: var(--color-error-bg); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 8px 10px; min-width: 0;"
         >
-          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px;">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 6px;">
             <div style="min-width: 0; flex: 1 1 180px;">
-              <h2 style="font-family: var(--font-display); font-size: 15px; margin: 0 0 3px 0; color: var(--color-error-text);">Retiradas sanitarias pendientes</h2>
+              <h2 style="font-family: var(--font-display); font-size: 15px; margin: 0 0 2px 0; color: var(--color-error-text);">Retiradas sanitarias pendientes</h2>
               <p style="font-size: 12px; color: var(--color-error-text); margin: 0;">
                 {{ pluralizeCount(pendingBatchRecallMachines.length, 'máquina', 'máquinas') }} y {{ pluralizeCount(pendingBatchRecallVanTargets.length, 'objetivo', 'objetivos') }} de furgoneta.
               </p>
@@ -4917,14 +4917,14 @@ export const RestockerRouteView = {
           </div>
           <p v-if="batchRecallError" data-testid="restocker-batch-recall-error" style="font-size: 11px; color: var(--color-error-text); margin: 6px 0 0 0;">{{ batchRecallError }}</p>
 
-          <div v-if="pendingBatchRecallVanTargets.length > 0" style="margin-top: 8px;">
+          <div v-if="pendingBatchRecallVanTargets.length > 0" style="margin-top: 6px;">
             <strong style="font-size: 12px; color: var(--color-error-text);">Furgoneta</strong>
             <article
               v-for="target in pendingBatchRecallVanTargets"
               :key="'van-recall-' + target.id"
               data-testid="restocker-batch-recall-van"
               :data-target-id="target.id"
-              style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px; padding: 6px 8px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); min-width: 0;"
+              style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; padding: 4px 8px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); min-width: 0;"
             >
               <div style="font-size: 11px; min-width: 0;">
                 <strong>{{ target.campaign?.recall_code || 'Campaña' }}</strong>
@@ -4954,7 +4954,7 @@ export const RestockerRouteView = {
             >Ver Acta A4</button>
           </div>
 
-          <p v-if="pendingBatchRecallMachines.length > 0" style="font-size: 11px; color: var(--color-error-text); margin: 6px 0 0 0;">
+          <p v-if="pendingBatchRecallMachines.length > 0" style="font-size: 11px; color: var(--color-error-text); margin: 4px 0 0 0;">
             Las máquinas afectadas muestran la acción «Ejecutar Retirada de Lote» en el Bloque 1.
           </p>
         </section>
@@ -4964,14 +4964,14 @@ export const RestockerRouteView = {
           v-if="hasExpiredVanLots && activeSection !== 'van'"
           data-testid="restocker-route-expired-van-alert"
           role="alert"
-          style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); border-radius: var(--radius-card); padding: 10px 12px;"
+          style="display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--color-error-text); background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); border-radius: var(--radius-card); padding: 8px 10px;"
         >
-          <span><strong>Lotes caducados en la furgoneta.</strong> Retíralos antes de continuar la ruta (Art. II).</span>
+          <span style="min-width: 0; flex: 1 1 auto;"><strong>Lotes caducados en la furgoneta.</strong> Retíralos antes de continuar la ruta (Art. II).</span>
           <button type="button" class="vg-btn vg-btn-danger vg-btn-sm" data-testid="btn-go-to-van-expired" @click="selectSection('van')">Ir a Furgoneta</button>
         </div>
 
         <!-- 4 pestañas de una mano (D1, D4): Furgoneta antes que Ruta por QA-2 -->
-        <div data-testid="restocker-tab-panels" style="display: flex; flex-direction: column; gap: 12px;">
+        <div data-testid="restocker-tab-panels" style="display: flex; flex-direction: column; gap: 8px;">
           <!-- Pestaña Furgoneta -->
           <section
             v-show="activeSection === 'van'"
@@ -5185,7 +5185,7 @@ export const RestockerRouteView = {
         <!-- Hoja de ruta efectiva por bloques (Módulo 37, T-RRP-12) -->
         <section
           data-testid="restocker-route-base"
-          style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 14px; margin-top: 12px; min-width: 0;"
+          style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 12px; min-width: 0;"
         >
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
             <div style="min-width: 0;">
@@ -5200,12 +5200,12 @@ export const RestockerRouteView = {
             v-if="activeLoadingOrderIsDispatched"
             data-testid="restocker-route-dispatched-order-alert"
             role="status"
-            style="margin-top: 10px; padding: 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background-color: var(--color-primary-subtle);"
+            style="margin-top: 8px; padding: 8px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background-color: var(--color-primary-subtle);"
           >
             <strong style="display: block; font-size: 13px; color: var(--color-slate);">
               Orden de carga despachada · {{ activeLoadingOrderData?.order_code || '—' }}
             </strong>
-            <p style="font-size: 12px; color: var(--color-ink-muted); margin: 4px 0 8px 0;">
+            <p style="font-size: 12px; color: var(--color-ink-muted); margin: 3px 0 6px 0;">
               Salida de cámara:
               <strong style="color: var(--color-slate);">{{ activeLoadingOrderData?.cold_chamber_exit_temp_celsius ?? '—' }} °C</strong>
               · Revisa los lotes y confirma la recepción en Furgoneta.
@@ -5219,7 +5219,7 @@ export const RestockerRouteView = {
           </div>
 
           <!-- Tira rápida de filtros y mapa (Q6) -->
-          <div class="vg-restock-filter-strip" style="margin-top: 10px;">
+          <div class="vg-restock-filter-strip" style="margin-top: 8px;">
             <button
               type="button"
               class="vg-btn vg-btn-secondary"
@@ -5282,7 +5282,7 @@ export const RestockerRouteView = {
             </div>
 
             <template v-if="routePlanHasAny">
-              <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;">
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
                 <span class="vg-badge vg-badge-neutral" data-testid="route-summary-stops">{{ routePlanSummary.pending_stops_count }} paradas</span>
                 <span class="vg-badge vg-badge-neutral">{{ routePlanSummary.pending_machines_count }} máquinas</span>
                 <span v-if="routePlanSummary.fefo_alerts_count > 0" class="vg-badge vg-badge-danger">{{ routePlanSummary.fefo_alerts_count }} FEFO</span>
@@ -5307,9 +5307,9 @@ export const RestockerRouteView = {
                   :key="block.key"
                   data-testid="restocker-route-block"
                   :data-block="block.key"
-                  style="margin-top: 12px; min-width: 0;"
+                  style="margin-top: 8px; min-width: 0;"
                 >
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px;">
                 <h3 style="font-family: var(--font-display); font-size: 13px; font-weight: 600; margin: 0; min-width: 0;">{{ routeBlockLabel(block.key) }}</h3>
                 <span :class="routeBlockBadgeClass(block.key)">{{ block.stops.length }}</span>
               </div>
