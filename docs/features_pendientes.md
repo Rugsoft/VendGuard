@@ -450,6 +450,16 @@ Nuevas capacidades funcionales propuestas sobre los 38 módulos existentes para 
 
 ---
 
+## 📌 Pendientes de Backlog Registrados al Cerrar el Módulo 48
+
+### Guardia de cierre de sesión (`Salir`) del Reponedor sobre las 6 colas offline (`Q4`)
+* **Estado:** ⏳ **PENDIENTE DE BACKLOG** — fuera del alcance del Módulo 48 (Non-Goal explícito, Art. VI; resolución `Q4` de `specs/48-ui-redesign-estudio-calido-restocker-mobile/spec.md`).
+* **Contexto:** Al ejecutar M48, `AppNavbar.js` mantiene el botón único `Salir` sin leer ni bloquear las 6 colas offline del Reponedor (`RestockVisitOfflineQueue.js`, `CashCollectionOfflineQueue.js`, `RestockerIncidentOfflineQueue.js`, `RestockRouteOverrideOfflineQueue.js`, `DexAuditOfflineQueue.js` y `UsageWearOfflineQueue.js`), que siguen aisladas por `restocker_id` en `IndexedDB`.
+* **Mejora propuesta:** Añadir en una iteración dedicada una guardia en `AppNavbar.js` que detecte pendientes o conflictos en las 6 colas offline del Reponedor antes de cerrar sesión (`Salir`), ofreciendo sincronizar o volcar conflictos a auditoría, en paridad con el bloqueo de logout del Técnico (Módulo 24).
+* **Valor:** Evita perder trabajo encolado en campo al cerrar sesión con cobertura intermitente, sin tocar backend ni la lógica interna de los 6 módulos de cola.
+
+---
+
 ## 🧭 Resumen de la Hoja de Ruta Sugerida
 
 ```
