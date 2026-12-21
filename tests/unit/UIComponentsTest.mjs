@@ -325,9 +325,9 @@ const HIDE_TECH_PROFILE_BAR_CONDITION = `${HIDE_SITE_PROFILE_BAR_CONDITION} && !
 const navbarTag = (App.template.match(/<AppNavbar[\s\S]*?\/>/) || [''])[0];
 const profileBarStart = App.template.lastIndexOf('<div', App.template.indexOf('class="vg-profile-bar"'));
 const profileBarTag = App.template.slice(profileBarStart, App.template.indexOf('>', profileBarStart) + 1);
-assert('4.5 AppNavbar and profile bar hide in the coordinator shell; profile bar also hides in the authenticated site portal and technician shell',
+assert('4.5 AppNavbar and profile bar hide in the coordinator shell; profile bar also hides in the authenticated site portal, technician and restocker shells',
   navbarTag.includes(`v-if="${HIDE_CHROME_CONDITION}"`)
-    && profileBarTag.includes(`v-if="${HIDE_TECH_PROFILE_BAR_CONDITION}"`));
+    && profileBarTag.includes(`v-if="${HIDE_TECH_PROFILE_BAR_CONDITION} && !(currentView === 'restocker' && isRestockerAuthenticated)"`));
 
 const coordinatorViewTag = (App.template.match(/<CoordinatorDashboardView[\s\S]*?\/>/) || [''])[0];
 assert('4.6 CoordinatorDashboardView receives shell props and events',
@@ -578,6 +578,129 @@ assert('5.12 TechnicianRouteView mounts .dex and Relevo de turno as protected mo
     && handoverSheet.includes('<template #footer>')
     && /id="handover-target-tech"[\s\S]{0,260}font-size:\s*16px/.test(handoverSheet)
     && /id="handover-notes"[\s\S]{0,220}font-size:\s*16px/.test(handoverSheet));
+
+// ---------------------------------------------------------------------
+// TEST GROUP 6: M48 T-M48-02 · Restocker shell consolidation and CSS primitives
+// ---------------------------------------------------------------------
+console.log('\n--- Group 6: M48 T-M48-02 Restocker shell consolidation and CSS primitives ---');
+
+clearSession();
+const restockerComputed = App.computed?.isRestockerAuthenticated;
+const restockerUnauthenticated = typeof restockerComputed === 'function' ? restockerComputed.call({}) : null;
+setInternalSession({ id: 4, name: 'Lucía Repostaje', email: 'lucia.repostaje@vendguard.internal', role: 'RESTOCKER' }, null);
+const restockerWithoutToken = typeof restockerComputed === 'function' ? restockerComputed.call({}) : null;
+setInternalSession({ id: 4, name: 'Lucía Repostaje', email: 'lucia.repostaje@vendguard.internal', role: 'RESTOCKER' }, 'auth_token_restocker');
+const restockerAuthenticated = typeof restockerComputed === 'function' ? restockerComputed.call({}) : null;
+setSiteSession({ site_code: 'SEDE-BCN-01', name: 'Hospital del Mar' }, 'site_token_test');
+const restockerWithSite = typeof restockerComputed === 'function' ? restockerComputed.call({}) : null;
+setInternalSession({ id: 1, name: 'Laura Coordinación', email: 'laura@vendguard.internal', role: 'COORDINATOR' }, 'auth_token_coord');
+const restockerWithCoordinator = typeof restockerComputed === 'function' ? restockerComputed.call({}) : null;
+setInternalSession({ id: 2, name: 'Jordi Ruta', email: 'jordi@vendguard.internal', role: 'TECHNICIAN' }, 'auth_token_tech');
+const restockerWithTechnician = typeof restockerComputed === 'function' ? restockerComputed.call({}) : null;
+clearSession();
+
+assert('6.1 computed.isRestockerAuthenticated reacts only to an authenticated restocker with token',
+  typeof restockerComputed === 'function'
+    && restockerUnauthenticated === false
+    && restockerWithoutToken === false
+    && restockerAuthenticated === true
+    && restockerWithSite === false
+    && restockerWithCoordinator === false
+    && restockerWithTechnician === false);
+
+const HIDE_RESTOCKER_PROFILE_BAR_CONDITION = `${HIDE_TECH_PROFILE_BAR_CONDITION} && !(currentView === 'restocker' && isRestockerAuthenticated)`;
+assert('6.2 App hides .vg-profile-bar in the authenticated restocker shell while keeping State A and coordinator/site/technician guards',
+  profileBarTag.includes("!(currentView === 'restocker' && isRestockerAuthenticated)")
+    && profileBarTag.includes(HIDE_TECH_PROFILE_BAR_CONDITION));
+
+const restockerSessionComputed = AppNavbar.computed?.isRestockerSession;
+const restockerSessionEmpty = typeof restockerSessionComputed === 'function' ? restockerSessionComputed.call({}) : null;
+setInternalSession({ id: 2, name: 'Jordi Ruta', email: 'jordi@vendguard.internal', role: 'TECHNICIAN' }, 'auth_token_tech');
+const restockerSessionTech = typeof restockerSessionComputed === 'function' ? restockerSessionComputed.call({}) : null;
+setInternalSession({ id: 4, name: 'Lucía Repostaje', email: 'lucia.repostaje@vendguard.internal', role: 'RESTOCKER' }, 'auth_token_restocker');
+const restockerSessionTrue = typeof restockerSessionComputed === 'function' ? restockerSessionComputed.call({}) : null;
+const restockerRoleLabel = AppNavbar.computed.roleLabel.call({ user: store.state.user });
+assert('6.3 AppNavbar computes isRestockerSession only for RESTOCKER and translates roleLabel to "Reponedor"',
+  typeof restockerSessionComputed === 'function'
+    && restockerSessionEmpty === false
+    && restockerSessionTech === false
+    && restockerSessionTrue === true
+    && restockerRoleLabel === 'Reponedor');
+
+assert('6.4 AppNavbar renders compact profile controls for restocker sessions, applies .vg-navbar--restocker-session and preserves .vg-navbar__session',
+  navbarTemplate.includes('(isSiteSession && location) || isTechnicianSession || isRestockerSession')
+    && navbarTemplate.includes("'vg-navbar--restocker-session': isRestockerSession")
+    && /v-else-if="user"[\s\S]{0,400}class="vg-navbar__session"/.test(navbarTemplate));
+
+let restockerLogoutEmits = [];
+const restockerNavbarInstance = {
+  isTechnicianSession: false,
+  offlineQueue: { pending: 2, syncing: 1, conflicts: 1, total: 4 },
+  offlineStorage: null,
+  user: { id: 4, role: 'RESTOCKER' },
+  $emit: (evt) => restockerLogoutEmits.push(evt)
+};
+AppNavbar.methods.handleLogout.call(restockerNavbarInstance);
+assert('6.5 Q4: restocker logout is not blocked over the offline queues and still emits logout',
+  store.isAuthenticated === false
+    && restockerLogoutEmits.includes('logout')
+    && !restockerLogoutEmits.includes('logout-blocked'));
+clearSession();
+
+const m48CssStart = cssSource.indexOf('M48 · T-M48-02');
+const m48Css = m48CssStart >= 0 ? cssSource.slice(m48CssStart) : '';
+const m48Rule = (selector) => {
+  const start = m48Css.indexOf(selector);
+  if (start < 0) return '';
+  const open = m48Css.indexOf('{', start);
+  const close = m48Css.indexOf('}', open);
+  return open >= 0 && close > open ? m48Css.slice(open + 1, close) : '';
+};
+
+assert('6.6 styles.css defines the restocker shell, compact header, fixed bottom nav (z-index 60) and 768px top-bar switch',
+  m48CssStart >= 0
+    && /max-width:\s*500px/.test(m48Rule('.vg-restock-shell'))
+    && /padding-bottom:\s*calc\(80px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(m48Rule('.vg-restock-shell'))
+    && /flex-wrap:\s*nowrap/.test(m48Rule('.vg-restock-header'))
+    && /min-height:\s*56px/.test(m48Rule('.vg-restock-header'))
+    && /position:\s*fixed/.test(m48Rule('.vg-restock-bottom-nav'))
+    && /z-index:\s*60/.test(m48Rule('.vg-restock-bottom-nav'))
+    && /min-height:\s*56px/.test(m48Rule('.vg-restock-bottom-nav'))
+    && /padding-bottom:\s*env\(safe-area-inset-bottom, 0px\)/.test(m48Rule('.vg-restock-bottom-nav'))
+    && /grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/.test(m48Rule('.vg-restock-bottom-nav'))
+    && /@media \(min-width: 768px\)\s*\{[\s\S]*?\.vg-restock-shell\s*\{[^}]*max-width:\s*720px[^}]*padding-bottom:\s*24px/.test(m48Css)
+    && /@media \(min-width: 768px\)\s*\{[\s\S]*?\.vg-restock-bottom-nav\s*\{[^}]*position:\s*static[^}]*max-width:\s*720px/.test(m48Css));
+
+assert('6.7 styles.css defines restocker stop cards, machine rows, 48px CTA/sheet actions, 44px more button, filter strip and 92dvh sheets with z-index scale',
+  /min-height:\s*44px/.test(m48Rule('.vg-restock-filter-strip'))
+    && /overflow-x:\s*auto/.test(m48Rule('.vg-restock-filter-strip'))
+    && /border-radius:\s*var\(--radius-card\)/.test(m48Rule('.vg-restock-stop-card'))
+    && /border-radius:\s*var\(--radius-interactive\)/.test(m48Rule('.vg-restock-machine-row'))
+    && /min-height:\s*48px/.test(m48Rule('.vg-restock-cta-primary'))
+    && /min-width:\s*44px/.test(m48Rule('.vg-restock-more-btn'))
+    && /min-height:\s*44px/.test(m48Rule('.vg-restock-more-btn'))
+    && /min-height:\s*48px/.test(m48Rule('.vg-restock-sheet-action'))
+    && /max-height:\s*92dvh/.test(m48Rule('.vg-restock-modal-sheet'))
+    && /overscroll-behavior:\s*contain/.test(m48Rule('.vg-restock-modal-sheet__body'))
+    && /safe-area-inset-bottom/.test(m48Rule('.vg-restock-modal-sheet__footer'))
+    && /z-index:\s*80/.test(m48Rule('.vg-restock-z-sheet'))
+    && /z-index:\s*90/.test(m48Rule('.vg-restock-z-base'))
+    && /z-index:\s*95/.test(m48Rule('.vg-restock-z-cash'))
+    && /z-index:\s*96/.test(m48Rule('.vg-restock-z-receipt'))
+    && /z-index:\s*97/.test(m48Rule('.vg-restock-z-escalate'))
+    && /z-index:\s*98/.test(m48Rule('.vg-restock-z-dex')));
+
+assert('6.8 styles.css sets 16px mobile inputs, print rules for the opaque receipt without bottom nav, restocker navbar compaction at 360px and zero new hex literals',
+  /@media \(max-width: 767px\)\s*\{[\s\S]*?\.vg-restock-shell \.vg-input[\s\S]*?font-size:\s*16px/.test(m48Css)
+    && /@media print\s*\{[\s\S]*?\.vg-restock-bottom-nav\s*\{[^}]*display:\s*none/.test(m48Css)
+    && /\[data-testid="cash-reception-receipt-modal"\][\s\S]*?max-height:\s*none\s*!important[\s\S]*?overflow:\s*visible\s*!important/.test(m48Css)
+    && /@media \(max-width: 640px\)\s*\{[\s\S]*?\.vg-navbar--restocker-session \.vg-navbar__action-btn\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/.test(m48Css)
+    && /\.vg-navbar--restocker-session \.vg-navbar__compact-label\s*\{[^}]*position:\s*absolute[^}]*width:\s*1px[^}]*height:\s*1px[^}]*overflow:\s*hidden[^}]*clip:\s*rect\(0,\s*0,\s*0,\s*0\)/.test(m48Css)
+    && /\.vg-navbar--restocker-session \.vg-navbar__site-controls\s*\{[^}]*flex:\s*1 1 0[^}]*flex-wrap:\s*nowrap/.test(m48Css)
+    && /\.vg-navbar--restocker-session \.vg-navbar__profile-select\s*\{[^}]*flex:\s*1 1 0[^}]*min-width:\s*0/.test(m48Css)
+    && /\.vg-navbar--restocker-session \.vg-navbar__actions\s*\{[^}]*flex-wrap:\s*nowrap/.test(m48Css)
+    && /\.vg-navbar--restocker-session \[data-testid="navbar-logout"\]\s*\{[^}]*flex-shrink:\s*0/.test(m48Css)
+    && (m48Css.match(hexPattern) || []).length === 0);
 
 // Summary
 console.log('\n======================================================================');

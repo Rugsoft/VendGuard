@@ -5376,3 +5376,325 @@ input[type="date"].audit-filter-control {
     min-height: 44px;
   }
 }
+
+/* ======================================================================
+ * M48 · T-M48-02 · Shell móvil «Estudio Cálido» del Reponedor de Ruta
+ *
+ * One-hand shell with a compact header, fixed bottom navigation under
+ * 768 px (z-index 60) that becomes a top tab bar from 768 px, contextual
+ * sheets and mobile modal sheets (92dvh) with the z-index scale
+ * 60 < 80 < 90 < 95..98. Every value comes from design tokens; zero new hex.
+ * ====================================================================== */
+
+.vg-restock-shell {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-md);
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  touch-action: manipulation;
+}
+
+.vg-restock-header {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 10px;
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+}
+
+.vg-restock-header__identity {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.vg-restock-header__actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vg-restock-header__actions .vg-btn {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.vg-restock-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-height: 56px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background-color: var(--color-surface-card);
+  border-top: 1px solid var(--color-hairline);
+}
+
+.vg-restock-bottom-nav__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  border: 0;
+  background-color: transparent;
+  color: var(--color-ink-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+
+.vg-restock-bottom-nav__item--active {
+  color: var(--color-primary);
+}
+
+.vg-restock-filter-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-height: 44px;
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  touch-action: manipulation;
+}
+
+.vg-restock-stop-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  scroll-margin-top: 84px;
+  scroll-margin-bottom: 92px;
+  touch-action: manipulation;
+}
+
+.vg-restock-stop-card--fefo,
+.vg-restock-stop-card--recall {
+  border-left: 3px solid var(--color-error-text);
+}
+
+.vg-restock-machine-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-interactive);
+  scroll-margin-top: 84px;
+  scroll-margin-bottom: 92px;
+  touch-action: manipulation;
+}
+
+.vg-restock-machine-row--fefo {
+  border-left: 3px solid var(--color-error-text);
+}
+
+.vg-restock-cta-primary {
+  flex: 1 1 auto;
+  min-height: 48px;
+  justify-content: center;
+}
+
+.vg-restock-more-btn {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.vg-restock-sheet-action {
+  width: 100%;
+  min-height: 48px;
+  justify-content: flex-start;
+}
+
+.vg-restock-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  background-color: color-mix(in srgb, var(--color-slate) 45%, transparent);
+  touch-action: manipulation;
+}
+
+.vg-restock-modal-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 720px;
+  max-height: 92dvh;
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-hairline);
+  border-bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+  transition: transform 150ms ease-out, opacity 150ms ease-out;
+}
+
+.vg-restock-modal-sheet__header {
+  flex: 0 0 auto;
+  padding: var(--spacing-md) var(--spacing-base);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.vg-restock-modal-sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--spacing-base);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.vg-restock-modal-sheet__footer {
+  flex: 0 0 auto;
+  padding: var(--spacing-md) var(--spacing-base);
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--color-hairline);
+  background-color: var(--color-canvas);
+}
+
+.vg-restock-modal-sheet__footer .vg-btn {
+  min-height: 48px;
+}
+
+.vg-restock-z-sheet { z-index: 80; }
+.vg-restock-z-base { z-index: 90; }
+.vg-restock-z-cash { z-index: 95; }
+.vg-restock-z-receipt { z-index: 96; }
+.vg-restock-z-escalate { z-index: 97; }
+.vg-restock-z-dex { z-index: 98; }
+
+@media (min-width: 768px) {
+  .vg-restock-shell {
+    max-width: 720px;
+    padding-bottom: 24px;
+  }
+
+  .vg-restock-bottom-nav {
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    order: -1;
+    max-width: 720px;
+    margin: 0 auto var(--spacing-md);
+    border-top: 0;
+    border-bottom: 1px solid var(--color-hairline);
+    border-radius: var(--radius-card);
+  }
+}
+
+@media (max-width: 767px) {
+  .vg-restock-shell .vg-input,
+  .vg-restock-shell .vg-select,
+  .vg-restock-shell .vg-textarea,
+  .vg-restock-modal-sheet .vg-input,
+  .vg-restock-modal-sheet .vg-select,
+  .vg-restock-modal-sheet .vg-textarea {
+    font-size: 16px;
+    touch-action: manipulation;
+  }
+
+  .vg-restock-modal-sheet {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .vg-navbar--restocker-session .vg-navbar__action-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 4px;
+    justify-content: center;
+  }
+
+  .vg-navbar--restocker-session .vg-navbar__compact-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .vg-navbar--restocker-session .vg-navbar__actions {
+    flex-wrap: nowrap;
+    gap: 8px 4px;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .vg-navbar--restocker-session .vg-navbar__site-controls {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .vg-navbar--restocker-session .vg-navbar__profile-select {
+    flex: 1 1 0;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 4px;
+    font-size: 14px;
+  }
+
+  .vg-navbar--restocker-session [data-testid="navbar-logout"] {
+    flex-shrink: 0;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+}
+
+@media print {
+  .vg-restock-bottom-nav {
+    display: none !important;
+  }
+
+  [data-testid="cash-reception-receipt-modal"],
+  [data-testid="cash-reception-receipt-modal"] .vg-restock-modal-sheet {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  [data-testid="cash-reception-receipt-modal"] .vg-restock-modal-sheet__body {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vg-restock-modal-sheet,
+  .vg-restock-bottom-nav {
+    transition: none;
+    animation: none;
+  }
+}
