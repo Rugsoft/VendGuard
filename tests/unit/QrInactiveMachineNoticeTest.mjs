@@ -26,9 +26,12 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import fs from 'node:fs';
+
 import { api } from '../../public/assets/js/api.js';
 import { QrInactiveMachineNotice } from '../../public/assets/js/components/QrInactiveMachineNotice.js';
 import { QrReportView } from '../../public/assets/js/views/QrReportView.js';
+import { VgIcon } from '../../public/assets/js/components/VgIcon.js';
 
 let assertions = 0;
 let failures = 0;
@@ -110,14 +113,49 @@ console.log('\n--- BLOQUE 2: Plantilla HTML y Elementos de Bloqueo ---');
 
 {
   const tmpl = QrInactiveMachineNotice.template;
+  const inactiveSource = fs.readFileSync(new URL('../../public/assets/js/components/QrInactiveMachineNotice.js', import.meta.url), 'utf8');
 
   assert('2.1 Template contiene contenedor con data-testid="inactive-machine-card"', tmpl.includes('data-testid="inactive-machine-card"'));
   assert('2.2 Template contiene título "Máquina Fuera de Servicio"', tmpl.includes('Máquina Fuera de Servicio'));
   assert('2.3 Template contiene chip de máquina con código y modelo', tmpl.includes('machine?.code') && tmpl.includes('machine?.model'));
-  assert('2.4 Template contiene badge visual "Inactiva"', tmpl.includes('badge bg-secondary') && tmpl.includes('Inactiva'));
+  assert('2.4 Template contiene badge visual "Inactiva"', tmpl.includes('vg-badge vg-badge--warning') && tmpl.includes('Inactiva'));
   assert('2.5 Template contiene aviso explícito de que el formulario está deshabilitado', tmpl.includes('El formulario de averías está deshabilitado para esta máquina'));
   assert('2.6 Template contiene enlace telefónico de asistencia técnica', tmpl.includes("tel:") && tmpl.includes('effectivePhone'));
   assert('2.7 Template contiene botón para volver a la portada con data-testid="btn-inactive-home"', tmpl.includes('data-testid="btn-inactive-home"') && tmpl.includes('handleGoHome'));
+  assert('2.8 La plantilla registra VgIcon y usa pause-circle, map-pin, info, lock y phone',
+    QrInactiveMachineNotice.components?.VgIcon === VgIcon
+      && tmpl.includes('<VgIcon name="pause-circle"')
+      && tmpl.includes('<VgIcon name="map-pin"')
+      && tmpl.includes('<VgIcon name="info"')
+      && tmpl.includes('<VgIcon name="lock"')
+      && tmpl.includes('<VgIcon name="phone"'),
+    'el aviso de máquina inactiva debe usar la iconografía VgIcon del contrato');
+  assert('2.9 El componente declara 0 hex y 0 emojis',
+    !/#[0-9a-fA-F]{3,8}\b/.test(inactiveSource)
+      && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(inactiveSource),
+    'el aviso de máquina inactiva aún declara literales hex o emojis');
+  const classTokens = [...tmpl.matchAll(/class="([^"]*)"/g)]
+    .flatMap((match) => match[1].split(/\s+/))
+    .filter(Boolean);
+  const deadBootstrapExact = new Set([
+    'fw-bold', 'text-dark', 'text-muted', 'small', 'rounded', 'bg-light', 'd-flex',
+    'text-start', 'text-secondary', 'font-monospace', 'alert', 'alert-warning', 'badge',
+    'bg-secondary', 'border'
+  ]);
+  const deadBootstrapPrefixes = ['mb-', 'mt-', 'p-', 'me-', 'align-items-', 'justify-content-', 'gap-'];
+  const deadBootstrapTokens = classTokens.filter(
+    (token) => deadBootstrapExact.has(token) || deadBootstrapPrefixes.some((prefix) => token.startsWith(prefix))
+  );
+  assert('2.10 La plantilla retira las clases Bootstrap muertas', classTokens.length > 0 && deadBootstrapTokens.length === 0,
+    `clases muertas: ${deadBootstrapTokens.join(', ')}`);
+  assert('2.11 CTA tel: primario con icono phone cuando hay effectivePhone',
+    tmpl.includes(`:href="'tel:' + effectivePhone"`)
+      && tmpl.includes('vg-btn vg-btn-lg vg-btn-primary w-100')
+      && tmpl.includes('Llamar a asistencia ({{ effectivePhone }})'));
+  assert('2.12 La salida btn-inactive-home es secundaria con el texto K3',
+    tmpl.includes('data-testid="btn-inactive-home"')
+      && tmpl.includes('vg-btn vg-btn-lg vg-btn-secondary w-100')
+      && tmpl.includes('Ir a la portada de VendGuard'));
 }
 
 // --------------------------------------------------------------------

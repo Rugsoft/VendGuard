@@ -31,10 +31,13 @@ globalThis.window = {
   }
 };
 
+import fs from 'node:fs';
+
 import { api } from '../../public/assets/js/api.js';
 import { QrSanitaryQuarantineModal } from '../../public/assets/js/components/QrSanitaryQuarantineModal.js';
 import { QrSeasonalPauseNotice } from '../../public/assets/js/components/QrSeasonalPauseNotice.js';
 import { QrReportView } from '../../public/assets/js/views/QrReportView.js';
+import { VgIcon } from '../../public/assets/js/components/VgIcon.js';
 
 let assertions = 0;
 let failures = 0;
@@ -135,11 +138,29 @@ assert('1.4 incidentStatusLabel matches status text', quarantineComp.incidentSta
 
 // Template assertions
 const qModalTemplate = QrSanitaryQuarantineModal.template;
+const qModalSource = fs.readFileSync(new URL('../../public/assets/js/components/QrSanitaryQuarantineModal.js', import.meta.url), 'utf8');
 assert('1.5 Template includes ALERTA SANITARIA · ARTÍCULO II badge', qModalTemplate.includes('ALERTA SANITARIA · ARTÍCULO II'));
-assert('1.6 Template includes stop icon 🛑', qModalTemplate.includes('🛑'));
+assert('1.6 Template includes stop icon via VgIcon ban', qModalTemplate.includes('<VgIcon name="ban"'));
 assert('1.7 Template clearly states sales and dispensing are blocked', qModalTemplate.includes('Dispensación de productos y cobros bloqueados'));
 assert('1.8 Template states reporting form is deactivated', qModalTemplate.includes('No es necesario remitir un nuevo aviso'));
 assert('1.9 Art. V.4: Template does NOT contain technician personal phone or DNI', !qModalTemplate.includes('teléfono personal') && !qModalTemplate.includes('DNI'));
+assert('1.14 Quarantine modal registers VgIcon and uses thermometer, alert-triangle and map-pin icons',
+  QrSanitaryQuarantineModal.components?.VgIcon === VgIcon
+    && qModalTemplate.includes('<VgIcon name="thermometer"')
+    && qModalTemplate.includes('<VgIcon name="alert-triangle"')
+    && qModalTemplate.includes('<VgIcon name="map-pin"'),
+  'el modal de cuarentena debe usar la iconografía VgIcon del contrato');
+assert('1.15 Quarantine modal has 0 hex and 0 emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(qModalSource)
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(qModalSource),
+  'el modal de cuarentena aún declara literales hex o emojis');
+assert('1.16 Quarantine modal badge uses badge radius and exit is secondary K3',
+  qModalTemplate.includes('var(--radius-badge)')
+    && !qModalTemplate.includes('border-radius: 20px')
+    && qModalTemplate.includes('vg-btn vg-btn-lg vg-btn-secondary w-100')
+    && qModalTemplate.includes('Ir a la portada de VendGuard')
+    && qModalTemplate.includes('@click="handleGoHome"'),
+  'la salida del modal debe ser secundaria con el texto K3');
 
 // Test go-home event emission
 let emittedQuarantineEvents = [];
@@ -181,9 +202,22 @@ assert('2.2 alertMessage explains perishable absence', pauseComp.alertMessage.in
 
 // Template assertions
 const pauseTemplate = QrSeasonalPauseNotice.template;
+const pauseSource = fs.readFileSync(new URL('../../public/assets/js/components/QrSeasonalPauseNotice.js', import.meta.url), 'utf8');
 assert('2.3 Template includes vacation badge PAUSA ESTACIONAL VACACIONAL', pauseTemplate.includes('PAUSA ESTACIONAL VACACIONAL'));
-assert('2.4 Template includes vacation icon 🏖️', pauseTemplate.includes('🏖️'));
+assert('2.4 Template includes vacation icon via VgIcon calendar-off', pauseTemplate.includes('<VgIcon name="calendar-off"'));
 assert('2.5 Template explains that report registration is not needed', pauseTemplate.includes('No es necesario registrar avisos de avería'));
+assert('2.9 QrSeasonalPauseNotice registers VgIcon and uses map-pin',
+  QrSeasonalPauseNotice.components?.VgIcon === VgIcon && pauseTemplate.includes('<VgIcon name="map-pin"'));
+assert('2.10 QrSeasonalPauseNotice has 0 hex and 0 emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(pauseSource)
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(pauseSource));
+assert('2.11 QrSeasonalPauseNotice uses Azul Niebla tokens, badge radius and secondary exit',
+  pauseTemplate.includes('--color-info-bg')
+    && pauseTemplate.includes('--color-info-border')
+    && pauseTemplate.includes('--color-info-text')
+    && pauseTemplate.includes('var(--radius-badge)')
+    && pauseTemplate.includes('vg-btn vg-btn-lg vg-btn-secondary w-100')
+    && pauseTemplate.includes('Ir a la portada de VendGuard'));
 
 // Test go-home event
 let emittedPauseEvents = [];

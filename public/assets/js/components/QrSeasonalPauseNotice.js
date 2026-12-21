@@ -11,8 +11,13 @@
  * - Dualismo Lingüístico: Código en inglés; mensajes al ciudadano en español.
  */
 
+import { VgIcon } from './VgIcon.js';
+
 export const QrSeasonalPauseNotice = {
   name: 'QrSeasonalPauseNotice',
+  components: {
+    VgIcon
+  },
   props: {
     machine: {
       type: Object,
@@ -45,18 +50,18 @@ export const QrSeasonalPauseNotice = {
     <div
       class="qr-card qr-seasonal-pause-card"
       data-testid="seasonal-pause-card"
-      style="background-color: #f0f9ff; border: 2px solid #38bdf8; border-radius: var(--radius-card, 8px); padding: 24px 20px; box-shadow: 0 4px 6px -1px rgba(56, 189, 248, 0.15); text-align: center; margin-bottom: 24px;"
+      style="background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); border-radius: var(--radius-card); padding: var(--spacing-lg) var(--spacing-base); box-shadow: var(--shadow-card); text-align: center; margin-bottom: var(--spacing-lg);"
     >
       <!-- Vacation / Pause Icon -->
-      <div style="margin-bottom: 12px; display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; border-radius: 50%; background-color: #e0f2fe; border: 2px solid #7dd3fc;">
-        <span style="font-size: 32px; line-height: 1;">🏖️</span>
+      <div style="margin-bottom: var(--spacing-md); display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: var(--radius-full); background-color: var(--color-surface-card); border: 1px solid var(--color-info-border); color: var(--color-info-text);">
+        <VgIcon name="calendar-off" size="lg" />
       </div>
 
-      <!-- Blue Badge -->
-      <div style="margin-bottom: 12px;">
+      <!-- Azul Niebla Badge -->
+      <div style="margin-bottom: var(--spacing-md);">
         <span
           class="qr-pause-badge"
-          style="display: inline-block; background-color: #0284c7; color: #ffffff; font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 12px; border-radius: 20px;"
+          style="display: inline-block; background-color: var(--color-info-text); color: var(--color-surface-card); font-family: var(--font-display); font-size: var(--font-size-caption); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 12px; border-radius: var(--radius-badge);"
         >
           PAUSA ESTACIONAL VACACIONAL
         </span>
@@ -66,7 +71,7 @@ export const QrSeasonalPauseNotice = {
       <h2
         class="qr-pause-title"
         data-testid="seasonal-pause-title"
-        style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 18px; font-weight: 800; color: #0369a1; text-transform: uppercase; line-height: 1.3; margin: 0 0 12px 0;"
+        style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; color: var(--color-info-text); text-transform: uppercase; line-height: 1.3; margin: 0 0 var(--spacing-md) 0;"
       >
         {{ alertTitle }}
       </h2>
@@ -75,9 +80,9 @@ export const QrSeasonalPauseNotice = {
       <div
         class="qr-pause-notice-box"
         data-testid="seasonal-pause-message"
-        style="background-color: #ffffff; border: 1px solid #bae6fd; border-radius: 6px; padding: 14px 16px; margin-bottom: 18px; text-align: left;"
+        style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: var(--spacing-md); text-align: left;"
       >
-        <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 13.5px; font-weight: 500; color: #0c4a6e; margin: 0; line-height: 1.5;">
+        <p style="font-family: var(--font-body); font-size: var(--font-size-body-sm); font-weight: 500; color: var(--color-ink); margin: 0; line-height: 1.5;">
           {{ alertMessage }}
         </p>
       </div>
@@ -85,29 +90,29 @@ export const QrSeasonalPauseNotice = {
       <!-- Machine Details Chip -->
       <div
         class="qr-machine-chip-card"
-        style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 14px; margin-bottom: 18px; text-align: left;"
+        style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: var(--spacing-md); text-align: left;"
       >
-        <div style="font-family: monospace; font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 2px;">
+        <div style="font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--font-size-body-sm); font-weight: 700; color: var(--color-ink); margin-bottom: 2px;">
           [{{ machine?.code || 'VEND-CODE' }}] {{ machine?.model || '' }}
         </div>
-        <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: #475569;">
-          📍 {{ location?.name || 'Sede' }} <span v-if="machine?.floor_wing">({{ machine.floor_wing }})</span>
+        <div style="display: flex; align-items: center; gap: 4px; font-family: var(--font-body); font-size: var(--font-size-caption); color: var(--color-ink-secondary);">
+          <VgIcon name="map-pin" size="sm" />
+          <span>{{ location?.name || 'Sede' }} <span v-if="machine?.floor_wing">({{ machine.floor_wing }})</span></span>
         </div>
       </div>
 
       <!-- Note for Users -->
-      <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: #64748b; margin: 0 0 20px 0; line-height: 1.4;">
+      <p style="font-family: var(--font-body); font-size: var(--font-size-caption); color: var(--color-ink-muted); margin: 0 0 var(--spacing-base) 0; line-height: 1.4;">
         No es necesario registrar avisos de avería: la unidad reanudará su servicio automáticamente tras la inspección preventiva reglamentaria previa.
       </p>
 
-      <!-- Action Button: la acción viste el peldaño grande del sistema a ancho completo;
-           la tarjeta describe la pausa, no la dibuja el botón. -->
+      <!-- Exit Button: secondary per K3 so the calm Azul Niebla notice stays informational. -->
       <button
         type="button"
-        class="vg-btn vg-btn-lg vg-btn-primary w-100"
+        class="vg-btn vg-btn-lg vg-btn-secondary w-100"
         @click="handleGoHome"
       >
-        Entendido
+        Ir a la portada de VendGuard
       </button>
     </div>
   `
