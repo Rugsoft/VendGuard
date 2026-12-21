@@ -570,6 +570,21 @@ try {
     formatDetails(restockerDocument.offenders)
   );
 
+  // QA-5: en el shell M48 el historial vive en la pestaña «Más».
+  const cashTabClicked = await restocker.evaluate(`(() => {
+    const tab = document.querySelector('[data-testid="restocker-tab-more"]');
+    if (tab === null) return false;
+    tab.click();
+    return true;
+  })()`);
+  assert(
+    '1.3b QA-5: la pestaña Más se activa antes de medir el historial de bolsas',
+    cashTabClicked === true,
+    `clicked=${cashTabClicked}`
+  );
+  await restocker.evaluate('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+  await waitForSelector(restocker, '[data-testid="restocker-cash-history"]');
+
   const history = await measureElement(restocker, '[data-testid="restocker-cash-history"]');
   assert(
     '1.4 El historial está montado y cabe entre 0 y 360 px',

@@ -86,6 +86,10 @@ export const AppNavbar = {
     isTechnicianSession() {
       return Boolean(store.state.user && store.state.user.role === 'TECHNICIAN');
     },
+    /** Sesión de Reponedor: comparte compactación móvil y controles de perfil (M48, D1). */
+    isRestockerSession() {
+      return Boolean(store.state.user && store.state.user.role === 'RESTOCKER');
+    },
     /** En móvil la identidad de campo vive en la cabecera de su vista, no duplicada aquí. */
     isFieldSession() {
       const role = store.state.user?.role;
@@ -100,6 +104,7 @@ export const AppNavbar = {
       switch (this.user.role) {
         case 'COORDINATOR': return 'Coordinación';
         case 'TECHNICIAN': return 'Técnico de Ruta';
+        case 'RESTOCKER': return 'Reponedor';
         default: return this.user.role;
       }
     },
@@ -193,7 +198,7 @@ export const AppNavbar = {
   template: `
     <header
       class="vg-navbar"
-      :class="{ 'vg-navbar--field-session': isFieldSession, 'vg-navbar--site-session': isSiteSession, 'vg-navbar--technician-session': isTechnicianSession }"
+      :class="{ 'vg-navbar--field-session': isFieldSession, 'vg-navbar--site-session': isSiteSession, 'vg-navbar--technician-session': isTechnicianSession, 'vg-navbar--restocker-session': isRestockerSession }"
       style="background-color: var(--color-surface-card); border-bottom: 1px solid var(--color-hairline); position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card);"
     >
       <!-- Loading progress indicator bar -->
@@ -235,7 +240,7 @@ export const AppNavbar = {
         >
           <!-- Consolidated Shell Compact Controls (Q1: site and technician sessions share profile selector + credentials; site identity lives once in the portal header) -->
           <div
-            v-if="(isSiteSession && location) || isTechnicianSession"
+            v-if="(isSiteSession && location) || isTechnicianSession || isRestockerSession"
             class="vg-navbar__site-controls"
             :data-site-code="location ? location.site_code : ''"
           >

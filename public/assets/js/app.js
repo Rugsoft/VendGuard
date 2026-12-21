@@ -75,6 +75,10 @@ export const App = {
     isTechnicianAuthenticated() {
       return Boolean(store.state.user && store.state.user.role === 'TECHNICIAN' && store.state.token);
     },
+    /** Sesión de Reponedor autenticada: oculta la barra demo y consolida la cáscara (M48, D1). */
+    isRestockerAuthenticated() {
+      return Boolean(store.state.user && store.state.user.role === 'RESTOCKER' && store.state.token);
+    },
     chatToken() {
       return store.state.chatToken;
     },
@@ -292,7 +296,7 @@ export const App = {
 
       <!-- Profile Selector Bar (Oculto en las vistas públicas QR y seguimiento, en la cáscara de Coordinación autenticada, en el Portal de Sede autenticado y en la cáscara del Técnico autenticado) -->
       <div
-        v-if="currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated) && !(currentView === 'portal' && isSiteAuthenticated) && !(currentView === 'technician' && isTechnicianAuthenticated)"
+        v-if="currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated) && !(currentView === 'portal' && isSiteAuthenticated) && !(currentView === 'technician' && isTechnicianAuthenticated) && !(currentView === 'restocker' && isRestockerAuthenticated)"
         class="vg-profile-bar"
         style="background-color: var(--color-surface-card); border-bottom: 1px solid var(--color-hairline); padding: 8px 16px;"
       >
@@ -364,8 +368,7 @@ export const App = {
           <div class="vg-profile-bar__credentials">
             <button
               type="button"
-              class="vg-btn vg-btn-secondary"
-              style="height: 28px; font-size: 11px; padding: 0 8px;"
+              class="vg-btn vg-btn-secondary vg-profile-bar__credentials-btn"
               data-testid="profile-credentials-toggle"
               :aria-expanded="showCredentialsGuide ? 'true' : 'false'"
               aria-controls="profile-credentials-guide"
@@ -431,7 +434,7 @@ export const App = {
       </main>
 
       <!-- Footer (Oculto en las vistas públicas QR y seguimiento) -->
-      <footer v-if="currentView !== 'qr' && currentView !== 'tracking'" :class="{ 'vg-app-footer--technician': currentView === 'technician' }" style="background-color: var(--color-surface-card); border-top: 1px solid var(--color-hairline); padding: 12px 16px; text-align: center; font-size: 12px; color: var(--color-ink-muted);">
+      <footer v-if="currentView !== 'qr' && currentView !== 'tracking'" :class="{ 'vg-app-footer--technician': currentView === 'technician', 'vg-app-footer--restocker': currentView === 'restocker' && isRestockerAuthenticated }" style="background-color: var(--color-surface-card); border-top: 1px solid var(--color-hairline); padding: 12px 16px; text-align: center; font-size: 12px; color: var(--color-ink-muted);">
         VendGuard MVP v1.0.0 · Sistema de Gestión de Incidencias de Vending · Sistema de Diseño «Estudio Cálido»
       </footer>
     </div>

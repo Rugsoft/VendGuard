@@ -4,7 +4,7 @@
 [![Frontend](https://img.shields.io/badge/Vue.js%203-ES%20Modules%20(No%20Bundler)-4FC08D?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org/)
 [![Database](https://img.shields.io/badge/Database-PostgreSQL%2016%2B%20%7C%20Supabase-3ecf8e?style=flat-square&logo=postgresql&logoColor=white)](https://supabase.com/)
 [![Design System](https://img.shields.io/badge/Design%20System-Estudio%20C%C3%A1lido%20(%233e5673)-3e5673?style=flat-square)](docs/design.md)
-[![Tests Status](https://img.shields.io/badge/Tests-500%20Suites%20%7C%2020.560%20Pass%20(100%25)-38bd7d?style=flat-square)](tests/)
+[![Tests Status](https://img.shields.io/badge/Tests-501%20Suites%20%7C%2020.710%20Pass%20(100%25)-38bd7d?style=flat-square)](tests/)
 [![Constitutional Status](https://img.shields.io/badge/Constitution-Audited%20%26%20Certified-003db5?style=flat-square)](constitution.md)
 
 **VendGuard** es una plataforma web integral de nivel industrial para la gestión, triaje, intervención técnica, métricas de SLA y auditoría inmutable de averías en parques de máquinas de vending (bebidas calientes, frías, snacks y comida perecedera).
@@ -830,7 +830,7 @@ php tests/run_all.php
 
 La cifra vigente se declara una sola vez y la propia batería la audita (`tests/Support/DocMetricsGuard.php`), de modo que un desfase documental la pone en rojo:
 
-batería global: 500 suites · 20.560 aserciones
+batería global: 501 suites · 20.710 aserciones
 
 ```text
 ======================================================================
@@ -838,12 +838,12 @@ batería global: 500 suites · 20.560 aserciones
 ======================================================================
  Tiempo de ejecución total : 471.34 segundos  (variable en cada corrida)
  Suites de pruebas PHP Unit : 223 / 223 pasadas
- Suites de pruebas JS Unit  : 127 / 127 pasadas
+ Suites de pruebas JS Unit  : 128 / 128 pasadas
  Suites de Integración PHP  : 147 / 147 pasadas
  Suites E2E Manuales (T-40): 3 / 3 pasadas
  ──────────────────────────────────────────────────────────────────
- Total Suites Ejecutadas    : 500
- Total Aserciones Evaluadas : 20.560
+ Total Suites Ejecutadas    : 501
+ Total Aserciones Evaluadas : 20.710
  Fallos Detectados          : 0
  Cifras documentadas        : COHERENTES
  Base de datos restablecida : SÍ (Semillas intactas)
@@ -883,7 +883,7 @@ Las suites que declaran `VENDGUARD_TEST_CATEGORY = 'new_engine'` exigen un Postg
 
 ```bash
 source deploy/local/postgres/.env.local     # motor local; .env.docker-tls para el TLS
-php tests/run_new_engine.php                # las 108 suites del canal
+php tests/run_new_engine.php                # las 109 suites del canal
 php tests/run_new_engine.php Zone           # filtra por subcadena del nombre
 php tests/run_new_engine.php SiteServiceHistoryPortalE2E  # E2E real del portal de sede (M43)
 ```
@@ -1025,7 +1025,7 @@ gestor-incidencias-vending/
 │           ├── components/       # Componentes UI (MetricCards, RouteMapModal, TerritorialMapTab, etc.)
 │           └── views/            # Vistas (CoordinatorDashboardView, TechnicianRouteView, etc.)
 └── tests/
-    ├── run_all.php               # Ejecutor global de la batería de 500 suites (100% verde)
+    ├── run_all.php               # Ejecutor global de la batería de 501 suites (100% verde)
     ├── run_new_engine.php        # Canal propio de la categoría new_engine (PG_TEST_DSN)
     ├── bootstrap.php             # Autoloader compartido de las suites
     ├── Manual/                   # Ejecutor de verificación E2E manual (T-40)
