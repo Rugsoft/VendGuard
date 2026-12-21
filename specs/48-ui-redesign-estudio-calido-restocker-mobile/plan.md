@@ -3,7 +3,8 @@
 **Módulo:** `48-ui-redesign-estudio-calido-restocker-mobile` (Oleada 4 · Reponedor Móvil `RestockerRouteView`)
 **Rama de Trabajo:** `re-design-restocker-mobile` (creada desde `new-design`)<br>
 **Versión:** 1.2 (Alineado con `spec.md` v1.2 y contrato técnico v1.2: `D1`–`D6`, `C1`–`C7`, `Q1`–`Q6`, `QA-1`–`QA-15`, `K1`–`K3`)<br>
-**Estado:** Plan Técnico v1.2 · Puerta SDD Fase 2 superada (2026-12-20 · `0/8` tareas implementadas)<br>
+**Estado:** Plan Técnico v1.2 · Módulo 48 cerrado (`8/8` tareas completadas; Fases 3–5 ejecutadas y verificadas)<br>
+**Fecha de cierre:** 2026-12-21<br>
 **Fecha:** Diciembre 2026<br>
 **Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)
 **Especificación Funcional:** [`specs/48-ui-redesign-estudio-calido-restocker-mobile/spec.md`](./spec.md) (`v1.2`) · [`specs/functional/ui_redesign_estudio_calido_restocker_mobile_spec.md`](../functional/ui_redesign_estudio_calido_restocker_mobile_spec.md)
