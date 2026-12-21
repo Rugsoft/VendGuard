@@ -928,6 +928,7 @@ await loadingVm.submitLoadingReconciliation();
 assert('La liquidación envía el cuadre y la justificación', reconcileLoadingCalls.length === 1 && reconcileLoadingCalls[0].orderId === 501 && reconcileLoadingCalls[0].payload.items[0].counted_return_qty === 0 && reconcileLoadingCalls[0].payload.reconciliation_notes.length >= 20);
 assert('Tras liquidar, la orden activa desaparece y queda el comprobante C4', loadingVm.activeLoadingOrder === null && loadingVm.lastReconciledOrderData.status === 'RECONCILED_AT_CLOSE');
 assert('La liquidación refresca el stock de la furgoneta', loadingVm.loadingActionMessage.includes('Cierre liquidado') && loadingVm.vanProductStocks.length === 2);
+assert('QA-15: isReconcileDirty vuelve a false tras liquidar el cierre', loadingVm.isReconcileDirty === false);
 
 api.restocker.confirmLoadingOrder = originalConfirmLoadingOrder;
 api.restocker.getVanStocks = originalRestockerVanStocks;
@@ -1229,6 +1230,7 @@ onlineVisitVm.visitPhotoName = 'evidencia.jpg';
 await onlineVisitVm.submitVisit();
 assert('La visita online sube la foto antes del alta idempotente', uploadCalls.length === 1 && uploadCalls[0].name === 'evidencia.jpg' && onlineCreateCalls.length === 1 && onlineCreateCalls[0].machineId === 7);
 assert('La visita online envía la URL de evidencia y cierra el asistente', onlineCreateCalls[0].payload.photo_evidence_url === '/uploads/visits/evidencia.jpg' && onlineVisitVm.showVisitModal === false && onlineVisitVm.loadingActionMessage.includes('Visita registrada'));
+assert('QA-15: isVisitDirty vuelve a false tras registrar la visita', onlineVisitVm.isVisitDirty === false);
 api.get = onlineGet;
 api.restocker.createRestockVisit = onlineCreate;
 api.restocker.uploadVisitPhoto = onlineUpload;
@@ -1553,6 +1555,7 @@ assert(
     && cashReceiptCalls[0] === 902
     && cashRouteVm.showCashReceiptModal === true
 );
+assert('QA-15: isCashDirty vuelve a false tras guardar la recaudación', cashRouteVm.isCashDirty === false);
 assert(
   'El recibo proyecta exactamente nueve campos y descarta bolsa, PIN y arqueo',
   Object.keys(cashRouteVm.cashReceipt).length === 9
@@ -2142,6 +2145,7 @@ assert(
     && resolvePayload?.diagnosis.includes('Carril sin producto')
     && resolvePayload?.action.includes('Repongo producto')
 );
+assert('QA-15: isL1ResolveDirty vuelve a false tras resolver el aviso', resolveVm.isL1ResolveDirty === false);
 
 const shortResolveVm = buildVm({ restocker: { id: 12, role: 'RESTOCKER' } });
 shortResolveVm.assignedL1Incidents = [{ id: 502, machine_id: 8, status: 'IN_PROGRESS' }];
@@ -2254,6 +2258,7 @@ assert(
     && Number(escalatedPayload?.photo_size_bytes) === 8
     && escalatedPayload?.workshop_internal_note.includes('Electroválvula')
 );
+assert('QA-15: isEscalateDirty vuelve a false tras escalar al SAT', escalateVm.isEscalateDirty === false);
 
 const incidentSyncVm = buildVm({ restocker: { id: 12, role: 'RESTOCKER' } });
 incidentSyncVm.incidentSyncError = '';
@@ -2422,6 +2427,7 @@ assert(
     && /^[A-Za-z0-9_.:-]{8,64}$/.test(dexImportPayload.payload.client_mutation_id)
     && Boolean(dexImportPayload.payload.captured_at)
 );
+assert('QA-15: isDexDirty vuelve a false tras importar el volcado .dex', dexVm.isDexDirty === false);
 assert(
   'La visita abierta recibe el dex_audit_id devuelto por el servidor',
   dexVm.visitForm.dex_audit_id === 901 && dexVm.dexSuggestedEscalation?.dex_audit_id === 901
@@ -2632,6 +2638,7 @@ assert(
     && recordedUsage?.payload.is_counter_reset === false
     && /^[A-Za-z0-9_.:-]{8,64}$/.test(recordedUsage?.payload.client_mutation_id || '')
 );
+assert('QA-15: isUsageReadingDirty vuelve a false tras guardar la lectura', usageVm.isUsageReadingDirty === false);
 
 usageVm.usageReadingForm.counter_value = '12';
 usageVm.usageReadingForm.is_counter_reset = true;
@@ -3009,6 +3016,435 @@ assert(
     && shellBlock.indexOf('data-testid="cash-reception-receipt-modal"') < shellBlock.indexOf('data-testid="modal-restock-visit"')
     && shellBlock.indexOf('data-testid="modal-restock-visit"') < shellBlock.indexOf('data-testid="modal-reconcile-loading"')
 );
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 21. Hojas móviles 92dvh, pila Escape LIFO, Visita Opción A e is*Dirty (M48 · T-M48-04)
+// ─────────────────────────────────────────────────────────────────────────────
+const modalIds = [
+  'modal-restocker-planogram',
+  'modal-cash-collection',
+  'cash-reception-receipt-modal',
+  'modal-restock-visit',
+  'modal-reconcile-loading',
+  'modal-my-hours',
+  'restocker-l1-resolve-modal',
+  'restocker-escalate-modal',
+  'restocker-route-skip-modal',
+  'restocker-dex-modal',
+  'modal-restocker-usage-reading'
+];
+const modalBlocks = {};
+modalIds.forEach((id, index) => {
+  const start = shellBlock.indexOf(`data-testid="${id}"`);
+  const end = index + 1 < modalIds.length
+    ? shellBlock.indexOf(`data-testid="${modalIds[index + 1]}"`)
+    : shellBlock.indexOf('<BatchRecallExecutionModal');
+  modalBlocks[id] = start >= 0 && end > start ? shellBlock.slice(start, end) : '';
+});
+const modalZClass = {
+  'modal-restocker-planogram': 'vg-restock-z-base',
+  'modal-cash-collection': 'vg-restock-z-cash',
+  'cash-reception-receipt-modal': 'vg-restock-z-receipt',
+  'modal-restock-visit': 'vg-restock-z-base',
+  'modal-reconcile-loading': 'vg-restock-z-base',
+  'modal-my-hours': 'vg-restock-z-base',
+  'restocker-l1-resolve-modal': 'vg-restock-z-base',
+  'restocker-escalate-modal': 'vg-restock-z-escalate',
+  'restocker-route-skip-modal': 'vg-restock-z-base',
+  'restocker-dex-modal': 'vg-restock-z-dex',
+  'modal-restocker-usage-reading': 'vg-restock-z-base'
+};
+assert(
+  'M48 hojas: los 11 modales usan .vg-restock-modal-sheet con cabecera, cuerpo y pie',
+  modalIds.every((id) => {
+    const block = modalBlocks[id];
+    return block.includes('vg-restock-modal-backdrop')
+      && block.includes('vg-restock-modal-sheet')
+      && block.includes('vg-restock-modal-sheet__header')
+      && block.includes('vg-restock-modal-sheet__body')
+      && block.includes('vg-restock-modal-sheet__footer');
+  })
+);
+assert(
+  'M48 hojas: escala z-index 90/95/96/97/98 por clase y sin geometría fija de escritorio',
+  modalIds.every((id) => modalBlocks[id].includes(modalZClass[id]))
+    && !modalIds.some((id) => modalBlocks[id].includes('max-width: 480px') || modalBlocks[id].includes('max-height: 92vh'))
+);
+const backdropHandlers = {
+  'modal-restock-visit': 'handleVisitBackdrop',
+  'modal-cash-collection': 'handleCashBackdrop',
+  'modal-reconcile-loading': 'handleReconcileBackdrop',
+  'restocker-l1-resolve-modal': 'handleL1ResolveBackdrop',
+  'restocker-escalate-modal': 'handleEscalateBackdrop',
+  'restocker-route-skip-modal': 'handleSkipRouteBackdrop',
+  'restocker-dex-modal': 'handleDexBackdrop',
+  'modal-restocker-usage-reading': 'handleUsageBackdrop'
+};
+assert(
+  'Q5: los 8 formularios conectan su backdrop a un guardia de borrador',
+  Object.entries(backdropHandlers).every(([id, handler]) => modalBlocks[id].includes(`@click.self="${handler}"`))
+);
+
+const originalDirtyPlanogram = api.restocker.getMachinePlanogram;
+api.restocker.getMachinePlanogram = async () => visitPlanogramPayload;
+const optionVm = buildVm({
+  restocker: bootstrapPayload.data.restocker,
+  machines: JSON.parse(JSON.stringify([visitMachine])),
+  vanProductStocks: JSON.parse(JSON.stringify(visitStocks))
+});
+await optionVm.openVisitAssistant(optionVm.machines[0]);
+assert(
+  'Q3: la visita arranca en Todos con los 3 carriles y el chip de alertas/vacíos',
+  optionVm.visitSlotFilter === 'all' && optionVm.visitSlotAlertsCount === 3
+    && optionVm.visitVisibleItems.length === 3
+    && visitModalSource.includes('visitVisibleItems')
+    && visitModalSource.includes('Con alerta / vacíos (')
+    && visitModalSource.includes('data-testid="btn-visit-filter-alerts"')
+    && visitModalSource.includes('data-testid="btn-visit-filter-all"')
+);
+optionVm.visitForm.items[0].qty_added = 2;
+optionVm.setVisitSlotFilter('alerts');
+assert(
+  'Q3: filtrar por alertas/vacíos conserva las cantidades editadas',
+  optionVm.visitSlotFilter === 'alerts'
+    && optionVm.visitVisibleItems.length === 3
+    && optionVm.visitVisibleItems[0].qty_added === 2
+);
+const noAlertData = RestockerRouteView.data();
+const emptyFilterVm = buildVm({
+  visitSlotFilter: 'all',
+  visitForm: {
+    ...noAlertData.visitForm,
+    items: [{
+      slot_code: '99', slot_expiry_status: 'OK', qty_before: 5,
+      qty_added: 0, qty_withdrawn_expired: 0, qty_withdrawn_damaged: 0,
+      loaded_batch_code: 'LOTE-X'
+    }]
+  },
+  visitInitialBatchCodes: { 99: 'LOTE-X' }
+});
+emptyFilterVm.setVisitSlotFilter('alerts');
+assert(
+  'Q3: un filtro sin carriles ofrece volver a Todos en un toque',
+  emptyFilterVm.visitSlotAlertsCount === 0
+    && emptyFilterVm.visitVisibleItems.length === 0
+    && visitModalSource.includes('data-testid="visit-slot-filter-empty"')
+    && visitModalSource.includes("@click=\"setVisitSlotFilter('all')\"")
+);
+optionVm.setVisitSlotFilter('alerts');
+await optionVm.openVisitAssistant(optionVm.machines[0]);
+assert('Q3: reabrir la visita reinicia siempre el filtro a Todos', optionVm.visitSlotFilter === 'all');
+assert(
+  'QA-10: banner térmico con copy humano y CTA de pie pegado',
+  visitModalSource.includes('Aborto por rotura térmica (Art. II)')
+    && !/>\s*ABORTED_THERMAL_BREACH\s*</.test(visitModalSource)
+    && visitModalSource.includes('vg-restock-modal-sheet__footer')
+    && visitModalSource.includes('Cargadas')
+    && visitModalSource.includes('Retiradas')
+    && visitModalSource.includes('data-testid="btn-submit-visit"')
+);
+optionVm.visitForm.cabin_temp_celsius = 4.1;
+assert(
+  'QA-10: el modo térmico sigue enviando ABORTED_THERMAL_BREACH',
+  optionVm.visitThermalBreach === true
+    && optionVm.visitMode === 'ABORTED_THERMAL_BREACH'
+    && optionVm.buildVisitPayload().status === 'ABORTED_THERMAL_BREACH'
+);
+
+const visitDirtyVm = buildVm({
+  restocker: bootstrapPayload.data.restocker,
+  machines: JSON.parse(JSON.stringify([visitMachine])),
+  vanProductStocks: JSON.parse(JSON.stringify(visitStocks))
+});
+await visitDirtyVm.openVisitAssistant(visitDirtyVm.machines[0]);
+assert('Q5: isVisitDirty arranca limpio al abrir la visita', visitDirtyVm.isVisitDirty === false);
+visitDirtyVm.visitForm.cabin_temp_celsius = 3.5;
+assert('Q5: isVisitDirty detecta la temperatura', visitDirtyVm.isVisitDirty === true);
+visitDirtyVm.visitForm.cabin_temp_celsius = '';
+visitDirtyVm.visitForm.precautionary_seal_applied = true;
+assert('Q5: isVisitDirty detecta el precinto', visitDirtyVm.isVisitDirty === true);
+visitDirtyVm.visitForm.precautionary_seal_applied = false;
+visitDirtyVm.visitPhotoFile = { name: 'foto.jpg', size: 10 };
+assert('Q5: isVisitDirty detecta la fotografía', visitDirtyVm.isVisitDirty === true);
+visitDirtyVm.visitPhotoFile = null; visitDirtyVm.visitPhotoName = ''; visitDirtyVm.visitPhotoPreviewUrl = '';
+visitDirtyVm.visitForm.internal_notes = 'Nota de borrador';
+assert('Q5: isVisitDirty detecta las notas', visitDirtyVm.isVisitDirty === true);
+visitDirtyVm.visitForm.internal_notes = '';
+visitDirtyVm.markHygieneComplete();
+assert('Q5: isVisitDirty detecta el checklist de higiene', visitDirtyVm.isVisitDirty === true);
+Object.keys(visitDirtyVm.visitForm.hygiene_checklist).forEach((key) => { visitDirtyVm.visitForm.hygiene_checklist[key] = false; });
+visitDirtyVm.visitCashEnabled = true;
+assert('Q5: isVisitDirty detecta la recaudación integrada', visitDirtyVm.isVisitDirty === true);
+visitDirtyVm.visitCashEnabled = false;
+visitDirtyVm.visitForm.items[0].qty_added = 1;
+assert('Q5: isVisitDirty detecta movimientos de carril', visitDirtyVm.isVisitDirty === true);
+visitDirtyVm.visitForm.items[0].qty_added = 0;
+visitDirtyVm.visitForm.items[0].loaded_batch_code = 'LOTE-OTRO';
+assert('Q5: isVisitDirty detecta cambio de lote', visitDirtyVm.isVisitDirty === true);
+visitDirtyVm.visitForm.items[0].loaded_batch_code = 'LOTE-NEW1';
+assert('Q5: isVisitDirty vuelve a false al limpiar el borrador', visitDirtyVm.isVisitDirty === false);
+
+const cashDirtyVm = buildVm({
+  restocker: bootstrapPayload.data.restocker,
+  machines: JSON.parse(JSON.stringify([{ ...visitMachine, has_physical_reception: true }]))
+});
+cashDirtyVm.openCashCollection(cashDirtyVm.machines[0]);
+assert('Q5: isCashDirty arranca limpio al abrir la recaudación', cashDirtyVm.isCashDirty === false);
+cashDirtyVm.cashForm.bag_seal_code = 'BAG-1234-5678';
+assert('Q5: isCashDirty detecta el precinto', cashDirtyVm.isCashDirty === true);
+cashDirtyVm.cashForm.bag_seal_code = '';
+cashDirtyVm.cashForm.sales_counter_reading = 120;
+assert('Q5: isCashDirty detecta el contador', cashDirtyVm.isCashDirty === true);
+cashDirtyVm.cashForm.sales_counter_reading = '';
+cashDirtyVm.cashForm.change_tubes_loaded_eur = 5;
+assert('Q5: isCashDirty detecta los tubos de cambio', cashDirtyVm.isCashDirty === true);
+cashDirtyVm.cashForm.change_tubes_loaded_eur = 0;
+cashDirtyVm.cashForm.is_counter_reset = true;
+assert('Q5: isCashDirty detecta el reseteo', cashDirtyVm.isCashDirty === true);
+cashDirtyVm.cashForm.is_counter_reset = false;
+cashDirtyVm.cashForm.reception_cash_delivered_eur = 2;
+assert('Q5: isCashDirty detecta la entrega en conserjería', cashDirtyVm.isCashDirty === true);
+cashDirtyVm.cashForm.reception_cash_delivered_eur = 0;
+cashDirtyVm.cashForm.receptionist_name = 'Ana';
+assert('Q5: isCashDirty detecta el conserje', cashDirtyVm.isCashDirty === true);
+cashDirtyVm.cashForm.receptionist_name = '';
+cashDirtyVm.cashForm.route_notes = 'Nota';
+assert('Q5: isCashDirty detecta las notas en su propio formulario', cashDirtyVm.isCashDirty === true);
+cashDirtyVm.cashForm.route_notes = '';
+assert('Q5: isCashDirty vuelve a false al limpiar la recaudación', cashDirtyVm.isCashDirty === false);
+
+const reconcileDirtyVm = buildVm({
+  restocker: { id: 12, role: 'RESTOCKER' },
+  activeLoadingOrder: {
+    order: { id: 501, order_code: 'PLO-2026-0501', status: 'CONFIRMED_BY_RESTOCKER' },
+    items: [{ product_id: 1, product_sku: 'SKU-1', product_name: 'Producto', batch_code: 'LOTE-1', dispatched_qty: 5, is_active: true }]
+  },
+  vanProductStocks: [{ product_id: 1, batch_code: 'LOTE-1', quantity_available: 5 }]
+});
+reconcileDirtyVm.refreshVanStock = async () => {};
+await reconcileDirtyVm.openReconcileLoadingModal();
+assert('Q5: isReconcileDirty arranca limpio con la precarga', reconcileDirtyVm.isReconcileDirty === false);
+reconcileDirtyVm.reconcileLoadingForm.notes = 'Cambio de nota';
+assert('Q5: isReconcileDirty detecta las notas', reconcileDirtyVm.isReconcileDirty === true);
+reconcileDirtyVm.reconcileLoadingForm.notes = '';
+reconcileDirtyVm.reconcileLoadingForm.items[0].counted_return_qty = 4;
+assert('Q5: isReconcileDirty detecta cambios en las líneas', reconcileDirtyVm.isReconcileDirty === true);
+reconcileDirtyVm.reconcileLoadingForm.items[0].counted_return_qty = 5;
+assert('Q5: isReconcileDirty vuelve a false al restaurar la precarga', reconcileDirtyVm.isReconcileDirty === false);
+
+const l1DirtyVm = buildVm({ restocker: { id: 12, role: 'RESTOCKER' }, l1TaxonomyCatalog: l1TaxonomyFixture });
+l1DirtyVm.openL1Resolve({ id: 503, machine_id: 7, category: 'PRODUCT_JAM', level1_issue_type: 'MINOR_SPIRAL_JAM', status: 'IN_PROGRESS' });
+assert('Q5: isL1ResolveDirty arranca limpio con taxonomía preseleccionada', l1DirtyVm.isL1ResolveDirty === false);
+l1DirtyVm.l1ResolveForm.diagnosis = 'Diagnóstico inicial';
+assert('Q5: isL1ResolveDirty detecta el diagnóstico', l1DirtyVm.isL1ResolveDirty === true);
+l1DirtyVm.l1ResolveForm.diagnosis = '';
+l1DirtyVm.l1ResolveForm.action = 'Acción ejecutada';
+assert('Q5: isL1ResolveDirty detecta la acción', l1DirtyVm.isL1ResolveDirty === true);
+l1DirtyVm.l1ResolveForm.action = '';
+l1DirtyVm.l1ResolveForm.root_cause_id = 31;
+assert('Q5: isL1ResolveDirty detecta el cambio de causa', l1DirtyVm.isL1ResolveDirty === true);
+l1DirtyVm.l1ResolveForm.root_cause_id = 33;
+assert('Q5: isL1ResolveDirty vuelve a false al restaurar la taxonomía', l1DirtyVm.isL1ResolveDirty === false);
+
+const escalateDirtyVm = buildVm({ restocker: { id: 12, role: 'RESTOCKER' } });
+escalateDirtyVm.openEscalate({ id: 7, code: 'VEND-0701' });
+assert('Q5: isEscalateDirty arranca limpio', escalateDirtyVm.isEscalateDirty === false);
+escalateDirtyVm.escalateForm.workshop_internal_note = 'Nota interna de taller';
+assert('Q5: isEscalateDirty detecta la nota interna', escalateDirtyVm.isEscalateDirty === true);
+escalateDirtyVm.escalateForm.workshop_internal_note = '';
+escalateDirtyVm.escalateForm.category = 'OTHER';
+assert('Q5: isEscalateDirty detecta la categoría', escalateDirtyVm.isEscalateDirty === true);
+escalateDirtyVm.escalateForm.category = 'ELECTRICAL_OFF';
+escalateDirtyVm.escalatePhotoFile = { name: 'averia.png', size: 10 };
+assert('Q5: isEscalateDirty detecta la fotografía', escalateDirtyVm.isEscalateDirty === true);
+escalateDirtyVm.escalatePhotoFile = null; escalateDirtyVm.escalatePhotoName = '';
+escalateDirtyVm.openEscalate({ id: 7, code: 'VEND-0701' }, null, { category: 'TEMPERATURE_COLD', internalNote: '[DEX DEX-901] Códigos EA1/EA2: EG01' });
+assert('Q5: isEscalateDirty respeta la nota precargada como valor inicial', escalateDirtyVm.isEscalateDirty === false);
+
+const skipDirtyVm = buildVm({ restocker: { id: 12, role: 'RESTOCKER' }, routeServiceDate: '2026-11-21' });
+skipDirtyVm.routeToday = () => '2026-11-21';
+const dirtySkipMachine = { machine_id: 7, machine_code: 'VEND-0701' };
+const dirtySkipStop = { location_id: 1, location_name: 'Hospital del Mar', machines: [dirtySkipMachine] };
+skipDirtyVm.openSkipRouteModal(dirtySkipMachine, dirtySkipStop);
+assert('Q5: isSkipRouteDirty arranca limpio', skipDirtyVm.isSkipRouteDirty === false);
+skipDirtyVm.skipRouteForm.reason_text = 'Motivo';
+assert('Q5: isSkipRouteDirty detecta el motivo', skipDirtyVm.isSkipRouteDirty === true);
+skipDirtyVm.skipRouteForm.reason_text = '';
+skipDirtyVm.skipRouteForm.skip_reason_code = 'OTHER_OPERATIONAL';
+assert('Q5: isSkipRouteDirty detecta el cambio de causa', skipDirtyVm.isSkipRouteDirty === true);
+skipDirtyVm.skipRouteForm.skip_reason_code = 'LOCATION_CLOSED';
+assert('Q5: isSkipRouteDirty vuelve a false al restaurar la causa', skipDirtyVm.isSkipRouteDirty === false);
+
+const dexDirtyVm = buildVm();
+assert('Q5: isDexDirty arranca limpio', dexDirtyVm.isDexDirty === false);
+dexDirtyVm.dexPreview = { ok: true };
+assert('Q5: isDexDirty detecta la previsualización .dex', dexDirtyVm.isDexDirty === true);
+dexDirtyVm.dexPreview = null;
+dexDirtyVm.dexFile = { name: 'volcado.dex' };
+assert('Q5: isDexDirty detecta el archivo .dex', dexDirtyVm.isDexDirty === true);
+dexDirtyVm.dexFile = null;
+assert('Q5: isDexDirty vuelve a false sin borrador .dex', dexDirtyVm.isDexDirty === false);
+
+const usageDirtyVm = buildVm({ restocker: { id: 12, role: 'RESTOCKER' } });
+usageDirtyVm.loadLatestUsageReading = async () => {};
+usageDirtyVm.openUsageReading({ id: 7, code: 'VEND-0701' });
+assert('Q5: isUsageReadingDirty arranca limpio', usageDirtyVm.isUsageReadingDirty === false);
+usageDirtyVm.usageReadingForm.counter_value = '1502';
+assert('Q5: isUsageReadingDirty detecta el contador', usageDirtyVm.isUsageReadingDirty === true);
+usageDirtyVm.usageReadingForm.counter_value = '';
+usageDirtyVm.usageReadingForm.is_counter_reset = true;
+assert('Q5: isUsageReadingDirty detecta el reseteo', usageDirtyVm.isUsageReadingDirty === true);
+usageDirtyVm.usageReadingForm.is_counter_reset = false;
+usageDirtyVm.usageReadingForm.counter_reset_notes = 'Motivo';
+assert('Q5: isUsageReadingDirty detecta las notas de reseteo', usageDirtyVm.isUsageReadingDirty === true);
+usageDirtyVm.usageReadingForm.counter_reset_notes = '';
+assert('Q5: isUsageReadingDirty vuelve a false al limpiar el contador', usageDirtyVm.isUsageReadingDirty === false);
+
+skipDirtyVm.skipRouteForm.reason_text = 'Borrador';
+skipDirtyVm.handleSkipRouteBackdrop();
+const skipBackdropBlocked = skipDirtyVm.showSkipRouteModal === true;
+skipDirtyVm.skipRouteForm.reason_text = '';
+skipDirtyVm.handleSkipRouteBackdrop();
+assert('Q5: el backdrop de Omitir parada bloquea sucio y cierra limpio', skipBackdropBlocked && skipDirtyVm.showSkipRouteModal === false);
+visitDirtyVm.visitForm.internal_notes = 'Borrador';
+visitDirtyVm.handleVisitBackdrop();
+const visitBackdropBlocked = visitDirtyVm.showVisitModal === true;
+visitDirtyVm.visitForm.internal_notes = '';
+visitDirtyVm.handleVisitBackdrop();
+assert('Q5: el backdrop de Visita bloquea sucio y cierra limpio', visitBackdropBlocked && visitDirtyVm.showVisitModal === false);
+cashDirtyVm.cashForm.route_notes = 'Borrador';
+cashDirtyVm.handleCashBackdrop();
+const cashBackdropBlocked = cashDirtyVm.showCashModal === true;
+cashDirtyVm.cashForm.route_notes = '';
+cashDirtyVm.handleCashBackdrop();
+assert('Q5: el backdrop de Recaudación bloquea sucio y cierra limpio', cashBackdropBlocked && cashDirtyVm.showCashModal === false);
+reconcileDirtyVm.reconcileLoadingForm.notes = 'Borrador';
+reconcileDirtyVm.handleReconcileBackdrop();
+const reconcileBackdropBlocked = reconcileDirtyVm.showReconcileLoadingModal === true;
+reconcileDirtyVm.reconcileLoadingForm.notes = '';
+reconcileDirtyVm.handleReconcileBackdrop();
+assert('Q5: el backdrop de Liquidación bloquea sucio y cierra limpio', reconcileBackdropBlocked && reconcileDirtyVm.showReconcileLoadingModal === false);
+l1DirtyVm.l1ResolveForm.diagnosis = 'Borrador';
+l1DirtyVm.handleL1ResolveBackdrop();
+const l1BackdropBlocked = l1DirtyVm.showL1ResolveModal === true;
+l1DirtyVm.l1ResolveForm.diagnosis = '';
+l1DirtyVm.handleL1ResolveBackdrop();
+assert('Q5: el backdrop de Resolver L1 bloquea sucio y cierra limpio', l1BackdropBlocked && l1DirtyVm.showL1ResolveModal === false);
+escalateDirtyVm.openEscalate({ id: 7, code: 'VEND-0701' });
+escalateDirtyVm.escalateForm.workshop_internal_note = 'Borrador';
+escalateDirtyVm.handleEscalateBackdrop();
+const escalateBackdropBlocked = escalateDirtyVm.showEscalateModal === true;
+escalateDirtyVm.escalateForm.workshop_internal_note = '';
+escalateDirtyVm.handleEscalateBackdrop();
+assert('Q5: el backdrop de Escalar SAT bloquea sucio y cierra limpio', escalateBackdropBlocked && escalateDirtyVm.showEscalateModal === false);
+dexDirtyVm.showDexModal = true;
+dexDirtyVm.dexFile = { name: 'volcado.dex' };
+dexDirtyVm.handleDexBackdrop();
+const dexBackdropBlocked = dexDirtyVm.showDexModal === true;
+dexDirtyVm.dexFile = null;
+dexDirtyVm.handleDexBackdrop();
+assert('Q5: el backdrop de .dex bloquea sucio y cierra limpio', dexBackdropBlocked && dexDirtyVm.showDexModal === false);
+usageDirtyVm.usageReadingForm.counter_value = '12';
+usageDirtyVm.handleUsageBackdrop();
+const usageBackdropBlocked = usageDirtyVm.showUsageReadingModal === true;
+usageDirtyVm.usageReadingForm.counter_value = '';
+usageDirtyVm.handleUsageBackdrop();
+assert('Q5: el backdrop de Contador bloquea sucio y cierra limpio', usageBackdropBlocked && usageDirtyVm.showUsageReadingModal === false);
+
+assert(
+  'Q5: Cerrar/Cancelar cierran en 1 toque sin window.confirm y las consultas cierran inmediato',
+  modalBlocks['modal-restock-visit'].includes('@click="closeVisitAssistant"')
+    && modalBlocks['modal-cash-collection'].includes('@click="cancelCashModal"')
+    && modalBlocks['modal-reconcile-loading'].includes('@click="closeReconcileLoadingModal"')
+    && modalBlocks['restocker-l1-resolve-modal'].includes('@click="closeL1ResolveModal"')
+    && modalBlocks['restocker-escalate-modal'].includes('@click="closeEscalateModal"')
+    && modalBlocks['restocker-route-skip-modal'].includes('@click="closeSkipRouteModal"')
+    && modalBlocks['restocker-dex-modal'].includes('@click="closeDexModal"')
+    && modalBlocks['modal-restocker-usage-reading'].includes('@click="closeUsageReading"')
+    && modalBlocks['modal-restocker-planogram'].includes('@click="closePlanogram"')
+    && modalBlocks['cash-reception-receipt-modal'].includes('@click="closeCashReceipt"')
+    && modalBlocks['modal-my-hours'].includes('@click="closeMyHours"')
+    && !viewSource.includes('window.confirm')
+);
+const forcedCloseVm = buildVm({
+  restocker: bootstrapPayload.data.restocker,
+  machines: JSON.parse(JSON.stringify([visitMachine])),
+  vanProductStocks: JSON.parse(JSON.stringify(visitStocks))
+});
+await forcedCloseVm.openVisitAssistant(forcedCloseVm.machines[0]);
+forcedCloseVm.visitForm.internal_notes = 'Borrador sin guardar';
+forcedCloseVm.closeVisitAssistant();
+assert('Q5: Cerrar explícito cierra en 1 toque aunque el borrador esté sucio', forcedCloseVm.showVisitModal === false && forcedCloseVm.isVisitDirty === false);
+
+const stackVm = buildVm({ restocker: { id: 12, role: 'RESTOCKER' } });
+stackVm.showVisitModal = true;
+stackVm.visitForm.cabin_temp_celsius = 3.5;
+stackVm.showCashModal = true;
+stackVm.cashForm.bag_seal_code = 'BAG-1234-5678';
+let stackEscPrevented = false;
+stackVm.handleModalKeydown({ key: 'Escape', preventDefault() { stackEscPrevented = true; } });
+assert(
+  'QA-12/Q5: Escape LIFO bloquea la hoja superior sucia sin cerrar Visita',
+  stackVm.showCashModal === true && stackVm.showVisitModal === true && stackEscPrevented === true
+);
+stackVm.cashForm.bag_seal_code = '';
+stackVm.handleModalKeydown({ key: 'Escape', preventDefault() {} });
+assert('QA-12: Escape cierra solo la hoja superior limpia y conserva Visita', stackVm.showCashModal === false && stackVm.showVisitModal === true);
+stackVm.handleModalKeydown({ key: 'Escape', preventDefault() {} });
+assert('Q5: Escape bloquea Visita con borrador sucio', stackVm.showVisitModal === true);
+stackVm.visitForm.cabin_temp_celsius = '';
+stackVm.handleModalKeydown({ key: 'Escape', preventDefault() {} });
+assert('QA-12: Escape cierra Visita limpia tras la hoja anidada', stackVm.showVisitModal === false);
+stackVm.showVisitModal = true;
+stackVm.showEscalateModal = true;
+stackVm.escalateForm.workshop_internal_note = 'Nota sucia';
+stackVm.showDexModal = true;
+stackVm.dexFile = { name: 'volcado.dex' };
+stackVm.handleModalKeydown({ key: 'Escape', preventDefault() {} });
+assert('QA-12: Escape LIFO respeta .dex (98) sobre Escalar SAT (97)', stackVm.showDexModal === true && stackVm.showEscalateModal === true);
+stackVm.dexFile = null;
+stackVm.dexPreview = null;
+stackVm.handleModalKeydown({ key: 'Escape', preventDefault() {} });
+assert('QA-12: Escape cierra .dex limpio y deja Escalar SAT visible', stackVm.showDexModal === false && stackVm.showEscalateModal === true);
+stackVm.handleModalKeydown({ key: 'Escape', preventDefault() {} });
+assert('Q5: Escape bloquea Escalar SAT con nota sucia', stackVm.showEscalateModal === true);
+stackVm.escalateForm.workshop_internal_note = '';
+stackVm.handleModalKeydown({ key: 'Escape', preventDefault() {} });
+assert('QA-12: Escape cierra Escalar SAT limpio', stackVm.showEscalateModal === false);
+
+const consultVm = buildVm();
+consultVm.showPlanogramModal = true;
+consultVm.handleModalKeydown({ key: 'Escape', preventDefault() {} });
+consultVm.showCashReceiptModal = true;
+consultVm.handleModalKeydown({ key: 'Escape', preventDefault() {} });
+consultVm.showMyHoursModal = true;
+consultVm.handleModalKeydown({ key: 'Escape', preventDefault() {} });
+consultVm.activeSheet = 'more';
+consultVm.moreSheetContext = { machine: {}, stop: null };
+consultVm.handleModalKeydown({ key: 'Escape', preventDefault() {} });
+assert(
+  'QA-12: las consultas y el bottom sheet cierran de inmediato con Escape',
+  consultVm.showPlanogramModal === false
+    && consultVm.showCashReceiptModal === false
+    && consultVm.showMyHoursModal === false
+    && consultVm.activeSheet === null
+    && consultVm.moreSheetContext.machine === null
+);
+
+const skipSuccessVm = buildVm({ restocker: { id: 12, role: 'RESTOCKER' }, routeServiceDate: '2026-11-21' });
+skipSuccessVm.routeToday = () => '2026-11-21';
+skipSuccessVm.loadMyRoute = async () => {};
+skipSuccessVm.openSkipRouteModal(dirtySkipMachine, dirtySkipStop);
+skipSuccessVm.skipRouteForm.reason_text = 'La conserjería permanece cerrada con persiana metálica bajada y sin personal de acceso.';
+const originalSkipRestockStop = api.restocker.skipRestockStop;
+api.restocker.skipRestockStop = async () => ({ ok: true });
+try {
+  await skipSuccessVm.submitSkipRoute();
+} finally {
+  api.restocker.skipRestockStop = originalSkipRestockStop;
+}
+assert('QA-15: isSkipRouteDirty vuelve a false tras omitir la parada', skipSuccessVm.showSkipRouteModal === false && skipSuccessVm.isSkipRouteDirty === false);
+api.restocker.getMachinePlanogram = originalDirtyPlanogram;
 
 console.log('\n======================================================================');
 console.log(` Total Aserciones: ${assertions} | Exitosas: ${assertions - failures} | Fallidas: ${failures}`);
