@@ -565,8 +565,8 @@ assert(
   styleBlocks.includes('var(--radius-interactive)') && styleBlocks.includes('var(--radius-card)')
 );
 assert(
-  'El diseño es mobile-first sin anchos fijos de escritorio',
-  styleBlocks.includes('max-width: 480px') && !styleBlocks.includes('min-width: 1024px')
+  'El diseño es mobile-first con shell .vg-restock-shell sin anchos fijos de escritorio',
+  styleBlocks.includes('vg-restock-shell') && !styleBlocks.includes('min-width: 1024px')
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -698,7 +698,7 @@ assert(
     && routeVm.sanitaryStatusStyle('QUARANTINE').color === 'var(--color-error-text)'
     && routeVm.sanitaryStatusStyle('SEASONAL_PAUSE').backgroundColor === 'var(--color-surface-1)'
 );
-assert('La tarjeta abre el planograma con su acción', viewSource.includes('data-testid="btn-open-planogram"') && viewSource.includes('@click="openPlanogram(machine)"'));
+assert('La tarjeta abre el planograma desde ••• Más con su acción', viewSource.includes('data-testid="btn-open-planogram"') && viewSource.includes('@click="openPlanogram(moreSheetContext.machine)"'));
 assert('El modal de planograma y sus carriles existen', viewSource.includes('data-testid="modal-restocker-planogram"') && viewSource.includes('data-testid="restocker-planogram-slot"'));
 assert('El modal se declara de solo lectura', planogramModalSource.includes('Solo lectura') && !/savePlanogram|deactivatePlanogram|applyPlanogram|clonePlanogram/.test(planogramModalSource));
 assert('La vista no declara campos económicos internos', !viewSource.includes('unit_cost_eur') && !viewSource.includes('unit_margin_eur') && !viewSource.includes('margin_eur'));
@@ -2752,6 +2752,262 @@ assert(
     && !viewSource.includes('objetivo(s)')
     && !viewSource.includes('Number(distance).toFixed(1)')
     && !viewSource.includes('Number(stop.distance_km).toFixed(1)')
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 20. Shell móvil «Estudio Cálido» M48 · T-M48-03
+// ─────────────────────────────────────────────────────────────────────────────
+const shellBlock = viewSource.slice(viewSource.indexOf('template:'));
+assert(
+  'M48 shell: la vista usa .vg-restock-shell y las clases del sistema móvil',
+  shellBlock.includes('vg-restock-shell')
+    && [
+      'vg-restock-header', 'vg-restock-bottom-nav', 'vg-restock-filter-strip',
+      'vg-restock-stop-card', 'vg-restock-machine-row', 'vg-restock-cta-primary',
+      'vg-restock-more-btn', 'vg-restock-sheet-action'
+    ].every((className) => shellBlock.includes(className))
+    && Boolean(RestockerRouteView.components?.VgIcon)
+);
+assert(
+  'M48 navegación: data() arranca en Ruta con las 4 pestañas y filtros',
+  vm.activeSection === 'route' && vm.activeSheet === null && vm.routeBlockFilter === 'all'
+    && ['restocker-tab-route', 'restocker-tab-van', 'restocker-tab-l1', 'restocker-tab-more'].every((id) => shellBlock.includes(`data-testid="${id}"`))
+    && shellBlock.includes("v-show=\"activeSection === 'route'\"")
+    && shellBlock.includes("v-show=\"activeSection === 'van'\"")
+    && shellBlock.includes("v-show=\"activeSection === 'l1'\"")
+    && shellBlock.includes("v-show=\"activeSection === 'more'\"")
+);
+const headerIndex = shellBlock.indexOf('data-testid="restocker-header"');
+const shiftSheetIndex = shellBlock.indexOf('data-testid="restock-shift-sheet"');
+const shiftBarIndex = shellBlock.indexOf('data-testid="restocker-shift-bar"');
+const todaySummaryIndex = shellBlock.indexOf('data-testid="restocker-today-summary"');
+const shiftErrorIndex = shellBlock.indexOf('data-testid="restocker-shift-error"');
+const shiftFeedbackIndex = shellBlock.indexOf('data-testid="restocker-shift-feedback"');
+const loadingFeedbackIndex = shellBlock.indexOf('data-testid="restocker-loading-feedback"');
+const loadingErrorIndex = shellBlock.indexOf('data-testid="restocker-loading-error"');
+const recallBannerIndex = shellBlock.indexOf('data-testid="restocker-batch-recall-banner"');
+const expiredVanIndex = shellBlock.indexOf('data-testid="restocker-route-expired-van-alert"');
+const tabPanelsIndex = shellBlock.indexOf('data-testid="restocker-tab-panels"');
+assert(
+  'M48 cabecera: píldoras de turno, offline unificado y refresco',
+  shellBlock.includes('data-testid="btn-restock-shift-pill"')
+    && shellBlock.includes('data-testid="btn-restock-offline-pill"')
+    && shellBlock.includes('data-testid="btn-refresh-restocker-route"')
+    && shellBlock.includes('aria-label="Actualizar ruta"')
+    && shellBlock.includes('@click="loadMyRoute"')
+    && shellBlock.includes('Iniciar turno')
+);
+assert(
+  'QA-2/QA-15: turno en sheet entre cabecera y banner; avisos y Art. II arriba de las pestañas',
+  headerIndex >= 0 && shiftSheetIndex > headerIndex && shiftBarIndex > shiftSheetIndex
+    && todaySummaryIndex > shiftBarIndex && todaySummaryIndex < shiftErrorIndex
+    && ['btn-start-shift', 'btn-pause-meal', 'btn-resume-shift', 'btn-close-shift'].every((id) => {
+      const index = shellBlock.indexOf(`data-testid="${id}"`);
+      return index > shiftSheetIndex && index < shiftErrorIndex;
+    })
+    && shellBlock.indexOf('data-testid="btn-open-my-hours"') > shiftSheetIndex
+    && shiftErrorIndex > shiftBarIndex && shiftFeedbackIndex > shiftErrorIndex
+    && loadingFeedbackIndex > shiftFeedbackIndex && loadingErrorIndex > loadingFeedbackIndex
+    && recallBannerIndex > loadingErrorIndex && expiredVanIndex > recallBannerIndex
+    && tabPanelsIndex > expiredVanIndex
+    && shellBlock.includes("hasExpiredVanLots && activeSection !== 'van'")
+    && shellBlock.split('data-testid="restocker-batch-recall-banner"').length === 2
+);
+const dispatchedVm = buildVm({
+  activeLoadingOrder: {
+    order: { id: 501, status: 'DISPATCHED', order_code: 'PLO-2026-0501', cold_chamber_exit_temp_celsius: 3.5 }
+  }
+});
+assert(
+  'Q2: la orden DISPATCHED muestra aviso en Ruta y CTA hacia Furgoneta',
+  dispatchedVm.activeLoadingOrderIsDispatched === true
+    && shellBlock.includes('data-testid="restocker-route-dispatched-order-alert"')
+    && shellBlock.includes('Revisar y confirmar carga')
+    && shellBlock.includes('data-testid="btn-review-loading-order"')
+    && shellBlock.split('data-testid="btn-confirm-loading-order"').length === 2
+);
+dispatchedVm.selectSection('van');
+assert('Q2: el CTA conduce a Furgoneta y el selector rechaza destinos inválidos', dispatchedVm.activeSection === 'van');
+dispatchedVm.selectSection('otra');
+assert('Q2: el selector conserva la pestaña válida ante un destino desconocido', dispatchedVm.activeSection === 'van');
+const filterVm = buildVm({
+  routePlan: {
+    stops: [
+      { stop_order: 1, priority_block: 'FEFO_SANITARY', location_name: 'Sede FEFO', machines: [] },
+      { stop_order: 2, priority_block: 'SCHEDULED_CADENCE', location_name: 'Sede Cadencia', machines: [] }
+    ],
+    summary: { pending_stops_count: 2 }
+  }
+});
+assert('Q6: routeBlockFilter arranca en Todas y filtra bloques sin alterar el orden', filterVm.routeBlockFilter === 'all' && filterVm.filteredRouteStopsCount === 2);
+filterVm.setRouteBlockFilter('fefo');
+assert(
+  'Q6: el filtro FEFO deja solo el bloque sanitario',
+  filterVm.filteredRouteBlocks.length === 1
+    && filterVm.filteredRouteBlocks[0].key === 'FEFO_SANITARY'
+    && filterVm.filteredRouteStopsCount === 1
+);
+filterVm.setRouteBlockFilter('l1');
+assert(
+  'Q6: un filtro vacío ofrece estado vacío y vuelta a Todas',
+  filterVm.filteredRouteStopsCount === 0
+    && shellBlock.includes('vg-empty-state')
+    && shellBlock.includes('Ver todas las paradas')
+    && shellBlock.includes('data-testid="btn-route-filter-all"')
+    && shellBlock.includes('data-testid="btn-route-filter-fefo"')
+    && shellBlock.includes('data-testid="btn-route-filter-l1"')
+    && shellBlock.includes('data-testid="btn-route-filter-cadence"')
+);
+filterVm.resetRouteBlockFilter();
+assert('Q6: Ver todas las paradas restablece el filtro', filterVm.routeBlockFilter === 'all' && filterVm.filteredRouteStopsCount === 2);
+const refreshVm = buildVm({
+  activeSection: 'van',
+  routeBlockFilter: 'fefo',
+  restocker: { id: 12, role: 'RESTOCKER' }
+});
+refreshVm.loadPendingVisitQueue = async () => {};
+refreshVm.loadPendingCashQueue = async () => {};
+refreshVm.loadPendingRouteOverrides = async () => {};
+refreshVm.persistRouteSnapshot = async () => {};
+const refreshGet = api.get;
+api.get = async () => ({
+  data: {
+    ...bootstrapPayload.data,
+    route_plan: {
+      stops: [{ stop_order: 1, priority_block: 'FEFO_SANITARY', location_name: 'Sede FEFO', machines: [] }],
+      summary: { pending_stops_count: 1 }
+    }
+  }
+});
+await refreshVm.loadMyRoute();
+assert(
+  'Q6: el refresco preserva pestaña, filtro y paradas visibles',
+  refreshVm.activeSection === 'van' && refreshVm.routeBlockFilter === 'fefo'
+    && refreshVm.routePlan?.stops?.length === 1
+);
+api.get = async () => { throw new Error('Fallo de servidor'); };
+refreshVm.restoreRouteSnapshot = async () => null;
+await refreshVm.loadMyRoute();
+api.get = refreshGet;
+assert(
+  'Q6: un error de servidor conserva la ruta y ofrece Reintentar',
+  refreshVm.activeSection === 'van' && refreshVm.routeBlockFilter === 'fefo'
+    && refreshVm.routePlan?.stops?.length === 1
+    && refreshVm.loadError.includes('Fallo de servidor')
+    && shellBlock.includes('vg-skeleton-card')
+    && shellBlock.includes('Reintentar')
+    && shellBlock.includes('!routePlan && !routeSnapshotRestored')
+);
+const moreVm = buildVm({ restocker: { id: 12, role: 'RESTOCKER' } });
+moreVm.loadPlanogram = async () => {};
+const sheetMachine = {
+  id: 7, code: 'VEND-0701', machine_code: 'VEND-0701', machine_id: 7,
+  machine_type: 'COMBO', sanitary_status: 'QUARANTINE', can_restock: true,
+  location_id: 1, location_name: 'Hospital del Mar'
+};
+moreVm.openMoreSheet(sheetMachine, { stop_order: 1, location_name: 'Hospital del Mar' });
+assert(
+  'QA-13: ••• Más guarda máquina y parada en un único sheet',
+  moreVm.activeSheet === 'more' && moreVm.moreSheetContext.machine === sheetMachine
+    && moreVm.moreSheetContext.stop.stop_order === 1
+    && shellBlock.includes('data-testid="restock-stop-more-sheet"')
+    && shellBlock.includes(":data-testid=\"moreSheetContext.stop ? 'btn-route-open-dex' : 'btn-open-dex-audit'\"")
+);
+await moreVm.openPlanogram(moreVm.moreSheetContext.machine);
+assert(
+  'QA-10: Planograma en ••• Más cierra el sheet y abre la consulta',
+  moreVm.activeSheet === null && moreVm.showPlanogramModal === true
+    && shellBlock.includes('data-testid="btn-open-planogram"')
+    && shellBlock.includes('@click="openPlanogram(moreSheetContext.machine)"')
+    && shellBlock.includes('data-testid="btn-quick-cash-collection"')
+    && shellBlock.includes('data-testid="btn-usage-reading"')
+    && shellBlock.includes('data-testid="btn-route-skip-stop"')
+    && shellBlock.includes('data-testid="btn-escalate-machine-to-sat"')
+    && shellBlock.includes('v-if="moreSheetContext.stop"')
+);
+moreVm.openMoreSheet(sheetMachine);
+assert('QA-13: una máquina en cuarentena mantiene Planograma, .dex y SAT habilitados', moreVm.moreSheetMachineBlocked === true);
+moreVm.closeSheet();
+assert(
+  'M48 sheets: cerrar limpia contexto y deja activeSheet en null',
+  moreVm.activeSheet === null && moreVm.moreSheetContext.machine === null && moreVm.moreSheetContext.stop === null
+);
+const offlineRowsVm = buildVm({
+  pendingVisitMutations: [{ status: 'PENDING', client_mutation_id: 'v1' }, { status: 'CONFLICT', client_mutation_id: 'v2' }],
+  pendingCashMutations: [{ status: 'PENDING', client_mutation_id: 'c1' }],
+  pendingIncidentMutations: [{ status: 'PENDING', client_mutation_id: 'i1' }, { status: 'CONFLICT', client_mutation_id: 'i2' }],
+  pendingRouteOverrides: [{ status: 'PENDING', client_mutation_id: 'r1' }],
+  pendingDexMutations: [{ status: 'PENDING', client_mutation_id: 'd1' }, { status: 'CONFLICT', client_mutation_id: 'd2' }],
+  pendingUsageWearMutations: [{ status: 'PENDING', client_mutation_id: 'u1' }]
+});
+assert(
+  'Q1: el contador offline unifica las 6 colas',
+  offlineRowsVm.offlineQueueRows.length === 6 && offlineRowsVm.totalOfflineCount === 9
+    && offlineRowsVm.pendingVisitCount === 1 && offlineRowsVm.conflictVisitCount === 1
+    && offlineRowsVm.pendingDexCount === 1 && offlineRowsVm.conflictDexCount === 1
+    && offlineRowsVm.pendingUsageWearCount === 1
+);
+assert(
+  'Q1: la píldora offline y el sheet existen con Sincronizar todo',
+  shellBlock.includes('data-testid="btn-restock-offline-pill"')
+    && shellBlock.includes('data-testid="restock-offline-sheet"')
+    && shellBlock.includes('data-testid="btn-sync-all-offline"')
+    && shellBlock.includes('Sincronizar todo')
+);
+const syncAllVm = buildVm({ restocker: { id: 12, role: 'RESTOCKER' } });
+syncAllVm.activeSheet = 'offline';
+const syncAllCalls = [];
+syncAllVm.syncPendingVisits = async () => { syncAllCalls.push('visits'); throw new Error('visitas caídas'); };
+syncAllVm.syncPendingRouteOverrides = async () => { syncAllCalls.push('route_overrides'); };
+syncAllVm.syncPendingCashCollections = async () => { syncAllCalls.push('cash'); throw new Error('409 conflicto'); };
+syncAllVm.syncPendingIncidentMutations = async () => { syncAllCalls.push('incidents'); };
+syncAllVm.syncPendingDexAudits = async () => { syncAllCalls.push('dex'); };
+syncAllVm.syncPendingUsageWear = async () => { syncAllCalls.push('usage_wear'); };
+await syncAllVm.syncAllOffline();
+assert(
+  'Q1: Sincronizar todo drena visits → route_overrides y las 4 colas aunque fallen',
+  syncAllCalls.join(',') === 'visits,route_overrides,cash,incidents,dex,usage_wear'
+    && syncAllVm.activeSheet === 'offline' && syncAllVm.isSyncingAllOffline === false
+    && syncAllVm.offlineSyncMessage.includes('Sincronización completada')
+    && syncAllVm.offlineSyncError.includes('Visitas')
+    && syncAllVm.offlineSyncError.includes('Recaudaciones')
+);
+const gpsVm = buildVm();
+const gpsStop = { has_valid_coordinates: true, latitude: 41.3851, longitude: 2.1734, location_name: 'Hospital del Mar' };
+assert(
+  'M48 parada: GPS directo de 44 px solo con coordenadas válidas',
+  shellBlock.includes('data-testid="btn-route-stop-gps"')
+    && shellBlock.includes('v-if="routeStopHasGps(stop)"')
+    && gpsVm.routeStopNavigationUrl(gpsStop).startsWith('https://www.google.com/maps/dir/?api=1&destination=41.3851')
+    && gpsVm.routeStopNavigationUrl({ has_valid_coordinates: false }) === ''
+);
+assert(
+  'M48 tarjetas: Visitar 48 px, ••• Más 44 px y Art. II siempre visible en Ruta',
+  shellBlock.includes('data-testid="btn-route-start-visit"')
+    && shellBlock.includes('vg-restock-cta-primary')
+    && shellBlock.includes('data-testid="btn-route-stop-more"')
+    && shellBlock.includes('vg-restock-more-btn')
+    && shellBlock.indexOf('data-testid="btn-route-execute-batch-recall"') > 0
+);
+assert(
+  'M48 L1 / Máquinas: L1 arriba por orden CSS y máquinas con Visitar y Más',
+  shellBlock.indexOf('data-testid="restocker-machines"') < shellBlock.indexOf('data-testid="restocker-l1-incidents"')
+    && shellBlock.includes('id="restocker-l1-incidents"')
+    && shellBlock.includes('order: -1')
+    && shellBlock.includes('data-testid="btn-machine-more"')
+    && shellBlock.includes('@click="scrollToL1Incidents"')
+);
+const scrollVm = buildVm();
+scrollVm.activeSection = 'route';
+scrollVm.scrollToL1Incidents();
+assert('M48 L1 / Máquinas: Atender aviso cambia a la pestaña L1', scrollVm.activeSection === 'l1');
+assert(
+  'QA-14: el orden fuente de los modales y secciones se preserva',
+  shellBlock.indexOf('data-testid="restocker-cash-history"') < shellBlock.indexOf('data-testid="modal-restocker-planogram"')
+    && shellBlock.indexOf('data-testid="modal-restocker-planogram"') < shellBlock.indexOf('data-testid="modal-my-hours"')
+    && shellBlock.indexOf('data-testid="modal-cash-collection"') < shellBlock.indexOf('data-testid="cash-reception-receipt-modal"')
+    && shellBlock.indexOf('data-testid="cash-reception-receipt-modal"') < shellBlock.indexOf('data-testid="modal-restock-visit"')
+    && shellBlock.indexOf('data-testid="modal-restock-visit"') < shellBlock.indexOf('data-testid="modal-reconcile-loading"')
 );
 
 console.log('\n======================================================================');

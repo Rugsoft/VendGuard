@@ -612,7 +612,7 @@ async function run() {
   );
   assert('5.9 El mapa reutiliza Mercator y MapZoomPan', mapSource.includes("from '../utils/Mercator.js'") && mapSource.includes("from '../utils/MapZoomPan.js'"));
   assert('5.10 El Service Worker precachea los módulos y sube la versión', swSource.includes('/assets/js/components/RestockerRouteMapModal.js') && swSource.includes('/assets/js/utils/RestockRouteOverrideOfflineQueue.js') && /vendguard-app-shell-v(\d+)/.exec(swSource)?.[1] >= 27);
-  assert('5.11 La vista mantiene el ancho móvil y no fija anchos de escritorio', viewSource.includes('max-width: 480px') && !/min-width:\s*(?:[4-9]\d\d|\d{4,})px/.test(viewSource));
+  assert('5.11 La vista mantiene el shell móvil .vg-restock-shell y no fija anchos de escritorio', viewSource.includes('vg-restock-shell') && !/min-width:\s*(?:[4-9]\d\d|\d{4,})px/.test(viewSource));
   assert('5.12 La vista registra el modal de mapa', RestockerRouteView.components?.RestockerRouteMapModal === RestockerRouteMapModal);
 
   assert(
