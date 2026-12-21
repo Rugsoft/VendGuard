@@ -2,7 +2,7 @@
 
 **Módulo:** `49-ui-redesign-estudio-calido-public-views` (Oleada 5 · Vistas Públicas QR + Tracking en 3 Bloques)  
 **Versión:** 1.2 (Alineado con `spec.md` v1.2, `plan.md` v1.2 y contrato técnico v1.2: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-17`, `K1`–`K3`)  
-**Estado:** v1.2 · Puerta SDD Fase 2 superada (2026-12-21) · En ejecución (`1/7` tareas)  
+**Estado:** v1.2 · Puerta SDD Fase 2 superada (2026-12-21) · En ejecución (`2/7` tareas)  
 **Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG AA y Cero Emojis  
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)  
 
@@ -23,7 +23,7 @@ flowchart LR
 | Tarea | Bloque | Descripción Resumida | Estado |
 | :--- | :---: | :--- | :---: |
 | **`T-M49-01`** | B1 | `public/sw.js` (`v48` → `v49`) + `OfflinePwaAssetsAndUiGuardTest.mjs` y las 9 suites SW congeladas (`QA-1`) | ✅ Completada |
-| **`T-M49-02`** | B1 | `public/assets/css/design-tokens.css`: primitivas `.vg-public-*`, `.vg-public-spinner` (`QA-2`), `.vg-public-timeline` (`--color-ink-muted` `QA-16`), `prefers-reduced-motion`, inputs `>= 16px`, preservando `.qr-card`/`.qr-card-center`/`.qr-spinner` (`QA-12`) | ⏳ Pendiente |
+| **`T-M49-02`** | B1 | `public/assets/css/design-tokens.css`: primitivas `.vg-public-*`, `.vg-public-spinner` (`QA-2`), `.vg-public-timeline` (`--color-ink-muted` `QA-16`), `prefers-reduced-motion`, inputs `>= 16px`, preservando `.qr-card`/`.qr-card-center`/`.qr-spinner` (`QA-12`) | ✅ Completada |
 | **`T-M49-03`** | B1 | Migración `0` hex / `0` emojis de `QrSanitaryQuarantineModal.js` (`24→0`, `QA-3`, `QA-5`, `K3`), `QrSeasonalPauseNotice.js` (`15→0`, `QA-5`) y `QrInactiveMachineNotice.js` (`5→0`, retiro Bootstrap, `.vg-badge`, `tel:` primario, `QA-6`) | ⏳ Pendiente |
 | **`T-M49-04`** | B2 | Rediseño `QrRefundRequestBlock.js` (`<fieldset role="radiogroup">` `QA-13`) + `QrReportView.js` (`3→0` hex, `0` emojis, *skeleton*, `Prioridad sanitaria` `A3`, foto inline + `revokeObjectURL` `QA-17`, precedencia `Q1`/`QA-14`, `LOAD_ERROR` `Q2`, *«Aportar observación adicional»* `Q4`, `vg-btn-warning` `A2`, «Copiar PIN» bajo `v-if="pickup_pin"` `Q5`/`QA-17`, salida secundaria `goHome()`) | ⏳ Pendiente |
 | **`T-M49-05`** | B2 | Rediseño `PublicRefundTrackingView.js` (cáscara `.vg-public-shell`, *skeleton* solo en carga inicial, recarga no destructiva + `watch(token)` `Q3`/`QA-17`, «Acción Primero» + «Copiar PIN» `Q5`, 8 badges pastel, timeline `REJECTED` paso 3 `skipped` + paso 4 `rejected` `A1`/`QA-16`, `0` `✓` literal, Art. V.4) | ⏳ Pendiente |
@@ -48,7 +48,7 @@ flowchart LR
   - **Riesgo estimado:** Bajo (`Risk: none` — solo bump de versión SW alineado en todas las suites).
   - **Cierre (2026-12-21):** RED observado antes de editar producción: `node --test` exit `1` con las 10 suites SW en fallo al exigir `'vendguard-app-shell-v49'` frente a `public/sw.js` aún en `v48` (`OfflinePwaAssetsAndUiGuardTest`, `eva_dts_offline_queue`, `N8nChatScopeTest`, `usage_wear_offline_queue`, `batch_recall_modals`, `coordinator_product_loading_tab`, `restocker_route_view` ×2, `restocking_bi_tab`, `site_service_history_tab`, `unit_economics_bi_tab`). GREEN: `public/sw.js` eleva `CACHE_NAME` a `'vendguard-app-shell-v49'` y las 10 suites pasan `10/10` (exit `0`). Evidencia: `node --check` limpio en `public/sw.js` y las 10 suites; `git diff --check` limpio; guardas transversales `LegacyButtonPaletteRetirementTest.mjs`, `FrontendTemplateCompileTest.mjs`, `WcagContrastTest.mjs` y `DesignTokenDebtRatchetTest.mjs` en verde (exit `0`); `0` referencias residuales a `v48` en `public/` y `tests/`; `0` cambios en `src/`, `database/`, `VgIcon.js`, `ConnectionStateBanner.js`, hojas A4 y `constitution.md`.
 
-- [ ] **T-M49-02 · Primitivas CSS `.vg-public-*` y refactor de §13 `.qr-*` en `design-tokens.css`**
+- [x] **T-M49-02 · Primitivas CSS `.vg-public-*` y refactor de §13 `.qr-*` en `design-tokens.css`**
   - **Requisitos:** `RF-01`, `RNF-01`–`RNF-04`, `D1`, `QA-2`, `QA-12`, `QA-16`.
   - **Ficheros:**
     - Modificar: `public/assets/css/design-tokens.css`.
@@ -62,6 +62,7 @@ flowchart LR
   - **Comando de verificación:**
     `node --test tests/unit/LegacyButtonPaletteRetirementTest.mjs tests/unit/WcagContrastTest.mjs` y `php tests/unit/DesignTokensTest.php`
   - **Riesgo estimado:** Medio (`Risk: item 3` — `design-tokens.css` es compartido por toda la aplicación y `QrLabelModal`/`QrBatchPrintView` consumen `.qr-*`).
+  - **Cierre (2026-12-21):** RED observado antes de tocar producción CSS: nuevas aserciones del Grupo 7 en `DesignTokensTest.php` (8) y del Grupo 8 en `WcagContrastTest.mjs` (3) fallaron contra el CSS previo (faltaban las 19 primitivas `.vg-public-*`/`.sr-only`, los 5 estados del timeline, el refactor a tokens de §13 y los bordes `--color-ink-muted` de pending/skipped/opciones táctiles). GREEN: `design-tokens.css` declara las primitivas públicas (cáscara `max-width: 560px`, cabecera sticky, tarjeta, icon-badge, skeleton, spinner, radios/método con objetivos táctiles `44px`, PIN display, timeline con `pending` sólido y `skipped` discontinuo sobre `--color-ink-muted`, details, refund-block), inputs `16px`/`44px` en `<= 767px`, `prefers-reduced-motion`, y migra §13 `.qr-header`/`.qr-card`/`.qr-machine-chip-card`/`.qr-footer` y `@keyframes qr-pulse` a tokens (`--color-surface-card`, `--shadow-card`, `color-mix(... var(--color-urgency-high) ...)`), preservando `.qr-card`/`.qr-card-center`/`.qr-spinner`. Evidencia: `node --test` 2/2 suites (18/18 y 40/40 aserciones, exit `0`); `php tests/unit/DesignTokensTest.php` 42/42 (exit `0`); `node --check` limpio y `php -l` sin errores; `git diff --check` limpio; guardas transversales (`LegacyButtonPaletteRetirementTest.mjs`, `FrontendTemplateCompileTest.mjs`, `WcagContrastTest.mjs`, `DesignTokenDebtRatchetTest.mjs`) 4/4 en verde (exit `0`); `0` selectores `.btn*`/`.qr-btn*`; `0` cambios en `src/`, `database/`, `VgIcon.js`, `ConnectionStateBanner.js`, hojas A4 y `constitution.md`. **Risk:** item 3.
 
 - [ ] **T-M49-03 · Migración de los 3 componentes bloqueantes QR (`44 → 0` hex, `11 → 0` emojis)**
   - **Requisitos:** `RF-03.2`, `RF-03.3`, `RF-05`, `D3`, `D5`, `C6`, `QA-3`, `QA-5`, `QA-6`, `K3`.
