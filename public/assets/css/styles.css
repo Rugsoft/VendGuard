@@ -5397,6 +5397,7 @@ input[type="date"].audit-filter-control {
   padding: 0 var(--spacing-md);
   padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   touch-action: manipulation;
+  font-variant-numeric: tabular-nums;
 }
 
 .vg-restock-header {
@@ -5421,7 +5422,7 @@ input[type="date"].audit-filter-control {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .vg-restock-header__actions .vg-btn {
@@ -5438,6 +5439,7 @@ input[type="date"].audit-filter-control {
   z-index: 60;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
   min-height: 56px;
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background-color: var(--color-surface-card);
@@ -5591,6 +5593,7 @@ input[type="date"].audit-filter-control {
 /* Objetivos táctiles M48: 44 px en todo el shell y 48 px en CTA y acciones de hoja. */
 .vg-restock-shell .vg-btn {
   min-height: 44px;
+  font-variant-numeric: tabular-nums;
 }
 
 .vg-restock-shell .vg-btn-lg,
@@ -5653,7 +5656,7 @@ input[type="date"].audit-filter-control {
 
   .vg-navbar--restocker-session .vg-navbar__actions {
     flex-wrap: nowrap;
-    gap: 8px 4px;
+    gap: 8px;
     width: 100%;
     max-width: 100%;
   }
@@ -5661,12 +5664,12 @@ input[type="date"].audit-filter-control {
   .vg-navbar--restocker-session .vg-navbar__inner {
     flex-wrap: nowrap;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     padding: 4px 8px;
   }
 
   .vg-navbar--restocker-session .vg-navbar__brand > div:last-child {
-    display: none;
+    display: none !important;
   }
 
   .vg-navbar--restocker-session .vg-navbar__actions {
@@ -5680,7 +5683,7 @@ input[type="date"].audit-filter-control {
     width: auto;
     min-width: 0;
     flex-wrap: nowrap;
-    gap: 4px;
+    gap: 8px;
   }
 
   .vg-navbar--restocker-session .vg-navbar__profile-select {

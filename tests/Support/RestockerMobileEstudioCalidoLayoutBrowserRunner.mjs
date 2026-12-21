@@ -809,6 +809,136 @@ function assertTargets(description, targets, minimumHeight = 44, minimumWidth = 
   );
 }
 
+async function assertTabularElements(surface, viewport, label, selectors) {
+  const state = await surface.evaluate(`(() => {
+    const selectors = ${JSON.stringify(selectors)};
+    const rows = [];
+    const missing = [];
+    for (const selector of selectors) {
+      const elements = [...document.querySelectorAll(selector)];
+      if (elements.length === 0) {
+        missing.push(selector);
+        continue;
+      }
+      for (const element of elements) {
+        rows.push({
+          selector,
+          testid: element.getAttribute('data-testid') || '',
+          value: getComputedStyle(element).fontVariantNumeric
+        });
+      }
+    }
+    return { rows, missing };
+  })()`);
+  const offenders = state.rows.filter((row) => row.value !== 'tabular-nums');
+  assert(
+    `${viewport.id} · RNF-01 (${label}): tabular-nums en códigos, reloj, distancias, recuentos y cantidades`,
+    state.missing.length === 0 && state.rows.length > 0 && offenders.length === 0,
+    formatDetails({ missing: state.missing, total: state.rows.length, offenders: offenders.slice(0, 12) })
+  );
+}
+
+async function measureControlGaps(surface, selectors) {
+  return surface.evaluate(`(() => {
+    const selectors = ${JSON.stringify(selectors)};
+    const items = selectors.map((selector) => {
+      const element = document.querySelector(selector);
+      if (element === null) return { selector, found: false };
+      const rect = element.getBoundingClientRect();
+      return {
+        selector,
+        found: true,
+        left: Number(rect.left.toFixed(2)),
+        right: Number(rect.right.toFixed(2)),
+        width: Number(rect.width.toFixed(1)),
+        height: Number(rect.height.toFixed(1))
+      };
+    });
+    const gaps = [];
+    for (let i = 0; i < items.length - 1; i++) {
+      const from = items[i];
+      const to = items[i + 1];
+      gaps.push({
+        from: from.selector,
+        to: to.selector,
+        gap: from.found && to.found ? Number((to.left - from.right).toFixed(2)) : null
+      });
+    }
+    return { items, gaps };
+  })()`);
+}
+
+function assertMinGap(description, measurement, minimumGap = 8) {
+  const missing = measurement.items.filter((item) => !item.found).map((item) => item.selector);
+  const offenders = measurement.gaps.filter((item) => item.gap === null || item.gap < minimumGap - 0.5);
+  assert(
+    description,
+    missing.length === 0 && measurement.gaps.length > 0 && offenders.length === 0,
+    formatDetails({ missing, gaps: measurement.gaps })
+  );
+}
+
+async function assertRnf05Motion(surface, viewport, sheetSelector = '.vg-restock-modal-sheet') {
+  const measure = async () => surface.evaluate(`(() => {
+    const parseDurations = (value) => String(value).split(',').map((part) => {
+      const text = part.trim();
+      return text.endsWith('ms') ? parseFloat(text) : parseFloat(text) * 1000;
+    });
+    const sheet = document.querySelector(${JSON.stringify(sheetSelector)});
+    const nav = document.querySelector('.vg-restock-bottom-nav');
+    const panels = document.querySelector('[data-testid="restocker-tab-panels"]');
+    if (sheet === null || nav === null || panels === null) return { found: false };
+    const sheetStyle = getComputedStyle(sheet);
+    const navStyle = getComputedStyle(nav);
+    const panelStyle = getComputedStyle(panels);
+    return {
+      found: true,
+      matchReduce: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      sheetDurations: parseDurations(sheetStyle.transitionDuration),
+      sheetTiming: sheetStyle.transitionTimingFunction.split(',').map((part) => part.trim()),
+      sheetAnimation: sheetStyle.animationName,
+      navDurations: parseDurations(navStyle.transitionDuration),
+      navAnimation: navStyle.animationName,
+      panelDurations: parseDurations(panelStyle.transitionDuration),
+      panelAnimation: panelStyle.animationName
+    };
+  })()`);
+  const normal = await measure();
+  const sheetMs = normal.found ? normal.sheetDurations : [];
+  const timingOk = normal.found && normal.sheetTiming.length > 0
+    && normal.sheetTiming.every((value) => value === 'ease-out');
+  const tabsStill = normal.found
+    && [...normal.navDurations, ...normal.panelDurations].every((ms) => ms === 0)
+    && normal.navAnimation === 'none'
+    && normal.panelAnimation === 'none';
+  assert(
+    `${viewport.id} · RNF-05: apertura de hojas <= 150 ms con ease-out y sin deslizamiento entre pestañas`,
+    normal.found && sheetMs.length > 0 && Math.min(...sheetMs) > 0 && Math.max(...sheetMs) <= 150 && timingOk && tabsStill,
+    formatDetails(normal)
+  );
+  let reduced = { found: false };
+  try {
+    await surface.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+    });
+    await sleep(40);
+    reduced = await measure();
+  } finally {
+    await surface.send('Emulation.setEmulatedMedia', { features: [] });
+  }
+  const reducedOk = reduced.found
+    && reduced.matchReduce === true
+    && reduced.sheetDurations.every((ms) => ms === 0)
+    && reduced.navDurations.every((ms) => ms === 0)
+    && reduced.sheetAnimation === 'none'
+    && reduced.navAnimation === 'none';
+  assert(
+    `${viewport.id} · RNF-05: prefers-reduced-motion reduce anula transiciones y animaciones de hojas y barra`,
+    reducedOk,
+    formatDetails(reduced)
+  );
+}
+
 async function countSelector(surface, selector) {
   return surface.evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
 }
@@ -951,6 +1081,21 @@ async function runMainSurface(surface, viewport) {
     '[data-testid="btn-refresh-restocker-route"]'
   ]);
   assertTargets(`${viewport.id} · Cabecera: controles táctiles >= 44×44 px`, headerTargets, 44, 44);
+  await assertTabularElements(surface, viewport, 'Cabecera y Ruta', [
+    '.vg-restock-shell',
+    '[data-testid="restocker-operator-code"]',
+    '[data-testid="btn-restock-shift-pill"] span',
+    '[data-testid="btn-restock-offline-pill"]',
+    '[data-testid="route-summary-stops"]',
+    '[data-testid="restocker-route-stop"] .vg-badge.vg-num',
+    '[data-testid="restocker-tab-route"] .vg-badge'
+  ]);
+  const headerGaps = await measureControlGaps(surface, [
+    '[data-testid="btn-restock-shift-pill"]',
+    '[data-testid="btn-restock-offline-pill"]',
+    '[data-testid="btn-refresh-restocker-route"]'
+  ]);
+  assertMinGap(`${viewport.id} · RNF-03 cabecera: separación >= 8 px entre controles adyacentes`, headerGaps);
 
   // ── Barra de 4 destinos ────────────────────────────────────────────────
   const nav = await surface.evaluate(`(() => {
@@ -1007,6 +1152,31 @@ async function runMainSurface(surface, viewport) {
 
   const navTargets = await measureTargets(surface, ['.vg-restock-bottom-nav__item']);
   assertTargets(`${viewport.id} · Barra de destinos: objetivos >= 44×44 px`, navTargets, 44, 44);
+  const navGaps = await measureControlGaps(surface, [
+    '[data-testid="restocker-tab-route"]',
+    '[data-testid="restocker-tab-van"]',
+    '[data-testid="restocker-tab-l1"]',
+    '[data-testid="restocker-tab-more"]'
+  ]);
+  assertMinGap(`${viewport.id} · RNF-03 barra de destinos: separación >= 8 px entre controles adyacentes`, navGaps);
+
+  if (viewport.width <= 640) {
+    const compactNavbarGaps = await measureControlGaps(surface, [
+      '.vg-navbar__brand',
+      '[data-testid="profile-view-select"]',
+      '[data-testid="profile-credentials-toggle"]',
+      '[data-testid="navbar-btn-role-guide"]',
+      '[data-testid="navbar-logout"]'
+    ]);
+    assertMinGap(`${viewport.id} · RNF-03 navbar compacta: separación >= 8 px entre controles adyacentes`, compactNavbarGaps);
+    const compactNavbarTargets = await measureTargets(surface, [
+      '[data-testid="profile-view-select"]',
+      '[data-testid="profile-credentials-toggle"]',
+      '[data-testid="navbar-btn-role-guide"]',
+      '[data-testid="navbar-logout"]'
+    ]);
+    assertTargets(`${viewport.id} · RNF-03 navbar compacta: controles táctiles >= 44×44 px`, compactNavbarTargets, 44, 44);
+  }
 
   // ── Banners Art. II transversales sobre las pestañas (K3) ──────────────
   const banners = await surface.evaluate(`(() => {
@@ -1188,6 +1358,7 @@ async function runMainSurface(surface, viewport) {
     const moreTargetsList = await measureTargets(surface, ['[data-testid="restock-stop-more-sheet"] .vg-restock-sheet-action']);
     assertTargets(`${viewport.id} · Hoja ••• Más: acciones >= 48 px de alto`, moreTargetsList, 48, 44);
     await assertSurfaceClean(surface, viewport, 'Hoja ••• Más');
+    await assertRnf05Motion(surface, viewport, '[data-testid="restock-stop-more-sheet"] .vg-restock-modal-sheet');
 
     await pressEscape(surface);
     const moreClosed = await waitGone(surface, '[data-testid="restock-stop-more-sheet"]');
@@ -1244,6 +1415,9 @@ async function runMainSurface(surface, viewport) {
         && (viewport.width >= 768 || visitA.tempFontSize >= 16),
       formatDetails(visitA)
     );
+    await assertTabularElements(surface, viewport, 'Visita In Situ', [
+      '[data-testid="modal-restock-visit"] .vg-num'
+    ]);
 
     await clickSelector(surface, '[data-testid="btn-visit-filter-alerts"]');
     const alertsFiltered = await waitForCondition(
@@ -1416,6 +1590,11 @@ async function runMainSurface(surface, viewport) {
         && van.recallVisible === true,
       formatDetails(van)
     );
+    await assertTabularElements(surface, viewport, 'Furgoneta', [
+      '[data-testid="restocker-active-loading-order"] .vg-num',
+      '[data-testid="restocker-van-stock"] .vg-num',
+      '[data-testid="restocker-tab-van"] .vg-badge'
+    ]);
     await assertSurfaceClean(surface, viewport, 'Furgoneta');
   }
 
@@ -1465,6 +1644,10 @@ async function runMainSurface(surface, viewport) {
         && l1.bannersAbove === true,
       formatDetails(l1)
     );
+    await assertTabularElements(surface, viewport, 'L1 / Máquinas', [
+      '[data-testid="restocker-machines"] .vg-num',
+      '[data-testid="restocker-l1-incident-card"]'
+    ]);
     await assertSurfaceClean(surface, viewport, 'L1 / Máquinas');
   }
 
@@ -1523,6 +1706,10 @@ async function runMainSurface(surface, viewport) {
       '[data-testid="restocker-more-hub"] a'
     ]);
     assertTargets(`${viewport.id} · Más: accesos del hub >= 44 px`, hubTargets, 44, 44);
+    await assertTabularElements(surface, viewport, 'Más y recibo opaco', [
+      '[data-testid="restocker-cash-history"]',
+      '[data-testid="restocker-recent-visits"]'
+    ]);
     await assertSurfaceClean(surface, viewport, 'Más');
 
     // Hoja Offline unificada (desde la píldora de cabecera).

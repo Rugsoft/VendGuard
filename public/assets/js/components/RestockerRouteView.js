@@ -4989,7 +4989,7 @@ export const RestockerRouteView = {
             <div>
               <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">Orden de carga</h2>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">
-                <strong style="color: var(--color-slate);">{{ activeLoadingOrderData.order_code }}</strong>
+                <strong class="vg-num" style="color: var(--color-slate);">{{ activeLoadingOrderData.order_code }}</strong>
                 · {{ activeLoadingOrderData.demand_mode_label }} · {{ activeLoadingOrderData.safety_buffer_pct }} % colchón
               </p>
             </div>
@@ -5007,7 +5007,7 @@ export const RestockerRouteView = {
             <strong style="display: block; font-size: 13px; color: var(--color-slate);">Mercancía despachada desde almacén</strong>
             <p style="font-size: 12px; color: var(--color-ink-muted); margin: 4px 0 0 0;">
               Salida de cámara:
-              <strong style="color: var(--color-slate);">{{ activeLoadingOrderData.cold_chamber_exit_temp_celsius ?? '—' }} °C</strong>
+              <strong class="vg-num" style="color: var(--color-slate);">{{ activeLoadingOrderData.cold_chamber_exit_temp_celsius ?? '—' }} °C</strong>
               · Revisa los lotes y confirma en un toque.
             </p>
             <button
@@ -5053,17 +5053,17 @@ export const RestockerRouteView = {
             >
               <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                 <div style="min-width: 0;">
-                  <strong style="display: block; font-size: 12px; font-family: var(--font-display); font-weight: 500;">{{ item.product_sku }}</strong>
+                  <strong class="vg-num" style="display: block; font-size: 12px; font-family: var(--font-display); font-weight: 500;">{{ item.product_sku }}</strong>
                   <span style="display: block; font-size: 11px; color: var(--color-ink-muted);">{{ item.product_name }}</span>
                 </div>
-                <span style="font-size: 11px; font-weight: 600; white-space: nowrap;">
+                <span class="vg-num" style="font-size: 11px; font-weight: 600; white-space: nowrap;">
                   {{ item.dispatched_qty ?? item.requested_qty }} uds.
                 </span>
               </div>
               <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 10px; color: var(--color-ink-muted); margin-top: 5px;">
                 <span v-if="item.requires_cold_chain" style="padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-info-bg); color: var(--color-info-text);">Frío</span>
-                <span>Lote {{ item.batch_code || '—' }}</span>
-                <span>Caduca {{ item.expiration_date || '—' }}</span>
+                <span class="vg-num">Lote {{ item.batch_code || '—' }}</span>
+                <span class="vg-num">Caduca {{ item.expiration_date || '—' }}</span>
                 <span>{{ item.reason_label }}</span>
               </div>
             </li>
@@ -5080,7 +5080,7 @@ export const RestockerRouteView = {
               <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 500; margin: 0 0 4px 0;">Mi Stock en Furgoneta (Por Lote / FEFO)</h2>
               <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">Rotación por caducidad más próxima primero.</p>
             </div>
-            <span style="font-size: 10px; padding: 3px 7px; border-radius: var(--radius-interactive); background-color: var(--color-surface-1); color: var(--color-slate); white-space: nowrap;">
+            <span class="vg-num" style="font-size: 10px; padding: 3px 7px; border-radius: var(--radius-interactive); background-color: var(--color-surface-1); color: var(--color-slate); white-space: nowrap;">
               {{ vanStockKpis.total_units || 0 }} uds.
             </span>
           </div>
@@ -5094,9 +5094,9 @@ export const RestockerRouteView = {
           </div>
 
           <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;">
-            <span style="font-size: 10px; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-surface-1); color: var(--color-slate);">{{ vanStockKpis.total_lots || 0 }} lotes</span>
-            <span style="font-size: 10px; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-success-bg); color: var(--color-success-text);">{{ vanStockKpis.usable_units || 0 }} uds. útiles</span>
-            <span style="font-size: 10px; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); color: var(--color-warning-text);">{{ vanStockKpis.expiring_soon_lots || 0 }} próximos ≤ 48 h</span>
+            <span class="vg-num" style="font-size: 10px; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-surface-1); color: var(--color-slate);">{{ vanStockKpis.total_lots || 0 }} lotes</span>
+            <span class="vg-num" style="font-size: 10px; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-success-bg); color: var(--color-success-text);">{{ vanStockKpis.usable_units || 0 }} uds. útiles</span>
+            <span class="vg-num" style="font-size: 10px; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); color: var(--color-warning-text);">{{ vanStockKpis.expiring_soon_lots || 0 }} próximos ≤ 48 h</span>
           </div>
 
           <p v-if="vanStockLots.length === 0" style="font-size: 13px; color: var(--color-ink-muted); margin: 12px 0 0 0;">
@@ -5112,10 +5112,10 @@ export const RestockerRouteView = {
             >
               <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                 <div style="min-width: 0;">
-                  <strong style="display: block; font-size: 12px; font-family: var(--font-display); font-weight: 500;">{{ lot.product_sku }}</strong>
+                  <strong class="vg-num" style="display: block; font-size: 12px; font-family: var(--font-display); font-weight: 500;">{{ lot.product_sku }}</strong>
                   <span style="display: block; font-size: 11px; color: var(--color-ink-muted);">{{ lot.product_name }}</span>
                 </div>
-                <strong style="font-size: 13px; white-space: nowrap;">{{ lot.quantity_available }} uds.</strong>
+                <strong class="vg-num" style="font-size: 13px; white-space: nowrap;">{{ lot.quantity_available }} uds.</strong>
               </div>
               <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 10px; color: var(--color-ink-muted); margin-top: 5px;">
                 <span
@@ -5124,8 +5124,8 @@ export const RestockerRouteView = {
                   :style="expiryStatusStyle(lot.expiry_status)"
                   style="padding: 2px 6px; border-radius: var(--radius-interactive); font-weight: 600;"
                 >{{ lot.expiry_status_label || expiryStatusLabel(lot.expiry_status) }}</span>
-                <span>Lote {{ lot.batch_code }}</span>
-                <span>Caduca {{ lot.expiration_date || '—' }}</span>
+                <span class="vg-num">Lote {{ lot.batch_code }}</span>
+                <span class="vg-num">Caduca {{ lot.expiration_date || '—' }}</span>
                 <span v-if="lot.requires_cold_chain">Frío</span>
               </div>
             </li>
@@ -5283,11 +5283,11 @@ export const RestockerRouteView = {
 
             <template v-if="routePlanHasAny">
               <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
-                <span class="vg-badge vg-badge-neutral" data-testid="route-summary-stops">{{ routePlanSummary.pending_stops_count }} paradas</span>
-                <span class="vg-badge vg-badge-neutral">{{ routePlanSummary.pending_machines_count }} máquinas</span>
-                <span v-if="routePlanSummary.fefo_alerts_count > 0" class="vg-badge vg-badge-danger">{{ routePlanSummary.fefo_alerts_count }} FEFO</span>
-                <span v-if="routePlanSummary.unmapped_stops_count > 0" class="vg-badge vg-badge-warning">{{ routePlanSummary.unmapped_stops_count }} sin GPS</span>
-                <span class="vg-badge vg-badge-neutral">{{ routePlanDistanceLabel }}</span>
+                <span class="vg-badge vg-badge-neutral vg-num" data-testid="route-summary-stops">{{ routePlanSummary.pending_stops_count }} paradas</span>
+                <span class="vg-badge vg-badge-neutral vg-num">{{ routePlanSummary.pending_machines_count }} máquinas</span>
+                <span v-if="routePlanSummary.fefo_alerts_count > 0" class="vg-badge vg-badge-danger vg-num">{{ routePlanSummary.fefo_alerts_count }} FEFO</span>
+                <span v-if="routePlanSummary.unmapped_stops_count > 0" class="vg-badge vg-badge-warning vg-num">{{ routePlanSummary.unmapped_stops_count }} sin GPS</span>
+                <span class="vg-badge vg-badge-neutral vg-num">{{ routePlanDistanceLabel }}</span>
               </div>
 
               <div
@@ -5311,7 +5311,7 @@ export const RestockerRouteView = {
                 >
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px;">
                 <h3 style="font-family: var(--font-display); font-size: 13px; font-weight: 600; margin: 0; min-width: 0;">{{ routeBlockLabel(block.key) }}</h3>
-                <span :class="routeBlockBadgeClass(block.key)">{{ block.stops.length }}</span>
+                <span class="vg-num" :class="routeBlockBadgeClass(block.key)">{{ block.stops.length }}</span>
               </div>
               <p v-if="block.stops.length === 0" style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">Sin paradas en este bloque.</p>
 
@@ -5330,7 +5330,7 @@ export const RestockerRouteView = {
                     <span style="display: block; font-size: 11px; color: var(--color-ink-muted); overflow-wrap: anywhere;">{{ stop.address }}</span>
                   </div>
                   <div style="display: flex; align-items: center; gap: 6px; flex: 0 0 auto;">
-                    <span class="vg-badge vg-badge-neutral" style="white-space: nowrap;">{{ formatDistanceKm(stop.distance_km) }}</span>
+                    <span class="vg-badge vg-badge-neutral vg-num" style="white-space: nowrap;">{{ formatDistanceKm(stop.distance_km) }}</span>
                     <button
                       v-if="routeStopHasGps(stop)"
                       type="button"
@@ -5534,7 +5534,7 @@ export const RestockerRouteView = {
             >
               <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                 <div style="min-width: 0;">
-                  <strong style="display: block; font-family: var(--font-display); font-size: 14px; font-weight: 500;">{{ machine.code }}</strong>
+                  <strong class="vg-num" style="display: block; font-family: var(--font-display); font-size: 14px; font-weight: 500;">{{ machine.code }}</strong>
                   <span style="display: block; font-size: 12px; color: var(--color-slate);">{{ machine.model }} · {{ machineTypeLabel(machine.machine_type) }}</span>
                   <span style="display: block; font-size: 11px; color: var(--color-ink-muted); margin-top: 2px;">
                     {{ machine.location_name }}<template v-if="machine.zone_name"> · {{ machine.zone_name }}</template>
@@ -6075,7 +6075,7 @@ export const RestockerRouteView = {
           >
             <VgIcon name="map" size="md" />
             <span>Ruta</span>
-            <span v-if="routePlanSummary.pending_stops_count > 0" class="vg-badge vg-badge-neutral">{{ routePlanSummary.pending_stops_count }}</span>
+            <span v-if="routePlanSummary.pending_stops_count > 0" class="vg-badge vg-badge-neutral vg-num">{{ routePlanSummary.pending_stops_count }}</span>
           </button>
           <button
             type="button"
@@ -6099,7 +6099,7 @@ export const RestockerRouteView = {
           >
             <VgIcon name="alert-triangle" size="md" />
             <span>L1 / Máq.</span>
-            <span v-if="assignedL1Incidents.length > 0" class="vg-badge vg-badge-warning">{{ assignedL1Incidents.length }}</span>
+            <span v-if="assignedL1Incidents.length > 0" class="vg-badge vg-badge-warning vg-num">{{ assignedL1Incidents.length }}</span>
           </button>
           <button
             type="button"
@@ -6923,11 +6923,11 @@ export const RestockerRouteView = {
               <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px;">
                 <div style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 6px 8px;">
                   <span style="display: block; font-size: 10px; color: var(--color-ink-muted); text-transform: uppercase;">Cargadas</span>
-                  <strong style="font-family: var(--font-display); font-size: 15px; color: var(--color-success-text);">{{ visitTotalAdded }} uds.</strong>
+                  <strong class="vg-num" style="font-family: var(--font-display); font-size: 15px; color: var(--color-success-text);">{{ visitTotalAdded }} uds.</strong>
                 </div>
                 <div style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 6px 8px;">
                   <span style="display: block; font-size: 10px; color: var(--color-ink-muted); text-transform: uppercase;">Retiradas</span>
-                  <strong style="font-family: var(--font-display); font-size: 15px; color: var(--color-warning-text);">{{ visitTotalWithdrawn }} uds.</strong>
+                  <strong class="vg-num" style="font-family: var(--font-display); font-size: 15px; color: var(--color-warning-text);">{{ visitTotalWithdrawn }} uds.</strong>
                 </div>
               </div>
               <div style="display: flex; gap: 8px;">
@@ -7000,7 +7000,7 @@ export const RestockerRouteView = {
               >
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                   <div style="min-width: 0;">
-                    <strong style="display: block; font-size: 12px; font-family: var(--font-display); font-weight: 500;">{{ item.product_sku }}</strong>
+                    <strong class="vg-num" style="display: block; font-size: 12px; font-family: var(--font-display); font-weight: 500;">{{ item.product_sku }}</strong>
                     <span style="display: block; font-size: 11px; color: var(--color-ink-muted);">{{ item.product_name }} · Lote {{ item.batch_code }}</span>
                   </div>
                   <span style="font-size: 10px; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-surface-1); color: var(--color-slate); white-space: nowrap;">
