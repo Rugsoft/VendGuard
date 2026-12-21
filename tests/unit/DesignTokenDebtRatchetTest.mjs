@@ -78,8 +78,16 @@ const HEX_PATTERN = /#[0-9a-fA-F]{3,8}\b/g;
  * Décimo tramo (18/12, Módulo 47 · T-M47-06): `TechnicianRouteMapModal` resuelve sus
  * 5 tonos de parada desde `--color-chart-*` vía `getComputedStyle` y deja el mapa SVG
  * en 0 hex y 0 emojis; el contador baja a **48** y el techo lo acompaña.
+ *
+ * Undécimo tramo (21/12, Módulo 49 · T-M49-06): los 6 archivos públicos del canal
+ * ciudadano (`QrReportView`, `QrRefundRequestBlock`, `QrSanitaryQuarantineModal`,
+ * `QrSeasonalPauseNotice`, `QrInactiveMachineNotice` y `PublicRefundTrackingView`)
+ * migran a tokens CSS y `<VgIcon>` y quedan en 0 hex, con la guarda
+ * `PublicViewsZeroEmojiGuardTest`; el único literal restante es el `color_hex` de
+ * usuario de `OperationalZoneManagementTab.js` (dato, no deuda), el contador baja
+ * a **1** y el techo lo acompaña.
  */
-const CEILING = 48;
+const CEILING = 1;
 
 let assertions = 0;
 let failures = 0;
