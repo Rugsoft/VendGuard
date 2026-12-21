@@ -1259,7 +1259,53 @@ export const RestockerRouteView = {
     },
 
     routeMachineIsReassigned(machine) {
-      return machine?.is_temporary_reassignment === true;
+      return machine?.is_temporary_reassignment === true
+        || (machine?.triggers || []).includes('INCOMING_REASSIGNMENT');
+    },
+
+    routeMachineBadges(machine) {
+      const triggers = [...new Set(
+        (Array.isArray(machine?.triggers) ? machine.triggers : [])
+          .map((value) => String(value || '').toUpperCase())
+          .filter(Boolean)
+      )];
+      const hasFefo = this.routeMachineHasFefo(machine) || triggers.includes('FEFO_ALERT');
+      const hasL1 = this.routeMachineHasL1(machine);
+      const hasEmpty = this.routeMachineHasEmptySlots(machine) || triggers.includes('EMPTY_SLOT');
+      const isReassigned = this.routeMachineIsReassigned(machine);
+      const emptyCount = Number(machine?.empty_slots_count || 0);
+      const badges = [];
+      if (hasFefo) {
+        badges.push({ key: 'fefo', label: 'FEFO', badgeClass: 'vg-badge vg-badge-danger' });
+      }
+      if (machine?.has_expired_cold_batch) {
+        badges.push({ key: 'expired', label: 'Lote vencido', badgeClass: 'vg-badge vg-badge-danger' });
+      }
+      if (hasL1) {
+        badges.push({ key: 'l1', label: 'L1', badgeClass: 'vg-badge vg-badge-warning' });
+      }
+      if (hasEmpty) {
+        badges.push({
+          key: 'empty',
+          label: emptyCount > 0 ? `qty=0 · ${emptyCount}` : 'qty=0',
+          badgeClass: 'vg-badge vg-badge-warning'
+        });
+      }
+      if (isReassigned) {
+        badges.push({ key: 'reassigned', label: 'Desvío entrante', badgeClass: 'vg-badge vg-badge-info' });
+      }
+      const representedByBadge = new Set([
+        'FEFO_ALERT', 'L1_INCIDENT', 'EMPTY_SLOT', 'INCOMING_REASSIGNMENT'
+      ]);
+      triggers.forEach((trigger) => {
+        if (representedByBadge.has(trigger)) return;
+        badges.push({
+          key: 'trigger-' + trigger,
+          label: this.routeTriggerLabel(trigger),
+          badgeClass: 'vg-badge vg-badge-neutral'
+        });
+      });
+      return badges;
     },
 
     routeStopHasGps(stop) {
@@ -1297,6 +1343,7 @@ export const RestockerRouteView = {
         id: machine?.machine_id,
         code: machine?.machine_code,
         machine_code: machine?.machine_code,
+        model: machine?.model || machine?.machine_model || null,
         machine_type: machine?.machine_type,
         location_id: stop?.location_id,
         location_name: stop?.location_name,
@@ -1306,6 +1353,16 @@ export const RestockerRouteView = {
         can_restock: true,
         ...machine
       };
+    },
+
+    visitMachineContextLabel() {
+      const machine = this.visitMachine;
+      if (!machine) return '';
+      const machineModel = machine.model || this.machineTypeLabel(machine.machine_type);
+      return [machineModel, machine.location_name, machine.zone_name]
+        .map((part) => String(part || '').trim())
+        .filter(Boolean)
+        .join(' · ');
     },
 
     openRouteMap() {
@@ -4701,12 +4758,12 @@ export const RestockerRouteView = {
           class="vg-restock-header"
         >
           <div class="vg-restock-header__identity">
-            <h1 style="font-family: var(--font-display); font-size: 16px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+            <h1 class="vg-restock-header__name">
               {{ restocker?.name || currentUser?.name || 'Reponedor' }}
             </h1>
-            <span style="display: block; font-size: 11px; color: var(--color-ink-muted); white-space: nowrap;">
-              Código
-              <strong data-testid="restocker-operator-code" style="font-family: var(--font-display); color: var(--color-slate); font-variant-numeric: tabular-nums;">{{ operatorCode }}</strong>
+            <span class="vg-restock-header__code-line">
+              <span class="vg-restock-header__code-label">Código</span>
+              <strong class="vg-restock-header__code" data-testid="restocker-operator-code">{{ operatorCode }}</strong>
             </span>
           </div>
           <div class="vg-restock-header__actions">
@@ -5219,7 +5276,7 @@ export const RestockerRouteView = {
           </div>
 
           <!-- Tira rápida de filtros y mapa (Q6) -->
-          <div class="vg-restock-filter-strip" style="margin-top: 8px;">
+          <div class="vg-restock-filter-strip" style="margin-top: 8px;" role="group" aria-label="Filtrar bloques de ruta">
             <button
               type="button"
               class="vg-btn vg-btn-secondary"
@@ -5231,6 +5288,7 @@ export const RestockerRouteView = {
               type="button"
               class="vg-btn"
               :class="routeBlockFilter === 'all' ? 'vg-btn-primary' : 'vg-btn-ghost'"
+              :aria-pressed="routeBlockFilter === 'all' ? 'true' : 'false'"
               data-testid="btn-route-filter-all"
               @click="setRouteBlockFilter('all')"
             >Todas</button>
@@ -5238,6 +5296,7 @@ export const RestockerRouteView = {
               type="button"
               class="vg-btn"
               :class="routeBlockFilter === 'fefo' ? 'vg-btn-primary' : 'vg-btn-ghost'"
+              :aria-pressed="routeBlockFilter === 'fefo' ? 'true' : 'false'"
               data-testid="btn-route-filter-fefo"
               @click="setRouteBlockFilter('fefo')"
             >FEFO</button>
@@ -5245,6 +5304,7 @@ export const RestockerRouteView = {
               type="button"
               class="vg-btn"
               :class="routeBlockFilter === 'l1' ? 'vg-btn-primary' : 'vg-btn-ghost'"
+              :aria-pressed="routeBlockFilter === 'l1' ? 'true' : 'false'"
               data-testid="btn-route-filter-l1"
               @click="setRouteBlockFilter('l1')"
             >L1</button>
@@ -5252,6 +5312,7 @@ export const RestockerRouteView = {
               type="button"
               class="vg-btn"
               :class="routeBlockFilter === 'cadence' ? 'vg-btn-primary' : 'vg-btn-ghost'"
+              :aria-pressed="routeBlockFilter === 'cadence' ? 'true' : 'false'"
               data-testid="btn-route-filter-cadence"
               @click="setRouteBlockFilter('cadence')"
             >Cadencia</button>
@@ -5382,12 +5443,11 @@ export const RestockerRouteView = {
                       <span style="font-size: 10px; color: var(--color-ink-muted); white-space: nowrap;">{{ machineTypeLabel(machine.machine_type) }}</span>
                     </div>
                     <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
-                      <span v-if="routeMachineHasFefo(machine)" class="vg-badge vg-badge-danger">FEFO</span>
-                      <span v-if="machine.has_expired_cold_batch" class="vg-badge vg-badge-danger">Lote vencido</span>
-                      <span v-if="routeMachineHasL1(machine)" class="vg-badge vg-badge-warning">L1</span>
-                      <span v-if="routeMachineHasEmptySlots(machine)" class="vg-badge vg-badge-warning">qty=0 · {{ machine.empty_slots_count }}</span>
-                      <span v-if="routeMachineIsReassigned(machine)" class="vg-badge vg-badge-info">Desvío</span>
-                      <span v-for="trigger in machine.triggers" :key="'trigger-' + machine.machine_id + '-' + trigger" class="vg-badge vg-badge-neutral">{{ routeTriggerLabel(trigger) }}</span>
+                      <span
+                        v-for="badge in routeMachineBadges(machine)"
+                        :key="'machine-badge-' + machine.machine_id + '-' + badge.key"
+                        :class="badge.badgeClass"
+                      >{{ badge.label }}</span>
                     </div>
                     <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
                       <button
@@ -5897,18 +5957,18 @@ export const RestockerRouteView = {
               data-testid="restocker-recent-visit-item"
               style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 8px 10px;"
             >
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
-                <div style="min-width: 0;">
-                  <strong style="display: block; font-size: 12px; font-family: var(--font-display); font-weight: 500;">
+              <div class="vg-restock-visit-item__head">
+                <div class="vg-restock-visit-item__body">
+                  <strong class="vg-restock-visit-item__title">
                     {{ visit.machine_code || 'Máquina' }} · {{ visit.visit_code || 'Visita' }}
                   </strong>
-                  <span style="display: block; font-size: 11px; color: var(--color-ink-muted);">
+                  <span class="vg-restock-visit-item__meta">
                     {{ visit.location_name || visit.machine_location_name || '—' }} · {{ formatShiftDate(visit.completed_at || visit.created_at) }}
                   </span>
                 </div>
                 <span
                   :style="visitStatusStyle(visit.status)"
-                  style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-interactive); white-space: nowrap;"
+                  class="vg-restock-visit-item__status"
                 >{{ visit.status_label || visitStatusLabel(visit.status) }}</span>
               </div>
               <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--color-ink-muted); margin-top: 5px;">
@@ -6617,8 +6677,8 @@ export const RestockerRouteView = {
                 <h2 id="restocker-visit-title" style="font-family: var(--font-display); font-size: 18px; font-weight: 500; margin: 0;">
                   Visita in situ · {{ visitMachine?.code || 'Máquina' }}
                 </h2>
-                <p style="font-size: 12px; color: var(--color-ink-muted); margin: 2px 0 0 0;">
-                  {{ visitMachine?.model }} · {{ visitMachine?.location_name }}<template v-if="visitMachine?.zone_name"> · {{ visitMachine.zone_name }}</template>
+                <p data-testid="visit-machine-context" style="font-size: 12px; color: var(--color-ink-muted); margin: 2px 0 0 0;">
+                  {{ visitMachineContextLabel() }}
                 </p>
                 <span v-if="visitForm.dex_audit_id" data-testid="visit-dex-linked" style="font-size: 11px; color: var(--color-success-text);">
                   DEX #{{ visitForm.dex_audit_id }} vinculado a esta visita

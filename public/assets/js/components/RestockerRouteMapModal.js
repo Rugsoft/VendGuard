@@ -89,9 +89,7 @@ export const RestockerRouteMapModal = {
       return this.origin.source === 'GPS' ? 'GPS móvil' : (this.origin.address || 'Base Central');
     },
     distanceLabel() {
-      const distance = this.summary.total_distance_km;
-      if (distance === null || distance === undefined) return 'Sin GPS';
-      return `${Number(distance).toFixed(1)} km`;
+      return this.formatDistance(this.summary.total_distance_km);
     }
   },
   watch: {
@@ -253,8 +251,12 @@ export const RestockerRouteMapModal = {
       if (stop?.has_valid_coordinates === false) return 'Sin GPS';
       return `${stop?.machines?.length || 0} máquina(s)`;
     },
+    formatDistanceKm(value) {
+      if (value === null || value === undefined || value === '') return 'Sin GPS';
+      return `${new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(value))} km`;
+    },
     formatDistance(value) {
-      return value === null || value === undefined ? 'Sin GPS' : `${Number(value).toFixed(1)} km`;
+      return this.formatDistanceKm(value);
     },
     selectStop(stop) {
       if (this.suppressNextClick) {

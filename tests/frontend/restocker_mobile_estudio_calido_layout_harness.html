@@ -104,6 +104,7 @@
       return {
         machine_id: machine.id,
         machine_code: machine.code,
+        machine_model: machine.model,
         machine_type: machine.machine_type,
         schedule_id: 12,
         triggers: ['SCHEDULED'],
@@ -180,9 +181,10 @@
           preferred_time_window: 'MORNING',
           machines: [
             routeMachine(9, {
-              triggers: ['L1_INCIDENT', 'SCHEDULED'],
+              triggers: ['L1_INCIDENT', 'EMPTY_SLOT', 'INCOMING_REASSIGNMENT', 'SCHEDULED'],
               active_l1_incident: { id: 501, ticket_code: 'INC-2026-0501' },
-              empty_slots_count: 1
+              empty_slots_count: 1,
+              is_temporary_reassignment: true
             })
           ]
         },
@@ -300,6 +302,20 @@
         units_added: 12,
         units_withdrawn: 2,
         cash_collection_pending: true
+      },
+      {
+        id: 32,
+        visit_code: 'MRV-2026-0002',
+        machine_id: 8,
+        machine_code: 'VEND-0701',
+        location_name: 'Badalona Centre Mèdic Can Ruti',
+        status: 'ABORTED_THERMAL_BREACH',
+        status_label: 'Abortada por rotura de cadena de frío',
+        completed_at: '2026-12-18T09:15:00+00:00',
+        cabin_temp_celsius: 7.5,
+        units_added: 0,
+        units_withdrawn: 4,
+        cash_collection_pending: false
       }
     ];
 
@@ -393,12 +409,14 @@
       total: 2
     };
 
+    const requestedShift = new URLSearchParams(window.location.search).get('shift');
+    const initialShiftStatus = ['OFF_SHIFT', 'MEAL_BREAK'].includes(requestedShift) ? requestedShift : 'ON_SHIFT';
     const shiftStatus = {
-      status: 'ON_SHIFT',
-      active_shift_id: 45,
+      status: initialShiftStatus,
+      active_shift_id: initialShiftStatus === 'OFF_SHIFT' ? null : 45,
       today_summary: {
-        effective_seconds: 5400,
-        effective_formatted: '01h 30m',
+        effective_seconds: initialShiftStatus === 'OFF_SHIFT' ? 0 : 5400,
+        effective_formatted: initialShiftStatus === 'OFF_SHIFT' ? '00h 00m' : '01h 30m',
         meal_break_seconds: 0,
         meal_break_formatted: '00h 00m'
       }

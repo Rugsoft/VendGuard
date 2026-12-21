@@ -79,6 +79,7 @@ const viewSource = readFileSync(
   'utf8'
 );
 const appSource = readFileSync(new URL('../../public/assets/js/app.js', import.meta.url), 'utf8');
+const cssSource = readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
 const storeSource = readFileSync(new URL('../../public/assets/js/store.js', import.meta.url), 'utf8');
 const apiSource = readFileSync(new URL('../../public/assets/js/api.js', import.meta.url), 'utf8');
 
@@ -3445,6 +3446,99 @@ try {
 }
 assert('QA-15: isSkipRouteDirty vuelve a false tras omitir la parada', skipSuccessVm.showSkipRouteModal === false && skipSuccessVm.isSkipRouteDirty === false);
 api.restocker.getMachinePlanogram = originalDirtyPlanogram;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// H-48-UI-01..09 · Regresiones de la revisión visual M48
+// ─────────────────────────────────────────────────────────────────────────────
+assert(
+  'H-48-UI-01: la cabecera separa nombre y línea de código con clases sin recorte',
+  shellBlock.includes('vg-restock-header__name')
+    && shellBlock.includes('vg-restock-header__code-line')
+    && shellBlock.includes('vg-restock-header__code-label')
+    && shellBlock.includes('vg-restock-header__code')
+    && /\.vg-restock-header__name\s*\{[^}]*text-overflow:\s*ellipsis/.test(cssSource)
+    && /\.vg-restock-header__code\s*\{[^}]*flex:\s*0 0 auto/.test(cssSource)
+    && /\.vg-restock-header__actions \.vg-btn-primary\s*\{[^}]*padding-left:\s*6px[^}]*padding-right:\s*6px/.test(cssSource)
+);
+assert(
+  'H-48-UI-02/H-48-UI-09: filtros envuelven sin scrollbar y exponen aria-pressed',
+  shellBlock.includes('role="group"')
+    && shellBlock.includes('aria-label="Filtrar bloques de ruta"')
+    && ['all', 'fefo', 'l1', 'cadence'].every((key) => shellBlock.includes(`:aria-pressed="routeBlockFilter === '${key}' ? 'true' : 'false'"`))
+    && /\.vg-restock-filter-strip\s*\{[^}]*flex-wrap:\s*wrap/.test(cssSource)
+    && /\.vg-restock-filter-strip\s*\{[^}]*overflow:\s*visible/.test(cssSource)
+    && !/\.vg-restock-filter-strip\s*\{[^}]*overflow-x:\s*auto/.test(cssSource)
+);
+assert(
+  'H-48-UI-03: la tarjeta de visita reciente envuelve el badge sin comprimir el título',
+  shellBlock.includes('vg-restock-visit-item__head')
+    && shellBlock.includes('vg-restock-visit-item__body')
+    && shellBlock.includes('vg-restock-visit-item__title')
+    && shellBlock.includes('vg-restock-visit-item__meta')
+    && shellBlock.includes('vg-restock-visit-item__status')
+    && /\.vg-restock-visit-item__head\s*\{[^}]*flex-wrap:\s*wrap/.test(cssSource)
+    && /\.vg-restock-visit-item__status\s*\{[^}]*max-width:\s*100%[^}]*white-space:\s*normal/.test(cssSource)
+);
+const badgeRegressionVm = buildVm();
+const reassignedBadgeMachine = {
+  machine_id: 9,
+  machine_code: 'VEND-0801',
+  triggers: ['FEFO_ALERT', 'EMPTY_SLOT', 'INCOMING_REASSIGNMENT', 'SCHEDULED', 'FEFO_ALERT'],
+  has_fefo_alert: true,
+  has_expired_cold_batch: true,
+  empty_slots_count: 1,
+  is_temporary_reassignment: true
+};
+const reassignedBadgeLabels = badgeRegressionVm.routeMachineBadges(reassignedBadgeMachine).map((badge) => badge.label);
+assert(
+  'H-48-UI-04: routeMachineBadges consolida FEFO, qty=0, Desvío entrante y Cadencia sin duplicados',
+  reassignedBadgeLabels.join('|') === 'FEFO|Lote vencido|qty=0 · 1|Desvío entrante|Cadencia'
+    && new Set(reassignedBadgeLabels).size === reassignedBadgeLabels.length,
+  reassignedBadgeLabels.join('|')
+);
+assert(
+  'H-48-UI-04: el trigger de desvío sin flag explícito no duplica el badge',
+  badgeRegressionVm.routeMachineIsReassigned({ triggers: ['INCOMING_REASSIGNMENT'] }) === true
+    && badgeRegressionVm.routeMachineBadges({ machine_id: 10, triggers: ['INCOMING_REASSIGNMENT'] }).map((badge) => badge.label).join('|') === 'Desvío entrante'
+    && shellBlock.includes('v-for="badge in routeMachineBadges(machine)"')
+    && !shellBlock.includes('v-for="trigger in machine.triggers"')
+);
+assert(
+  'H-48-UI-05: selector de perfil y credenciales demo alcanzan 44 px en móvil sin estilo fijo',
+  /\.vg-profile-tabs__select\s*\{[^}]*height:\s*44px[^}]*min-height:\s*44px/.test(cssSource)
+    && /\.vg-profile-bar__credentials \.vg-btn\s*\{[^}]*height:\s*44px[^}]*min-height:\s*44px/.test(cssSource)
+    && appSource.includes('vg-profile-bar__credentials-btn')
+    && !appSource.includes('style="height: 28px; font-size: 11px; padding: 0 8px;"')
+);
+const visitContextVm = buildVm();
+const routeMachineWithModel = visitContextVm.routeMachineAsMachine(
+  { machine_id: 7, machine_code: 'VEND-0701', machine_model: 'Jofemar Vision', machine_type: 'COLD_DRINKS', triggers: ['SCHEDULED'] },
+  { location_id: 1, location_name: 'Hospital del Mar', address: 'Passeig Marítim 25' }
+);
+visitContextVm.visitMachine = { ...routeMachineWithModel };
+const contextWithModel = visitContextVm.visitMachineContextLabel();
+visitContextVm.visitMachine = { machine_type: 'COMBO', location_name: 'Hospital del Mar', zone_name: 'Barcelona Norte' };
+const contextWithoutModel = visitContextVm.visitMachineContextLabel();
+assert(
+  'H-48-UI-06: el contexto de Visita incluye el modelo de la parada y nunca abre con punto huérfano',
+  routeMachineWithModel.model === 'Jofemar Vision'
+    && contextWithModel === 'Jofemar Vision · Hospital del Mar'
+    && contextWithoutModel === 'Mixta · Hospital del Mar · Barcelona Norte'
+    && shellBlock.includes('data-testid="visit-machine-context"')
+    && shellBlock.includes('visitMachineContextLabel()')
+    && !shellBlock.includes('{{ visitMachine?.model }} · {{ visitMachine?.location_name }}')
+);
+assert(
+  'H-48-UI-07: el pie del Reponedor autenticado reserva el alto de la barra fija',
+  appSource.includes("'vg-app-footer--restocker': currentView === 'restocker' && isRestockerAuthenticated")
+    && /\.vg-app-footer--technician,\s*\n\s*\.vg-app-footer--restocker\s*\{[^}]*calc\(12px \+ 56px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(cssSource)
+);
+assert(
+  'H-48-UI-08: formatDistanceKm usa es-ES y redondea 14.45 como la tarjeta de Ruta',
+  badgeRegressionVm.formatDistanceKm(14.45) === '14,5 km'
+    && badgeRegressionVm.formatDistanceKm(27.7) === '27,7 km'
+    && badgeRegressionVm.formatDistanceKm(null) === 'Sin GPS'
+);
 
 console.log('\n======================================================================');
 console.log(` Total Aserciones: ${assertions} | Exitosas: ${assertions - failures} | Fallidas: ${failures}`);

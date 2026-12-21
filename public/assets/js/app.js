@@ -368,8 +368,7 @@ export const App = {
           <div class="vg-profile-bar__credentials">
             <button
               type="button"
-              class="vg-btn vg-btn-secondary"
-              style="height: 28px; font-size: 11px; padding: 0 8px;"
+              class="vg-btn vg-btn-secondary vg-profile-bar__credentials-btn"
               data-testid="profile-credentials-toggle"
               :aria-expanded="showCredentialsGuide ? 'true' : 'false'"
               aria-controls="profile-credentials-guide"
@@ -435,7 +434,7 @@ export const App = {
       </main>
 
       <!-- Footer (Oculto en las vistas públicas QR y seguimiento) -->
-      <footer v-if="currentView !== 'qr' && currentView !== 'tracking'" :class="{ 'vg-app-footer--technician': currentView === 'technician' }" style="background-color: var(--color-surface-card); border-top: 1px solid var(--color-hairline); padding: 12px 16px; text-align: center; font-size: 12px; color: var(--color-ink-muted);">
+      <footer v-if="currentView !== 'qr' && currentView !== 'tracking'" :class="{ 'vg-app-footer--technician': currentView === 'technician', 'vg-app-footer--restocker': currentView === 'restocker' && isRestockerAuthenticated }" style="background-color: var(--color-surface-card); border-top: 1px solid var(--color-hairline); padding: 12px 16px; text-align: center; font-size: 12px; color: var(--color-ink-muted);">
         VendGuard MVP v1.0.0 · Sistema de Gestión de Incidencias de Vending · Sistema de Diseño «Estudio Cálido»
       </footer>
     </div>

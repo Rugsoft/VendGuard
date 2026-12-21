@@ -1016,6 +1016,40 @@ async function runMainSurface(surface, viewport) {
         && (viewport.width >= 768 || (stateA.emailFontSize >= 16 && stateA.passwordFontSize >= 16)),
       formatDetails(stateA)
     );
+    if (viewport.width <= 640) {
+      const stateATargets = await surface.evaluate(`(() => {
+        const select = document.querySelector('[data-testid="profile-view-select"]');
+        const toggle = document.querySelector('[data-testid="profile-credentials-toggle"]');
+        const info = (el) => {
+          const rect = el ? el.getBoundingClientRect() : null;
+          return rect ? {
+            width: Number(rect.width.toFixed(1)),
+            height: Number(rect.height.toFixed(1)),
+            top: Number(rect.top.toFixed(1)),
+            left: Number(rect.left.toFixed(1)),
+            right: Number(rect.right.toFixed(1))
+          } : null;
+        };
+        return {
+          select: info(select),
+          toggle: info(toggle),
+          viewportWidth: window.innerWidth
+        };
+      })()`);
+      assert(
+        `${viewport.id} · H-48-UI-05: selector de perfil y credenciales demo >= 44 px de alto sin romper la fila`,
+        stateATargets.select !== null
+          && stateATargets.toggle !== null
+          && stateATargets.select.height >= 44
+          && stateATargets.toggle.height >= 44
+          && stateATargets.select.width >= 100
+          && stateATargets.toggle.width >= 44
+          && Math.abs(stateATargets.select.top - stateATargets.toggle.top) <= 1
+          && stateATargets.select.right <= stateATargets.viewportWidth + 1
+          && stateATargets.toggle.right <= stateATargets.viewportWidth + 1,
+        formatDetails(stateATargets)
+      );
+    }
     await assertSurfaceClean(surface, viewport, 'State A');
   }
 
@@ -1044,9 +1078,22 @@ async function runMainSurface(surface, viewport) {
     const profileBar = document.querySelector('.vg-profile-bar');
     const navbar = document.querySelector('.vg-navbar');
     const header = document.querySelector('[data-testid="restocker-header"]');
+    const identity = header ? header.querySelector('.vg-restock-header__identity') : null;
+    const name = header ? header.querySelector('.vg-restock-header__name') : null;
+    const codeLine = header ? header.querySelector('.vg-restock-header__code-line') : null;
+    const codeLabel = header ? header.querySelector('.vg-restock-header__code-label') : null;
+    const actions = header ? header.querySelector('.vg-restock-header__actions') : null;
     const operator = document.querySelector('[data-testid="restocker-operator-code"]');
     const refresh = document.querySelector('[data-testid="btn-refresh-restocker-route"]');
     const headerRect = header ? header.getBoundingClientRect() : null;
+    const rectOf = (el) => el ? el.getBoundingClientRect() : null;
+    const identityRect = rectOf(identity);
+    const nameRect = rectOf(name);
+    const codeLineRect = rectOf(codeLine);
+    const codeLabelRect = rectOf(codeLabel);
+    const operatorRect = rectOf(operator);
+    const actionsRect = rectOf(actions);
+    const nameStyle = name ? getComputedStyle(name) : null;
     return {
       profileBarVisible: Boolean(profileBar) && getComputedStyle(profileBar).display !== 'none' && profileBar.getBoundingClientRect().height > 0,
       navbarRestocker: navbar ? navbar.classList.contains('vg-navbar--restocker-session') : false,
@@ -1054,6 +1101,19 @@ async function runMainSurface(surface, viewport) {
       headerHeight: headerRect ? Number(headerRect.height.toFixed(1)) : 0,
       headerFlexWrap: header ? getComputedStyle(header).flexWrap : '',
       operatorCode: operator ? (operator.innerText || '').trim() : '',
+      identityWidth: identityRect ? Number(identityRect.width.toFixed(1)) : 0,
+      codeFits: Boolean(headerRect && identityRect && nameRect && codeLineRect && codeLabelRect && operatorRect)
+        && operatorRect.left >= identityRect.left - 0.5
+        && operatorRect.right <= identityRect.right + 0.5
+        && codeLineRect.right <= identityRect.right + 0.5
+        && codeLine.scrollWidth <= codeLine.clientWidth + 1
+        && codeLabel.scrollWidth <= codeLabel.clientWidth + 1,
+      nameEllipsis: Boolean(nameStyle && identityRect && nameRect)
+        && nameStyle.textOverflow === 'ellipsis'
+        && nameStyle.overflow === 'hidden'
+        && nameStyle.whiteSpace === 'nowrap'
+        && nameRect.right <= identityRect.right + 0.5,
+      actionsInsideHeader: Boolean(headerRect && actionsRect) && actionsRect.right <= headerRect.right + 0.5,
       refreshAria: refresh ? refresh.getAttribute('aria-label') : null
     };
   })()`);
@@ -1072,6 +1132,14 @@ async function runMainSurface(surface, viewport) {
       && shell.headerHeight <= 68
       && shell.headerFlexWrap === 'nowrap'
       && shell.refreshAria === 'Actualizar ruta',
+    formatDetails(shell)
+  );
+  assert(
+    `${viewport.id} · H-48-UI-01: código REP-01 completo, nombre con elipsis limpia y acciones dentro de la cabecera`,
+    shell.operatorCode === 'REP-01'
+      && shell.codeFits
+      && shell.nameEllipsis
+      && shell.actionsInsideHeader,
     formatDetails(shell)
   );
 
@@ -1228,6 +1296,16 @@ async function runMainSurface(surface, viewport) {
       const box = el.getBoundingClientRect();
       return { top: Number(box.top.toFixed(1)), bottom: Number(box.bottom.toFixed(1)), height: Number(box.height.toFixed(1)) };
     };
+    const strip = document.querySelector('.vg-restock-filter-strip');
+    const stripRect = strip ? strip.getBoundingClientRect() : null;
+    const filterButtons = strip ? [...strip.querySelectorAll('button')] : [];
+    const distanceBadges = [...document.querySelectorAll('[data-testid="restocker-tab-panel-route"] .vg-badge')]
+      .map((badge) => (badge.innerText || '').trim())
+      .filter((text) => text.endsWith(' km'));
+    const machineBadges = [...document.querySelectorAll('[data-testid="restocker-route-machine"]')].map((row) => ({
+      id: row.getAttribute('data-machine-id'),
+      badges: [...row.querySelectorAll('.vg-badge')].map((badge) => (badge.innerText || '').trim())
+    }));
     return {
       panelVisible: Boolean(panel) && getComputedStyle(panel).display !== 'none',
       stopsCount: stops.length,
@@ -1241,8 +1319,36 @@ async function runMainSurface(surface, viewport) {
       visitCount: visitButtons.length,
       moreCount: moreButtons.length,
       gpsCount: gpsButtons.length,
+      viewportWidth: window.innerWidth,
       viewportHeight: window.innerHeight,
       scrollY: window.scrollY,
+      distanceBadge: distanceBadges[0] || null,
+      machineBadges,
+      filterStrip: strip && stripRect ? {
+        overflowX: getComputedStyle(strip).overflowX,
+        scrollWidth: strip.scrollWidth,
+        clientWidth: strip.clientWidth,
+        left: Number(stripRect.left.toFixed(1)),
+        right: Number(stripRect.right.toFixed(1)),
+        top: Number(stripRect.top.toFixed(1)),
+        bottom: Number(stripRect.bottom.toFixed(1)),
+        groupRole: strip.getAttribute('role'),
+        groupLabel: strip.getAttribute('aria-label'),
+        buttons: filterButtons.map((button) => {
+          const rect = button.getBoundingClientRect();
+          return {
+            testid: button.getAttribute('data-testid'),
+            text: (button.innerText || '').trim(),
+            left: Number(rect.left.toFixed(1)),
+            right: Number(rect.right.toFixed(1)),
+            top: Number(rect.top.toFixed(1)),
+            bottom: Number(rect.bottom.toFixed(1)),
+            width: Number(rect.width.toFixed(1)),
+            height: Number(rect.height.toFixed(1)),
+            ariaPressed: button.getAttribute('aria-pressed')
+          };
+        })
+      } : null,
       breakdown: {
         navbar: boxOf('.vg-navbar'),
         header: boxOf('[data-testid="restocker-header"]'),
@@ -1314,6 +1420,118 @@ async function runMainSurface(surface, viewport) {
   );
   assertSurfaceClean(surface, viewport, 'Ruta');
 
+  const strip = route.filterStrip;
+  const filterIds = [
+    'btn-route-filter-all', 'btn-route-filter-fefo', 'btn-route-filter-l1', 'btn-route-filter-cadence'
+  ];
+  const stripButtons = strip ? strip.buttons : [];
+  const filterButtonsById = new Map(stripButtons.map((button) => [button.testid, button]));
+  assert(
+    `${viewport.id} · H-48-UI-02/H-48-UI-09: filtros sin scroll horizontal, Cadencia visible y aria-pressed coherente`,
+    Boolean(strip)
+      && strip.overflowX === 'visible'
+      && strip.scrollWidth <= strip.clientWidth + 1
+      && strip.groupRole === 'group'
+      && strip.groupLabel === 'Filtrar bloques de ruta'
+      && stripButtons.length === 5
+      && stripButtons.every((button) => button.width >= 44
+        && button.height >= 44
+        && button.left >= strip.left - 0.5
+        && button.right <= strip.right + 0.5
+        && button.top >= strip.top - 0.5
+        && button.bottom <= strip.bottom + 0.5
+        && button.right <= route.viewportWidth + 1
+        && button.bottom <= route.viewportHeight + 1)
+      && stripButtons.some((button) => button.text === 'Cadencia')
+      && filterIds.every((id) => filterButtonsById.has(id))
+      && filterIds.every((id) => ['true', 'false'].includes(filterButtonsById.get(id).ariaPressed))
+      && filterButtonsById.get('btn-route-filter-all').ariaPressed === 'true'
+      && filterIds.filter((id) => id !== 'btn-route-filter-all')
+        .every((id) => filterButtonsById.get(id).ariaPressed === 'false'),
+    formatDetails(strip)
+  );
+
+  const badgesByMachine = new Map(route.machineBadges.map((row) => [String(row.id), row.badges]));
+  const reassignedBadges = badgesByMachine.get('9') || [];
+  const fefoMachineBadges = badgesByMachine.get('7') || [];
+  assert(
+    `${viewport.id} · H-48-UI-04: badges de máquina consolidados sin duplicados semánticos`,
+    route.machineBadges.length === 4
+      && route.machineBadges.every((row) => new Set(row.badges).size === row.badges.length)
+      && reassignedBadges.filter((label) => label === 'Desvío entrante').length === 1
+      && !reassignedBadges.includes('Desvío')
+      && reassignedBadges.includes('L1')
+      && reassignedBadges.includes('qty=0 · 1')
+      && reassignedBadges.includes('Cadencia')
+      && fefoMachineBadges.filter((label) => label === 'FEFO').length === 1
+      && fefoMachineBadges.includes('Lote vencido')
+      && fefoMachineBadges.includes('qty=0 · 1')
+      && !fefoMachineBadges.includes('qty=0')
+      && fefoMachineBadges.includes('Cadencia'),
+    formatDetails(route.machineBadges)
+  );
+  assert(
+    `${viewport.id} · H-48-UI-08: la distancia de cabecera de Ruta usa coma decimal`,
+    route.distanceBadge === '6,4 km',
+    `distanceBadge=${route.distanceBadge}`
+  );
+
+  const cadenceClicked = await clickSelector(surface, '[data-testid="btn-route-filter-cadence"]');
+  const cadenceReady = cadenceClicked === true
+    && await waitForCondition(
+      surface,
+      `document.querySelectorAll('[data-testid="restocker-route-stop"]').length === 1
+        && document.querySelector('[data-testid="btn-route-filter-cadence"]')?.getAttribute('aria-pressed') === 'true'`,
+      3000
+    );
+  const cadenceState = cadenceReady ? await surface.evaluate(`(() => {
+    const idOf = (suffix) => '[data-testid="btn-route-filter-' + suffix + '"]';
+    const readButton = (suffix) => {
+      const button = document.querySelector(idOf(suffix));
+      return button ? {
+        pressed: button.getAttribute('aria-pressed'),
+        primary: button.classList.contains('vg-btn-primary')
+      } : null;
+    };
+    return {
+      stops: document.querySelectorAll('[data-testid="restocker-route-stop"]').length,
+      all: readButton('all'),
+      fefo: readButton('fefo'),
+      l1: readButton('l1'),
+      cadence: readButton('cadence')
+    };
+  })()`) : null;
+  assert(
+    `${viewport.id} · H-48-UI-09: Cadencia activa actualiza aria-pressed y conserva el filtrado`,
+    cadenceState !== null
+      && cadenceState.stops === 1
+      && cadenceState.cadence.pressed === 'true'
+      && cadenceState.cadence.primary === true
+      && ['all', 'fefo', 'l1'].every((key) => cadenceState[key].pressed === 'false' && cadenceState[key].primary === false),
+    formatDetails(cadenceState)
+  );
+  await clickSelector(surface, '[data-testid="btn-route-filter-all"]');
+  const allFilterRestored = await waitForCondition(
+    surface,
+    `document.querySelectorAll('[data-testid="restocker-route-stop"]').length === 3
+      && document.querySelector('[data-testid="btn-route-filter-all"]')?.getAttribute('aria-pressed') === 'true'`,
+    3000
+  );
+  const restoredState = allFilterRestored ? await surface.evaluate(`(() => {
+    const read = (suffix) => {
+      const button = document.querySelector('[data-testid="btn-route-filter-' + suffix + '"]');
+      return button ? button.getAttribute('aria-pressed') : null;
+    };
+    return { all: read('all'), fefo: read('fefo'), l1: read('l1'), cadence: read('cadence') };
+  })()`) : null;
+  assert(
+    `${viewport.id} · H-48-UI-09: Todas restaura aria-pressed y las 3 paradas`,
+    restoredState !== null
+      && restoredState.all === 'true'
+      && ['fefo', 'l1', 'cadence'].every((key) => restoredState[key] === 'false'),
+    formatDetails(restoredState)
+  );
+
   // ── Hoja contextual ••• Más ────────────────────────────────────────────
   const moreOpened = await clickSelector(surface, '[data-testid="btn-route-stop-more"]');
   const moreReady = moreOpened === true
@@ -1377,6 +1595,24 @@ async function runMainSurface(surface, viewport) {
 
   if (visitReady) {
     await assertSheetGeometry(surface, viewport, '[data-testid="modal-restock-visit"]', 'Hoja Visita', 90);
+    const visitHeader = await surface.evaluate(`(() => {
+      const context = document.querySelector('[data-testid="visit-machine-context"]');
+      const text = context ? context.textContent.split(' ').filter(Boolean).join(' ').trim() : '';
+      return {
+        text,
+        startsWithSeparator: text.startsWith('·'),
+        hasModel: text.includes('Jofemar Vision'),
+        hasLocation: text.includes('Hospital del Mar')
+      };
+    })()`);
+    assert(
+      `${viewport.id} · H-48-UI-06: contexto de Visita incluye modelo y no muestra punto huérfano`,
+      visitHeader.text.length > 0
+        && visitHeader.startsWithSeparator === false
+        && visitHeader.hasModel === true
+        && visitHeader.hasLocation === true,
+      formatDetails(visitHeader)
+    );
 
     const visitA = await surface.evaluate(`(() => {
       const modal = document.querySelector('[data-testid="modal-restock-visit"]');
@@ -1681,13 +1917,42 @@ async function runMainSurface(surface, viewport) {
         zonePrimary: panel.querySelector('[data-testid="zone-badge-primary"]') !== null,
         zoneBackup: panel.querySelector('[data-testid="zone-badge-backup"]') !== null,
         recentVisits: panel.querySelectorAll('[data-testid="restocker-recent-visit-item"]').length,
+        recentVisitCards: [...panel.querySelectorAll('[data-testid="restocker-recent-visit-item"]')].map((item) => {
+          const itemRect = item.getBoundingClientRect();
+          const title = item.querySelector('.vg-restock-visit-item__title');
+          const meta = item.querySelector('.vg-restock-visit-item__meta');
+          const badge = item.querySelector('.vg-restock-visit-item__status');
+          const rectOf = (el) => el ? el.getBoundingClientRect() : null;
+          const titleRect = rectOf(title);
+          const metaRect = rectOf(meta);
+          const badgeRect = rectOf(badge);
+          const lineCount = (el) => {
+            if (!el) return 0;
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return [...range.getClientRects()].filter((rect) => rect.width > 1).length;
+          };
+          return {
+            titleText: title ? (title.innerText || '').trim() : '',
+            badgeText: badge ? (badge.innerText || '').trim() : '',
+            titleWidth: titleRect ? Number(titleRect.width.toFixed(1)) : 0,
+            metaWidth: metaRect ? Number(metaRect.width.toFixed(1)) : 0,
+            titleLines: lineCount(title),
+            metaLines: lineCount(meta),
+            badgeFits: Boolean(itemRect && badgeRect)
+              && badgeRect.left >= itemRect.left - 0.5
+              && badgeRect.right <= itemRect.right + 0.5,
+            badgeScrollWidth: badge ? badge.scrollWidth : 0,
+            badgeClientWidth: badge ? badge.clientWidth : 0
+          };
+        }),
         cashItems: panel.querySelectorAll('[data-testid="restocker-cash-collection-item"]').length,
         cashText: (panel.querySelector('[data-testid="restocker-cash-history"]')?.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 260),
         bannersAbove: r && e && p && r.bottom <= p.top + 1 && e.bottom <= p.top + 1
       };
     })()`);
     assert(
-      `${viewport.id} · Más: hub, Mis Horas, guía A4, zonas, 1 visita, 1 bolsa y banners Art. II encima`,
+      `${viewport.id} · Más: hub, Mis Horas, guía A4, zonas, 2 visitas, 1 bolsa y banners Art. II encima`,
       moreTab.hub
         && moreTab.offlineButton
         && moreTab.hoursButton
@@ -1695,11 +1960,25 @@ async function runMainSurface(surface, viewport) {
         && moreTab.quickGuide
         && moreTab.zonePrimary
         && moreTab.zoneBackup
-        && moreTab.recentVisits === 1
+        && moreTab.recentVisits === 2
         && moreTab.cashItems === 1
         && moreTab.cashText.includes('MCC-2026-0901')
         && moreTab.bannersAbove === true,
       formatDetails(moreTab)
+    );
+    assert(
+      `${viewport.id} · H-48-UI-03: visitas recientes conservan ancho legible y el badge largo baja sin comprimir el título`,
+      moreTab.recentVisitCards.length === 2
+        && moreTab.recentVisitCards.every((card) => card.titleWidth >= 170
+          && card.metaWidth >= 170
+          && card.badgeFits === true
+          && card.badgeScrollWidth <= card.badgeClientWidth + 1)
+        && moreTab.recentVisitCards.some((card) => card.badgeText.includes('Abortada por rotura de cadena de frío')
+          && card.titleText.includes('VEND-0701')
+          && card.titleText.includes('MRV-2026-0002')
+          && card.titleLines <= 2
+          && card.metaLines <= 3),
+      formatDetails(moreTab.recentVisitCards)
     );
     const hubTargets = await measureTargets(surface, [
       '[data-testid="restocker-more-hub"] button',
@@ -1824,11 +2103,14 @@ async function runMainSurface(surface, viewport) {
       const mapState = await surface.evaluate(`(() => {
         const modal = document.querySelector('[data-testid="restocker-route-map-modal"]');
         const text = (modal.innerText || '').replace(/\\s+/g, ' ').trim();
+        const badges = [...modal.querySelectorAll('.vg-badge')].map((badge) => (badge.innerText || '').trim());
         return {
           text: text.slice(0, 320),
           hasCopyright: text.includes('©') && text.includes('OpenStreetMap'),
           svgIcons: modal.querySelectorAll('svg.vg-icon').length,
-          closeButton: modal.querySelector('[data-testid="btn-close-route-map"]') !== null
+          closeButton: modal.querySelector('[data-testid="btn-close-route-map"]') !== null,
+          distanceBadge: badges.find((value) => value.endsWith(' km')) || null,
+          hasDotDecimal: text.includes('6.4 km') || text.includes('1.2 km') || text.includes('2.1 km') || text.includes('3.1 km')
         };
       })()`);
       const mapEmoji = await measureEmoji(surface, '[data-testid="restocker-route-map-modal"]');
@@ -1840,12 +2122,57 @@ async function runMainSurface(surface, viewport) {
           && mapEmoji.count === 0,
         formatDetails({ ...mapState, emoji: mapEmoji })
       );
+      assert(
+        `${viewport.id} · H-48-UI-08: Mapa usa la misma distancia es-ES que la tarjeta de Ruta`,
+        mapState.distanceBadge === route.distanceBadge
+          && mapState.distanceBadge === '6,4 km'
+          && mapState.text.includes('6,4 km')
+          && mapState.hasDotDecimal === false,
+        formatDetails(mapState)
+      );
       await assertSurfaceClean(surface, viewport, 'Modal Mapa');
       await pressEscape(surface);
       const mapClosed = await waitGone(surface, '[data-testid="restocker-route-map-modal"]');
       assert(`${viewport.id} · Escape cierra el Mapa de mi ruta`, mapClosed);
     }
   }
+
+  await surface.evaluate(`window.scrollTo(0, document.documentElement.scrollHeight + 200)`);
+  await sleep(80);
+  const footerState = await surface.evaluate(`(() => {
+    const footer = document.querySelector('footer');
+    const nav = document.querySelector('[data-testid="restocker-bottom-nav"]');
+    const rectOf = (el) => el ? el.getBoundingClientRect() : null;
+    const navRect = rectOf(nav);
+    let textBottom = 0;
+    if (footer) {
+      const range = document.createRange();
+      range.selectNodeContents(footer);
+      const rects = [...range.getClientRects()].filter((rect) => rect.width > 1);
+      textBottom = rects.length > 0 ? Math.max(...rects.map((rect) => rect.bottom)) : 0;
+    }
+    return {
+      found: Boolean(footer),
+      hasRestockerClass: footer ? footer.classList.contains('vg-app-footer--restocker') : false,
+      paddingBottom: footer ? parseFloat(getComputedStyle(footer).paddingBottom) : 0,
+      textBottom: Number(textBottom.toFixed(1)),
+      navTop: navRect ? Number(navRect.top.toFixed(1)) : null,
+      navPosition: nav ? getComputedStyle(nav).position : null
+    };
+  })()`);
+  await surface.evaluate(`window.scrollTo(0, 0)`);
+  assert(
+    `${viewport.id} · H-48-UI-07: pie de página reserva la barra inferior fija y su texto no queda tapado`,
+    footerState.found
+      && footerState.hasRestockerClass === true
+      && (viewport.width < 768
+        ? footerState.navPosition === 'fixed'
+          && footerState.paddingBottom >= 68
+          && footerState.navTop !== null
+          && footerState.textBottom <= footerState.navTop + 1
+        : footerState.paddingBottom <= 16),
+    formatDetails(footerState)
+  );
 
   await assertNoJsErrors(surface, viewport, 'Main');
 }
@@ -1864,6 +2191,86 @@ try {
       assert(`${viewport.id} · La certificación principal se interrumpió`, false, `${error?.message ?? error}`);
     } finally {
       await mainSurface.close();
+    }
+
+    if (viewport.width === 360) {
+      for (const shiftValue of ['OFF_SHIFT', 'MEAL_BREAK']) {
+        const shiftSurface = await openSurface(viewport, `/harness.html?repo=1&shift=${shiftValue}`);
+        try {
+          const shiftLoginReady = await waitFor(
+            shiftSurface,
+            `document.querySelector('[data-testid="restocker-login"]') !== null`,
+            `${viewport.id} · ${shiftValue}: State A listo para login`,
+            8000
+          );
+          if (shiftLoginReady) {
+            await fillRestockerLogin(shiftSurface);
+            const shiftReady = await waitForCondition(
+              shiftSurface,
+              `document.querySelector('[data-testid="restocker-header"]') !== null
+                && document.querySelector('[data-testid="restocker-operator-code"]') !== null
+                && document.querySelector('[data-testid="btn-restock-shift-pill"]') !== null`,
+              12000
+            );
+            if (shiftReady) {
+              await sleep(120);
+              const shiftHeader = await shiftSurface.evaluate(`(() => {
+                const header = document.querySelector('[data-testid="restocker-header"]');
+                const identity = header ? header.querySelector('.vg-restock-header__identity') : null;
+                const name = header ? header.querySelector('.vg-restock-header__name') : null;
+                const codeLine = header ? header.querySelector('.vg-restock-header__code-line') : null;
+                const codeLabel = header ? header.querySelector('.vg-restock-header__code-label') : null;
+                const code = header ? header.querySelector('[data-testid="restocker-operator-code"]') : null;
+                const actions = header ? header.querySelector('.vg-restock-header__actions') : null;
+                const shift = header ? header.querySelector('[data-testid="btn-restock-shift-pill"]') : null;
+                const rectOf = (el) => el ? el.getBoundingClientRect() : null;
+                const headerRect = rectOf(header);
+                const identityRect = rectOf(identity);
+                const nameRect = rectOf(name);
+                const codeLineRect = rectOf(codeLine);
+                const codeLabelRect = rectOf(codeLabel);
+                const codeRect = rectOf(code);
+                const actionsRect = rectOf(actions);
+                const nameStyle = name ? getComputedStyle(name) : null;
+                return {
+                  shiftText: shift ? (shift.innerText || '').trim() : '',
+                  operatorCode: code ? (code.innerText || '').trim() : '',
+                  headerHeight: headerRect ? Number(headerRect.height.toFixed(1)) : 0,
+                  identityWidth: identityRect ? Number(identityRect.width.toFixed(1)) : 0,
+                  codeFits: Boolean(headerRect && identityRect && nameRect && codeLineRect && codeLabelRect && codeRect)
+                    && codeRect.left >= identityRect.left - 0.5
+                    && codeRect.right <= identityRect.right + 0.5
+                    && codeLineRect.right <= identityRect.right + 0.5
+                    && codeLine.scrollWidth <= codeLine.clientWidth + 1
+                    && codeLabel.scrollWidth <= codeLabel.clientWidth + 1,
+                  nameEllipsis: Boolean(nameStyle && identityRect && nameRect)
+                    && nameStyle.textOverflow === 'ellipsis'
+                    && nameStyle.overflow === 'hidden'
+                    && nameStyle.whiteSpace === 'nowrap'
+                    && nameRect.right <= identityRect.right + 0.5,
+                  actionsInsideHeader: Boolean(headerRect && actionsRect) && actionsRect.right <= headerRect.right + 0.5
+                };
+              })()`);
+              assert(
+                `${viewport.id} · H-48-UI-01 (${shiftValue}): REP-01 completo y nombre con elipsis en cabecera`,
+                shiftHeader.operatorCode === 'REP-01'
+                  && shiftHeader.codeFits
+                  && shiftHeader.nameEllipsis
+                  && shiftHeader.actionsInsideHeader
+                  && shiftHeader.headerHeight >= 56
+                  && shiftHeader.headerHeight <= 68
+                  && (shiftValue === 'OFF_SHIFT' ? shiftHeader.shiftText.includes('Iniciar turno') : shiftHeader.shiftText.includes('01h')),
+                formatDetails(shiftHeader)
+              );
+              await assertNoJsErrors(shiftSurface, viewport, `Cabecera ${shiftValue}`);
+            } else {
+              assert(`${viewport.id} · H-48-UI-01 (${shiftValue}): cabecera montada`, false, 'Timeout esperando State B.');
+            }
+          }
+        } finally {
+          await shiftSurface.close();
+        }
+      }
     }
   }
 } catch (error) {

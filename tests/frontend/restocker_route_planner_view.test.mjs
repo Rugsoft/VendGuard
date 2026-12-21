@@ -577,6 +577,14 @@ async function run() {
   assert('5.2 El marcador y el origen se proyectan en el canvas', Number.isFinite(mapVm.markerFor(mapVm.stops[0]).x) && Number.isFinite(mapVm.originPoint().x));
   assert('5.3 La navegación por parada y la ruta completa son enlaces', mapVm.stopNavigationUrl(mapVm.stops[0]).includes('google.com/maps') && mapVm.fullRouteUrl.includes('google.com/maps'));
   assert('5.4 El color del marcador entra por tokens', mapVm.stopColor(mapVm.stops[0]).includes('var(--color-'));
+  assert(
+    '5.4b H-48-UI-08: el mapa formatea las distancias en es-ES y coincide con la tarjeta',
+    mapVm.formatDistance(6.4) === '6,4 km'
+      && mapVm.formatDistance(14.45) === '14,5 km'
+      && mapVm.formatDistance(27.7) === '27,7 km'
+      && mapVm.formatDistance(null) === 'Sin GPS'
+      && mapVm.distanceLabel === '6,4 km'
+  );
 
   const requestPaths = [];
   const originalRequest = api.request;
@@ -595,6 +603,10 @@ async function run() {
   const swSource = readFileSync(fileURLToPath(new URL('../../public/sw.js', import.meta.url)), 'utf8');
   assert('5.6 La vista no contiene hexadecimales literales', !/#[0-9a-fA-F]{3,8}\b/.test(viewSource));
   assert('5.7 El mapa no contiene hexadecimales literales', !/#[0-9a-fA-F]{3,8}\b/.test(mapSource));
+  assert(
+    '5.7b H-48-UI-08: el mapa no usa toFixed(1) para distancias',
+    !mapSource.includes('toFixed(1)') && mapSource.includes("Intl.NumberFormat('es-ES'")
+  );
   assert(
     '5.8 La vista declara bloques, badges, acordeones y el diálogo accesible',
     viewSource.includes('restocker-route-block')

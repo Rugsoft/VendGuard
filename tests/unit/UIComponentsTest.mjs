@@ -673,7 +673,9 @@ assert('6.6 styles.css defines the restocker shell, compact header, fixed bottom
 
 assert('6.7 styles.css defines restocker stop cards, machine rows, 48px CTA/sheet actions, 44px more button, filter strip and 92dvh sheets with z-index scale',
   /min-height:\s*44px/.test(m48Rule('.vg-restock-filter-strip'))
-    && /overflow-x:\s*auto/.test(m48Rule('.vg-restock-filter-strip'))
+    && /flex-wrap:\s*wrap/.test(m48Rule('.vg-restock-filter-strip'))
+    && /overflow:\s*visible/.test(m48Rule('.vg-restock-filter-strip'))
+    && /min-width:\s*44px/.test(m48Rule('.vg-restock-filter-strip .vg-btn'))
     && /border-radius:\s*var\(--radius-card\)/.test(m48Rule('.vg-restock-stop-card'))
     && /border-radius:\s*var\(--radius-interactive\)/.test(m48Rule('.vg-restock-machine-row'))
     && /min-height:\s*48px/.test(m48Rule('.vg-restock-cta-primary'))
@@ -689,6 +691,16 @@ assert('6.7 styles.css defines restocker stop cards, machine rows, 48px CTA/shee
     && /z-index:\s*96/.test(m48Rule('.vg-restock-z-receipt'))
     && /z-index:\s*97/.test(m48Rule('.vg-restock-z-escalate'))
     && /z-index:\s*98/.test(m48Rule('.vg-restock-z-dex')));
+
+assert('6.9 M48 regressions: header identity code never clips, visits wrap the badge and the restocker footer reserves nav height',
+  /\.vg-restock-header__code\s*\{[^}]*flex:\s*0 0 auto/.test(m48Css)
+    && /\.vg-restock-header__actions \.vg-btn-primary\s*\{[^}]*padding-left:\s*6px[^}]*padding-right:\s*6px/.test(m48Css)
+    && /\.vg-restock-visit-item__head\s*\{[^}]*flex-wrap:\s*wrap/.test(m48Css)
+    && /\.vg-restock-visit-item__status\s*\{[^}]*max-width:\s*100%[^}]*white-space:\s*normal/.test(m48Css)
+    && /\.vg-restock-filter-strip \.vg-btn\s*\{[^}]*min-height:\s*44px/.test(m48Css)
+    && /@media \(max-width: 767px\)\s*\{[\s\S]*?\.vg-app-footer--restocker\s*\{[^}]*calc\(12px \+ 56px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(cssSource)
+    && /\.vg-profile-bar__credentials \.vg-btn\s*\{[^}]*height:\s*44px[^}]*min-height:\s*44px/.test(cssSource)
+    && /\.vg-profile-tabs__select\s*\{[^}]*height:\s*44px[^}]*min-height:\s*44px/.test(cssSource));
 
 assert('6.8 styles.css sets 16px mobile inputs, print rules for the opaque receipt without bottom nav, restocker navbar compaction at 360px and zero new hex literals',
   /@media \(max-width: 767px\)\s*\{[\s\S]*?\.vg-restock-shell \.vg-input[\s\S]*?font-size:\s*16px/.test(m48Css)
