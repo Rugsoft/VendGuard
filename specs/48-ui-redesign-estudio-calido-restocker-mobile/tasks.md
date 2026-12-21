@@ -2,7 +2,7 @@
 
 **Módulo:** `48-ui-redesign-estudio-calido-restocker-mobile` (Oleada 4 · Shell 4 destinos + Visita In Situ Opción A en 3 Bloques)
 **Versión:** 1.2 (Alineado con `spec.md` v1.2, `plan.md` v1.2 y contrato técnico v1.2: `D1`–`D6`, `C1`–`C7`, `Q1`–`Q6`, `QA-1`–`QA-15`, `K1`–`K3`)<br>
-**Estado:** v1.2 · Puerta SDD Fase 2 superada (2026-12-20) · Pendiente de ejecución (`0/8` tareas)<br>
+**Estado:** v1.2 · Puerta SDD Fase 2 superada (2026-12-20) · En ejecución (`1/8` tareas)<br>
 **Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG AA y Variantes de Botón
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)
 
@@ -23,7 +23,7 @@ flowchart LR
 
 | Tarea | Bloque | Descripción Resumida | Estado |
 | :--- | :---: | :--- | :---: |
-| **`T-M48-01`** | B1 | `public/sw.js` (`v47` → `v48`) + `OfflinePwaAssetsAndUiGuardTest.mjs` y las 9 suites SW congeladas (`QA-1`) | ⏳ Pendiente |
+| **`T-M48-01`** | B1 | `public/sw.js` (`v47` → `v48`) + `OfflinePwaAssetsAndUiGuardTest.mjs` y las 9 suites SW congeladas (`QA-1`) | ✅ Completada |
 | **`T-M48-02`** | B1 | Shell global consolidado: `app.js` (`isRestockerAuthenticated`), `AppNavbar.js` (`isRestockerSession`, `.vg-navbar--restocker-session`, `roleLabel: 'Reponedor'`) y `styles.css` (`.vg-restock-*`, escala `z-index` `60/80/90/95–98`, `@media print` recibo, compactación `360 px`, `0` hex) | ⏳ Pendiente |
 | **`T-M48-03`** | B1 | Shell de `RestockerRouteView.js`: State A editorial, cabecera `~62 px` `nowrap`, `restocker-shift-bar` dentro de `restock-shift-sheet` (`QA-2`), avisos turno/carga arriba (`QA-15`), Art. II transversal sobre pestañas (`K3`), aviso `DISPATCHED` → `Furgoneta` (`Q2`), 4 pestañas, tira de filtros (`Q6`), refresco no destructivo, tarjetas podadas (`GPS`/`Visitar`/`••• Más`), sheets excluyentes (`••• Más` `QA-13`, `Turno`, `Offline` tolerante `Q1`) y `CoordinatorButtonVariantsGuardTest.mjs` 100 % verde (`QA-8`) | ⏳ Pendiente |
 | **`T-M48-04`** | B2 | Los 11 modales inline de `RestockerRouteView.js` a hojas móviles `.vg-restock-modal-sheet` (`92dvh`, escala `z-index` `90/95–98`, pila `Escape` LIFO, inputs `>= 16 px`, pie pegado `48 px`), Visita Opción A (`visitSlotFilter` `Q3`, copy humano térmico preservando `'ABORTED_THERMAL_BREACH'`), `is*Dirty` en los 8 formularios (`Q5`, `QA-15`), cierre inmediato en los 3 de consulta y `@media print` recibo 9 campos | ⏳ Pendiente |
@@ -36,7 +36,7 @@ flowchart LR
 
 ## Detalle de Tareas
 
-- [ ] **T-M48-01 · Service Worker `public/sw.js` (`v47` → `v48`) y 10 suites congeladas de versión SW**
+- [x] **T-M48-01 · Service Worker `public/sw.js` (`v47` → `v48`) y 10 suites congeladas de versión SW**
   - **Requisitos:** `RF-06.2`, `D6`, `QA-1`.
   - **Ficheros:**
     - Modificar: `public/sw.js`.
@@ -49,6 +49,7 @@ flowchart LR
   - **Comando de verificación:**
     `node --test tests/unit/OfflinePwaAssetsAndUiGuardTest.mjs tests/unit/eva_dts_offline_queue.test.mjs tests/unit/N8nChatScopeTest.mjs tests/unit/usage_wear_offline_queue.test.mjs tests/frontend/batch_recall_modals.test.mjs tests/frontend/coordinator_product_loading_tab.test.mjs tests/frontend/restocker_route_view.test.mjs tests/frontend/restocking_bi_tab.test.mjs tests/frontend/site_service_history_tab.test.mjs tests/frontend/unit_economics_bi_tab.test.mjs`
   - **Riesgo estimado:** Bajo (`Risk: none` — solo bump de versión SW alineado en todas las suites).
+  - **Cierre (2026-12-21):** RED observado antes de editar producción: `node --test` exit `1` con las 10 suites SW en fallo al exigir `vendguard-app-shell-v48` frente a `public/sw.js` aún en `v47` (`OfflinePwaAssetsAndUiGuardTest`, `eva_dts_offline_queue`, `N8nChatScopeTest`, `usage_wear_offline_queue`, `batch_recall_modals`, `coordinator_product_loading_tab`, `restocker_route_view` con 2 fallos, `restocking_bi_tab`, `site_service_history_tab`, `unit_economics_bi_tab`). GREEN: `public/sw.js` eleva `CACHE_NAME` a `'vendguard-app-shell-v48'`; `OfflinePwaAssetsAndUiGuardTest.mjs` §2.3b y las 9 suites congeladas actualizadas a `v48` pasan `10/10` (exit `0`). Evidencia: `node --check` en `public/sw.js` y las 10 suites limpio; `git diff --check` limpio; guardas transversales `CoordinatorButtonVariantsGuardTest.mjs`, `MobileShellLayoutGuardTest.mjs`, `DesignTokenDebtRatchetTest.mjs` y `FrontendTemplateCompileTest.mjs` en verde (exit `0`); 0 referencias residuales a `v47`; 0 cambios en `src/`, `database/`, colas offline, `ModalDialog.js`, `VgIcon.js` ni documentos protegidos.
 
 - [ ] **T-M48-02 · Cáscara global consolidada (`app.js`, `AppNavbar.js`) y primitivas CSS `.vg-restock-*` (`styles.css`)**
   - **Requisitos:** `RF-01.1`, `RF-01.2`, `RF-01.3`, `RNF-01`, `RNF-03`, `RNF-05`, `D1`, `C7`, `Q4`, `QA-3`, `QA-9`, `QA-12`, `QA-15`.
