@@ -36,9 +36,9 @@
       console.error('VendGuard Global Error:', e);
       var app = document.getElementById('app');
       if (app && app.innerText.indexOf('Cargando VendGuard...') !== -1) {
-        app.innerHTML = '<div style="max-width: 600px; margin: 40px auto; padding: 24px; font-family: sans-serif; background: #fff5f5; border: 1px solid #feb2b2; border-radius: 8px; color: #9b2c2c;">' +
+        app.innerHTML = '<div style="max-width: 600px; margin: 40px auto; padding: 24px; font-family: sans-serif; background: #fceceb; border: 1px solid #c95b54; border-radius: 8px; color: #8c2d27;">' +
           '<h3 style="margin-top:0;">Error al cargar la aplicación</h3>' +
-          '<p style="font-size: 13px; font-family: monospace; background: #fee2e2; padding: 8px; border-radius: 4px;">' + (e.message || 'Error de script') + '</p>' +
+          '<p style="font-size: 13px; font-family: monospace; background: #f2efe9; padding: 8px; border-radius: 4px;">' + (e.message || 'Error de script') + '</p>' +
           '<button onclick="location.reload()" style="padding: 8px 16px; background: var(--color-primary, #3e5673); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Recargar página</button>' +
           '</div>';
       }

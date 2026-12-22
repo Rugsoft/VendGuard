@@ -58,7 +58,7 @@ const ZONE_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
  * (`var(--color-…)`) o por dato (el `color_hex` de cada zona). El trinquete de deuda
  * de `tests/unit/DesignTokenDebtRatchetTest.mjs` vigila que no crezca.
  */
-export const DEFAULT_ZONE_COLOR = '#2560ff';
+export const DEFAULT_ZONE_COLOR = '#3e5673';
 
 /**
  * Convierte el texto del formulario en una lista de códigos postales normalizada.
