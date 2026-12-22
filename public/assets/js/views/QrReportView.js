@@ -606,9 +606,9 @@ export const QrReportView = {
             <VgIcon :name="submittedTicket?.merged ? 'info' : 'check-circle'" size="lg" />
           </div>
 
-          <h2 class="qr-title-display">
+          <h1 class="qr-title-display">
             {{ submittedTicket?.merged ? 'Observación Unificada' : '¡Aviso Registrado con Éxito!' }}
-          </h2>
+          </h1>
 
           <div class="qr-ticket-badge" data-testid="ticket-code-badge" style="font-variant-numeric: tabular-nums;">
             <span class="qr-ticket-label">Código de Ticket:</span>
@@ -710,7 +710,7 @@ export const QrReportView = {
           <div class="vg-public-icon-badge vg-public-icon-badge--warning">
             <VgIcon name="alert-triangle" size="lg" />
           </div>
-          <h2 class="qr-card-title">No pudimos conectar con el servicio</h2>
+          <h1 class="qr-card-title">No pudimos conectar con el servicio</h1>
           <p class="qr-error-desc">
             {{ loadErrorDetail }}
           </p>
@@ -728,7 +728,7 @@ export const QrReportView = {
           <div class="vg-public-icon-badge vg-public-icon-badge--warning">
             <VgIcon name="alert-triangle" size="lg" />
           </div>
-          <h2 class="qr-card-title">Máquina no identificada</h2>
+          <h1 class="qr-card-title">Máquina no identificada</h1>
           <p class="qr-error-desc" data-testid="not-found-message">
             {{ notFoundDetail }}
           </p>
@@ -920,7 +920,7 @@ export const QrReportView = {
 
           <!-- E) Caso 3: Máquina Limpia - Formulario de Reporte Completo (EARS 3.1–3.4) -->
           <div v-else-if="statusMode === 'CAN_REPORT'" class="vg-public-card qr-report-card" data-testid="report-form-card">
-            <h2 class="qr-card-title">Notificar Avería o Incidencia</h2>
+            <h1 class="qr-card-title">Notificar Avería o Incidencia</h1>
             <p class="qr-card-subtitle">
               Indica qué problema presenta la máquina para enviar al técnico más cercano.
             </p>

@@ -461,9 +461,9 @@ export const LocationPortalView = {
           >
             V
           </div>
-          <h2 style="font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--color-ink); margin: 0;">
+          <h1 style="font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--color-ink); margin: 0;">
             Portal del Responsable
-          </h2>
+          </h1>
           <p style="font-family: var(--font-body); font-size: 14px; color: var(--color-ink-muted); margin-top: 6px;">
             Introduce el código de tu sede y la clave de centro entregada por el servicio técnico.
           </p>
@@ -564,9 +564,9 @@ export const LocationPortalView = {
               >
                 {{ location.site_code }}
               </span>
-              <h2 class="vg-location-portal-header__name" style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-ink); margin: 0;">
+              <h1 class="vg-location-portal-header__name" style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-ink); margin: 0;">
                 {{ location.name }}
-              </h2>
+              </h1>
             </div>
             <p style="display: flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: 13px; color: var(--color-slate); margin: 0;">
               <VgIcon name="map-pin" size="sm" />

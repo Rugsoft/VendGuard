@@ -2321,6 +2321,12 @@ console.log('\n--- Group 23: M47 shell móvil, En curso ahora, sheets y guardas 
       && routeTemplate.includes('ref="metricsPanel"')
       && routeTemplate.includes('@click="toggleMetricsInMore"')
       && stylesSource.includes('scroll-margin-top: 84px'));
+
+  assert('23.17 El login y la cabecera de ruta usan <h1> semántico sin cambio visual (M50, RF-02.4)',
+    /<h1 style="font-family: var\(--font-display\); font-size: 20px; font-weight: 700; color: var\(--color-ink\); margin: 0;">\s*Mi Ruta Técnica\s*<\/h1>/.test(routeTemplate)
+      && /<h1 style="display: flex; align-items: baseline; gap: 6px; min-width: 0; margin: 0; font-weight: 700; font-size: 14px; color: var\(--color-slate\); line-height: 1.2;">/.test(routeTemplate)
+      && routeTemplate.includes('data-testid="technician-route-name"')
+      && routeTemplate.includes('data-testid="technician-route-status"'));
 }
 
 // ---------------------------------------------------------------------

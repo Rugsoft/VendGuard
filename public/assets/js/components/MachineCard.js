@@ -272,12 +272,12 @@ export const MachineCard = {
           <div style="min-width: 0;">
             <div style="display: flex; align-items: center; gap: 6px;">
               <VgIcon :name="typeInfo.vgIcon" size="sm" />
-              <h4
+              <h3
                 class="vg-num"
                 style="font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--color-ink); margin: 0;"
               >
                 {{ machine.code }}
-              </h4>
+              </h3>
             </div>
             <div style="font-family: var(--font-body); font-size: 13px; color: var(--color-ink-muted); margin-top: 2px;">
               {{ machine.model || 'Modelo estándar' }}

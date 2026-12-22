@@ -2949,7 +2949,7 @@ export const CoordinatorDashboardView = {
           <!-- Controls -->
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex: 1 1 auto;">
             <!-- Status filter -->
-            <select v-model="filterStatus" class="vg-select" style="max-width: 170px; height: 36px;" data-testid="select-status-filter" @change="onManualFilterChange">
+            <select v-model="filterStatus" class="vg-select" style="max-width: 170px; height: 36px;" data-testid="select-status-filter" aria-label="Filtrar por estado" @change="onManualFilterChange">
               <option value="">Todos los estados</option>
               <option value="REGISTERED">Registrada</option>
               <option value="ASSIGNED">Asignada</option>
@@ -2963,7 +2963,7 @@ export const CoordinatorDashboardView = {
             </select>
 
             <!-- Urgency filter -->
-            <select v-model="filterUrgency" class="vg-select" style="max-width: 160px; height: 36px;" @change="onManualFilterChange">
+            <select v-model="filterUrgency" class="vg-select" style="max-width: 160px; height: 36px;" aria-label="Filtrar por urgencia" @change="onManualFilterChange">
               <option value="">Todas las urgencias</option>
               <option value="CRITICAL">Crítica</option>
               <option value="HIGH">Alta</option>
@@ -2976,6 +2976,7 @@ export const CoordinatorDashboardView = {
               v-model="filterDispatchLevel"
               class="vg-select"
               style="max-width: 180px; height: 36px;"
+              aria-label="Filtrar por nivel de despacho"
               data-testid="select-dispatch-level-filter"
               @change="onDispatchLevelFilterChange"
             >

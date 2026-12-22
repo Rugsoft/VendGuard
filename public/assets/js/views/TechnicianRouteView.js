@@ -4398,9 +4398,9 @@ export const TechnicianRouteView = {
           >
             <VgIcon name="wrench" size="lg" />
           </div>
-          <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-ink); margin: 0;">
+          <h1 style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-ink); margin: 0;">
             Mi Ruta Técnica
-          </h2>
+          </h1>
           <p style="font-size: 13px; color: var(--color-ink-muted); margin-top: 6px; line-height: 1.4;">
             Acceso de campo para gestión y resolución in situ de máquinas de vending.
           </p>
@@ -4489,7 +4489,7 @@ export const TechnicianRouteView = {
               <VgIcon name="wrench" size="md" />
             </div>
             <div style="min-width: 0;">
-              <div style="display: flex; align-items: baseline; gap: 6px; min-width: 0; font-weight: 700; font-size: 14px; color: var(--color-slate); line-height: 1.2;">
+              <h1 style="display: flex; align-items: baseline; gap: 6px; min-width: 0; margin: 0; font-weight: 700; font-size: 14px; color: var(--color-slate); line-height: 1.2;">
                 <span
                   data-testid="technician-route-name"
                   style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
@@ -4502,7 +4502,7 @@ export const TechnicianRouteView = {
                 >
                   {{ routeMetrics.total }} avería(s)
                 </span>
-              </div>
+              </h1>
             </div>
           </div>
 

@@ -250,6 +250,7 @@ export const CoordinatorFleetTab = {
             type="text"
             class="vg-input"
             placeholder="Buscar código, modelo o planta..."
+            aria-label="Buscar máquina por código, modelo o planta"
             style="height: 34px; font-size: 13px;"
           />
         </div>

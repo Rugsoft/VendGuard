@@ -746,7 +746,7 @@ async function runTests() {
     !QrReportView.template.includes('Para informarte de la resolución') &&
     QrReportView.template.includes('{{ formattedRefundAmount }}') &&
     !QrReportView.template.includes('toFixed(2)') &&
-    QrReportView.template.includes('Máquina no identificada</h2>') &&
+    QrReportView.template.includes('Máquina no identificada</h1>') &&
     QrReportView.template.includes('{{ notFoundDetail }}') &&
     QrReportView.template.includes('{{ loadErrorDetail }}'));
 
@@ -865,6 +865,14 @@ async function runTests() {
     QrReportView.template.includes('data-testid="refund-tracking-link"') &&
     QrReportView.template.includes('Seguir mi devolución') &&
     QrReportView.template.includes('vg-btn-primary'));
+
+  assert('7.28 Las cuatro ramas exclusivas usan <h1> semántico (M50, RF-02.4)',
+    QrReportView.template.includes('<h1 class="qr-title-display">') &&
+    QrReportView.template.includes('<h1 class="qr-card-title">No pudimos conectar con el servicio</h1>') &&
+    QrReportView.template.includes('<h1 class="qr-card-title">Máquina no identificada</h1>') &&
+    QrReportView.template.includes('<h1 class="qr-card-title">Notificar Avería o Incidencia</h1>') &&
+    !QrReportView.template.includes('Máquina no identificada</h2>') &&
+    QrReportView.template.includes('<main class="vg-public-main">'));
 
   // =====================================================================
   // Resumen Final
