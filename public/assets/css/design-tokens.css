@@ -1708,6 +1708,12 @@ textarea.form-control {
   gap: 12px;
 }
 
+/* RNF-03: todo control táctil de la cáscara pública mide al menos 44 px de alto. */
+.vg-public-shell .vg-btn {
+  min-height: 44px;
+  height: auto;
+}
+
 .vg-public-shell .vg-input,
 .vg-public-shell .vg-select,
 .vg-public-shell .vg-textarea {

@@ -3,7 +3,7 @@
 **Módulo:** `49-ui-redesign-estudio-calido-public-views` (Oleada 5 · Vistas Públicas `QrReportView` + `PublicRefundTrackingView` y 4 hijos QR)  
 **Rama de Trabajo:** `re-design-public-views` (creada desde `new-design`)  
 **Versión:** 1.2 (Alineado con `spec.md` v1.2 y contrato técnico v1.2: `D1`–`D6`, `C1`–`C6`, `Q1`–`Q6`, `QA-1`–`QA-17`, `K1`–`K3`)  
-**Estado:** Plan Técnico v1.2 · Aprobado (`6/7` tareas completadas)
+**Estado:** Plan Técnico v1.2 · Aprobado (`7/7` tareas completadas · cerrado 2026-12-22)
 **Fecha:** Diciembre 2026  
 **Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)  
 **Especificación Funcional:** [`specs/49-ui-redesign-estudio-calido-public-views/spec.md`](./spec.md) (`v1.2`) · [`specs/functional/ui_redesign_estudio_calido_public_views_spec.md`](../functional/ui_redesign_estudio_calido_public_views_spec.md)  
