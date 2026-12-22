@@ -2338,6 +2338,17 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   white-space: nowrap;
 }
 
+/* M50 · RF-04.4: botón de perfil sin estilos inline (sin prefijo .btn*, QA-5). */
+.vg-profile-tab-btn {
+  height: 32px;
+  font-size: 13px;
+  padding: 0 12px;
+  border-radius: var(--radius-interactive);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* H-40-UI-05: el selector nativo sustituye a los cuatro botones solo en móvil. */
 .vg-profile-tabs__select {
   display: none;
@@ -5829,5 +5840,22 @@ input[type="date"].audit-filter-control {
   .vg-restock-bottom-nav {
     transition: none;
     animation: none;
+  }
+}
+
+/* M50 · D3/RF-03.1–03.2: ergonomía táctil móvil (16px y 44px) en login de sede y selector de perfil. */
+@media (max-width: 767px) {
+  #site-code-input,
+  #access-code-input,
+  .vg-profile-tabs__select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
+
+/* M50 · C6/RF-05.2: fondo blanco técnico en impresión general; las hojas A4 dedicadas no se tocan. */
+@media print {
+  body {
+    background: var(--color-surface-card) !important;
   }
 }

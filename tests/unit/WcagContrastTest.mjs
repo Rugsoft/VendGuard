@@ -440,6 +440,32 @@ for (const [label, fragment, backdrop] of publicBorderChecks) {
     `token=${token || 'no encontrado'} · ratio=${formatRatio(ratio)}`);
 }
 
+// ─── Grupo 9: Controles .form-control/.form-select y foco global (M50, QA-10) ──
+console.log('\n--- Grupo 9: Borde .form-control/.form-select (>= 3:1) y :focus-visible global (M50, QA-10) ---');
+
+const formControlBorderToken = borderTokenOf(tokensCss, '.form-control, .form-select {');
+const formControlBackdrops = [
+  ['var(--color-surface-card)', 'tarjeta'],
+  ['var(--color-canvas)', 'lienzo']
+];
+const formControlBorderRatios = formControlBackdrops.map(([backdrop, label]) => ({
+  label,
+  ratio: formControlBorderToken ? ratioBetween(`var(${formControlBorderToken})`, backdrop) : null
+}));
+assert('9.1 .form-control y .form-select declaran borde --color-ink-muted con contraste >= 3:1 sobre tarjeta y lienzo',
+  formControlBorderToken === '--color-ink-muted'
+    && formControlBorderRatios.every(({ ratio }) => ratio !== null && ratio >= AA_NON_TEXT),
+  `token=${formControlBorderToken || 'no encontrado'} · ${formControlBorderRatios.map(({ label, ratio }) => `${label}=${formatRatio(ratio)}`).join(' · ')}`);
+
+const globalFocusRule = tokensCss.match(/:is\(button,\s*a\[href\],\s*input,\s*select,\s*textarea,\s*summary,\s*\[tabindex\]:not\(\[tabindex="-1"\]\)\):focus-visible\s*\{([^}]*)\}/);
+const globalFocusBody = globalFocusRule ? globalFocusRule[1] : '';
+const globalFocusPrimaryRatio = ratioBetween('var(--color-primary)', 'var(--color-canvas)');
+assert('9.2 design-tokens.css declara la regla global :focus-visible con outline 2px solid --color-primary y outline-offset 2px',
+  /outline\s*:\s*2px\s+solid\s+var\(--color-primary\)/i.test(globalFocusBody)
+    && /outline-offset\s*:\s*2px/i.test(globalFocusBody)
+    && globalFocusPrimaryRatio !== null && globalFocusPrimaryRatio >= AA_NON_TEXT,
+  `regla=${globalFocusRule ? 'encontrada' : 'ausente'} · ratio=${formatRatio(globalFocusPrimaryRatio)}`);
+
 // Informe de la medición completa, para que el resultado sea auditable desde el log.
 console.log('\n[INFORME] Ratios medidos (texto sobre fondo):');
 for (const pair of [...textPairs].sort((a, b) => a.ratio - b.ratio)) {

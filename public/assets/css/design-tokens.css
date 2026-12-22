@@ -37,6 +37,7 @@
   --color-ink-slate: #1f242d;
   --color-ink-secondary: #525b6b;
   --color-ink-muted: #5e6776;
+  --color-text-inverse: #ffffff;
 
   /* --- Bordes y Separadores --- */
   --color-hairline: #e8e4de;
@@ -217,6 +218,12 @@ h2 { font-size: var(--font-size-display-sm); }
 h3 { font-size: var(--font-size-heading-lg); }
 h4 { font-size: var(--font-size-heading-md); }
 
+/* M50 · RF-02.5: indicador de foco visible global para navegación por teclado. */
+:is(button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 /* ─── 4. Componentes Base y Clases de Utilidad ────────────────────────────── */
 
 /* Tarjetas (Cards) */
@@ -292,7 +299,7 @@ h4 { font-size: var(--font-size-heading-md); }
 
 .vg-btn-primary {
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-text-inverse);
   border-color: var(--color-primary-dark);
 }
 
@@ -301,7 +308,7 @@ h4 { font-size: var(--font-size-heading-md); }
 }
 
 .vg-btn-secondary {
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   color: var(--color-slate);
   border-color: var(--color-ink-muted);
 }
@@ -313,7 +320,7 @@ h4 { font-size: var(--font-size-heading-md); }
 
 .vg-btn-danger {
   background-color: var(--color-danger);
-  color: #ffffff;
+  color: var(--color-text-inverse);
   border-color: var(--color-danger-border);
 }
 
@@ -453,7 +460,7 @@ h4 { font-size: var(--font-size-heading-md); }
 /* Sobre una superficie oscura —la cabecera de un diálogo en voltaje azul— el tono
    fantasma se invierte: el glifo pasa a blanco y su realce es una veladura clara, no
    el gris de lienzo con el que el fantasma estándar se ilumina. */
-.vg-btn-ghost-inverse { color: #ffffff; }
+.vg-btn-ghost-inverse { color: var(--color-text-inverse); }
 
 .vg-btn-ghost-inverse:hover:not(:disabled) {
   background-color: rgba(255, 255, 255, 0.16);
@@ -693,7 +700,7 @@ h4 { font-size: var(--font-size-heading-md); }
   font-family: var(--font-body);
   font-size: var(--font-size-body-sm);
   color: var(--color-slate);
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   border: 1px solid var(--color-ink-muted);
   border-radius: var(--radius-interactive);
   padding: var(--spacing-sm) var(--spacing-md);
@@ -784,7 +791,7 @@ h4 { font-size: var(--font-size-heading-md); }
 }
 
 .vg-modal {
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-modal);
   width: 90%;
@@ -913,30 +920,30 @@ h4 { font-size: var(--font-size-heading-md); }
 .h5 { font-size: 18px !important; font-weight: 600; }
 .h6 { font-size: 15px !important; font-weight: 600; }
 
-.text-primary { color: var(--color-primary, #3e5673) !important; }
-.text-secondary { color: var(--color-ink-secondary, #525b6b) !important; }
-.text-muted { color: var(--color-ink-muted, #5e6776) !important; }
-.text-dark { color: var(--color-slate, #1f242d) !important; }
-.text-white { color: #ffffff !important; }
-.text-danger { color: var(--color-error-text, #8c2d27) !important; }
-.text-success { color: var(--color-success-text, #35523d) !important; }
-.text-warning { color: var(--color-warning-text, #785525) !important; }
-.text-info { color: var(--color-info-text, #364f6b) !important; }
+.text-primary { color: var(--color-primary) !important; }
+.text-secondary { color: var(--color-ink-secondary) !important; }
+.text-muted { color: var(--color-ink-muted) !important; }
+.text-dark { color: var(--color-slate) !important; }
+.text-white { color: var(--color-text-inverse) !important; }
+.text-danger { color: var(--color-error-text) !important; }
+.text-success { color: var(--color-success-text) !important; }
+.text-warning { color: var(--color-warning-text) !important; }
+.text-info { color: var(--color-info-text) !important; }
 .opacity-75 { opacity: 0.75 !important; }
 
 /* Fondos y Bordes */
-.bg-white { background-color: #ffffff !important; }
-.bg-light { background-color: #f8fafc !important; }
-.border { border: 1px solid var(--color-hairline, #e8e4de) !important; }
+.bg-white { background-color: var(--color-surface-card) !important; }
+.bg-light { background-color: var(--color-canvas) !important; }
+.border { border: 1px solid var(--color-hairline) !important; }
 .border-0 { border: 0 !important; }
-.border-top { border-top: 1px solid var(--color-hairline, #e8e4de) !important; }
-.border-bottom { border-bottom: 1px solid var(--color-hairline, #e8e4de) !important; }
+.border-top { border-top: 1px solid var(--color-hairline) !important; }
+.border-bottom { border-bottom: 1px solid var(--color-hairline) !important; }
 .rounded { border-radius: var(--radius-interactive, 8px) !important; }
 
 /* ─── 6. Sistema de Tarjetas (Cards) ──────────────────────────────────────── */
 .card {
-  background-color: #ffffff;
-  border: 1px solid var(--color-hairline, #e8e4de);
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-hairline);
   border-radius: var(--radius-card, 12px);
   box-shadow: var(--shadow-card, 0 1px 2px rgba(31, 36, 45, 0.04));
   margin-bottom: 20px;
@@ -955,8 +962,8 @@ h4 { font-size: var(--font-size-heading-md); }
 
 .card-header {
   padding: 14px 20px;
-  background-color: #ffffff;
-  border-bottom: 1px solid var(--color-hairline, #e8e4de);
+  background-color: var(--color-surface-card);
+  border-bottom: 1px solid var(--color-hairline);
 }
 
 .shadow-sm {
@@ -993,27 +1000,27 @@ h4 { font-size: var(--font-size-heading-md); }
   text-align: left;
   font-family: var(--font-body, Inter, sans-serif);
   font-size: 13px;
-  color: var(--color-slate, #1f242d);
+  color: var(--color-slate);
 }
 
 .table thead tr {
-  background-color: #fafbfc;
-  border-bottom: 1px solid var(--color-hairline, #e8e4de);
+  background-color: var(--color-canvas);
+  border-bottom: 1px solid var(--color-hairline);
 }
 
 .table thead th {
   padding: 12px 16px;
-  color: var(--color-ink-muted, #5e6776);
+  color: var(--color-ink-muted);
   font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  border-bottom: 1px solid var(--color-hairline, #e8e4de);
+  border-bottom: 1px solid var(--color-hairline);
   white-space: nowrap;
 }
 
 .table tbody tr {
-  border-bottom: 1px solid var(--color-hairline, #e8e4de);
+  border-bottom: 1px solid var(--color-hairline);
   transition: background-color var(--transition-fast);
 }
 
@@ -1024,15 +1031,15 @@ h4 { font-size: var(--font-size-heading-md); }
 .table tbody td {
   padding: 13px 16px;
   vertical-align: middle;
-  color: var(--color-slate, #1f242d);
+  color: var(--color-slate);
 }
 
 .table-hover tbody tr:hover {
-  background-color: #f8fafc;
+  background-color: var(--color-canvas);
 }
 
 .table-light {
-  background-color: #fafbfc !important;
+  background-color: var(--color-surface-1) !important;
 }
 
 .align-middle {
@@ -1045,9 +1052,9 @@ h4 { font-size: var(--font-size-heading-md); }
   width: 100%;
   font-family: var(--font-body, Inter, sans-serif);
   font-size: 14px;
-  color: var(--color-slate, #1f242d);
-  background-color: #ffffff;
-  border: 1px solid var(--color-hairline, #e8e4de);
+  color: var(--color-slate);
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-ink-muted);
   border-radius: var(--radius-interactive, 8px);
   padding: 8px 12px;
   height: 38px;
@@ -1068,24 +1075,24 @@ textarea.form-control {
 }
 
 .form-control:focus, .form-select:focus {
-  border-color: var(--color-primary, #3e5673);
-  box-shadow: 0 0 0 3px var(--color-primary-subtle, #ebf0f6);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-subtle);
 }
 
 .form-control:disabled, .form-select:disabled {
-  background-color: #f1f5f9;
+  background-color: var(--color-surface-1);
   cursor: not-allowed;
   opacity: 0.75;
 }
 
 .form-control.is-invalid, .form-select.is-invalid {
-  border-color: #dc2626 !important;
+  border-color: var(--color-error-border) !important;
   box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15) !important;
 }
 
 .invalid-feedback {
   display: block;
-  color: #dc2626;
+  color: var(--color-error-text);
   font-size: 12px;
   margin-top: 4px;
   font-weight: 500;
@@ -1095,14 +1102,14 @@ textarea.form-control {
   display: block;
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-slate, #1f242d);
+  color: var(--color-slate);
   margin-bottom: 6px;
 }
 
 .form-text {
   display: block;
   font-size: 12px;
-  color: var(--color-ink-muted, #5e6776);
+  color: var(--color-ink-muted);
   margin-top: 4px;
 }
 
@@ -1119,9 +1126,9 @@ textarea.form-control {
   justify-content: center;
   padding: 0 12px;
   font-size: 14px;
-  background-color: #f8fafc;
-  color: var(--color-ink-muted, #5e6776);
-  border: 1px solid var(--color-hairline, #e8e4de);
+  background-color: var(--color-surface-1);
+  color: var(--color-ink-muted);
+  border: 1px solid var(--color-hairline);
   border-right: none;
   border-top-left-radius: var(--radius-interactive, 8px);
   border-bottom-left-radius: var(--radius-interactive, 8px);
@@ -1156,80 +1163,80 @@ textarea.form-control {
 }
 
 .bg-primary {
-  background-color: var(--color-primary-subtle, #ebf0f6) !important;
-  color: var(--color-primary-dark, #28384d) !important;
+  background-color: var(--color-primary-subtle) !important;
+  color: var(--color-primary-dark) !important;
   border: 1px solid rgba(62, 86, 115, 0.25) !important;
 }
 
 .bg-secondary {
-  background-color: #f1f5f9 !important;
-  color: var(--color-ink-secondary, #525b6b) !important;
-  border: 1px solid var(--color-hairline, #e8e4de) !important;
+  background-color: var(--color-surface-1) !important;
+  color: var(--color-ink-secondary) !important;
+  border: 1px solid var(--color-hairline) !important;
 }
 
 .bg-success {
-  background-color: #ecfdf5 !important;
-  color: #065f46 !important;
-  border: 1px solid #a7f3d0 !important;
+  background-color: var(--color-success-bg) !important;
+  color: var(--color-success-text) !important;
+  border: 1px solid var(--color-success-border) !important;
 }
 
 .bg-danger {
-  background-color: #fef2f2 !important;
-  color: #991b1b !important;
-  border: 1px solid #fecaca !important;
+  background-color: var(--color-error-bg) !important;
+  color: var(--color-error-text) !important;
+  border: 1px solid var(--color-error-border) !important;
 }
 
 .bg-warning {
-  background-color: #fefce8 !important;
-  color: #92400e !important;
-  border: 1px solid #fde68a !important;
+  background-color: var(--color-warning-bg) !important;
+  color: var(--color-warning-text) !important;
+  border: 1px solid var(--color-warning-border) !important;
 }
 
 .bg-info {
-  background-color: #f0f9ff !important;
-  color: #075985 !important;
-  border: 1px solid #bae6fd !important;
+  background-color: var(--color-info-bg) !important;
+  color: var(--color-info-text) !important;
+  border: 1px solid var(--color-info-border) !important;
 }
 
 .bg-dark {
-  background-color: #1e293b !important;
-  color: #f8fafc !important;
+  background-color: var(--color-ink) !important;
+  color: var(--color-text-inverse) !important;
 }
 
 .bg-primary-subtle {
-  background-color: var(--color-primary-subtle, #ebf0f6) !important;
+  background-color: var(--color-primary-subtle) !important;
 }
 
 .bg-success-subtle {
-  background-color: #ecfdf5 !important;
+  background-color: var(--color-success-bg) !important;
 }
 
 .bg-danger-subtle {
-  background-color: #fee2e2 !important;
+  background-color: var(--color-error-bg) !important;
 }
 
 .bg-warning-subtle {
-  background-color: #fef9c3 !important;
+  background-color: var(--color-warning-bg) !important;
 }
 
 .bg-info-subtle {
-  background-color: #e0f2fe !important;
+  background-color: var(--color-info-bg) !important;
 }
 
 .border-primary-subtle {
-  border-color: #bfdbfe !important;
+  border-color: var(--color-info-border) !important;
 }
 
 .border-danger-subtle {
-  border-color: #fca5a5 !important;
+  border-color: var(--color-error-border) !important;
 }
 
 .border-warning-subtle {
-  border-color: #fde047 !important;
+  border-color: var(--color-warning-border) !important;
 }
 
 .border-success-subtle {
-  border-color: #86efac !important;
+  border-color: var(--color-success-border) !important;
 }
 
 /* ─── 11. Alertas de Estado (Alerts) ──────────────────────────────────────── */
@@ -1247,27 +1254,27 @@ textarea.form-control {
 }
 
 .alert-success {
-  background-color: #ecfdf5;
-  color: #065f46;
-  border-color: #a7f3d0;
+  background-color: var(--color-success-bg);
+  color: var(--color-success-text);
+  border-color: var(--color-success-border);
 }
 
 .alert-danger {
-  background-color: #fef2f2;
-  color: #991b1b;
-  border-color: #fca5a5;
+  background-color: var(--color-error-bg);
+  color: var(--color-error-text);
+  border-color: var(--color-error-border);
 }
 
 .alert-warning {
-  background-color: #fffbeb;
-  color: #92400e;
-  border-color: #fde68a;
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  border-color: var(--color-warning-border);
 }
 
 .alert-info {
-  background-color: #eff6ff;
-  color: #1e40af;
-  border-color: #bfdbfe;
+  background-color: var(--color-info-bg);
+  color: var(--color-info-text);
+  border-color: var(--color-info-border);
 }
 
 .alert-dismissible {
@@ -1324,10 +1331,10 @@ textarea.form-control {
 }
 
 .modal-content {
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   border-radius: var(--radius-card, 12px);
   box-shadow: var(--shadow-modal, 0 16px 36px rgba(0, 0, 0, 0.16));
-  border: 1px solid var(--color-hairline, #e8e4de);
+  border: 1px solid var(--color-hairline);
   width: 100%;
   max-height: 90vh;
   display: flex;
@@ -1337,25 +1344,25 @@ textarea.form-control {
 
 .modal-header {
   padding: 16px 20px;
-  border-bottom: 1px solid var(--color-hairline, #e8e4de);
+  border-bottom: 1px solid var(--color-hairline);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
 .modal-header.bg-primary {
-  background-color: var(--color-primary, #3e5673) !important;
-  color: #ffffff;
+  background-color: var(--color-primary) !important;
+  color: var(--color-text-inverse);
 }
 
 .modal-header.bg-secondary {
-  background-color: #334155 !important;
-  color: #ffffff;
+  background-color: var(--color-ink) !important;
+  color: var(--color-text-inverse);
 }
 
 .modal-header.bg-danger {
-  background-color: #dc2626 !important;
-  color: #ffffff;
+  background-color: var(--color-danger) !important;
+  color: var(--color-text-inverse);
 }
 
 .modal-title {
@@ -1371,14 +1378,14 @@ textarea.form-control {
   overflow-y: auto;
   flex: 1 1 auto;
   font-size: 14px;
-  color: var(--color-slate, #1f242d);
+  color: var(--color-slate);
   line-height: 1.5;
 }
 
 .modal-footer {
   padding: 14px 20px;
-  border-top: 1px solid var(--color-hairline, #e8e4de);
-  background-color: #f8fafc;
+  border-top: 1px solid var(--color-hairline);
+  background-color: var(--color-surface-1);
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1722,12 +1729,6 @@ textarea.form-control {
   transform: rotate(-135deg);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .vg-public-details summary::after {
-    transition: none;
-  }
-}
-
 .vg-public-refund-block {
   background-color: var(--color-surface-1);
   border: 1px solid var(--color-hairline);
@@ -1757,14 +1758,6 @@ textarea.form-control {
   .vg-public-shell .vg-select,
   .vg-public-shell .vg-textarea {
     font-size: 16px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .qr-indicator-pulse,
-  .vg-public-skeleton-line,
-  .vg-public-spinner {
-    animation: none;
   }
 }
 
@@ -2139,7 +2132,7 @@ textarea.form-control {
 }
 
 .route-map-modal {
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   width: 100%;
   max-width: 480px;
   max-height: 94vh;
@@ -2151,7 +2144,7 @@ textarea.form-control {
 
 .route-map-header {
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-text-inverse);
   padding: 14px 16px;
 }
 
@@ -2165,7 +2158,7 @@ textarea.form-control {
   border-radius: var(--radius-sm);
   padding: 8px;
   margin-bottom: 12px;
-  background-color: #f9fafb;
+  background-color: var(--color-canvas);
 }
 
 .route-map-canvas {
@@ -2175,7 +2168,7 @@ textarea.form-control {
   display: block;
   overflow: hidden;
   border-radius: var(--radius-xs);
-  background-color: #e5e7ee;
+  background-color: var(--color-surface-2);
 }
 
 .route-tile-layer {
@@ -2226,12 +2219,12 @@ textarea.form-control {
 
 .route-origin-dot {
   fill: var(--color-ink);
-  stroke: #ffffff;
+  stroke: var(--color-surface-card);
   stroke-width: 0.6;
 }
 
 .route-origin-triangle {
-  fill: #ffffff;
+  fill: var(--color-surface-card);
 }
 
 .route-map-marker {
@@ -2240,14 +2233,14 @@ textarea.form-control {
 }
 
 .route-marker-circle {
-  stroke: #ffffff;
+  stroke: var(--color-surface-card);
   stroke-width: 0.7;
 }
 
 .route-marker-text {
   font-size: 4.4px;
   font-weight: 700;
-  fill: #ffffff;
+  fill: var(--color-surface-card);
 }
 
 .route-marker-check {
@@ -2294,12 +2287,12 @@ textarea.form-control {
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   cursor: pointer;
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .route-stop-card:hover {
-  border-color: var(--color-hairline-soft, #d5cfc7);
+  border-color: var(--color-hairline-soft);
   box-shadow: 0 2px 6px rgba(44, 51, 63, 0.12);
 }
 
@@ -2315,7 +2308,7 @@ textarea.form-control {
   min-width: 28px;
   height: 28px;
   border-radius: var(--radius-xs);
-  color: #ffffff;
+  color: var(--color-text-inverse);
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -2334,12 +2327,12 @@ textarea.form-control {
   border-left: 4px solid var(--color-primary);
   border-radius: var(--radius-sm);
   padding: 14px;
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   margin-bottom: 8px;
 }
 
 .route-urgency-badge {
-  color: #ffffff;
+  color: var(--color-text-inverse);
   border-radius: var(--radius-xs);
   padding: 3px 8px;
   font-size: var(--font-size-caption, 12px);
@@ -2349,7 +2342,7 @@ textarea.form-control {
    Coordinator Territorial Map Tab (Módulo M4: RF-MAP-09, RNF-MAP-06)
    ========================================================================= */
 .territorial-map-tab {
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-sm);
   padding: 16px;
@@ -2364,7 +2357,7 @@ textarea.form-control {
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   margin-bottom: 12px;
-  background-color: #f9fafb;
+  background-color: var(--color-canvas);
 }
 
 .territorial-filters .form-select {
@@ -2376,7 +2369,7 @@ textarea.form-control {
   border-radius: var(--radius-sm);
   padding: 10px;
   margin-bottom: 14px;
-  background-color: #f9fafb;
+  background-color: var(--color-canvas);
 }
 
 .territorial-map-canvas {
@@ -2386,7 +2379,7 @@ textarea.form-control {
   display: block;
   overflow: hidden;
   border-radius: var(--radius-xs);
-  background-color: #e5e7ee;
+  background-color: var(--color-surface-2);
 }
 
 .territorial-tile-layer {
@@ -2483,7 +2476,7 @@ textarea.form-control {
 }
 
 .territorial-marker-circle {
-  stroke: #ffffff;
+  stroke: var(--color-surface-card);
   stroke-width: 0.7;
 }
 
@@ -2496,7 +2489,7 @@ textarea.form-control {
 .territorial-marker-badge {
   font-size: 4.2px;
   font-weight: 700;
-  fill: var(--color-slate, #1f242d);
+  fill: var(--color-slate);
 }
 
 .territorial-marker-multi-badge {
@@ -2505,7 +2498,7 @@ textarea.form-control {
 
 .territorial-marker-unassigned-ring {
   fill: none;
-  stroke: #f8b60f;
+  stroke: var(--color-warning-text);
   stroke-width: 0.9;
   stroke-dasharray: 1.8 1.2;
 }
@@ -2516,7 +2509,7 @@ textarea.form-control {
   gap: 10px;
   justify-content: center;
   padding-top: 8px;
-  color: var(--color-ink-muted, #5e6776);
+  color: var(--color-ink-muted);
 }
 
 .territorial-site-list {
@@ -2532,18 +2525,18 @@ textarea.form-control {
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .territorial-site-card:hover {
-  border-color: var(--color-hairline-soft, #d5cfc7);
+  border-color: var(--color-hairline-soft);
   box-shadow: 0 2px 6px rgba(44, 51, 63, 0.12);
 }
 
 .territorial-site-card.is-unassigned {
-  border-color: #f8b60f;
-  background-color: #fffbeb;
+  border-color: var(--color-warning-text);
+  background-color: var(--color-warning-bg);
 }
 
 .territorial-site-badge {
@@ -2553,7 +2546,7 @@ textarea.form-control {
   min-width: 30px;
   height: 30px;
   border-radius: var(--radius-xs);
-  color: #ffffff;
+  color: var(--color-text-inverse);
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -2561,4 +2554,35 @@ textarea.form-control {
 .territorial-site-main {
   flex: 1;
   min-width: 0;
+}
+
+/* ─── 14. Movimiento Reducido Consolidado (M50 · RF-02.6, C4, QA-10) ────────── */
+@media (prefers-reduced-motion: reduce) {
+  .spinner-border,
+  .qr-indicator-pulse,
+  .vg-public-skeleton-line,
+  .vg-public-spinner,
+  .vg-skeleton-card,
+  .vg-skeleton-line {
+    animation: none !important;
+  }
+
+  .modal,
+  .modal-content,
+  .vg-coord-shell,
+  .vg-coord-shell *,
+  .vg-sidebar,
+  .vg-sidebar-backdrop,
+  .vg-topbar,
+  .vg-kpi-card,
+  .vg-sidebar-item,
+  .vg-bottom-sheet,
+  .vg-modal-sheet-mobile,
+  .vg-tech-bottom-nav,
+  .vg-restock-modal-sheet,
+  .vg-restock-bottom-nav,
+  .vg-public-details summary::after {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
