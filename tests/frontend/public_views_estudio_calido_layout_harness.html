@@ -194,9 +194,9 @@
       headers: { 'Content-Type': 'application/json; charset=utf-8' }
     });
 
-    const errorResponse = (status, code, message) => jsonResponse({
+    const errorResponse = (status, code, message, details = null) => jsonResponse({
       success: false,
-      error: { code, message }
+      error: details === null ? { code, message } : { code, message, details }
     }, status);
 
     window.__harnessRequests = window.__requests;
@@ -232,7 +232,12 @@
           return errorResponse(503, 'SERVICE_UNAVAILABLE', 'No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.');
         }
         if (code === 'VEND-NOTFOUND') {
-          return errorResponse(404, 'MACHINE_NOT_FOUND', 'Máquina no identificada o temporalmente fuera de servicio. Si necesitas asistencia, contacta con el servicio técnico.');
+          return errorResponse(
+            404,
+            'MACHINE_NOT_FOUND_OR_INACTIVE',
+            'Máquina no identificada o temporalmente fuera de servicio. Si necesitas asistencia, contacta con el servicio técnico.',
+            { location: { site_code: 'SEDE-BCN-01', contact_phone: '600111222' } }
+          );
         }
         const fixture = scanFixtures[code] || scanFixtures['VEND-PERISH'];
         return jsonResponse({ success: true, data: fixture });
@@ -264,6 +269,9 @@
         const token = parsed.searchParams.get('token') || '';
         if (token === 'token-error') {
           return errorResponse(404, 'REFUND_NOT_FOUND', 'No hemos encontrado ninguna solicitud con este enlace.');
+        }
+        if (token === 'token-error-transient') {
+          return errorResponse(503, 'SERVICE_UNAVAILABLE', 'El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos.');
         }
         if (window.__harnessFlags.failTrackReload === true) {
           return errorResponse(503, 'SERVICE_UNAVAILABLE', 'No hemos podido actualizar el seguimiento. Conservamos los datos que ya ves.');

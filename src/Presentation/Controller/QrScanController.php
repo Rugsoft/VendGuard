@@ -193,10 +193,22 @@ class QrScanController
             $data = $this->qrScanService->resolve($machineCode, $cleanSiteCode);
             return Response::json($this->sanitizePublicQrPayload($data), 200);
         } catch (MachineNotFoundException $e) {
+            // EARS-03.4: el 404 muestra el teléfono de asistencia de la sede cuando llega ?site=.
+            $details = null;
+            $supportPhone = $this->qrScanService->contactPhoneForSite($cleanSiteCode);
+            if ($supportPhone !== null) {
+                $details = [
+                    'location' => [
+                        'site_code' => strtoupper(trim((string) $cleanSiteCode)),
+                        'contact_phone' => $supportPhone,
+                    ],
+                ];
+            }
             return Response::error(
                 $e->getErrorCode(),
                 $e->getMessage(),
-                404
+                404,
+                $details
             );
         } catch (InvalidArgumentException $e) {
             return Response::error(

@@ -716,6 +716,40 @@ async function runTests() {
   await notFound404View.resolveMachine();
   assert('7.19 Un 404 se clasifica como NOT_FOUND (Q2)', notFound404View.statusMode === 'NOT_FOUND');
 
+  api.qr.scan = async () => { throw Object.assign(new Error('No encontrada'), { status: 404, code: 'MACHINE_NOT_FOUND_OR_INACTIVE', details: { location: { site_code: 'SEDE-BCN-01', contact_phone: '600111222' } } }); };
+  const notFoundPhoneView = createQrView({ code: 'VEND-9999' });
+  await notFoundPhoneView.resolveMachine();
+  assert('7.19b Un 404 con details.location.contact_phone habilita el teléfono en NOT_FOUND (H-49-UI-01)',
+    notFoundPhoneView.statusMode === 'NOT_FOUND' &&
+    notFoundPhoneView.location?.contact_phone === '600111222');
+  api.qr.scan = async () => { throw Object.assign(new Error('No encontrada'), { status: 404 }); };
+  const notFoundNoPhoneView = createQrView({ code: 'VEND-9999', location: { contact_phone: '600000000' } });
+  await notFoundNoPhoneView.resolveMachine();
+  assert('7.19c Un 404 sin details no conserva un teléfono previo', notFoundNoPhoneView.location === null);
+  assert('7.19d Los textos derivados no repiten el título y el importe usa formato es-ES (H-49-UI-08/09)',
+    createQrView({ loadError: 'No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.' }).loadErrorDetail === 'Revisa tu conexión e inténtalo de nuevo.' &&
+    createQrView({ loadError: 'No pudimos conectar con el servicio' }).loadErrorDetail === 'Revisa tu conexión e inténtalo de nuevo.' &&
+    createQrView({ loadError: '' }).loadErrorDetail === 'Revisa tu conexión e inténtalo de nuevo.' &&
+    createQrView({ loadError: 'Máquina no identificada o temporalmente fuera de servicio. Si necesitas asistencia, contacta con el servicio técnico.' }).notFoundDetail === 'Temporalmente fuera de servicio. Si necesitas asistencia, contacta con el servicio técnico.' &&
+    createQrView({ loadError: 'Máquina no identificada.' }).notFoundDetail === 'Temporalmente fuera de servicio. Si necesitas asistencia, contacta con el servicio técnico.' &&
+    createQrView({ loadError: 'Otro mensaje del API.' }).notFoundDetail === 'Otro mensaje del API.' &&
+    createQrView({ loadError: '' }).notFoundDetail === 'Temporalmente fuera de servicio. Si necesitas asistencia, contacta con el servicio técnico.' &&
+    createQrView({ submittedTicket: { refund: { claimed_amount: 2.5 } } }).formattedRefundAmount.replace(/\u00a0/g, ' ') === '2,50 €' &&
+    createQrView({ submittedTicket: null }).formattedRefundAmount === '—');
+  assert('7.19e El chip cambia fuera de CAN_REPORT y el formulario usa selector de foto y placeholders cortos (H-49-UI-05/06/07/13)',
+    QrReportView.template.includes("statusMode === 'CAN_REPORT' ? 'Bloqueada en selección' : (statusMode === 'UNDER_WARRANTY' ? 'En garantía' : 'Aviso abierto')") &&
+    QrReportView.template.includes('data-testid="photo-picker-btn"') &&
+    QrReportView.template.includes('@click="$refs.photoInput.click()"') &&
+    QrReportView.template.includes('data-testid="photo-input"') &&
+    QrReportView.template.includes('placeholder="Describe el fallo (ej.: no cae el producto, no da cambio)."') &&
+    QrReportView.template.includes('placeholder="Ej.: Ana García"') &&
+    !QrReportView.template.includes('Para informarte de la resolución') &&
+    QrReportView.template.includes('{{ formattedRefundAmount }}') &&
+    !QrReportView.template.includes('toFixed(2)') &&
+    QrReportView.template.includes('Máquina no identificada</h2>') &&
+    QrReportView.template.includes('{{ notFoundDetail }}') &&
+    QrReportView.template.includes('{{ loadErrorDetail }}'));
+
   assert('7.20 El template muestra LOAD_ERROR con Reintentar y salida a portada, y NOT_FOUND con tel: primario',
     QrReportView.template.includes('No pudimos conectar con el servicio') &&
     QrReportView.template.includes('Reintentar') &&

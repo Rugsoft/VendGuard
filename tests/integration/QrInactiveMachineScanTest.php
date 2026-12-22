@@ -66,6 +66,26 @@ $assert("1.1 Máquina inexistente retorna HTTP 404 Not Found", $resNotFound->get
 $assert("1.2 success es false", ($bodyNotFound['success'] ?? true) === false);
 $assert("1.3 Código de error es MACHINE_NOT_FOUND_OR_INACTIVE", ($bodyNotFound['error']['code'] ?? '') === 'MACHINE_NOT_FOUND_OR_INACTIVE');
 
+// 1.4 EARS-03.4: con ?site= la respuesta 404 incluye el teléfono de asistencia de la sede
+$siteWithPhone = $pdo->query("SELECT site_code, contact_phone FROM locations WHERE is_active = TRUE AND deleted_at IS NULL AND contact_phone IS NOT NULL AND contact_phone <> '' ORDER BY id ASC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+$assert("1.4 Existe una sede activa con teléfono en el seed", is_array($siteWithPhone) && !empty($siteWithPhone['site_code']));
+if (is_array($siteWithPhone)) {
+    $expectedPhone = trim((string)$siteWithPhone['contact_phone']);
+    $reqNotFoundSite = new Request('GET', '/api/qr/scan/VEND-NOT-FOUND', ['site' => (string)$siteWithPhone['site_code']]);
+    $resNotFoundSite = $router->dispatch($reqNotFoundSite);
+    $bodyNotFoundSite = $resNotFoundSite->getDecodedBody();
+    $assert("1.5 404 con ?site= incluye details.location.contact_phone de la sede", $resNotFoundSite->getStatusCode() === 404
+        && ($bodyNotFoundSite['error']['details']['location']['contact_phone'] ?? '') === $expectedPhone
+        && ($bodyNotFoundSite['error']['details']['location']['site_code'] ?? '') === $siteWithPhone['site_code'],
+        json_encode($bodyNotFoundSite['error']['details'] ?? null));
+}
+$reqNotFoundUnknownSite = new Request('GET', '/api/qr/scan/VEND-NOT-FOUND', ['site' => 'SEDE-NO-EXISTE']);
+$resNotFoundUnknownSite = $router->dispatch($reqNotFoundUnknownSite);
+$bodyNotFoundUnknownSite = $resNotFoundUnknownSite->getDecodedBody();
+$assert("1.6 404 con ?site= desconocida mantiene el contrato sin details", $resNotFoundUnknownSite->getStatusCode() === 404
+    && ($bodyNotFoundUnknownSite['error']['code'] ?? '') === 'MACHINE_NOT_FOUND_OR_INACTIVE'
+    && ($bodyNotFoundUnknownSite['error']['details'] ?? null) === null);
+
 // =========================================================================
 // BLOQUE 2: GET /api/qr/scan/{code} - Máquina Inactiva (is_active = 0) (200 OK)
 // =========================================================================

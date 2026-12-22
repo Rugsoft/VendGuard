@@ -5,7 +5,7 @@
 **Fecha de cierre:** 2026-12-21 · **Estado:** 8/8 tareas cerradas (`T-M48-01` .. `T-M48-08`)<br>
 **Especificación:** [`spec.md`](./spec.md) v1.2 · [`plan.md`](./plan.md) v1.2 · [`tasks.md`](./tasks.md) v1.2 · [`contrato técnico`](../technical/ui_redesign_estudio_calido_restocker_mobile_contract.md) v1.2 · [ODD tracker](../../odd/tasks/ui-redesign-estudio-calido-restocker-mobile.md)
 
-batería global: 502 suites · 20.805 aserciones
+batería global: 502 suites · 20.816 aserciones
 
 ## 1. Evidencia global de cierre (`T-M48-08`, 2026-12-21)
 

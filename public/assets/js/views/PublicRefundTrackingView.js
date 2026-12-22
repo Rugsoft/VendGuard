@@ -98,6 +98,7 @@ export const PublicRefundTrackingView = {
       loading: false,
       isSubmitting: false,
       errorMessage: '',
+      errorIsFinal: false,
       successMessage: '',
       reloadErrorMessage: '',
       rectificationSubmitted: false,
@@ -170,6 +171,7 @@ export const PublicRefundTrackingView = {
       this.reloadErrorMessage = '';
       this.successMessage = '';
       this.errorMessage = '';
+      this.errorIsFinal = false;
       this.bizumPhone = '';
       this.iban = '';
       return this.loadTracking();
@@ -188,8 +190,10 @@ export const PublicRefundTrackingView = {
     async loadTracking() {
       this.errorMessage = '';
       this.reloadErrorMessage = '';
+      this.errorIsFinal = false;
       if (!this.trackingToken.trim()) {
         this.refund = null;
+        this.errorIsFinal = true;
         this.errorMessage = 'El enlace de seguimiento no contiene un localizador válido.';
         return;
       }
@@ -205,6 +209,9 @@ export const PublicRefundTrackingView = {
           this.reloadErrorMessage = message;
         } else {
           this.refund = null;
+          // 4xx (enlace inexistente o token inválido) es definitivo; red y 5xx son transitorios.
+          const status = Number(error?.status || 0);
+          this.errorIsFinal = status >= 400 && status < 500 && status !== 408 && status !== 429;
           this.errorMessage = message;
         }
       } finally {
@@ -334,7 +341,22 @@ export const PublicRefundTrackingView = {
           </div>
           <h1 style="margin: 0 0 6px; font-family: var(--font-display); font-size: 22px; color: var(--color-ink);">No se ha podido cargar el seguimiento</h1>
           <p style="margin: 0 0 16px; color: var(--color-error-text);">{{ errorMessage }}</p>
-          <button type="button" class="vg-btn vg-btn-lg vg-btn-primary w-100" @click="loadTracking" style="min-height: 44px;">Volver a intentar</button>
+          <a
+            v-if="errorIsFinal"
+            href="/"
+            class="vg-btn vg-btn-lg vg-btn-primary w-100"
+            data-testid="tracking-error-home"
+            style="min-height: 44px;"
+          >Ir a la portada de VendGuard</a>
+          <template v-else>
+            <button type="button" class="vg-btn vg-btn-lg vg-btn-primary w-100" data-testid="tracking-error-retry" @click="loadTracking" style="min-height: 44px;">Volver a intentar</button>
+            <a
+              href="/"
+              class="vg-btn vg-btn-lg vg-btn-secondary w-100"
+              data-testid="tracking-error-home"
+              style="min-height: 44px; margin-top: 8px;"
+            >Ir a la portada de VendGuard</a>
+          </template>
         </section>
 
         <template v-else-if="refund">
@@ -376,18 +398,16 @@ export const PublicRefundTrackingView = {
 
           <!-- Tarjeta de resumen -->
           <section class="vg-public-card" data-testid="tracking-summary-card">
-            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start;">
-              <div style="display: flex; flex-direction: column; gap: 6px;">
-                <span class="vg-badge" data-testid="tracking-status-badge" :style="statusBadgeStyle">{{ statusBadgeLabel }}</span>
-                <h2 style="margin: 0; font-family: var(--font-display); font-size: 22px; color: var(--color-ink);">{{ refund.status_label }}</h2>
-              </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px;">
+              <span class="vg-badge" data-testid="tracking-status-badge" :style="statusBadgeStyle">{{ statusBadgeLabel }}</span>
+              <h2 style="margin: 0; font-family: var(--font-display); font-size: 22px; color: var(--color-ink);">{{ refund.status_label }}</h2>
               <strong style="font-size: 24px; color: var(--color-primary); white-space: nowrap; font-variant-numeric: tabular-nums;">{{ formattedAmount }}</strong>
             </div>
             <p style="margin: 12px 0 0; line-height: 1.5;">{{ refund.status_description }}</p>
             <div style="display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: 13px; color: var(--color-ink-muted);">
               <span v-if="refund.machine_code" style="display: inline-flex; align-items: center; gap: 5px;"><VgIcon name="package" size="sm" /><span>Máquina: <strong style="color: var(--color-ink); font-variant-numeric: tabular-nums;">{{ refund.machine_code }}</strong></span></span>
               <span v-if="refund.location_name" style="display: inline-flex; align-items: center; gap: 5px;"><VgIcon name="map-pin" size="sm" /><span>Centro: <strong style="color: var(--color-ink);">{{ refund.location_name }}</strong></span></span>
-              <span v-if="refund.product_attempted"><span>Producto: <strong style="color: var(--color-ink);">{{ refund.product_attempted }}</strong></span></span>
+              <span v-if="refund.product_attempted" style="display: inline-flex; align-items: center; gap: 5px;"><VgIcon name="shopping-bag" size="sm" /><span>Producto: <strong style="color: var(--color-ink);">{{ refund.product_attempted }}</strong></span></span>
             </div>
             <div style="margin-top: 14px; font-size: var(--font-size-caption); color: var(--color-ink-muted);">Solicitud: {{ formatDate(refund.created_at) }} · Última actualización: {{ formatDate(refund.updated_at) }}</div>
           </section>

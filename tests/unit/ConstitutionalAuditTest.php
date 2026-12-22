@@ -525,7 +525,7 @@ $assert(
     str_contains($adminUsrTab, "export const AdminUsersTab") &&
     str_contains($adminUsrTab, "Personal Interno") &&
     str_contains($qrNotice, "export const QrInactiveMachineNotice") &&
-    str_contains($qrNotice, "Máquina Fuera de Servicio")
+    str_contains($qrNotice, "Máquina fuera de servicio")
 );
 
 // ─────────────────────────────────────────────────────────────────────────

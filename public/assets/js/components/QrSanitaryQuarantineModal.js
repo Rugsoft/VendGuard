@@ -43,6 +43,10 @@ export const QrSanitaryQuarantineModal = {
     alertTitle() {
       return this.alert?.title || 'MÁQUINA FUERA DE SERVICIO POR CONTROL HIGIÉNICO-SANITARIO';
     },
+    /** Título visible con guiones no separables (U+2011) para no partir «HIGIÉNICO-SANITARIO» a 360 px. */
+    displayAlertTitle() {
+      return this.alertTitle.replace(/-/g, '\u2011');
+    },
     alertMessage() {
       return this.alert?.message || 'Por imperativo del Artículo II de la Constitución (Seguridad Alimentaria), queda prohibida la adquisición y consumo de productos de esta unidad.';
     },
@@ -106,7 +110,7 @@ export const QrSanitaryQuarantineModal = {
         data-testid="quarantine-title"
         style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; color: var(--color-error-text); text-transform: uppercase; line-height: 1.3; margin: 0 0 var(--spacing-md) 0;"
       >
-        {{ alertTitle }}
+        {{ displayAlertTitle }}
       </h2>
 
       <!-- Mandatory Constitutional Warning Text (Art. II) -->
@@ -132,12 +136,15 @@ export const QrSanitaryQuarantineModal = {
         style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: var(--spacing-md); text-align: left;"
       >
         <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-sm); margin-bottom: 4px;">
-          <span style="font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--font-size-body-sm); font-weight: 700; color: var(--color-ink);">
-            [{{ machine?.code || 'VEND-CODE' }}] {{ machine?.model || '' }}
+          <span data-testid="quarantine-machine-code" style="font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--font-size-body-sm); font-weight: 700; color: var(--color-ink); white-space: nowrap;">
+            [{{ machine?.code || 'VEND-CODE' }}]
           </span>
           <span style="font-size: var(--font-size-caption); font-weight: 700; color: var(--color-error-text); background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); padding: 2px 6px; border-radius: var(--radius-badge); white-space: nowrap;">
             En Cuarentena
           </span>
+        </div>
+        <div data-testid="quarantine-machine-model" style="font-family: var(--font-body); font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink); margin-bottom: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+          {{ machine?.model || '' }}
         </div>
         <div style="display: flex; align-items: center; gap: 4px; font-family: var(--font-body); font-size: var(--font-size-caption); color: var(--color-ink-secondary);">
           <VgIcon name="map-pin" size="sm" />
@@ -156,7 +163,7 @@ export const QrSanitaryQuarantineModal = {
           Incidencia técnica correctiva en curso:
         </div>
         <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-sm);">
-          <strong style="font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--font-size-body-sm); color: var(--color-ink);">
+          <strong data-testid="quarantine-ticket-code" style="font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--font-size-body-sm); color: var(--color-ink); white-space: nowrap;">
             {{ ticketCode }}
           </strong>
           <span style="color: var(--color-primary-dark); font-weight: 700; font-size: var(--font-size-caption);">

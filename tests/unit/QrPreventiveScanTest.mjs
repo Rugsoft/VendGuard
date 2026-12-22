@@ -117,6 +117,7 @@ function createQuarantineModalInstance(props = {}) {
     alert: props.alert || {},
     activeIncident: props.activeIncident || null,
     get alertTitle() { return QrSanitaryQuarantineModal.computed.alertTitle.call(this); },
+    get displayAlertTitle() { return QrSanitaryQuarantineModal.computed.displayAlertTitle.call(this); },
     get alertMessage() { return QrSanitaryQuarantineModal.computed.alertMessage.call(this); },
     get ticketCode() { return QrSanitaryQuarantineModal.computed.ticketCode.call(this); },
     get incidentStatusLabel() { return QrSanitaryQuarantineModal.computed.incidentStatusLabel.call(this); }
@@ -135,6 +136,7 @@ assert('1.1 alertTitle matches mandatory title', quarantineComp.alertTitle.inclu
 assert('1.2 alertMessage contains constitutional Art. II statement', quarantineComp.alertMessage.includes('Artículo II de la Constitución (Seguridad Alimentaria)'));
 assert('1.3 ticketCode formats with hash #', quarantineComp.ticketCode === '#INC-2026-0091');
 assert('1.4 incidentStatusLabel matches status text', quarantineComp.incidentStatusLabel.includes('Intervención técnica prioritaria'));
+assert('1.4b displayAlertTitle usa guiones no separables y el template lo renderiza (H-49-UI-11)', quarantineComp.displayAlertTitle === quarantineComp.alertTitle.replace(/-/g, '\u2011') && quarantineComp.displayAlertTitle.includes('HIGIÉNICO\u2011SANITARIO') && QrSanitaryQuarantineModal.template.includes('{{ displayAlertTitle }}'));
 
 // Template assertions
 const qModalTemplate = QrSanitaryQuarantineModal.template;

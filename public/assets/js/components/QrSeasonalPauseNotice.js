@@ -93,8 +93,9 @@ export const QrSeasonalPauseNotice = {
         style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: var(--spacing-md); text-align: left;"
       >
         <div style="font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--font-size-body-sm); font-weight: 700; color: var(--color-ink); margin-bottom: 2px;">
-          [{{ machine?.code || 'VEND-CODE' }}] {{ machine?.model || '' }}
+          <span data-testid="pause-machine-code" style="white-space: nowrap;">[{{ machine?.code || 'VEND-CODE' }}]</span>
         </div>
+        <div data-testid="pause-machine-model" style="font-family: var(--font-body); font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ machine?.model || '' }}</div>
         <div style="display: flex; align-items: center; gap: 4px; font-family: var(--font-body); font-size: var(--font-size-caption); color: var(--color-ink-secondary);">
           <VgIcon name="map-pin" size="sm" />
           <span>{{ location?.name || 'Sede' }} <span v-if="machine?.floor_wing">({{ machine.floor_wing }})</span></span>

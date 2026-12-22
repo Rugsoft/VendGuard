@@ -438,6 +438,30 @@ async function runTests() {
     template.includes('refund.location_name') &&
     template.includes('refund.product_attempted'));
 
+  api.publicRefunds.track = async () => { throw Object.assign(new Error('No hemos encontrado ninguna solicitud con este enlace.'), { status: 404, code: 'REFUND_NOT_FOUND' }); };
+  const finalErrorView = createView(trackingToken);
+  await finalErrorView.loadTracking();
+  api.publicRefunds.track = async () => { throw Object.assign(new Error('Servicio no disponible'), { status: 503 }); };
+  const transientErrorView = createView(trackingToken);
+  await transientErrorView.loadTracking();
+  const emptyTokenView = createView('');
+  await emptyTokenView.loadTracking();
+  assert('M49.20b Error definitivo (404 o token vacío) ofrece portada; el transitorio (503) conserva «Volver a intentar» (H-49-UI-10)',
+    finalErrorView.errorIsFinal === true &&
+    transientErrorView.errorIsFinal === false &&
+    emptyTokenView.errorIsFinal === true &&
+    template.includes('data-testid="tracking-error-home"') &&
+    template.includes('data-testid="tracking-error-retry"') &&
+    template.includes('Ir a la portada de VendGuard') &&
+    template.includes('Volver a intentar') &&
+    template.includes('v-if="errorIsFinal"'));
+
+  assert('M49.20c El resumen apila chip, título e importe y «Producto:» usa VgIcon shopping-bag (H-49-UI-12)',
+    template.includes('flex-direction: column; align-items: flex-start; gap: 6px;') &&
+    !template.includes('justify-content: space-between; gap: 12px; align-items: flex-start;') &&
+    template.includes('refund.product_attempted') &&
+    /name="shopping-bag"[\s\S]{0,120}Producto:/.test(template));
+
   assert('M49.20 Blindaje Art. V.4: sin refund.iban ni refund.bizum_phone en la plantilla (EARS-04.5)',
     !template.includes('refund.iban') &&
     !template.includes('refund.bizum_phone'));

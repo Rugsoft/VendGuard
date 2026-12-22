@@ -134,6 +134,32 @@ export const QrReportView = {
       const code = this.submittedTicket.ticket_code;
       return code.startsWith('#') ? code : `#${code}`;
     },
+    /** Importe del resguardo con el formato es-ES de la vista de seguimiento (H-49-UI-08). */
+    formattedRefundAmount() {
+      const amount = Number(this.submittedTicket?.refund?.claimed_amount);
+      return Number.isFinite(amount)
+        ? new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(amount)
+        : '—';
+    },
+    /** Cuerpo de LOAD_ERROR sin repetir el título de la tarjeta (H-49-UI-09). */
+    loadErrorDetail() {
+      const fallback = 'Revisa tu conexión e inténtalo de nuevo.';
+      const raw = String(this.loadError || '').trim();
+      if (!raw) return fallback;
+      const stripped = raw.replace(/^No pudimos conectar con el servicio[.:]?\s*/i, '').trim();
+      return stripped || fallback;
+    },
+    /** Cuerpo de NOT_FOUND sin repetir el título de la tarjeta (H-49-UI-09). */
+    notFoundDetail() {
+      const fallback = 'Temporalmente fuera de servicio. Si necesitas asistencia, contacta con el servicio técnico.';
+      const raw = String(this.loadError || '').trim();
+      if (!raw) return fallback;
+      const prefix = /^Máquina no identificada(\s+o)?[.:]?\s*/i;
+      if (!prefix.test(raw)) return raw;
+      const stripped = raw.replace(prefix, '').trim();
+      if (!stripped) return fallback;
+      return stripped.charAt(0).toUpperCase() + stripped.slice(1);
+    },
     refundRequested() {
       return this.refundClaim?.refund_requested === true;
     },
@@ -267,6 +293,9 @@ export const QrReportView = {
           )
         );
         this.statusMode = isTransientError ? 'LOAD_ERROR' : 'NOT_FOUND';
+        // El 404 con ?site= trae la sede en error.details (EARS-03.4, H-49-UI-01).
+        const supportPhone = String(err?.details?.location?.contact_phone || '').trim();
+        this.location = !isTransientError && supportPhone ? { contact_phone: supportPhone } : null;
         this.loadError = err.message || (isTransientError
           ? 'No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.'
           : 'Máquina no identificada o temporalmente fuera de servicio. Si necesitas asistencia, contacta con el servicio técnico.');
@@ -603,7 +632,7 @@ export const QrReportView = {
 
           <section v-if="submittedTicket?.refund" class="vg-public-card qr-refund-receipt-card" data-testid="refund-receipt-card" aria-labelledby="refund-receipt-title">
             <h3 id="refund-receipt-title" class="qr-card-title">Resguardo de tu solicitud de devolución</h3>
-            <p class="qr-confirmation-message">Importe solicitado: <strong style="font-variant-numeric: tabular-nums;">{{ Number(submittedTicket.refund.claimed_amount).toFixed(2) }} €</strong></p>
+            <p class="qr-confirmation-message">Importe solicitado: <strong style="font-variant-numeric: tabular-nums;">{{ formattedRefundAmount }}</strong></p>
 
             <div v-if="submittedTicket.refund.pickup_pin" class="qr-refund-pin" data-testid="refund-pickup-pin">
               <span class="qr-summary-label">PIN para recoger el dinero en conserjería</span>
@@ -683,7 +712,7 @@ export const QrReportView = {
           </div>
           <h2 class="qr-card-title">No pudimos conectar con el servicio</h2>
           <p class="qr-error-desc">
-            {{ loadError || 'No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.' }}
+            {{ loadErrorDetail }}
           </p>
           <button type="button" class="vg-btn vg-btn-lg vg-btn-primary w-100" @click="resolveMachine">
             <VgIcon name="rotate-ccw" size="sm" />
@@ -699,9 +728,9 @@ export const QrReportView = {
           <div class="vg-public-icon-badge vg-public-icon-badge--warning">
             <VgIcon name="alert-triangle" size="lg" />
           </div>
-          <h2 class="qr-card-title">Máquina No Identificada</h2>
+          <h2 class="qr-card-title">Máquina no identificada</h2>
           <p class="qr-error-desc" data-testid="not-found-message">
-            {{ loadError || 'Máquina no identificada o temporalmente fuera de servicio. Si necesitas asistencia, contacta con el servicio técnico.' }}
+            {{ notFoundDetail }}
           </p>
           <div class="qr-support-box" v-if="location?.contact_phone">
             <a :href="'tel:' + location.contact_phone" class="vg-btn vg-btn-lg vg-btn-primary w-100">
@@ -725,11 +754,11 @@ export const QrReportView = {
               </span>
               <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--font-size-caption); color: var(--color-ink-muted);">
                 <VgIcon name="lock" size="sm" />
-                <span>Bloqueada en selección</span>
+                <span>{{ statusMode === 'CAN_REPORT' ? 'Bloqueada en selección' : (statusMode === 'UNDER_WARRANTY' ? 'En garantía' : 'Aviso abierto') }}</span>
               </span>
             </div>
             <div style="display: flex; flex-direction: column; gap: 4px;">
-              <span class="qr-machine-model" style="font-weight: 600; color: var(--color-ink);">{{ machine?.model }}</span>
+              <span class="qr-machine-model" style="font-weight: 600; color: var(--color-ink); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ machine?.model }}</span>
               <span style="display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-size-caption); color: var(--color-ink-secondary);">
                 <VgIcon name="map-pin" size="sm" />
                 <span>{{ location?.name }} ({{ machine?.floor_wing }})</span>
@@ -770,7 +799,7 @@ export const QrReportView = {
             <div class="qr-active-details">
               <div class="qr-detail-item">
                 <span class="qr-detail-k">Ticket:</span>
-                <span class="qr-detail-v font-mono" style="font-variant-numeric: tabular-nums;">#{{ activeIncident?.ticket_code }}</span>
+                <span class="qr-detail-v font-mono" style="font-variant-numeric: tabular-nums; white-space: nowrap;">#{{ activeIncident?.ticket_code }}</span>
               </div>
               <div class="qr-detail-item">
                 <span class="qr-detail-k">Estado:</span>
@@ -881,7 +910,7 @@ export const QrReportView = {
             </div>
             <h3 class="qr-warranty-title">Máquina reparada recientemente</h3>
             <p class="qr-warranty-desc">
-              Esta máquina fue reparada el {{ resolvedIncident?.resolved_at }}. Si la avería ha vuelto a reproducirse, puedes solicitar la reapertura inmediata.
+              Esta máquina fue reparada el <span style="white-space: nowrap; font-variant-numeric: tabular-nums;">{{ resolvedIncident?.resolved_at }}</span>. Si la avería ha vuelto a reproducirse, puedes solicitar la reapertura inmediata.
             </p>
             <button type="button" class="vg-btn vg-btn-lg vg-btn-warning w-100" @click="statusMode = 'CAN_REPORT'">
               <VgIcon name="rotate-ccw" size="sm" />
@@ -928,7 +957,7 @@ export const QrReportView = {
                   v-model="description"
                   class="vg-textarea"
                   rows="3"
-                  placeholder="Explica brevemente qué ha fallado (ej: no cae el producto, no devuelve cambio, pantalla congelada)..."
+                  placeholder="Describe el fallo (ej.: no cae el producto, no da cambio)."
                   required
                   minlength="5"
                   data-testid="description-input"
@@ -964,7 +993,7 @@ export const QrReportView = {
                         v-model="reporterName"
                         type="text"
                         class="vg-input"
-                        placeholder="Para informarte de la resolución"
+                        placeholder="Ej.: Ana García"
                         data-testid="reporter-name-input"
                       />
                     </div>
@@ -1041,19 +1070,31 @@ export const QrReportView = {
               <!-- Adjuntar Fotografía (QA-17) -->
               <div>
                 <label class="vg-label" for="photo-input">Adjuntar foto del fallo <span style="font-weight: 400; color: var(--color-ink-muted);">(opcional, máx 5 MB)</span></label>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <VgIcon name="camera" size="sm" />
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                   <input
                     id="photo-input"
                     ref="photoInput"
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     @change="handlePhotoChange"
-                    class="vg-input"
+                    class="sr-only"
+                    tabindex="-1"
+                    hidden
                     :aria-invalid="Boolean(photoError)"
                     aria-describedby="photo-error"
                     data-testid="photo-input"
                   />
+                  <button
+                    type="button"
+                    class="vg-btn vg-btn-secondary"
+                    style="min-height: 44px; max-width: 100%;"
+                    @click="$refs.photoInput.click()"
+                    aria-describedby="photo-error"
+                    data-testid="photo-picker-btn"
+                  >
+                    <VgIcon name="camera" size="sm" />
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px;">{{ photoFile ? photoFile.name : 'Seleccionar foto' }}</span>
+                  </button>
                 </div>
                 <span v-if="photoError" id="photo-error" class="vg-field-error" role="alert" data-testid="photo-error">{{ photoError }}</span>
                 <div v-if="photoPreviewUrl" class="qr-photo-preview-wrap">

@@ -116,7 +116,8 @@ console.log('\n--- BLOQUE 2: Plantilla HTML y Elementos de Bloqueo ---');
   const inactiveSource = fs.readFileSync(new URL('../../public/assets/js/components/QrInactiveMachineNotice.js', import.meta.url), 'utf8');
 
   assert('2.1 Template contiene contenedor con data-testid="inactive-machine-card"', tmpl.includes('data-testid="inactive-machine-card"'));
-  assert('2.2 Template contiene título "Máquina Fuera de Servicio"', tmpl.includes('Máquina Fuera de Servicio'));
+  assert('2.2 Template contiene título "Máquina fuera de servicio" (H-49-UI-13)', tmpl.includes('Máquina fuera de servicio') && !tmpl.includes('Máquina Fuera de Servicio'));
+  assert('2.2b Código y modelo del chip usan líneas propias sin partirse y la tarjeta no desborda (H-49-UI-02/11)', tmpl.includes('data-testid="inactive-machine-code"') && tmpl.includes('data-testid="inactive-machine-model"') && tmpl.includes('white-space: nowrap') && tmpl.includes('text-overflow: ellipsis') && tmpl.includes('width: 100%; min-width: 0; max-width: 520px'));
   assert('2.3 Template contiene chip de máquina con código y modelo', tmpl.includes('machine?.code') && tmpl.includes('machine?.model'));
   assert('2.4 Template contiene badge visual "Inactiva"', tmpl.includes('vg-badge vg-badge--warning') && tmpl.includes('Inactiva'));
   assert('2.5 Template contiene aviso explícito de que el formulario está deshabilitado', tmpl.includes('El formulario de averías está deshabilitado para esta máquina'));

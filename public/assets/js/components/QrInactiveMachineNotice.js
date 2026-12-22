@@ -66,7 +66,7 @@ export const QrInactiveMachineNotice = {
     }
   },
   template: `
-    <div class="qr-card qr-inactive-notice-card" data-testid="inactive-machine-card" style="max-width: 520px; margin: 0 auto; text-align: center; border-radius: var(--radius-card); background-color: var(--color-surface-card); padding: var(--spacing-xl) var(--spacing-lg);">
+    <div class="qr-card qr-inactive-notice-card" data-testid="inactive-machine-card" style="width: 100%; min-width: 0; max-width: 520px; margin: 0 auto; text-align: center; border-radius: var(--radius-card); background-color: var(--color-surface-card); padding: var(--spacing-xl) var(--spacing-lg);">
       <!-- Icono e Indicador de Fuera de Servicio -->
       <div class="qr-inactive-icon-wrap" style="width: 64px; height: 64px; margin: 0 auto var(--spacing-md); border-radius: var(--radius-full); background-color: var(--color-warning-bg); color: var(--color-warning-text); display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--color-warning-border);">
         <VgIcon name="pause-circle" size="lg" />
@@ -74,24 +74,24 @@ export const QrInactiveMachineNotice = {
 
       <!-- Título Amigable -->
       <h2 class="qr-card-title" style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; color: var(--color-ink); letter-spacing: -0.01em; margin: 0 0 var(--spacing-xs);">
-        Máquina Fuera de Servicio
+        Máquina fuera de servicio
       </h2>
       <p style="font-size: var(--font-size-body-sm); color: var(--color-ink-muted); margin: 0 0 var(--spacing-md);">
         Unidad temporalmente retirada del parque activo
       </p>
 
       <!-- Ficha Contextual de la Máquina Bloqueada -->
-      <div class="qr-inactive-chip" style="display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-sm); text-align: left; background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); padding: var(--spacing-sm) var(--spacing-md); margin-bottom: var(--spacing-md);">
-        <div>
-          <span style="font-family: var(--font-body); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--color-ink);">[{{ machine?.code || 'MÁQUINA' }}]</span>
-          <span style="font-size: var(--font-size-body-sm); color: var(--color-ink-secondary);"> {{ machine?.model || '' }}</span>
+      <div class="qr-inactive-chip" style="display: flex; align-items: flex-start; gap: var(--spacing-sm); text-align: left; background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); padding: var(--spacing-sm) var(--spacing-md); margin-bottom: var(--spacing-md);">
+        <div style="min-width: 0; flex: 1 1 auto;">
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+            <span data-testid="inactive-machine-code" style="font-family: var(--font-body); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--color-ink); white-space: nowrap;">[{{ machine?.code || 'MÁQUINA' }}]</span>
+            <span class="vg-badge vg-badge--warning" style="background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); flex-shrink: 0;">Inactiva</span>
+          </div>
+          <div data-testid="inactive-machine-model" style="font-size: var(--font-size-body-sm); color: var(--color-ink-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ machine?.model || '' }}</div>
           <div v-if="locationName" style="display: flex; align-items: center; gap: 4px; font-size: var(--font-size-caption); color: var(--color-ink-muted); margin-top: 4px;">
             <VgIcon name="map-pin" size="sm" />
             <span>{{ locationName }} {{ displayFloorWing }}</span>
           </div>
-        </div>
-        <div>
-          <span class="vg-badge vg-badge--warning" style="background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border);">Inactiva</span>
         </div>
       </div>
 

@@ -1691,11 +1691,41 @@ textarea.form-control {
 
 .vg-public-details summary {
   min-height: 44px;
+  width: 100%;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   cursor: pointer;
   font-weight: 600;
+  list-style: none;
   touch-action: manipulation;
+}
+
+.vg-public-details summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Chevron propio: `display: flex` en summary suprime el marcador nativo (H-49-UI-04). */
+.vg-public-details summary::after {
+  content: "";
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--color-ink-muted);
+  border-bottom: 2px solid var(--color-ink-muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.vg-public-details[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vg-public-details summary::after {
+    transition: none;
+  }
 }
 
 .vg-public-refund-block {
@@ -1954,6 +1984,8 @@ textarea.form-control {
 .qr-summary-row {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
   margin-bottom: 6px;
 }
 
@@ -1962,12 +1994,15 @@ textarea.form-control {
 }
 
 .qr-summary-label {
+  flex-shrink: 0;
   color: var(--color-ink-muted);
 }
 
 .qr-summary-value {
   font-weight: 600;
   color: var(--color-slate);
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .qr-confirmation-message {
@@ -2044,15 +2079,27 @@ textarea.form-control {
 .qr-detail-item {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
   font-size: var(--font-size-body-sm);
 }
 
 .qr-detail-k {
+  flex-shrink: 0;
   color: var(--color-ink-muted);
 }
 
 .qr-detail-v {
   font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.qr-error-desc {
+  margin: 0 0 16px;
+  font-size: var(--font-size-body-sm);
+  line-height: 1.5;
+  color: var(--color-ink-secondary);
 }
 
 .qr-footer {

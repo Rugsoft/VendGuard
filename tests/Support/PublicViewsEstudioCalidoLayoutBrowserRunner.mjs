@@ -833,6 +833,43 @@ function assertInputs(description, items, requireFont16) {
   );
 }
 
+/**
+ * Mide si el placeholder de un input o textarea cabe en su caja visible sin recortes
+ * (H-49-UI-06/07). Usa canvas para medir el texto con la fuente computada real.
+ */
+async function measurePlaceholderFits(surface, selector) {
+  return surface.evaluate(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return { found: false };
+    const style = getComputedStyle(el);
+    const placeholder = el.getAttribute('placeholder') || '';
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.font = style.font;
+    const innerWidth = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const innerHeight = el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+    if (el.tagName === 'TEXTAREA') {
+      const words = placeholder.split(/\s+/).filter(Boolean);
+      let lines = 1;
+      let line = '';
+      for (const word of words) {
+        const candidate = line ? line + ' ' + word : word;
+        if (ctx.measureText(candidate).width > innerWidth && line) {
+          lines++;
+          line = word;
+        } else {
+          line = candidate;
+        }
+      }
+      const needed = lines * lineHeight;
+      return { found: true, placeholder, lines, needed: Number(needed.toFixed(1)), innerHeight: Number(innerHeight.toFixed(1)), fits: needed <= innerHeight + 1.5 };
+    }
+    const textWidth = ctx.measureText(placeholder).width;
+    return { found: true, placeholder, textWidth: Number(textWidth.toFixed(1)), innerWidth: Number(innerWidth.toFixed(1)), fits: textWidth <= innerWidth };
+  })()`);
+}
+
 async function assertTabular(surface, viewport, selectors, label) {
   const state = await surface.evaluate(`(() => {
     const selectors = ${JSON.stringify(selectors)};
@@ -1099,6 +1136,73 @@ async function runCanReportViewport(viewport) {
       initialInputs,
       viewport.width < 768
     );
+
+    const photoPicker = await surface.evaluate(`(() => {
+      const button = document.querySelector('[data-testid="photo-picker-btn"]');
+      const input = document.querySelector('#photo-input');
+      if (!button || !input) return { found: false };
+      const rect = button.getBoundingClientRect();
+      const label = button.querySelector('span');
+      return {
+        found: true,
+        height: Number(rect.height.toFixed(1)),
+        width: Number(rect.width.toFixed(1)),
+        scrollWidth: button.scrollWidth,
+        clientWidth: button.clientWidth,
+        inputHidden: input.hidden === true && input.getClientRects().length === 0,
+        text: label ? (label.innerText || '').trim() : ''
+      };
+    })()`);
+    const descriptionPlaceholder = await measurePlaceholderFits(surface, '#description-input');
+    const disclosureClosed = await surface.evaluate(`(() => {
+      const details = document.querySelector('.vg-public-details');
+      const summary = details ? details.querySelector('summary') : null;
+      if (!details || !summary) return { found: false };
+      const style = getComputedStyle(summary, '::after');
+      return {
+        found: true,
+        open: details.open,
+        content: style.content,
+        width: parseFloat(style.width) || 0,
+        borderRightWidth: parseFloat(style.borderRightWidth) || 0,
+        transform: style.transform
+      };
+    })()`);
+    const detailsOpened = await clickSelector(surface, '.vg-public-details summary');
+    const detailsOpen = await waitForCondition(surface, `document.querySelector('.vg-public-details')?.open === true`, 3000);
+    await sleep(250);
+    const disclosureOpened = await surface.evaluate(`(() => {
+      const details = document.querySelector('.vg-public-details');
+      const summary = details ? details.querySelector('summary') : null;
+      if (!details || !summary) return { found: false };
+      const style = getComputedStyle(summary, '::after');
+      return { found: true, open: details.open, transform: style.transform, summaryHeight: Number(summary.getBoundingClientRect().height.toFixed(1)) };
+    })()`);
+    const namePlaceholder = await measurePlaceholderFits(surface, '[data-testid="reporter-name-input"]');
+    assert(
+      `${viewport.id} · H-49-UI-04/05/06/07 formulario: selector de foto táctil, placeholders que caben y chevron visible en el resumen`,
+      photoPicker.found
+        && photoPicker.height >= 44
+        && photoPicker.scrollWidth <= photoPicker.clientWidth + 1
+        && photoPicker.inputHidden
+        && photoPicker.text.includes('Seleccionar foto')
+        && descriptionPlaceholder.found
+        && descriptionPlaceholder.fits
+        && disclosureClosed.found
+        && !disclosureClosed.open
+        && disclosureClosed.content !== 'none'
+        && disclosureClosed.width > 0
+        && disclosureClosed.borderRightWidth > 0
+        && detailsOpened
+        && detailsOpen
+        && disclosureOpened.found
+        && disclosureOpened.open
+        && disclosureOpened.transform !== disclosureClosed.transform
+        && disclosureOpened.summaryHeight >= 44
+        && namePlaceholder.found
+        && namePlaceholder.fits,
+      formatDetails({ photoPicker, descriptionPlaceholder, disclosureClosed, disclosureOpened, namePlaceholder })
+    );
     await assertSurfaceClean(surface, viewport, 'QR CAN_REPORT inicial');
     await assertNoJsErrors(surface, viewport, 'QR CAN_REPORT inicial');
 
@@ -1217,6 +1321,7 @@ async function runCanReportViewport(viewport) {
         homeSecondary: homeButtons[0] ? homeButtons[0].classList.contains('vg-btn-secondary') && !homeButtons[0].classList.contains('vg-btn-primary') : false,
         receiptBackground: receipt ? getComputedStyle(receipt).backgroundColor : '',
         receiptBorder: receipt ? getComputedStyle(receipt).borderTopColor : '',
+        receiptText: receipt ? (receipt.innerText || '').replace(/\\s+/g, ' ').trim() : '',
         text: (card.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 700)
       };
     })()`);
@@ -1230,7 +1335,8 @@ async function runCanReportViewport(viewport) {
         && confirmation.copyCount === 1
         && confirmation.copyText.includes('Copiar PIN')
         && confirmation.copyTestid === 'copy-pickup-pin-btn'
-        && confirmation.copyHeight >= 44,
+        && confirmation.copyHeight >= 44
+        && /2,50\s?€/.test(confirmation.receiptText),
       formatDetails(confirmation)
     );
     assert(
@@ -1297,6 +1403,18 @@ async function runQuarantineViewport(viewport) {
     const thermal = await measureElement(surface, '[data-testid="quarantine-thermal-risk-badge"]');
     const exit = await measureElement(surface, '[data-testid="quarantine-card"] button.vg-btn');
     const svgCount = await countSelector(surface, '[data-testid="quarantine-card"] svg');
+    const noWrap = await surface.evaluate(`(() => {
+      const ticket = document.querySelector('[data-testid="quarantine-ticket-code"]');
+      const title = document.querySelector('.qr-quarantine-title');
+      const lines = (el) => el ? el.getClientRects().length : 0;
+      const model = document.querySelector('[data-testid="quarantine-machine-model"]');
+      return {
+        ticketLines: lines(ticket),
+        modelLines: lines(model),
+        modelText: model ? (model.innerText || '').trim() : '',
+        title: title ? (title.textContent || '') : ''
+      };
+    })()`);
 
     assert(
       `${viewport.id} · Art. II cuarentena: carmesí de tokens en tarjeta, borde y título (contraste)`,
@@ -1321,6 +1439,15 @@ async function runQuarantineViewport(viewport) {
         && card.text.includes('#INC-2026-0091')
         && svgCount >= 4,
       formatDetails({ thermal, svgCount, text: card.text })
+    );
+    assert(
+      `${viewport.id} · H-49-UI-11 cuarentena: ticket y ficha en una línea y «HIGIÉNICO‑SANITARIO» sin partir`,
+      noWrap.ticketLines === 1
+        && noWrap.modelLines === 1
+        && noWrap.modelText.includes('Sanden Vendo G-Drink')
+        && noWrap.title.includes('HIGIÉNICO\u2011SANITARIO')
+        && !noWrap.title.includes('HIGIÉNICO-'),
+      formatDetails(noWrap)
     );
     assert(
       `${viewport.id} · K3 salida de cuarentena en vg-btn-secondary ≥ 44 px (no primaria ni carmesí)`,
@@ -1350,6 +1477,23 @@ async function runAuxStatesViewport(viewport) {
       const card = await measureElement(surface, '[data-testid="seasonal-pause-card"]');
       const exit = await measureElement(surface, '[data-testid="seasonal-pause-card"] button.vg-btn');
       const svgCount = await countSelector(surface, '[data-testid="seasonal-pause-card"] svg');
+      const pauseModel = await surface.evaluate(`(() => {
+        const code = document.querySelector('[data-testid="pause-machine-code"]');
+        const modelEl = document.querySelector('[data-testid="pause-machine-model"]');
+        if (!code || !modelEl) return { found: false };
+        return {
+          found: true,
+          codeLines: code.getClientRects().length,
+          lines: modelEl.getClientRects().length,
+          text: (modelEl.innerText || '').trim(),
+          boxHeight: Number(modelEl.getBoundingClientRect().height.toFixed(1))
+        };
+      })()`);
+      assert(
+        `${viewport.id} · H-49-UI-11 pausa: código y «Sanden Vendo G-Drink» completos, cada uno en una línea`,
+        pauseModel.found && pauseModel.codeLines === 1 && pauseModel.lines === 1 && pauseModel.text.includes('Sanden Vendo G-Drink'),
+        formatDetails(pauseModel)
+      );
       assert(
         `${viewport.id} · RF-03.3 pausa estacional en Azul Niebla de tokens y copy preservado`,
         card.found
@@ -1383,10 +1527,21 @@ async function runAuxStatesViewport(viewport) {
       const home = await measureElement(surface, '[data-testid="btn-inactive-home"]');
       const legacyCount = await countSelector(surface, '[data-testid="inactive-machine-card"] .fw-bold, [data-testid="inactive-machine-card"] .d-flex, [data-testid="inactive-machine-card"] .bg-light, [data-testid="inactive-machine-card"] .alert, [data-testid="inactive-machine-card"] .badge');
       const badge = await measureElement(surface, '[data-testid="inactive-machine-card"] .vg-badge--warning');
+      const chipParts = await surface.evaluate(`(() => {
+        const code = document.querySelector('[data-testid="inactive-machine-code"]');
+        const model = document.querySelector('[data-testid="inactive-machine-model"]');
+        if (!code || !model) return { found: false };
+        return {
+          found: true,
+          codeLines: code.getClientRects().length,
+          lines: model.getClientRects().length,
+          modelText: (model.innerText || '').trim()
+        };
+      })()`);
       assert(
         `${viewport.id} · RF-03.3 máquina inactiva con .vg-badge--warning, sin Bootstrap muerta y tel: primario`,
         card.found
-          && card.text.includes('Máquina Fuera de Servicio')
+          && card.text.includes('Máquina fuera de servicio')
           && card.text.includes('Inactiva')
           && card.text.includes('El formulario de averías está deshabilitado para esta máquina.')
           && badge.found
@@ -1396,8 +1551,12 @@ async function runAuxStatesViewport(viewport) {
           && tel.found
           && tel.className.includes('vg-btn-primary')
           && tel.text.includes('Llamar a asistencia (600111222)')
-          && tel.height >= 44,
-        formatDetails({ card, badge, tel, legacyCount })
+          && tel.height >= 44
+          && chipParts.found
+          && chipParts.codeLines === 1
+          && chipParts.lines === 1
+          && chipParts.modelText.includes('Fas Fast 1050'),
+        formatDetails({ card, badge, tel, legacyCount, chipParts })
       );
       assert(
         `${viewport.id} · máquina inactiva: salida goHome() vg-btn-secondary ≥ 44 px`,
@@ -1422,6 +1581,28 @@ async function runAuxStatesViewport(viewport) {
       await waitFor(surface, `document.querySelector('[data-testid="active-incident-panel"]') !== null`, `${viewport.id} · avería activa montada`, 6000);
       const tokens = await measureTokens(surface);
       const panel = await measureElement(surface, '[data-testid="active-incident-panel"]');
+      const activeChip = await surface.evaluate(`(() => {
+        const chip = document.querySelector('[data-testid="machine-locked-chip"]');
+        const items = [...document.querySelectorAll('[data-testid="active-incident-panel"] .qr-detail-item')];
+        const gaps = items.map((item) => {
+          const k = item.querySelector('.qr-detail-k');
+          const v = item.querySelector('.qr-detail-v');
+          if (!k || !v) return null;
+          return Number((v.getBoundingClientRect().left - k.getBoundingClientRect().right).toFixed(1));
+        });
+        return {
+          chipText: chip ? (chip.innerText || '').replace(/\\s+/g, ' ').trim() : '',
+          gaps
+        };
+      })()`);
+      assert(
+        `${viewport.id} · H-49-UI-02/13 avería activa: ficha con «Aviso abierto» y filas de detalle separadas ≥ 8 px`,
+        activeChip.chipText.includes('Aviso abierto')
+          && !activeChip.chipText.includes('Bloqueada en selección')
+          && activeChip.gaps.length >= 2
+          && activeChip.gaps.every((gap) => gap !== null && gap >= 8),
+        formatDetails(activeChip)
+      );
       const addButton = await measureElement(surface, '[data-testid="btn-add-comment"]');
       assert(
         `${viewport.id} · Q4 avería activa con «Aportar observación adicional» y sin datos técnicos privados`,
@@ -1471,6 +1652,15 @@ async function runAuxStatesViewport(viewport) {
       await waitFor(surface, `document.querySelector('[data-testid="warranty-panel"]') !== null`, `${viewport.id} · garantía 48 h montada`, 6000);
       const panel = await measureElement(surface, '[data-testid="warranty-panel"]');
       const action = await measureElement(surface, '[data-testid="warranty-panel"] button.vg-btn-warning');
+      const warrantyChip = await surface.evaluate(`(() => {
+        const chip = document.querySelector('[data-testid="machine-locked-chip"]');
+        return chip ? (chip.innerText || '').replace(/\\s+/g, ' ').trim() : '';
+      })()`);
+      assert(
+        `${viewport.id} · H-49-UI-13 garantía: la ficha indica «En garantía» y no «Bloqueada en selección»`,
+        warrantyChip.includes('En garantía') && !warrantyChip.includes('Bloqueada en selección'),
+        formatDetails({ warrantyChip })
+      );
       assert(
         `${viewport.id} · A2 garantía 48 h conserva vg-btn-warning como paso cauteloso`,
         panel.found
@@ -1497,10 +1687,14 @@ async function runAuxStatesViewport(viewport) {
       const card = await measureElement(surface, '[data-testid="load-error-card"]');
       const retry = await measureElement(surface, '[data-testid="load-error-card"] button.vg-btn-primary');
       const home = await measureElement(surface, '[data-testid="load-error-card"] button.vg-btn-secondary');
+      const desc = await measureElement(surface, '[data-testid="load-error-card"] .qr-error-desc');
       assert(
         `${viewport.id} · Q2 LOAD_ERROR muestra «No pudimos conectar con el servicio» con «Reintentar» primario y salida secundaria`,
         card.found
-          && card.text.includes('No pudimos conectar con el servicio')
+          && card.text.split('No pudimos conectar con el servicio').length === 2
+          && desc.found
+          && desc.text === 'Revisa tu conexión e inténtalo de nuevo.'
+          && retry.top - desc.bottom >= 12
           && retry.found
           && retry.height >= 44
           && retry.text.includes('Reintentar')
@@ -1526,15 +1720,27 @@ async function runAuxStatesViewport(viewport) {
       await waitFor(surface, `document.querySelector('[data-testid="not-found-card"]') !== null`, `${viewport.id} · NOT_FOUND montado`, 6000);
       const card = await measureElement(surface, '[data-testid="not-found-card"]');
       const home = await measureElement(surface, '[data-testid="not-found-card"] button.vg-btn-secondary');
+      const tel = await measureElement(surface, '[data-testid="not-found-card"] a[href^="tel:"]');
+      const detail = await measureElement(surface, '[data-testid="not-found-message"]');
+      const telHref = await surface.evaluate(`(() => document.querySelector('[data-testid="not-found-card"] a[href^="tel:"]')?.getAttribute('href') || '')()`);
       assert(
-        `${viewport.id} · RF-03.4 NOT_FOUND muestra el mensaje de cortesía y salida secundaria ≥ 44 px`,
+        `${viewport.id} · RF-03.4 NOT_FOUND: título sin repetir, tel: de la sede (H-49-UI-01), mensaje de cortesía y salida secundaria ≥ 44 px`,
         card.found
-          && card.text.includes('Máquina No Identificada')
+          && card.text.includes('Máquina no identificada')
+          && !card.text.includes('Máquina No Identificada')
+          && detail.found
+          && detail.text.startsWith('Temporalmente fuera de servicio.')
+          && !detail.text.includes('Máquina no identificada')
+          && tel.found
+          && tel.height >= 44
+          && tel.className.includes('vg-btn-primary')
+          && tel.text.includes('600111222')
+          && telHref === 'tel:600111222'
           && home.found
           && home.height >= 44
           && home.className.includes('vg-btn-secondary')
           && home.text.includes('Ir a la portada de VendGuard'),
-        formatDetails({ card, home })
+        formatDetails({ card, detail, tel, telHref, home })
       );
       await assertSurfaceClean(surface, viewport, 'NOT_FOUND');
       await assertNoJsErrors(surface, viewport, 'NOT_FOUND');
@@ -1668,6 +1874,33 @@ async function runTrackingPinViewport(viewport) {
     );
 
     await assertPinCopyFeedback(surface, viewport, '[data-testid="copy-pickup-pin"]', '[data-testid="pickup-pin-card"] [role="status"]', 'Tracking PIN');
+
+    const summaryLayout = await surface.evaluate(`(() => {
+      const card = document.querySelector('[data-testid="tracking-summary-card"]');
+      const badge = document.querySelector('[data-testid="tracking-status-badge"]');
+      const amount = card ? card.querySelector('strong') : null;
+      if (!card || !badge || !amount) return { found: false };
+      const cardRect = card.getBoundingClientRect();
+      const badgeRect = badge.getBoundingClientRect();
+      const amountRect = amount.getBoundingClientRect();
+      const productSpans = [...card.querySelectorAll('span')].filter((el) => (el.innerText || '').includes('Producto:'));
+      const product = productSpans.find((el) => el.querySelector('svg')) || null;
+      return {
+        found: true,
+        cardWidth: Number(cardRect.width.toFixed(1)),
+        badgeWidth: Number(badgeRect.width.toFixed(1)),
+        amountBelow: amountRect.top >= badgeRect.bottom,
+        productIcon: product ? product.querySelectorAll('svg').length : 0
+      };
+    })()`);
+    assert(
+      `${viewport.id} · H-49-UI-12 resumen apilado (chip compacto, importe bajo el título) y «Producto:» con VgIcon`,
+      summaryLayout.found
+        && summaryLayout.badgeWidth < summaryLayout.cardWidth - 60
+        && summaryLayout.amountBelow
+        && summaryLayout.productIcon >= 1,
+      formatDetails(summaryLayout)
+    );
     await assertTabular(surface, viewport, [
       '[data-testid="tracking-pickup-pin"]',
       '[data-testid="tracking-summary-card"] > div:first-child > strong'
@@ -1937,25 +2170,56 @@ async function runTrackingPendingAndErrorViewport(viewport) {
     }
   }
 
-  // Error fatal de enlace (sin refund)
+  // Error definitivo de enlace (404): sin refund, salida única a portada
   {
     const surface = await openSurface(viewport, '/harness.html?track=token-error');
     try {
-      await waitFor(surface, `document.querySelector('[data-testid="tracking-error-card"]') !== null`, `${viewport.id} · Tracking error fatal montado`, 6000);
+      await waitFor(surface, `document.querySelector('[data-testid="tracking-error-card"]') !== null`, `${viewport.id} · Tracking error definitivo montado`, 6000);
       const card = await measureElement(surface, '[data-testid="tracking-error-card"]');
-      const retry = await measureElement(surface, '[data-testid="tracking-error-card"] button.vg-btn-primary');
+      const home = await measureElement(surface, '[data-testid="tracking-error-card"] a.vg-btn-primary');
+      const retryCount = await countSelector(surface, '[data-testid="tracking-error-card"] button');
       assert(
-        `${viewport.id} · Tracking enlace inválido: tarjeta de error con «Volver a intentar» primario ≥ 44 px`,
+        `${viewport.id} · Tracking enlace inválido (404): tarjeta con salida primaria a portada ≥ 44 px y sin reintento (H-49-UI-10)`,
         card.found
           && card.text.includes('No se ha podido cargar el seguimiento')
           && card.text.includes('No hemos encontrado ninguna solicitud con este enlace')
+          && home.found
+          && home.height >= 44
+          && home.className.includes('vg-btn-primary')
+          && home.text.includes('Ir a la portada de VendGuard')
+          && retryCount === 0,
+        formatDetails({ card, home, retryCount })
+      );
+      await assertSurfaceClean(surface, viewport, 'Tracking error definitivo');
+      await assertNoJsErrors(surface, viewport, 'Tracking error definitivo');
+    } finally {
+      await surface.close();
+    }
+  }
+
+  // Error transitorio de enlace (503): reintento primario y salida secundaria
+  {
+    const surface = await openSurface(viewport, '/harness.html?track=token-error-transient');
+    try {
+      await waitFor(surface, `document.querySelector('[data-testid="tracking-error-card"]') !== null`, `${viewport.id} · Tracking error transitorio montado`, 6000);
+      const card = await measureElement(surface, '[data-testid="tracking-error-card"]');
+      const retry = await measureElement(surface, '[data-testid="tracking-error-card"] button.vg-btn-primary');
+      const home = await measureElement(surface, '[data-testid="tracking-error-card"] a.vg-btn-secondary');
+      assert(
+        `${viewport.id} · Tracking error transitorio (503): «Volver a intentar» primario y salida secundaria (H-49-UI-10)`,
+        card.found
           && retry.found
           && retry.height >= 44
-          && retry.className.includes('vg-btn-primary'),
-        formatDetails({ card, retry })
+          && retry.text.includes('Volver a intentar')
+          && retry.className.includes('vg-btn-primary')
+          && home.found
+          && home.height >= 44
+          && home.className.includes('vg-btn-secondary')
+          && home.text.includes('Ir a la portada de VendGuard'),
+        formatDetails({ card, retry, home })
       );
-      await assertSurfaceClean(surface, viewport, 'Tracking error fatal');
-      await assertNoJsErrors(surface, viewport, 'Tracking error fatal');
+      await assertSurfaceClean(surface, viewport, 'Tracking error transitorio');
+      await assertNoJsErrors(surface, viewport, 'Tracking error transitorio');
     } finally {
       await surface.close();
     }

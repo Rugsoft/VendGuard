@@ -164,6 +164,23 @@ class QrScanService
     }
 
     /**
+     * Teléfono público de asistencia de una sede para la pantalla de máquina no identificada
+     * (EARS-03.4). Devuelve null si no llega código de sede o la sede no tiene teléfono.
+     */
+    public function contactPhoneForSite(?string $siteCode): ?string
+    {
+        $cleanSiteCode = $siteCode !== null ? strtoupper(trim($siteCode)) : '';
+        if ($cleanSiteCode === '') {
+            return null;
+        }
+
+        $location = $this->locationRepo->findBySiteCode($cleanSiteCode);
+        $phone = $location !== null ? trim((string) $location->getContactPhone()) : '';
+
+        return $phone !== '' ? $phone : null;
+    }
+
+    /**
      * Construye la respuesta para máquinas inactivas o retiradas del parque (RF-04, EARS 2.12).
      */
     private function buildInactiveMachineResponse(Machine $machine, ?Location $location): array
