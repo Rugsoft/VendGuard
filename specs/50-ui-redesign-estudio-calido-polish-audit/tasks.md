@@ -2,7 +2,7 @@
 
 **Módulo:** `50-ui-redesign-estudio-calido-polish-audit` (Oleada 6 · Deuda Hex Cero, Accesibilidad Transversal WCAG 2.1 AA y Auditoría Final)  
 **Versión:** 1.1 (Alineado con `spec.md` v1.1, `plan.md` v1.1 y contrato técnico v1.1: `D1`–`D6`, `C1`–`C6`, `QA-1`–`QA-12`)  
-**Estado:** v1.1 · Puerta SDD Fase 2 superada (2026-12-22) · Pendiente de ejecución (`0/7` tareas)  
+**Estado:** v1.1 · Puerta SDD Fase 2 superada (2026-12-22) · En ejecución (`1/7` tareas completadas)  
 **Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG 2.1 AA y Cero Emojis  
 **Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)  
 
@@ -22,7 +22,7 @@ flowchart LR
 
 | Tarea | Bloque | Descripción Resumida | Estado |
 | :--- | :---: | :--- | :---: |
-| **`T-M50-01`** | B1 | `public/sw.js` (`v49` → `v50`) + las 10 suites SW congeladas (`QA-1`) | ⏳ Pendiente |
+| **`T-M50-01`** | B1 | `public/sw.js` (`v49` → `v50`) + las 10 suites SW congeladas (`QA-1`) | ✅ Completada |
 | **`T-M50-02`** | B1 | Deuda cromática cero CSS (`124 → 0` hex fuera de `:root`, `--color-text-inverse`), borde `.form-control`/`.form-select` `>= 3:1`, `:focus-visible` global, `prefers-reduced-motion` consolidado, `16px`/`44px` móvil Login/perfil, `.vg-profile-tab-btn`, `@media print` `body` blanco + `WcagContrastTest.mjs` Grupo 9 | ⏳ Pendiente |
 | **`T-M50-03`** | B1 | Poda segura de CSS muerto (`design-tokens.css` y `styles.css`, `C3`/`QA-4`), `DEFAULT_ZONE_COLOR` `#2560ff → #3e5673` (`QA-2`), y fallback carmesí en `public/index.html` | ⏳ Pendiente |
 | **`T-M50-04`** | B2 | Emojis compartidos a cero (`ConnectionStateBanner.js` con `<VgIcon>`, `OfflineStorage.js` sin glifos) + limpieza de `app.js` (único `<main>` en L402, `.vg-profile-tab-btn`, flash toast accesible con `.vg-btn-close`) | ⏳ Pendiente |
@@ -34,7 +34,7 @@ flowchart LR
 
 ## Detalle de Tareas
 
-- [ ] **T-M50-01 · Service Worker `public/sw.js` (`v49` → `v50`) y 10 suites congeladas de versión SW**
+- [x] **T-M50-01 · Service Worker `public/sw.js` (`v49` → `v50`) y 10 suites congeladas de versión SW**
   - **Requisitos:** `RF-05.1`, `D6`, `QA-1`.
   - **Ficheros:**
     - Modificar: `public/sw.js`.
@@ -46,6 +46,7 @@ flowchart LR
   - **Comando de verificación:**
     `node --test tests/unit/OfflinePwaAssetsAndUiGuardTest.mjs tests/unit/eva_dts_offline_queue.test.mjs tests/unit/N8nChatScopeTest.mjs tests/unit/usage_wear_offline_queue.test.mjs tests/frontend/batch_recall_modals.test.mjs tests/frontend/coordinator_product_loading_tab.test.mjs tests/frontend/restocker_route_view.test.mjs tests/frontend/restocking_bi_tab.test.mjs tests/frontend/site_service_history_tab.test.mjs tests/frontend/unit_economics_bi_tab.test.mjs`
   - **Riesgo estimado:** Bajo (`Risk: none` — bump de versión SW alineado en todas las suites).
+  - **Cierre (2026-12-22):** RED observado antes de editar producción: comando oficial `node --test` exit `1` con las 10 suites SW en fallo al exigir `'vendguard-app-shell-v50'` frente a `public/sw.js` aún en `v49` (`OfflinePwaAssetsAndUiGuardTest`, `eva_dts_offline_queue`, `N8nChatScopeTest`, `usage_wear_offline_queue`, `batch_recall_modals`, `coordinator_product_loading_tab`, `restocker_route_view` ×2, `restocking_bi_tab`, `site_service_history_tab`, `unit_economics_bi_tab`). GREEN: `public/sw.js` (L25) eleva `CACHE_NAME` a `'vendguard-app-shell-v50'` y el comando oficial pasa `10/10` suites en verde (exit `0`): `25/25` (`batch_recall_modals`), `82` (`coordinator_product_loading_tab`), `408/408` (`restocker_route_view`), `58` (`restocking_bi_tab`), `38` (`site_service_history_tab`), `52` (`unit_economics_bi_tab`), `26/26` (`eva_dts_offline_queue`) y `29/29` (`usage_wear_offline_queue`). Evidencia: `node --check` limpio en `public/sw.js` y las 10 suites (`11/11`); `git diff --check` limpio; guardas transversales (`LegacyButtonPaletteRetirementTest.mjs`, `FrontendTemplateCompileTest.mjs`, `WcagContrastTest.mjs`, `DesignTokenDebtRatchetTest.mjs`) en verde (exit `0`); `0` referencias residuales a `vendguard-app-shell-v49` en `public/` y `tests/`; `0` cambios en `src/`, `database/`, `VgIcon.js`, `ConnectionStateBanner.js`, hojas A4 y `constitution.md`; `0` ficheros PHP modificados. **Risk:** none.
 
 - [ ] **T-M50-02 · Deuda cromática cero CSS, WCAG 1.4.11, `:focus-visible`, `prefers-reduced-motion`, móvil y `@media print`**
   - **Requisitos:** `RF-01.1`, `RF-02.1`, `RF-02.5`, `RF-02.6`, `RF-03.1`, `RF-03.2`, `RF-04.4`, `RF-05.2`, `D1`–`D3`, `D5`, `C4`, `C6`, `QA-5`, `QA-10`.
