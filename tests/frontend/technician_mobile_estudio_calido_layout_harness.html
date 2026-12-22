@@ -511,7 +511,7 @@
     window.__harnessState = { initialized: false, error: null };
 
     try {
-      await import('/assets/js/App.js');
+      await import('/assets/js/app.js');
       const deadline = Date.now() + 10000;
       while (Date.now() < deadline && document.querySelector('.vg-tech-shell') === null) {
         await wait(50);

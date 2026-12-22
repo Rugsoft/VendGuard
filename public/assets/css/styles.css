@@ -5786,6 +5786,12 @@ input[type="date"].audit-filter-control {
   }
 }
 
+/* M50 · T-M50-07: tamaño de escritorio de los campos de acceso de Sede; la regla móvil de 16px prevalece al vivir en la hoja. */
+#site-code-input,
+#access-code-input {
+  font-size: 15px;
+}
+
 /* M50 · D3/RF-03.1–03.2: ergonomía táctil móvil (16px y 44px) en login de sede y selector de perfil. */
 @media (max-width: 767px) {
   #site-code-input,

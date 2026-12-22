@@ -496,7 +496,7 @@ export const LocationPortalView = {
               class="vg-input"
               placeholder="Ej: SEDE-BCN-01"
               autocapitalize="characters"
-              style="text-transform: uppercase; font-family: monospace; font-size: 15px; font-weight: 600; letter-spacing: 0.05em; font-variant-numeric: tabular-nums;"
+              style="text-transform: uppercase; font-family: monospace; font-weight: 600; letter-spacing: 0.05em; font-variant-numeric: tabular-nums;"
               :disabled="isLoggingIn"
               required
             />
@@ -515,7 +515,7 @@ export const LocationPortalView = {
               placeholder="Ej: K7M4P-2QX9R"
               autocapitalize="characters"
               autocomplete="off"
-              style="text-transform: uppercase; font-family: monospace; font-size: 15px; font-weight: 600; letter-spacing: 0.05em; font-variant-numeric: tabular-nums;"
+              style="text-transform: uppercase; font-family: monospace; font-weight: 600; letter-spacing: 0.05em; font-variant-numeric: tabular-nums;"
               :disabled="isLoggingIn"
               required
             />
@@ -634,6 +634,8 @@ export const LocationPortalView = {
 
         <!-- TAB 1: Machines & Incidents View -->
         <div v-if="activePortalTab === 'machines'">
+          <!-- M50 · T-M50-07: encabezado de sección accesible que cierra el salto h1 → h3 de MachineCard. -->
+          <h2 class="sr-only">Máquinas e Incidencias</h2>
           <!-- Aviso persistente de valoraciones pendientes (RF-05.2, R3) -->
           <div
             v-if="surveyNotice"

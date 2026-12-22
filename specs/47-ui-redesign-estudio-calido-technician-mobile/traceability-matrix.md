@@ -5,7 +5,7 @@
 **Fecha de cierre:** 2026-12-18 · **Estado:** 10/10 tareas cerradas (`T-M47-01` .. `T-M47-10`)<br>
 **Especificación:** [`spec.md`](./spec.md) v1.2 · [`plan.md`](./plan.md) v1.2 · [`tasks.md`](./tasks.md) v1.2 · [`contrato técnico`](../technical/ui_redesign_estudio_calido_technician_mobile_contract.md) v1.2 · [ODD tracker](../../odd/tasks/ui-redesign-estudio-calido-technician-mobile.md)
 
-batería global: 502 suites · 20.816 aserciones
+batería global: 503 suites · 20.865 aserciones
 
 ## 1. Evidencia global de cierre (`T-M47-10`, 2026-12-18; actualizado 2026-12-19)
 
