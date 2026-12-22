@@ -1,0 +1,143 @@
+# Plan de Tareas de Implementación (`tasks.md`): Consolidación «Estudio Cálido», Deuda Hex Cero y Auditoría Final (`50-ui-redesign-estudio-calido-polish-audit`)
+
+**Módulo:** `50-ui-redesign-estudio-calido-polish-audit` (Oleada 6 · Deuda Hex Cero, Accesibilidad Transversal WCAG 2.1 AA y Auditoría Final)  
+**Versión:** 1.1 (Alineado con `spec.md` v1.1, `plan.md` v1.1 y contrato técnico v1.1: `D1`–`D6`, `C1`–`C6`, `QA-1`–`QA-12`)  
+**Estado:** v1.1 · Puerta SDD Fase 2 superada (2026-12-22) · Pendiente de ejecución (`0/7` tareas)  
+**Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG 2.1 AA y Cero Emojis  
+**Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)  
+
+---
+
+## Resumen de Fases y Grafo de Dependencias
+
+```mermaid
+flowchart LR
+    T1["T-M50-01: sw.js (v50)\n+ 10 suites SW"] --> T2["T-M50-02: CSS tokens,\n0 hex, WCAG, print"]
+    T2 --> T3["T-M50-03: Poda CSS,\nZonas #3e5673, index.html"]
+    T3 --> T4["T-M50-04: Banner, Offline,\ncáscara app.js"]
+    T4 --> T5["T-M50-05: aria-label,\nh1 y MachineCard h3"]
+    T5 --> T6["T-M50-06: GlobalEmojiGuard,\nRatchet, docs cierre"]
+    T6 --> T7["T-M50-07: Chromium 7 vistas,\nrun_all, DocMetrics, matriz"]
+```
+
+| Tarea | Bloque | Descripción Resumida | Estado |
+| :--- | :---: | :--- | :---: |
+| **`T-M50-01`** | B1 | `public/sw.js` (`v49` → `v50`) + las 10 suites SW congeladas (`QA-1`) | ⏳ Pendiente |
+| **`T-M50-02`** | B1 | Deuda cromática cero CSS (`124 → 0` hex fuera de `:root`, `--color-text-inverse`), borde `.form-control`/`.form-select` `>= 3:1`, `:focus-visible` global, `prefers-reduced-motion` consolidado, `16px`/`44px` móvil Login/perfil, `.vg-profile-tab-btn`, `@media print` `body` blanco + `WcagContrastTest.mjs` Grupo 9 | ⏳ Pendiente |
+| **`T-M50-03`** | B1 | Poda segura de CSS muerto (`design-tokens.css` y `styles.css`, `C3`/`QA-4`), `DEFAULT_ZONE_COLOR` `#2560ff → #3e5673` (`QA-2`), y fallback carmesí en `public/index.html` | ⏳ Pendiente |
+| **`T-M50-04`** | B2 | Emojis compartidos a cero (`ConnectionStateBanner.js` con `<VgIcon>`, `OfflineStorage.js` sin glifos) + limpieza de `app.js` (único `<main>` en L402, `.vg-profile-tab-btn`, flash toast accesible con `.vg-btn-close`) | ⏳ Pendiente |
+| **`T-M50-05`** | B2 | Semántica WCAG en vistas: `aria-label` en 3 filtros de `CoordinatorDashboardView.js` y buscador de `CoordinatorFleetTab.js`, `<h1>` por superficie y fin de `h2 → h4` (`LocationPortalView.js` + `MachineCard.js`, `TechnicianRouteView.js`, `QrReportView.js`, `PublicRefundTrackingView.js`) | ⏳ Pendiente |
+| **`T-M50-06`** | B3 | Nueva guarda `GlobalUiZeroEmojiGuardTest.mjs`, endurecimiento `DesignTokenDebtRatchetTest.mjs` (JS + CSS + HTML), sincronía `auditoria_arquitectura_triage.md` §6 (`QA-8`) y cierre Oleada 6 en `docs/design.md` + `docs/roadmap_rediseno_estudio_calido.md` | ⏳ Pendiente |
+| **`T-M50-07`** | B3 | Portabilidad `/assets/js/app.js` en 3 arneses (`QA-12`), nueva suite transversal Chromium `EstudioCalidoFinalAuditBrowserTest.php` (7 superficies × 2 viewports, `Tab`, `reduced-motion`, `@media print`), `php tests/run_all.php`, `NewEngineChannelDocumentationTest.php` (`110 → 111`), `DocMetricsGuard` y `traceability-matrix.md` | ⏳ Pendiente |
+
+---
+
+## Detalle de Tareas
+
+- [ ] **T-M50-01 · Service Worker `public/sw.js` (`v49` → `v50`) y 10 suites congeladas de versión SW**
+  - **Requisitos:** `RF-05.1`, `D6`, `QA-1`.
+  - **Ficheros:**
+    - Modificar: `public/sw.js`.
+    - Test (modificar): `tests/unit/OfflinePwaAssetsAndUiGuardTest.mjs`, `tests/unit/eva_dts_offline_queue.test.mjs`, `tests/unit/N8nChatScopeTest.mjs`, `tests/unit/usage_wear_offline_queue.test.mjs`, `tests/frontend/batch_recall_modals.test.mjs`, `tests/frontend/coordinator_product_loading_tab.test.mjs`, `tests/frontend/restocker_route_view.test.mjs`, `tests/frontend/restocking_bi_tab.test.mjs`, `tests/frontend/site_service_history_tab.test.mjs`, `tests/frontend/unit_economics_bi_tab.test.mjs`.
+  - **Interfaces / Contratos:** `CACHE_NAME` pasa de `'vendguard-app-shell-v49'` a `'vendguard-app-shell-v50'`.
+  - **TDD (RED → GREEN):**
+    - RED: actualizar a `v50` las 10 suites y observar fallo con `public/sw.js` aún en `v49`.
+    - GREEN: subir `CACHE_NAME` en `public/sw.js` a `'vendguard-app-shell-v50'`.
+  - **Comando de verificación:**
+    `node --test tests/unit/OfflinePwaAssetsAndUiGuardTest.mjs tests/unit/eva_dts_offline_queue.test.mjs tests/unit/N8nChatScopeTest.mjs tests/unit/usage_wear_offline_queue.test.mjs tests/frontend/batch_recall_modals.test.mjs tests/frontend/coordinator_product_loading_tab.test.mjs tests/frontend/restocker_route_view.test.mjs tests/frontend/restocking_bi_tab.test.mjs tests/frontend/site_service_history_tab.test.mjs tests/frontend/unit_economics_bi_tab.test.mjs`
+  - **Riesgo estimado:** Bajo (`Risk: none` — bump de versión SW alineado en todas las suites).
+
+- [ ] **T-M50-02 · Deuda cromática cero CSS, WCAG 1.4.11, `:focus-visible`, `prefers-reduced-motion`, móvil y `@media print`**
+  - **Requisitos:** `RF-01.1`, `RF-02.1`, `RF-02.5`, `RF-02.6`, `RF-03.1`, `RF-03.2`, `RF-04.4`, `RF-05.2`, `D1`–`D3`, `D5`, `C4`, `C6`, `QA-5`, `QA-10`.
+  - **Ficheros:**
+    - Modificar: `public/assets/css/design-tokens.css`, `public/assets/css/styles.css`.
+    - Test (modificar / verificar): `tests/unit/WcagContrastTest.mjs` (Grupo 9), `tests/unit/DesignTokensTest.php`, `tests/unit/LegacyButtonPaletteRetirementTest.mjs`.
+  - **Interfaces / Contratos:**
+    - `--color-text-inverse: #ffffff` en `:root`.
+    - Re-mapear los `124` hex fuera de `:root` en `design-tokens.css` (§8–§12) a `var(--color-*)` y limpiar fallbacks hex redundantes.
+    - Borde `var(--color-ink-muted)` (`>= 3:1`) en `.form-control` / `.form-select`.
+    - Regla global `:focus-visible` (`outline: 2px solid var(--color-primary); outline-offset: 2px;`).
+    - Consolidar `@media (prefers-reduced-motion: reduce)` cubriendo `.spinner-border`, modales, drawers, skeletons y transiciones globales sin ocultar estados.
+    - En `styles.css`: `.vg-profile-tab-btn` (sin prefijo `.btn*`), `@media (max-width: 767px)` `16px`/`44px` en `#site-code-input`, `#access-code-input`, `.vg-profile-tabs__select`, y `@media print { body { background: var(--color-surface-card) !important; } }`.
+    - No tocar `qr-print.css`, `metrics-print.css` ni `service-sheet.css`.
+  - **TDD (RED → GREEN):**
+    - RED: añadir Grupo 9 en `WcagContrastTest.mjs` (borde `.form-control`/`.form-select` `>= 3:1` + presencia de `:focus-visible`) y aserciones en `DesignTokensTest.php`; observar fallo.
+    - GREEN: aplicar cambios en `design-tokens.css` y `styles.css`.
+  - **Comando de verificación:**
+    `node --test tests/unit/WcagContrastTest.mjs tests/unit/LegacyButtonPaletteRetirementTest.mjs; php tests/unit/DesignTokensTest.php`
+  - **Riesgo estimado:** Alto (`Risk: item 3` — hojas compartidas por toda la aplicación).
+
+- [ ] **T-M50-03 · Poda segura de CSS muerto, `DEFAULT_ZONE_COLOR` (`#3e5673`) y fallback de `public/index.html`**
+  - **Requisitos:** `RF-01.2`, `RF-01.3`, `RF-04.5`, `D1`, `D5`, `C1`, `C3`, `QA-2`, `QA-4`.
+  - **Ficheros:**
+    - Modificar: `public/assets/css/design-tokens.css`, `public/assets/css/styles.css`, `public/assets/js/components/OperationalZoneManagementTab.js`, `public/index.html`.
+    - Test (modificar / verificar): `tests/unit/OperationalZoneManagementTabTest.mjs`, `tests/unit/DesignTokensTest.php`, `tests/unit/LegacyButtonPaletteRetirementTest.mjs`.
+  - **Interfaces / Contratos:**
+    - Podar exclusivamente clases/custom properties muertas confirmadas tras re-check contra `:class` dinámicos, comentarios activos y tests (preservando `.qr-card`/`.qr-card-center`/`.qr-spinner`, `vg-public-timeline__node--*`, las 6 clases usadas solo por tests y todos los tokens de `DesignTokensTest.php`).
+    - `export const DEFAULT_ZONE_COLOR = '#3e5673';` en `OperationalZoneManagementTab.js` (L61).
+    - Fallback de error en `public/index.html` (L39–L41) usando `#fceceb`, `#c95b54`, `#8c2d27`, `#f2efe9`.
+  - **TDD (RED → GREEN):**
+    - RED: actualizar `OperationalZoneManagementTabTest.mjs` L324 (y aserciones ligadas al valor por defecto de alta) a `'#3e5673'`; observar fallo.
+    - GREEN: actualizar `OperationalZoneManagementTab.js`, `public/index.html` y podar CSS muerto verificado.
+  - **Comando de verificación:**
+    `node --test tests/unit/OperationalZoneManagementTabTest.mjs tests/unit/LegacyButtonPaletteRetirementTest.mjs; php tests/unit/DesignTokensTest.php`
+  - **Riesgo estimado:** Alto (`Risk: item 3` — poda de hojas globales y contrato `DEFAULT_ZONE_COLOR`).
+
+- [ ] **T-M50-04 · Cero emojis en código compartido y limpieza de cáscara `app.js`**
+  - **Requisitos:** `RF-02.3`, `RF-04.1`, `RF-04.2`, `RF-04.4`, `D2`, `D4`, `D5`, `C2`, `C5`, `QA-3`, `QA-5`, `QA-6`, `QA-9`.
+  - **Ficheros:**
+    - Modificar: `public/assets/js/components/ConnectionStateBanner.js`, `public/assets/js/utils/OfflineStorage.js`, `public/assets/js/app.js`.
+    - Test (modificar / verificar): `tests/unit/ConnectionStateBannerTest.mjs`, `tests/unit/OfflineStorageAndSyncManagerTest.mjs`, `tests/unit/MobileShellLayoutGuardTest.mjs`, `tests/unit/FrontendTemplateCompileTest.mjs`.
+  - **Interfaces / Contratos:**
+    - `ConnectionStateBanner.js`: importar `VgIcon`, reemplazar `stateIcon` (`⚠️`/`✅`) por `stateIconName` (`'alert-triangle'`/`'check-circle'`) con `<VgIcon aria-hidden="true" />`, preservando `CONNECTION_STATUS_EVENT`, regiones vivas y `pointer-events: none` en `idle`.
+    - `OfflineStorage.js`: retirar `⚠️ ` y `🔒 ` de L267 y L270 conservando mensaje y umbrales.
+    - `app.js`: (a) 4 botones de perfil con `vg-profile-tab-btn` sin estilos inline; (b) flash toast con `:role="flashMessage.type === 'error' ? 'alert' : 'status'"` y `.vg-btn-close`; (c) contenedor L402 `<component :is="(currentView === 'qr' || currentView === 'tracking') ? 'div' : 'main'" ...>` preservando `<main class="vg-public-main">` en vistas públicas.
+  - **TDD (RED → GREEN):**
+    - RED: añadir aserciones en `ConnectionStateBannerTest.mjs` (uso de `VgIcon`, 0 emojis), `OfflineStorageAndSyncManagerTest.mjs` (0 emojis) y `MobileShellLayoutGuardTest.mjs` (`.vg-profile-tab-btn` y único `<main>`); observar fallo.
+    - GREEN: implementar cambios en los 3 archivos.
+  - **Comando de verificación:**
+    `node --test tests/unit/ConnectionStateBannerTest.mjs tests/unit/OfflineStorageAndSyncManagerTest.mjs tests/unit/MobileShellLayoutGuardTest.mjs tests/unit/FrontendTemplateCompileTest.mjs`
+  - **Riesgo estimado:** Alto (`Risk: item 2, item 3` — raíz global `app.js` y banner de red compartido por las 5 vistas).
+
+- [ ] **T-M50-05 · Semántica WCAG en vistas: `aria-label` en filtros, `<h1>` por superficie y fin de `h2 → h4`**
+  - **Requisitos:** `RF-02.2`, `RF-02.4`, `D2`, `QA-3`, `QA-7`.
+  - **Ficheros:**
+    - Modificar: `public/assets/js/views/CoordinatorDashboardView.js`, `public/assets/js/components/CoordinatorFleetTab.js`, `public/assets/js/views/LocationPortalView.js`, `public/assets/js/components/MachineCard.js`, `public/assets/js/views/TechnicianRouteView.js`, `public/assets/js/views/QrReportView.js`, `public/assets/js/views/PublicRefundTrackingView.js`.
+    - Test (verificar / actualizar si aplica): `tests/unit/CoordinatorLoginShellGuardTest.mjs`, `tests/unit/CoordinatorTriageLayoutGuardTest.mjs`, `tests/unit/CoordinatorFleetTabTest.mjs`, `tests/unit/LocationPortalViewTest.mjs`, `tests/unit/TechnicianRouteViewTest.mjs`, `tests/unit/QrReportViewTest.mjs`, `tests/unit/PublicRefundTrackingViewTest.mjs`, `tests/integration/UnitEconomicsBiConstitutionalTest.php` (huella SHA-256 de `QrReportView.js`).
+  - **Interfaces / Contratos:**
+    - `aria-label` en los 3 `<select>` de filtro de `CoordinatorDashboardView.js` (L2952, L2967, L2979) y en el buscador de `CoordinatorFleetTab.js` (L248).
+    - `<h1>` semántico visible en Login, Portal de Sede, Técnico, QR (`CONFIRMATION`, `LOAD_ERROR`, `NOT_FOUND`, `CAN_REPORT`) y Tracking activo, conservando tamaño/peso visual actual.
+    - `MachineCard.js` (L275): `<h4>` → `<h3>` (sin salto `h2 → h4`).
+  - **TDD (RED → GREEN):**
+    - RED: verificar fallos de `aria-label` / `<h1>` / salto `h2 → h4` antes del ajuste.
+    - GREEN: aplicar cambios semánticos mínimos y actualizar huella congelada de `QrReportView.js` si cambia.
+  - **Comando de verificación:**
+    `node --test tests/unit/CoordinatorLoginShellGuardTest.mjs tests/unit/CoordinatorTriageLayoutGuardTest.mjs tests/unit/CoordinatorFleetTabTest.mjs tests/unit/LocationPortalViewTest.mjs tests/unit/TechnicianRouteViewTest.mjs tests/unit/QrReportViewTest.mjs tests/unit/PublicRefundTrackingViewTest.mjs tests/unit/FrontendTemplateCompileTest.mjs; php tests/integration/UnitEconomicsBiConstitutionalTest.php`
+  - **Riesgo estimado:** Medio (`Risk: item 3` — contratos de vistas y huella congelada de `QrReportView.js`).
+
+- [ ] **T-M50-06 · Guarda `GlobalUiZeroEmojiGuardTest.mjs`, trinquete extendido y cierre documental**
+  - **Requisitos:** `RF-01.4`, `RF-04.3`, `RF-05.4`, `D1`, `D4`, `D6`, `QA-8`.
+  - **Ficheros:**
+    - Crear: `tests/unit/GlobalUiZeroEmojiGuardTest.mjs`.
+    - Modificar: `tests/unit/DesignTokenDebtRatchetTest.mjs`, `specs/technical/auditoria_arquitectura_triage.md` (§6), `docs/design.md`, `docs/roadmap_rediseno_estudio_calido.md`.
+  - **Interfaces / Contratos:**
+    - `GlobalUiZeroEmojiGuardTest.mjs` escanea `app.js`, `views/*.js`, `components/*.js` (excluyendo `vendor/`) y `utils/OfflineStorage.js` verificando `0` emojis UI (excluyendo `©` legal).
+    - `DesignTokenDebtRatchetTest.mjs` exige JS `<= 1` (solo `DEFAULT_ZONE_COLOR = '#3e5673'`), `0` hex fuera de `:root` en `design-tokens.css` y `styles.css`, y ausencia de rojos Tailwind en `public/index.html`, sincronizado con `auditoria_arquitectura_triage.md` §6.
+    - `docs/design.md` y `docs/roadmap_rediseno_estudio_calido.md` documentan cierre Oleada 6 (M50).
+  - **TDD (RED → GREEN):**
+    - Ejecutar las guardas nuevas/extendidas sobre el estado ya saneado y confirmar que detectan inyecciones sintéticas (auto-test interno).
+  - **Comando de verificación:**
+    `node --test tests/unit/GlobalUiZeroEmojiGuardTest.mjs tests/unit/DesignTokenDebtRatchetTest.mjs tests/unit/PublicViewsZeroEmojiGuardTest.mjs tests/unit/RestockerMobileZeroEmojiGuardTest.mjs tests/unit/TechnicianMobileZeroEmojiGuardTest.mjs tests/unit/LocationPortalZeroEmojiGuardTest.mjs tests/unit/CoordinatorZeroEmojiGuardTest.mjs`
+  - **Riesgo estimado:** Bajo (`Risk: none` — guardas y documentación).
+
+- [ ] **T-M50-07 · Portabilidad arneses, auditoría final Chromium (7 superficies), `run_all`, `DocMetricsGuard` y matriz**
+  - **Requisitos:** `RF-05.3`, `RF-05.4`, `RNF-01`–`RNF-05`, `D6`, `QA-11`, `QA-12`.
+  - **Ficheros:**
+    - Crear: `tests/Support/EstudioCalidoFinalAuditBrowserRunner.mjs`, `tests/integration/EstudioCalidoFinalAuditBrowserTest.php`, `specs/50-ui-redesign-estudio-calido-polish-audit/traceability-matrix.md`.
+    - Modificar: `tests/frontend/site_portal_estudio_calido_layout_harness.html`, `tests/frontend/technician_mobile_estudio_calido_layout_harness.html`, `tests/frontend/restocker_mobile_estudio_calido_layout_harness.html` (`App.js → app.js`), `README.md`, `docs/features_pendientes.md`, `deploy/local/postgres/README.md`, `specs/50-ui-redesign-estudio-calido-polish-audit/plan.md`, `specs/50-ui-redesign-estudio-calido-polish-audit/tasks.md`.
+  - **Interfaces / Contratos:**
+    - `EstudioCalidoFinalAuditBrowserTest.php` declara `VENDGUARD_TEST_CATEGORY = 'new_engine'` (código `2` si falta navegador/Node `WebSocket`) y verifica las 7 superficies en `1440×900` y `360×800`: `0` overflow, `0` errores JS, `0` bajo contraste texto/borde, `1` `<main>`, `<h1>` presente sin saltos, `0` controles sin nombre accesible, `0` emojis (excepto `©`), foco visible por `Tab`, `prefers-reduced-motion` limpio, inputs `16px`/`44px` en Login/selector móvil y `body` blanco en `@media print`.
+    - Sincronizar `new_engine` (`110 → 111`) y cifras finales de `php tests/run_all.php` en `DocMetricsGuard`.
+  - **Comando de verificación:**
+    `php tests/integration/EstudioCalidoFinalAuditBrowserTest.php; php tests/unit/NewEngineChannelDocumentationTest.php; php tests/run_all.php`
+  - **Riesgo estimado:** Bajo (`Risk: none` — certificación, portabilidad de arneses y cierre documental).
