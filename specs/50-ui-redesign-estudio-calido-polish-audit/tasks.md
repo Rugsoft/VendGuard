@@ -1,10 +1,10 @@
 # Plan de Tareas de Implementación (`tasks.md`): Consolidación «Estudio Cálido», Deuda Hex Cero y Auditoría Final (`50-ui-redesign-estudio-calido-polish-audit`)
 
-**Módulo:** `50-ui-redesign-estudio-calido-polish-audit` (Oleada 6 · Deuda Hex Cero, Accesibilidad Transversal WCAG 2.1 AA y Auditoría Final)  
-**Versión:** 1.1 (Alineado con `spec.md` v1.1, `plan.md` v1.1 y contrato técnico v1.1: `D1`–`D6`, `C1`–`C6`, `QA-1`–`QA-12`)  
+**Módulo:** `50-ui-redesign-estudio-calido-polish-audit` (Oleada 6 · Deuda Hex Cero, Accesibilidad Transversal WCAG 2.1 AA y Auditoría Final)\
+**Versión:** 1.1 (Alineado con `spec.md` v1.1, `plan.md` v1.1 y contrato técnico v1.1: `D1`–`D6`, `C1`–`C6`, `QA-1`–`QA-12`)\
 **Estado:** v1.1 · Puerta SDD Fase 2 superada (2026-12-22) · Completada (`7/7` tareas completadas)
-**Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG 2.1 AA y Cero Emojis  
-**Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)  
+**Metodología:** SDD (Specification-Driven Development) · TDD · Guardas de Diseño, WCAG 2.1 AA y Cero Emojis\
+**Ley Suprema:** [`constitution.md`](../../constitution.md), [`AGENTS.md`](../../AGENTS.md) y [`docs/design.md`](../../docs/design.md)\
 
 ---
 
@@ -28,7 +28,7 @@ flowchart LR
 | **`T-M50-04`** | B2 | Emojis compartidos a cero (`ConnectionStateBanner.js` con `<VgIcon>`, `OfflineStorage.js` sin glifos) + limpieza de `app.js` (único `<main>` en L402, `.vg-profile-tab-btn`, flash toast accesible con `.vg-btn-close`) | ✅ Completada |
 | **`T-M50-05`** | B2 | Semántica WCAG en vistas: `aria-label` en 3 filtros de `CoordinatorDashboardView.js` y buscador de `CoordinatorFleetTab.js`, `<h1>` por superficie y fin de `h2 → h4` (`LocationPortalView.js` + `MachineCard.js`, `TechnicianRouteView.js`, `QrReportView.js`, `PublicRefundTrackingView.js`) | ✅ Completada |
 | **`T-M50-06`** | B3 | Nueva guarda `GlobalUiZeroEmojiGuardTest.mjs`, endurecimiento `DesignTokenDebtRatchetTest.mjs` (JS + CSS + HTML), sincronía `auditoria_arquitectura_triage.md` §6 (`QA-8`) y cierre Oleada 6 en `docs/design.md` + `docs/roadmap_rediseno_estudio_calido.md` | ✅ Completada |
-| **`T-M50-07`** | B3 | Portabilidad `/assets/js/app.js` en 3 arneses (`QA-12`), nueva suite transversal Chromium `EstudioCalidoFinalAuditBrowserTest.php` (7 superficies × 2 viewports, `Tab`, `reduced-motion`, `@media print`), `php tests/run_all.php`, `NewEngineChannelDocumentationTest.php` (`110 → 111`), `DocMetricsGuard` y `traceability-matrix.md` | ⏳ Pendiente |
+| **`T-M50-07`** | B3 | Portabilidad `/assets/js/app.js` en 3 arneses (`QA-12`), nueva suite transversal Chromium `EstudioCalidoFinalAuditBrowserTest.php` (7 superficies × 2 viewports, `Tab`, `reduced-motion`, `@media print`), `php tests/run_all.php`, `NewEngineChannelDocumentationTest.php` (`110 → 111`), `DocMetricsGuard` y `traceability-matrix.md` | ✅ Completada |
 
 ---
 

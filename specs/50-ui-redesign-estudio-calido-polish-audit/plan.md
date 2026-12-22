@@ -1,13 +1,13 @@
 # Plan de Implementación Técnica: Consolidación «Estudio Cálido», Deuda Hex Cero y Auditoría Final (`50-ui-redesign-estudio-calido-polish-audit`)
 
-**Módulo:** `50-ui-redesign-estudio-calido-polish-audit` (Oleada 6 · Deuda Hex Cero, Accesibilidad Transversal WCAG 2.1 AA y Auditoría Final)  
-**Rama de Trabajo:** `re-design-polish-audit` (creada desde `new-design`)  
-**Versión:** 1.1 (Alineado con `spec.md` v1.1 y contrato técnico v1.1: `D1`–`D6`, `C1`–`C6`, `QA-1`–`QA-12`)  
+**Módulo:** `50-ui-redesign-estudio-calido-polish-audit` (Oleada 6 · Deuda Hex Cero, Accesibilidad Transversal WCAG 2.1 AA y Auditoría Final)\
+**Rama de Trabajo:** `re-design-polish-audit` (creada desde `new-design`)\
+**Versión:** 1.1 (Alineado con `spec.md` v1.1 y contrato técnico v1.1: `D1`–`D6`, `C1`–`C6`, `QA-1`–`QA-12`)\
 **Estado:** Plan Técnico v1.1 · Aprobado (`7/7` tareas completadas · TDD cerrado)
-**Fecha:** Diciembre 2026  
-**Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)  
-**Especificación Funcional:** [`specs/50-ui-redesign-estudio-calido-polish-audit/spec.md`](./spec.md) (`v1.1`) · [`specs/functional/ui_redesign_estudio_calido_polish_audit_spec.md`](../functional/ui_redesign_estudio_calido_polish_audit_spec.md)  
-**Contrato Técnico:** [`specs/technical/ui_redesign_estudio_calido_polish_audit_contract.md`](../technical/ui_redesign_estudio_calido_polish_audit_contract.md) (`v1.1`)  
+**Fecha:** Diciembre 2026\
+**Marco Normativo:** [`constitution.md`](../../constitution.md) · [`AGENTS.md`](../../AGENTS.md) · [`docs/design.md`](../../docs/design.md)\
+**Especificación Funcional:** [`specs/50-ui-redesign-estudio-calido-polish-audit/spec.md`](./spec.md) (`v1.1`) · [`specs/functional/ui_redesign_estudio_calido_polish_audit_spec.md`](../functional/ui_redesign_estudio_calido_polish_audit_spec.md)\
+**Contrato Técnico:** [`specs/technical/ui_redesign_estudio_calido_polish_audit_contract.md`](../technical/ui_redesign_estudio_calido_polish_audit_contract.md) (`v1.1`)\
 
 ---
 

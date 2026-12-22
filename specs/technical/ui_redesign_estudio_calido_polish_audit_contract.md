@@ -1,9 +1,9 @@
 # CONTRATO TÉCNICO: CONSOLIDACIÓN «ESTUDIO CÁLIDO», DEUDA CROMÁTICA CERO Y AUDITORÍA TRANSVERSAL FINAL (MÓDULO 50)
 
-**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)  
-**Módulo:** 50 · Consolidación Transversal «Estudio Cálido», Deuda Hex Cero y Auditoría Final WCAG 2.1 AA (Oleada 6)  
-**Especificación Funcional:** [`specs/50-ui-redesign-estudio-calido-polish-audit/spec.md`](../50-ui-redesign-estudio-calido-polish-audit/spec.md)  
-**Versión:** 1.1 · Aprobada por el Product Owner (2026-12-22 · Puerta SDD Fase 2 superada)  
+**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)\
+**Módulo:** 50 · Consolidación Transversal «Estudio Cálido», Deuda Hex Cero y Auditoría Final WCAG 2.1 AA (Oleada 6)\
+**Especificación Funcional:** [`specs/50-ui-redesign-estudio-calido-polish-audit/spec.md`](../50-ui-redesign-estudio-calido-polish-audit/spec.md)\
+**Versión:** 1.1 · Aprobada por el Product Owner (2026-12-22 · Puerta SDD Fase 2 superada)\
 **Fecha:** Diciembre 2026
 
 ---

@@ -1,12 +1,12 @@
 # ESPECIFICACIÓN FUNCIONAL: CONSOLIDACIÓN «ESTUDIO CÁLIDO», DEUDA CROMÁTICA CERO Y AUDITORÍA TRANSVERSAL FINAL (OLEADA 6)
 
-**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)  
-**Módulo:** 50 · Consolidación Transversal «Estudio Cálido», Deuda Hex Cero y Auditoría Final WCAG 2.1 AA (Oleada 6)  
-**Documento Canónico:** [`specs/50-ui-redesign-estudio-calido-polish-audit/spec.md`](../50-ui-redesign-estudio-calido-polish-audit/spec.md) (espejo funcional en `specs/functional/ui_redesign_estudio_calido_polish_audit_spec.md`)  
-**Contrato Técnico Asociado:** [`specs/technical/ui_redesign_estudio_calido_polish_audit_contract.md`](../technical/ui_redesign_estudio_calido_polish_audit_contract.md)  
-**Rama de Trabajo:** `re-design-polish-audit` (creada desde `new-design`)  
-**Versión:** 1.1 · Aprobada por el Product Owner (2026-12-22 · Puerta SDD Fase 2 superada — Diagnóstico en vivo Chromium + Auditoría QA Preventiva `QA-1`–`QA-12`)  
-**Fecha:** Diciembre 2026  
+**Proyecto:** Gestor de Incidencias de Vending (*VendGuard*)\
+**Módulo:** 50 · Consolidación Transversal «Estudio Cálido», Deuda Hex Cero y Auditoría Final WCAG 2.1 AA (Oleada 6)\
+**Documento Canónico:** `specs/50-ui-redesign-estudio-calido-polish-audit/spec.md` (y su espejo [`specs/functional/ui_redesign_estudio_calido_polish_audit_spec.md`](../functional/ui_redesign_estudio_calido_polish_audit_spec.md))\
+**Contrato Técnico Asociado:** [`specs/technical/ui_redesign_estudio_calido_polish_audit_contract.md`](../technical/ui_redesign_estudio_calido_polish_audit_contract.md)\
+**Rama de Trabajo:** `re-design-polish-audit` (creada desde `new-design`)\
+**Versión:** 1.1 · Aprobada por el Product Owner (2026-12-22 · Puerta SDD Fase 2 superada — Diagnóstico en vivo Chromium + Auditoría QA Preventiva `QA-1`–`QA-12`)\
+**Fecha:** Diciembre 2026\
 **Origen:** Hoja de ruta [`docs/roadmap_rediseno_estudio_calido.md`](../../docs/roadmap_rediseno_estudio_calido.md) (`O6`) y auditoría diagnóstica previa en vivo (`impeccable audit` + `ui-taste` sobre Chromium headless en las 7 superficies · **Enfoque B** aprobado por el Product Owner: auditoría diagnóstica read-only previa → especificación cerrada al 100 %)
 
 **Alineación Constitucional:**
