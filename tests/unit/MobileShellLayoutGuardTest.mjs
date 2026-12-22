@@ -57,6 +57,8 @@ const navbar = read('public/assets/js/components/AppNavbar.js');
 const app = read('public/assets/js/app.js');
 const technicianRoute = read('public/assets/js/views/TechnicianRouteView.js');
 const restockerRoute = read('public/assets/js/components/RestockerRouteView.js');
+const qrReportView = read('public/assets/js/views/QrReportView.js');
+const refundTrackingView = read('public/assets/js/views/PublicRefundTrackingView.js');
 const serviceWorker = read('public/sw.js');
 
 console.log('======================================================================');
@@ -222,6 +224,35 @@ assert(
     && /\.vg-navbar--site-session\s+\.vg-navbar__profile-select\s*\{[^}]*padding:\s*0 4px;[^}]*font-size:\s*14px;/.test(css)
     && /\.vg-navbar--site-session\s+\.vg-navbar__action-btn\s*\{[^}]*padding:\s*0 4px;/.test(css),
   'mobile profile selector density rules missing'
+);
+
+assert(
+  '1.22 The four profile buttons use the shared .vg-profile-tab-btn class without inline geometry',
+  (app.match(/vg-profile-tab-btn/g) || []).length === 4
+    && !app.includes('height: 32px; font-size: 13px; padding: 0 12px;')
+    && /height:\s*32px/.test(declarations(css, '.vg-profile-tab-btn'))
+    && /font-size:\s*13px/.test(declarations(css, '.vg-profile-tab-btn'))
+    && /display:\s*inline-flex/.test(declarations(css, '.vg-profile-tab-btn'))
+    && /border-radius:\s*var\(--radius-interactive\)/.test(declarations(css, '.vg-profile-tab-btn')),
+  'profile tab buttons or .vg-profile-tab-btn declarations missing'
+);
+
+assert(
+  '1.23 The shell renders a single <main>: dynamic container is div on public views and main elsewhere',
+  app.includes(`:is="(currentView === 'qr' || currentView === 'tracking') ? 'div' : 'main'"`)
+    && !app.includes('<main')
+    && !app.includes('</main>')
+    && qrReportView.includes('<main class="vg-public-main">')
+    && refundTrackingView.includes('<main class="vg-public-main">'),
+  'dynamic main container or public view landmarks missing'
+);
+
+assert(
+  '1.24 The flash toast exposes a live role and uses the shared .vg-btn-close control',
+  app.includes(`:role="flashMessage.type === 'error' ? 'alert' : 'status'"`)
+    && /class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close"/.test(app)
+    && app.includes('@click="dismissFlash"'),
+  'flash toast role or close control missing'
 );
 
 console.log(`\n${assertions - failures}/${assertions} assertions passed.`);

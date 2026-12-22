@@ -264,10 +264,10 @@ export const OPTIMISTIC_STATUS_BY_OPERATION = Object.freeze({
 /** Textos normativos del módulo (castellano neutro, `RNF-04`). */
 export const OFFLINE_MESSAGES = Object.freeze({
   STALE_WARNING:
-    '⚠️ Tu copia de ruta lleva más de 4 horas sin actualizarse. Recupera cobertura cuanto antes, '
+    'Tu copia de ruta lleva más de 4 horas sin actualizarse. Recupera cobertura cuanto antes, '
     + 'especialmente si atiendes máquinas de alimentos perecederos.',
   EXPIRED_READONLY:
-    '🔒 Copia de ruta caducada (> 12 h sin conexión). Conéctate para actualizar tu ruta antes de '
+    'Copia de ruta caducada (> 12 h sin conexión). Conéctate para actualizar tu ruta antes de '
     + 'registrar nuevas intervenciones.',
   SANITARY_SEAL_REQUIRED:
     'Debes confirmar que has precintado físicamente la máquina in situ antes de guardar.',
