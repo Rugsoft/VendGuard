@@ -990,7 +990,7 @@ async function runCanReportViewport(viewport) {
     }
 
     const tokens = await measureTokens(surface);
-    await assertShell(surface, viewport, 'Asistencia', tokens);
+    await assertShell(surface, viewport, 'Asistencia QR', tokens);
 
     const chip = await surface.evaluate(`(() => {
       const chip = document.querySelector('[data-testid="machine-locked-chip"]');
@@ -1289,7 +1289,7 @@ async function runQuarantineViewport(viewport) {
       return;
     }
     const tokens = await measureTokens(surface);
-    await assertShell(surface, viewport, 'Asistencia', tokens);
+    await assertShell(surface, viewport, 'Asistencia QR', tokens);
 
     const card = await measureElement(surface, '[data-testid="quarantine-card"]');
     const title = await measureElement(surface, '.qr-quarantine-title');

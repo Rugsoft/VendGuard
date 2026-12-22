@@ -544,7 +544,7 @@ export const QrReportView = {
         <div class="vg-public-header__inner">
           <VgIcon name="shield-check" size="md" />
           <span style="font-family: var(--font-display); font-weight: 700; color: var(--color-primary-dark);">VendGuard</span>
-          <span class="vg-badge" style="margin-left: auto; background-color: var(--color-primary-subtle); color: var(--color-primary-dark);">Asistencia Técnica</span>
+          <span class="vg-badge" style="margin-left: auto; background-color: var(--color-primary-subtle); color: var(--color-primary-dark);">Asistencia QR</span>
         </div>
       </header>
 

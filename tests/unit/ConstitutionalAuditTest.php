@@ -308,7 +308,7 @@ $assert(
     str_contains($qrViewContent, "export const QrReportView") &&
     str_contains($qrViewContent, "resolveMachine") &&
     str_contains($qrViewContent, "submitReport") &&
-    str_contains($qrViewContent, "Asistencia Técnica") &&
+    str_contains($qrViewContent, "Asistencia QR") &&
     str_contains($qrViewContent, "Aviso Registrado con Éxito")
 );
 
