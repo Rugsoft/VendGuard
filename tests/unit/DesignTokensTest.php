@@ -16,6 +16,10 @@ declare(strict_types=1);
  * - Define las parejas pastel WCAG AA (salvia, azul niebla, lavanda, arena y rosa
  *   arcilla/carmesí Art. II) y el botón peligro (#9e2f29 / #7d221d).
  * - Define los 7 tokens de gráficas --color-chart-* (M45, RF-01.1, WCAG 1.4.11).
+ * - Define las primitivas públicas .vg-public-* y .sr-only del M49 (RF-01, QA-2,
+ *   QA-12, QA-16): shell, header, main, footer, card, skeleton, spinner, radios,
+ *   método, PIN, timeline con pending/skipped en --color-ink-muted, inputs 16px en
+ *   <= 767px y prefers-reduced-motion, preservando .qr-card/.qr-card-center/.qr-spinner.
  * - Define bordes de 8px en elementos interactivos (--radius-interactive: 8px),
  *   12px en tarjetas (--radius-card: 12px) y 6px en insignias (--radius-badge: 6px).
  * - Importa las fuentes web Inter y DM Sans.
@@ -205,6 +209,88 @@ foreach ($chartTokens as $tokenName => $tokenHex) {
         $cssHas('/' . preg_quote($tokenName, '/') . ':\s*' . preg_quote($tokenHex, '/') . '\b/i')
     );
 }
+
+// =====================================================================
+// GRUPO 7: Primitivas públicas .vg-public-* y refactor §13 (M49 · RF-01)
+// =====================================================================
+echo "\n--- Grupo 7: Primitivas públicas .vg-public-* y refactor §13 (M49) ---\n";
+
+$publicClasses = [
+    '.vg-public-shell',
+    '.vg-public-header',
+    '.vg-public-header__inner',
+    '.vg-public-main',
+    '.vg-public-footer',
+    '.vg-public-card',
+    '.vg-public-icon-badge',
+    '.vg-public-skeleton',
+    '.vg-public-skeleton-line',
+    '.vg-public-spinner',
+    '.vg-public-radio-group',
+    '.vg-public-radio-option',
+    '.vg-public-method-group',
+    '.vg-public-method-option',
+    '.vg-public-pin-display',
+    '.vg-public-timeline',
+    '.vg-public-details',
+    '.vg-public-refund-block',
+    '.sr-only',
+];
+$missingPublicClasses = array_values(array_filter(
+    $publicClasses,
+    static fn (string $selector): bool => !(bool) preg_match('/' . preg_quote($selector, '/') . '(?![A-Za-z0-9_-])/', $cssContent)
+));
+$assert(
+    '7.1 Declara las 19 primitivas .vg-public-* y .sr-only de la cáscara pública',
+    $missingPublicClasses === [],
+    'faltan: ' . implode(', ', $missingPublicClasses)
+);
+
+$timelineStates = ['complete', 'current', 'pending', 'skipped', 'rejected'];
+$missingTimelineStates = array_values(array_filter(
+    $timelineStates,
+    static fn (string $state): bool => !(bool) preg_match('/\.vg-public-timeline__node--' . $state . '(?![A-Za-z0-9_-])/', $cssContent)
+));
+$assert(
+    '7.2 Declara los 5 estados del nodo de .vg-public-timeline (complete|current|pending|skipped|rejected)',
+    $missingTimelineStates === [],
+    'faltan estados: ' . implode(', ', $missingTimelineStates)
+);
+
+$assert(
+    '7.3 Los nodos pending y skipped del timeline usan borde --color-ink-muted (>= 3:1, QA-16)',
+    (bool) preg_match('/\.vg-public-timeline__node--pending\s*\{[^}]*border\s*:\s*1px\s+solid\s+var\(--color-ink-muted\)/s', $cssContent)
+        && (bool) preg_match('/\.vg-public-timeline__node--skipped\s*\{[^}]*border\s*:\s*1px\s+dashed\s+var\(--color-ink-muted\)/s', $cssContent)
+);
+
+$assert(
+    '7.4 Preserva .qr-card, .qr-card-center y .qr-spinner (radio de explosión, QA-12)',
+    (bool) preg_match('/\.qr-card\s*\{/', $cssContent)
+        && (bool) preg_match('/\.qr-card-center\s*\{/', $cssContent)
+        && (bool) preg_match('/\.qr-spinner\s*\{/', $cssContent)
+);
+
+$assert(
+    '7.5 Refactor §13 a tokens: .qr-* sin literales hex y @keyframes qr-pulse sin naranja rgba literal',
+    !(bool) preg_match('/\.qr-(?:header|card|machine-chip-card|footer)\s*\{[^}]*#[0-9a-fA-F]{3,8}/s', $cssContent)
+        && !(bool) preg_match('/rgba\(\s*249\s*,\s*115\s*,\s*22/', $cssContent)
+);
+
+$assert(
+    '7.6 Inputs dentro de .vg-public-shell a 16px en <= 767px y altura táctil de 44px',
+    (bool) preg_match('/@media\s*\(max-width:\s*767px\)\s*\{[^}]*\.vg-public-shell\s+\.vg-input[^}]*font-size:\s*16px/s', $cssContent)
+        && (bool) preg_match('/\.vg-public-shell\s+\.vg-input[^{]*\{[^}]*min-height:\s*44px/s', $cssContent)
+);
+
+$assert(
+    '7.7 Respeta prefers-reduced-motion en .qr-indicator-pulse, .vg-public-skeleton-line y .vg-public-spinner',
+    (bool) preg_match('/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.qr-indicator-pulse[^}]*\.vg-public-skeleton-line[^}]*\.vg-public-spinner[^}]*animation:\s*none/s', $cssContent)
+);
+
+$assert(
+    '7.8 Sin selectores retirados .btn* ni .qr-btn* en design-tokens.css (QA-2)',
+    !(bool) preg_match('/\.(?:qr-)?btn(?:-[A-Za-z0-9_-]+)?(?![A-Za-z0-9_-])/', (string) preg_replace('/\/\*[\s\S]*?\*\//', ' ', $cssContent))
+);
 
 // =====================================================================
 // RESUMEN DE EJECUCIÓN

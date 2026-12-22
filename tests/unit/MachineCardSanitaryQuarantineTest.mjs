@@ -287,6 +287,24 @@ assert('3.5 El distintivo del modal consume tokens (cero hex nuevos)',
   )),
   'el distintivo hardcodea colores');
 
+assert('3.6 El modal declara 0 hex y 0 emojis, registra VgIcon y usa sus 4 iconos',
+  !/#[0-9a-fA-F]{3,8}\b/.test(qrModalSource)
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(qrModalSource)
+    && Boolean(QrSanitaryQuarantineModal.components?.VgIcon)
+    && qrModalTemplate.includes('<VgIcon name="ban"')
+    && qrModalTemplate.includes('<VgIcon name="thermometer"')
+    && qrModalTemplate.includes('<VgIcon name="alert-triangle"')
+    && qrModalTemplate.includes('<VgIcon name="map-pin"'),
+  'el modal de cuarentena debe quedar limpio y con iconografía VgIcon');
+
+assert('3.7 El modal usa radio --radius-badge y salida secundaria K3',
+  qrModalTemplate.includes('var(--radius-badge)')
+    && !qrModalTemplate.includes('border-radius: 20px')
+    && qrModalTemplate.includes('vg-btn vg-btn-lg vg-btn-secondary w-100')
+    && qrModalTemplate.includes('Ir a la portada de VendGuard')
+    && qrModalTemplate.includes('@click="handleGoHome"'),
+  'la salida del modal debe ser secundaria con el texto K3');
+
 console.log('\n--- Grupo 4: Contrato de la API y del portal de sede ---');
 
 assert('4.1 El portal publica el estado sanitario en cada máquina del parque',

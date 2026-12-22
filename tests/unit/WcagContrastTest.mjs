@@ -24,6 +24,9 @@
  *        borde activo/hover de la barra lateral, resueltos contra el CSS real.
  *     7. Los 7 tokens `--color-chart-*` de la paleta de gráficas (M45, RF-01.1)
  *        contra `#ffffff` y `#f8f7f5` (>= 3:1, WCAG 1.4.11).
+ *     8. Los bordes de las primitivas públicas M49 (>= 3:1, WCAG 1.4.11, QA-16):
+ *        nodos pending/skipped de `.vg-public-timeline` y opciones táctiles
+ *        `.vg-public-radio-option` / `.vg-public-method-option`.
  *
  * Qué NO mide, y por qué
  *   Los filos decorativos de las insignias (1,1-1,6:1). WCAG 1.4.11 se aplica a los
@@ -411,6 +414,30 @@ for (const { token, role, hex } of resolvedChartTokens) {
       ratio !== null && ratio >= AA_NON_TEXT,
       ratio === null ? 'token no declarado en design-tokens.css' : `ratio medido: ${ratio.toFixed(2)}:1`);
   }
+}
+
+// ─── Grupo 8: Bordes de las primitivas públicas .vg-public-* (>= 3:1, QA-16) ─
+console.log('\n--- Grupo 8: Bordes de las primitivas públicas .vg-public-* (>= 3:1, WCAG 1.4.11) ---');
+
+const borderTokenOfPublic = (css, fragment) => {
+  const body = ruleBodyByFragment(css, fragment);
+  if (!body) return null;
+  const match = body.match(/(?:^|;)\s*(?:border-color|border)\s*:\s*(?:1px\s+(?:solid|dashed)\s+)?var\((--[a-z0-9-]+)\)/i);
+  return match ? match[1] : null;
+};
+
+const publicBorderChecks = [
+  ['8.1 Nodo pending del timeline (QA-16)', '.vg-public-timeline__node--pending {', '#ffffff'],
+  ['8.2 Nodo skipped del timeline (QA-16)', '.vg-public-timeline__node--skipped {', '#f2efe9'],
+  ['8.3 Opciones táctiles de categoría y método', '.vg-public-radio-option, .vg-public-method-option {', '#ffffff']
+];
+
+for (const [label, fragment, backdrop] of publicBorderChecks) {
+  const token = borderTokenOfPublic(tokensCss, fragment);
+  const ratio = token ? ratioBetween(`var(${token})`, backdrop) : null;
+  assert(`${label} usan borde --color-ink-muted y superan 3:1 sobre ${backdrop}`,
+    token === '--color-ink-muted' && ratio !== null && ratio >= AA_NON_TEXT,
+    `token=${token || 'no encontrado'} · ratio=${formatRatio(ratio)}`);
 }
 
 // Informe de la medición completa, para que el resultado sea auditable desde el log.

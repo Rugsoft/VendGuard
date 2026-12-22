@@ -7,7 +7,55 @@
  */
 
 import { api } from '../api.js';
+import { VgIcon } from '../components/VgIcon.js';
 import { isValidBizumPhone } from '../components/QrRefundRequestBlock.js';
+
+const STATUS_BADGE_VARIANTS = {
+  PENDING_INSPECTION: 'info',
+  DEPOSITED_AT_RECEPTION: 'success',
+  VERIFIED_PENDING_PAYMENT: 'info',
+  REQUIRES_COORDINATOR_APPROVAL: 'lavender',
+  PENDING_CONTACT: 'warning',
+  PAID_DIGITAL: 'success',
+  REFUNDED_IN_HAND: 'success',
+  REJECTED: 'error'
+};
+
+const STATUS_BADGE_LABELS = {
+  info: 'En seguimiento',
+  success: 'Completado',
+  warning: 'Requiere tu acción',
+  lavender: 'En revisión',
+  error: 'Desestimada'
+};
+
+const STATUS_BADGE_STYLES = {
+  info: {
+    backgroundColor: 'var(--color-info-bg)',
+    borderColor: 'var(--color-info-border)',
+    color: 'var(--color-info-text)'
+  },
+  success: {
+    backgroundColor: 'var(--color-success-bg)',
+    borderColor: 'var(--color-success-border)',
+    color: 'var(--color-success-text)'
+  },
+  warning: {
+    backgroundColor: 'var(--color-warning-bg)',
+    borderColor: 'var(--color-warning-border)',
+    color: 'var(--color-warning-text)'
+  },
+  lavender: {
+    backgroundColor: 'var(--color-pastel-lavender-bg)',
+    borderColor: 'var(--color-pastel-lavender-border)',
+    color: 'var(--color-pastel-lavender-text)'
+  },
+  error: {
+    backgroundColor: 'var(--color-error-bg)',
+    borderColor: 'var(--color-error-border)',
+    color: 'var(--color-error-text)'
+  }
+};
 
 /**
  * Validates an IBAN using ISO 13616 / ISO 7064 MOD 97-10 without dependencies.
@@ -34,6 +82,9 @@ export function isValidTrackingIban(iban) {
 
 export const PublicRefundTrackingView = {
   name: 'PublicRefundTrackingView',
+  components: {
+    VgIcon
+  },
   props: {
     token: {
       type: String,
@@ -47,15 +98,30 @@ export const PublicRefundTrackingView = {
       loading: false,
       isSubmitting: false,
       errorMessage: '',
+      errorIsFinal: false,
       successMessage: '',
+      reloadErrorMessage: '',
+      rectificationSubmitted: false,
       bizumPhone: '',
-      iban: ''
+      iban: '',
+      pinCopied: false,
+      pinCopyFeedback: '',
+      pinCopyError: false,
+      pinCopyTimer: null
     };
   },
   computed: {
     timelineSteps() {
       const status = this.refund?.status;
-      const terminal = ['PAID_DIGITAL', 'REFUNDED_IN_HAND', 'REJECTED'].includes(status);
+      if (status === 'REJECTED') {
+        return [
+          { id: 'registered', label: 'Solicitud registrada', state: 'complete' },
+          { id: 'inspection', label: 'Inspección técnica', state: 'complete' },
+          { id: 'processing', label: 'Tramitación no aplicable', state: 'skipped' },
+          { id: 'finished', label: 'Solicitud desestimada', state: 'rejected' }
+        ];
+      }
+      const terminal = ['PAID_DIGITAL', 'REFUNDED_IN_HAND'].includes(status);
       const processingStarted = Boolean(status && status !== 'PENDING_INSPECTION');
       const processingComplete = terminal;
       return [
@@ -70,7 +136,9 @@ export const PublicRefundTrackingView = {
         && /^[0-9]{4}$/.test(String(this.refund?.pickup_pin || ''));
     },
     canRectify() {
-      return this.refund?.status === 'PENDING_CONTACT' && this.refund?.can_rectify_data === true;
+      return this.refund?.status === 'PENDING_CONTACT'
+        && this.refund?.can_rectify_data === true
+        && !this.rectificationSubmitted;
     },
     rectificationMethod() {
       return this.refund?.compensation_method === 'BIZUM' ? 'BIZUM' : 'TRANSFERENCIA_BANCARIA';
@@ -85,27 +153,67 @@ export const PublicRefundTrackingView = {
       return Number.isFinite(amount)
         ? new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(amount)
         : '—';
+    },
+    statusBadgeVariant() {
+      return STATUS_BADGE_VARIANTS[this.refund?.status] || 'info';
+    },
+    statusBadgeLabel() {
+      return STATUS_BADGE_LABELS[this.statusBadgeVariant] || STATUS_BADGE_LABELS.info;
+    },
+    statusBadgeStyle() {
+      return STATUS_BADGE_STYLES[this.statusBadgeVariant] || STATUS_BADGE_STYLES.info;
+    }
+  },
+  watch: {
+    token(next) {
+      this.trackingToken = next || '';
+      this.rectificationSubmitted = false;
+      this.reloadErrorMessage = '';
+      this.successMessage = '';
+      this.errorMessage = '';
+      this.errorIsFinal = false;
+      this.bizumPhone = '';
+      this.iban = '';
+      return this.loadTracking();
     }
   },
   mounted() {
     this.loadTracking();
   },
+  beforeUnmount() {
+    if (this.pinCopyTimer) {
+      clearTimeout(this.pinCopyTimer);
+      this.pinCopyTimer = null;
+    }
+  },
   methods: {
     async loadTracking() {
       this.errorMessage = '';
+      this.reloadErrorMessage = '';
+      this.errorIsFinal = false;
       if (!this.trackingToken.trim()) {
         this.refund = null;
+        this.errorIsFinal = true;
         this.errorMessage = 'El enlace de seguimiento no contiene un localizador válido.';
         return;
       }
 
-      this.loading = true;
+      const isInitialLoad = !this.refund;
+      if (isInitialLoad) this.loading = true;
       try {
         const result = await api.publicRefunds.track(this.trackingToken.trim());
         this.refund = result?.data !== undefined ? result.data : result;
       } catch (error) {
-        this.refund = null;
-        this.errorMessage = error.message || 'No ha sido posible consultar la devolución. Comprueba el enlace e inténtalo de nuevo.';
+        const message = error.message || 'No ha sido posible consultar la devolución. Comprueba el enlace e inténtalo de nuevo.';
+        if (this.refund) {
+          this.reloadErrorMessage = message;
+        } else {
+          this.refund = null;
+          // 4xx (enlace inexistente o token inválido) es definitivo; red y 5xx son transitorios.
+          const status = Number(error?.status || 0);
+          this.errorIsFinal = status >= 400 && status < 500 && status !== 408 && status !== 429;
+          this.errorMessage = message;
+        }
       } finally {
         this.loading = false;
       }
@@ -115,6 +223,7 @@ export const PublicRefundTrackingView = {
 
       this.isSubmitting = true;
       this.errorMessage = '';
+      this.reloadErrorMessage = '';
       this.successMessage = '';
       const payload = this.rectificationMethod === 'BIZUM'
         ? { bizum_phone: this.bizumPhone.trim() }
@@ -122,6 +231,7 @@ export const PublicRefundTrackingView = {
 
       try {
         await api.publicRefunds.rectify(this.trackingToken.trim(), payload);
+        this.rectificationSubmitted = true;
         this.successMessage = 'Hemos actualizado tus datos. Coordinación continuará tramitando tu devolución.';
         this.bizumPhone = '';
         this.iban = '';
@@ -130,6 +240,61 @@ export const PublicRefundTrackingView = {
         this.errorMessage = error.message || 'No se han podido actualizar los datos. Revísalos e inténtalo de nuevo.';
       } finally {
         this.isSubmitting = false;
+      }
+    },
+    /**
+     * Copies the pickup PIN with graceful native fallback and inline feedback (Q5, QA-17).
+     */
+    async copyPickupPin() {
+      const pin = String(this.refund?.pickup_pin || '');
+      if (!pin) return;
+
+      if (this.pinCopyTimer) {
+        clearTimeout(this.pinCopyTimer);
+        this.pinCopyTimer = null;
+      }
+
+      let copied = false;
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(pin);
+          copied = true;
+        }
+      } catch (err) {
+        copied = false;
+      }
+
+      if (!copied && typeof document !== 'undefined' && document.body && typeof document.execCommand === 'function') {
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = pin;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.focus();
+          if (typeof textarea.select === 'function') textarea.select();
+          if (typeof textarea.setSelectionRange === 'function') textarea.setSelectionRange(0, pin.length);
+          copied = document.execCommand('copy') === true;
+          document.body.removeChild(textarea);
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      if (copied) {
+        this.pinCopied = true;
+        this.pinCopyError = false;
+        this.pinCopyFeedback = 'Copiado';
+        this.pinCopyTimer = setTimeout(() => {
+          this.pinCopied = false;
+          this.pinCopyFeedback = '';
+          this.pinCopyTimer = null;
+        }, 2000);
+      } else {
+        this.pinCopied = false;
+        this.pinCopyError = true;
+        this.pinCopyFeedback = 'No se pudo copiar; anota el PIN mostrado arriba';
       }
     },
     formatDate(value) {
@@ -141,77 +306,146 @@ export const PublicRefundTrackingView = {
     }
   },
   template: `
-    <div class="public-refund-tracking" style="width: min(calc(100% - 32px), 720px); margin: 28px auto; color: var(--color-ink-slate);">
-      <header style="margin-bottom: 20px;">
-        <div style="font-size: 13px; font-weight: 700; color: var(--color-primary); letter-spacing: .04em;">VENDGUARD · ATENCIÓN AL CONSUMIDOR</div>
-        <h1 style="margin: 8px 0 4px; font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 28px;">Seguimiento de tu devolución</h1>
-        <p style="margin: 0; color: var(--color-ink-muted); font-size: 14px;">Consulta el estado de tu solicitud de forma segura.</p>
+    <div class="vg-public-shell refund-tracking-view" data-testid="public-refund-tracking-view">
+      <header class="vg-public-header">
+        <div class="vg-public-header__inner">
+          <VgIcon name="shield-check" size="md" />
+          <span style="font-family: var(--font-display); font-weight: 700; color: var(--color-primary-dark);">VendGuard</span>
+          <span class="vg-badge" style="margin-left: auto; background-color: var(--color-primary-subtle); color: var(--color-primary-dark);">Seguimiento</span>
+        </div>
       </header>
 
-      <section v-if="loading" class="vg-card" aria-live="polite" style="padding: 22px; text-align: center;">Consultando tu expediente...</section>
-      <section v-else-if="errorMessage && !refund" class="vg-card" role="alert" style="padding: 20px; border-color: var(--color-error); background: var(--color-error-bg);">
-        <strong>No se ha podido cargar el seguimiento</strong>
-        <p style="margin: 8px 0 14px;">{{ errorMessage }}</p>
-        <button type="button" class="vg-btn vg-btn-secondary" @click="loadTracking">Volver a intentar</button>
-      </section>
-
-      <template v-else-if="refund">
-        <section class="vg-card" style="padding: 20px; margin-bottom: 16px;">
-          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start;">
-            <div>
-              <div style="font-size: 12px; color: var(--color-ink-muted);">ESTADO ACTUAL</div>
-              <h2 style="margin: 5px 0; font-size: 20px;">{{ refund.status_label }}</h2>
-            </div>
-            <strong style="font-size: 24px; color: var(--color-primary); white-space: nowrap;">{{ formattedAmount }}</strong>
+      <main class="vg-public-main">
+        <div v-if="loading && !refund" data-testid="tracking-loading" aria-busy="true" style="display: flex; flex-direction: column; gap: 16px;">
+          <div class="vg-public-skeleton" aria-hidden="true">
+            <div class="vg-public-skeleton-line" style="width: 45%; height: 16px;"></div>
+            <div class="vg-public-skeleton-line" style="width: 70%;"></div>
+            <div class="vg-public-skeleton-line" style="width: 55%;"></div>
           </div>
-          <p style="margin: 10px 0 0; line-height: 1.5;">{{ refund.status_description }}</p>
-          <div style="display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: 13px; color: var(--color-ink-muted);">
-            <span v-if="refund.machine_code">Máquina: <strong>{{ refund.machine_code }}</strong></span>
-            <span v-if="refund.location_name">Centro: <strong>{{ refund.location_name }}</strong></span>
-            <span v-if="refund.product_attempted">Producto: <strong>{{ refund.product_attempted }}</strong></span>
+          <div class="vg-public-skeleton" aria-hidden="true">
+            <div class="vg-public-skeleton-line" style="width: 50%; height: 16px;"></div>
+            <div class="vg-public-skeleton-line" style="width: 90%;"></div>
+            <div class="vg-public-skeleton-line" style="width: 85%;"></div>
+            <div class="vg-public-skeleton-line" style="width: 80%;"></div>
+            <div class="vg-public-skeleton-line" style="width: 75%;"></div>
           </div>
-          <div style="margin-top: 12px; font-size: 12px; color: var(--color-ink-muted);">Solicitud: {{ formatDate(refund.created_at) }} · Última actualización: {{ formatDate(refund.updated_at) }}</div>
+          <p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: var(--font-size-caption); color: var(--color-ink-muted);">
+            <span class="vg-public-spinner" aria-hidden="true"></span>
+            <span>Consultando tu expediente...</span>
+          </p>
+        </div>
+
+        <section v-else-if="errorMessage && !refund" class="vg-public-card" role="alert" data-testid="tracking-error-card" style="border-color: var(--color-error-border); background-color: var(--color-error-bg);">
+          <div class="vg-public-icon-badge vg-public-icon-badge--error" style="margin-bottom: 12px;">
+            <VgIcon name="alert-triangle" size="md" />
+          </div>
+          <h1 style="margin: 0 0 6px; font-family: var(--font-display); font-size: 22px; color: var(--color-ink);">No se ha podido cargar el seguimiento</h1>
+          <p style="margin: 0 0 16px; color: var(--color-error-text);">{{ errorMessage }}</p>
+          <a
+            v-if="errorIsFinal"
+            href="/"
+            class="vg-btn vg-btn-lg vg-btn-primary w-100"
+            data-testid="tracking-error-home"
+            style="min-height: 44px;"
+          >Ir a la portada de VendGuard</a>
+          <template v-else>
+            <button type="button" class="vg-btn vg-btn-lg vg-btn-primary w-100" data-testid="tracking-error-retry" @click="loadTracking" style="min-height: 44px;">Volver a intentar</button>
+            <a
+              href="/"
+              class="vg-btn vg-btn-lg vg-btn-secondary w-100"
+              data-testid="tracking-error-home"
+              style="min-height: 44px; margin-top: 8px;"
+            >Ir a la portada de VendGuard</a>
+          </template>
         </section>
 
-        <section class="vg-card" style="padding: 20px; margin-bottom: 16px;" aria-labelledby="refund-timeline-title">
-          <h2 id="refund-timeline-title" style="margin: 0 0 16px; font-size: 17px;">Evolución de tu solicitud</h2>
-          <ol class="tracking-timeline" style="list-style: none; padding: 0; margin: 0; display: grid; gap: 14px;">
-            <li v-for="(step, index) in timelineSteps" :key="step.id" :data-state="step.state" style="display: flex; align-items: flex-start; gap: 12px;">
-              <span aria-hidden="true" :style="{ width: '26px', height: '26px', flex: '0 0 26px', display: 'grid', placeItems: 'center', borderRadius: '50%', border: '2px solid', borderColor: step.state === 'pending' ? 'var(--color-hairline)' : 'var(--color-primary)', background: step.state === 'complete' ? 'var(--color-primary)' : 'var(--color-surface-card)', color: step.state === 'complete' ? 'var(--color-surface-card)' : 'var(--color-primary)', fontWeight: '700' }">{{ step.state === 'complete' ? '✓' : index + 1 }}</span>
-              <span :style="{ paddingTop: '4px', color: step.state === 'pending' ? 'var(--color-ink-muted)' : 'var(--color-ink-slate)', fontWeight: step.state === 'current' ? '700' : '500' }">{{ step.label }}<small v-if="step.state === 'current'" style="display: block; color: var(--color-primary); font-weight: 600; margin-top: 3px;">En curso</small></span>
-            </li>
-          </ol>
-        </section>
-
-        <section v-if="showPickupPin" class="vg-card" data-testid="pickup-pin-card" style="padding: 20px; margin-bottom: 16px; border-color: var(--color-success); background: var(--color-success-bg); text-align: center;">
-          <h2 style="margin: 0 0 6px; font-size: 18px;">Tu dinero está en conserjería</h2>
-          <p style="margin: 0 0 10px;">Presenta este PIN de cuatro cifras para recogerlo en el centro indicado.</p>
-          <strong style="display: block; color: var(--color-primary); font-size: 36px; letter-spacing: .24em;" aria-label="PIN de recogida">{{ refund.pickup_pin }}</strong>
-          <span style="font-size: 13px;">Importe disponible: {{ formattedAmount }}</span>
-        </section>
-
-        <section v-if="canRectify" class="vg-card" style="padding: 20px; margin-bottom: 16px;" aria-labelledby="rectification-title">
-          <h2 id="rectification-title" style="margin: 0 0 6px; font-size: 18px;">Corrige tus datos de pago</h2>
-          <p style="margin: 0 0 14px; color: var(--color-ink-muted);">El dato corregido se enviará de forma segura a Coordinación. No mostraremos tus datos bancarios en el seguimiento.</p>
-          <form @submit.prevent="submitRectification">
-            <div v-if="rectificationMethod === 'BIZUM'" style="margin-bottom: 14px;">
-              <label for="tracking-bizum-phone" style="display: block; margin-bottom: 6px; font-weight: 600;">Nuevo móvil de Bizum</label>
-              <input id="tracking-bizum-phone" v-model="bizumPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="600 000 000" required style="box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); font: inherit;" />
-              <small v-if="bizumPhone && !isRectificationValid" role="alert" style="display: block; margin-top: 5px; color: var(--color-error-text);">Introduce un móvil español de 9 dígitos.</small>
+        <template v-else-if="refund">
+          <!-- Ranura «Acción Primero»: PIN de recogida -->
+          <section v-if="showPickupPin" class="vg-public-card" data-testid="pickup-pin-card" style="border-color: var(--color-success-border); background-color: var(--color-success-bg);">
+            <h2 style="margin: 0 0 6px; font-family: var(--font-display); font-size: 20px; color: var(--color-ink);">Tu dinero está en conserjería</h2>
+            <p style="margin: 0 0 12px; color: var(--color-ink); line-height: 1.5;">Presenta este PIN de cuatro cifras para recogerlo en el centro indicado.</p>
+            <strong class="vg-public-pin-display" data-testid="tracking-pickup-pin" aria-label="PIN de recogida" style="display: block; margin-bottom: 12px; font-variant-numeric: tabular-nums;">{{ refund.pickup_pin }}</strong>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <button type="button" class="vg-btn vg-btn-lg vg-btn-primary w-100" data-testid="copy-pickup-pin" @click="copyPickupPin" style="min-height: 44px;">
+                <VgIcon :name="pinCopied ? 'check' : 'clipboard'" size="sm" />
+                <span>Copiar PIN</span>
+              </button>
+              <p v-if="pinCopyFeedback" role="status" aria-live="polite" :style="{ margin: '0', fontSize: 'var(--font-size-caption)', color: pinCopyError ? 'var(--color-error-text)' : 'var(--color-success-text)' }">{{ pinCopyFeedback }}</p>
+              <span style="font-size: var(--font-size-caption); color: var(--color-ink-muted); font-variant-numeric: tabular-nums;">Importe disponible: {{ formattedAmount }}</span>
             </div>
-            <div v-else style="margin-bottom: 14px;">
-              <label for="tracking-iban" style="display: block; margin-bottom: 6px; font-weight: 600;">Nuevo IBAN español</label>
-              <input id="tracking-iban" v-model="iban" type="text" autocomplete="off" autocapitalize="characters" maxlength="29" placeholder="ES00 0000 0000 0000 0000 0000" required style="box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); font: inherit;" />
-              <small v-if="iban && !isRectificationValid" role="alert" style="display: block; margin-top: 5px; color: var(--color-error-text);">Comprueba los 24 caracteres y el dígito de control del IBAN.</small>
-            </div>
-            <button type="submit" class="vg-btn vg-btn-primary" :disabled="!isRectificationValid || isSubmitting" style="min-height: 40px;">{{ isSubmitting ? 'Guardando...' : 'Actualizar datos' }}</button>
-          </form>
-        </section>
+          </section>
 
-        <p v-if="successMessage" role="status" aria-live="polite" style="padding: 12px 14px; border: 1px solid var(--color-success); border-radius: var(--radius-interactive); background: var(--color-success-bg); color: var(--color-success-text);">{{ successMessage }}</p>
-        <p v-if="errorMessage" role="alert" style="padding: 12px 14px; border: 1px solid var(--color-error); border-radius: var(--radius-interactive); background: var(--color-error-bg); color: var(--color-error-text);">{{ errorMessage }}</p>
-        <div style="margin: 18px 0 30px; text-align: center; font-size: 12px; color: var(--color-ink-muted);">Tu enlace es personal. No compartas este localizador con otras personas.</div>
-      </template>
+          <!-- Ranura «Acción Primero»: rectificación de datos de pago -->
+          <section v-if="canRectify" class="vg-public-card" aria-labelledby="rectification-title" data-testid="rectification-card" style="border-color: var(--color-warning-text); background-color: var(--color-warning-bg);">
+            <h2 id="rectification-title" style="margin: 0 0 6px; font-family: var(--font-display); font-size: 20px; color: var(--color-ink);">Corrige tus datos de pago</h2>
+            <p style="margin: 0 0 14px; color: var(--color-ink); line-height: 1.5;">El dato corregido se enviará de forma segura a Coordinación. No mostraremos tus datos bancarios en el seguimiento.</p>
+            <form @submit.prevent="submitRectification">
+              <div v-if="rectificationMethod === 'BIZUM'" style="margin-bottom: 14px;">
+                <label for="tracking-bizum-phone" class="vg-label" style="display: block; margin-bottom: 6px;">Nuevo móvil de Bizum</label>
+                <input id="tracking-bizum-phone" class="vg-input" v-model="bizumPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="600 000 000" required aria-describedby="tracking-bizum-help tracking-bizum-error" :aria-invalid="Boolean(bizumPhone && !isRectificationValid)" />
+                <small id="tracking-bizum-help" style="display: block; margin-top: 5px; color: var(--color-ink-muted);">Móvil español de 9 dígitos.</small>
+                <small v-if="bizumPhone && !isRectificationValid" id="tracking-bizum-error" role="alert" class="vg-field-error" style="display: block; margin-top: 5px;">Introduce un móvil español de 9 dígitos.</small>
+              </div>
+              <div v-else style="margin-bottom: 14px;">
+                <label for="tracking-iban" class="vg-label" style="display: block; margin-bottom: 6px;">Nuevo IBAN español</label>
+                <input id="tracking-iban" class="vg-input" v-model="iban" type="text" autocomplete="off" autocapitalize="characters" maxlength="29" placeholder="ES00 0000 0000 0000 0000 0000" required aria-describedby="tracking-iban-help tracking-iban-error" :aria-invalid="Boolean(iban && !isRectificationValid)" />
+                <small id="tracking-iban-help" style="display: block; margin-top: 5px; color: var(--color-ink-muted);">24 caracteres con dígito de control.</small>
+                <small v-if="iban && !isRectificationValid" id="tracking-iban-error" role="alert" class="vg-field-error" style="display: block; margin-top: 5px;">Comprueba los 24 caracteres y el dígito de control del IBAN.</small>
+              </div>
+              <button type="submit" class="vg-btn vg-btn-lg vg-btn-primary w-100" :disabled="!isRectificationValid || isSubmitting" style="min-height: 44px;">{{ isSubmitting ? 'Guardando...' : 'Actualizar datos' }}</button>
+            </form>
+          </section>
+
+          <!-- Tarjeta de resumen -->
+          <section class="vg-public-card" data-testid="tracking-summary-card">
+            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px;">
+              <span class="vg-badge" data-testid="tracking-status-badge" :style="statusBadgeStyle">{{ statusBadgeLabel }}</span>
+              <h2 style="margin: 0; font-family: var(--font-display); font-size: 22px; color: var(--color-ink);">{{ refund.status_label }}</h2>
+              <strong style="font-size: 24px; color: var(--color-primary); white-space: nowrap; font-variant-numeric: tabular-nums;">{{ formattedAmount }}</strong>
+            </div>
+            <p style="margin: 12px 0 0; line-height: 1.5;">{{ refund.status_description }}</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: 13px; color: var(--color-ink-muted);">
+              <span v-if="refund.machine_code" style="display: inline-flex; align-items: center; gap: 5px;"><VgIcon name="package" size="sm" /><span>Máquina: <strong style="color: var(--color-ink); font-variant-numeric: tabular-nums;">{{ refund.machine_code }}</strong></span></span>
+              <span v-if="refund.location_name" style="display: inline-flex; align-items: center; gap: 5px;"><VgIcon name="map-pin" size="sm" /><span>Centro: <strong style="color: var(--color-ink);">{{ refund.location_name }}</strong></span></span>
+              <span v-if="refund.product_attempted" style="display: inline-flex; align-items: center; gap: 5px;"><VgIcon name="shopping-bag" size="sm" /><span>Producto: <strong style="color: var(--color-ink);">{{ refund.product_attempted }}</strong></span></span>
+            </div>
+            <div style="margin-top: 14px; font-size: var(--font-size-caption); color: var(--color-ink-muted);">Solicitud: {{ formatDate(refund.created_at) }} · Última actualización: {{ formatDate(refund.updated_at) }}</div>
+          </section>
+
+          <!-- Línea temporal vertical -->
+          <section class="vg-public-card" aria-labelledby="refund-timeline-title">
+            <h2 id="refund-timeline-title" style="margin: 0 0 16px; font-family: var(--font-display); font-size: 18px; color: var(--color-ink);">Evolución de tu solicitud</h2>
+            <ol class="tracking-timeline vg-public-timeline">
+              <li v-for="(step, index) in timelineSteps" :key="step.id" class="vg-public-timeline__step" :data-state="step.state">
+                <span class="vg-public-timeline__node" :class="'vg-public-timeline__node--' + step.state" aria-hidden="true">
+                  <VgIcon v-if="step.state === 'complete'" name="check" size="sm" />
+                  <VgIcon v-else-if="step.state === 'rejected'" name="x-circle" size="sm" />
+                  <template v-else>{{ index + 1 }}</template>
+                </span>
+                <span :style="{ paddingTop: '4px', color: step.state === 'pending' || step.state === 'skipped' ? 'var(--color-ink-muted)' : (step.state === 'rejected' ? 'var(--color-error-text)' : 'var(--color-ink)'), fontWeight: step.state === 'current' ? '700' : '500' }">
+                  {{ step.label }}
+                  <small v-if="step.state === 'current'" style="display: block; color: var(--color-primary); font-weight: 600; margin-top: 3px;">En curso</small>
+                </span>
+              </li>
+            </ol>
+          </section>
+
+          <div v-if="reloadErrorMessage" role="alert" data-testid="tracking-reload-error" style="padding: 12px 14px; border: 1px solid var(--color-warning-text); border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); color: var(--color-warning-text); display: flex; flex-direction: column; gap: 10px;">
+            <p style="margin: 0;">{{ reloadErrorMessage }}</p>
+            <button type="button" class="vg-btn vg-btn-secondary" data-testid="retry-update-button" @click="loadTracking" style="min-height: 44px;">Reintentar actualización</button>
+          </div>
+          <p v-if="successMessage" role="status" aria-live="polite" style="margin: 0; padding: 12px 14px; border: 1px solid var(--color-success-border); border-radius: var(--radius-interactive); background-color: var(--color-success-bg); color: var(--color-success-text);">{{ successMessage }}</p>
+          <p v-if="errorMessage" role="alert" style="margin: 0; padding: 12px 14px; border: 1px solid var(--color-error-border); border-radius: var(--radius-interactive); background-color: var(--color-error-bg); color: var(--color-error-text);">{{ errorMessage }}</p>
+          <p style="margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: var(--font-size-caption); color: var(--color-ink-muted);">
+            <VgIcon name="lock" size="sm" />
+            <span>Tu enlace es personal. No compartas este localizador con otras personas.</span>
+          </p>
+        </template>
+      </main>
+
+      <footer class="vg-public-footer">
+        <p style="margin: 0;">VendGuard © 2026 · Seguimiento de devoluciones</p>
+      </footer>
     </div>
   `
 };

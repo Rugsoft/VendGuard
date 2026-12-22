@@ -308,7 +308,7 @@ $assert(
     str_contains($qrViewContent, "export const QrReportView") &&
     str_contains($qrViewContent, "resolveMachine") &&
     str_contains($qrViewContent, "submitReport") &&
-    str_contains($qrViewContent, "Asistencia Técnica") &&
+    str_contains($qrViewContent, "Asistencia QR") &&
     str_contains($qrViewContent, "Aviso Registrado con Éxito")
 );
 
@@ -525,7 +525,7 @@ $assert(
     str_contains($adminUsrTab, "export const AdminUsersTab") &&
     str_contains($adminUsrTab, "Personal Interno") &&
     str_contains($qrNotice, "export const QrInactiveMachineNotice") &&
-    str_contains($qrNotice, "Máquina Fuera de Servicio")
+    str_contains($qrNotice, "Máquina fuera de servicio")
 );
 
 // ─────────────────────────────────────────────────────────────────────────
