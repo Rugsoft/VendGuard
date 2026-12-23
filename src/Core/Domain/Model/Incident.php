@@ -1360,6 +1360,7 @@ class Incident implements ArrayAccess, JsonSerializable
             'machine_code' => $this->machineCode,
             'machine_model' => $this->machineModel,
             'machine_type' => $this->machineType,
+            'floor_wing' => $this->machineFloorWing,
             'location_name' => $this->locationName,
             'location_site_code' => $this->locationSiteCode,
             'technician_name' => $this->technicianName,

@@ -1119,6 +1119,7 @@ class PdoIncidentRepository implements IncidentRepositoryInterface, IncidentRowL
                 m.machine_type AS machine_type,
                 l.name AS location_name,
                 l.site_code AS location_site_code,
+                m.floor_wing AS machine_floor_wing,
                 u.name AS technician_name,
                 u.operator_code AS technician_operator_code
             FROM incidents i

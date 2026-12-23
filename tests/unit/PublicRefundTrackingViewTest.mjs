@@ -466,6 +466,15 @@ async function runTests() {
     !template.includes('refund.iban') &&
     !template.includes('refund.bizum_phone'));
 
+  assert('M49.21 Un único <h1> visible en la rama activa: acción principal o estado (M50, RF-02.4)',
+    template.includes('<h1 style="margin: 0 0 6px; font-family: var(--font-display); font-size: 20px; color: var(--color-ink);">Tu dinero está en conserjería</h1>') &&
+    template.includes('<h1 id="rectification-title" style="margin: 0 0 6px; font-family: var(--font-display); font-size: 20px; color: var(--color-ink);">Corrige tus datos de pago</h1>') &&
+    template.includes('<h1 v-if="!showPickupPin && !canRectify" style="margin: 0; font-family: var(--font-display); font-size: 22px; color: var(--color-ink);">{{ refund.status_label }}</h1>') &&
+    template.includes('<h2 v-else style="margin: 0; font-family: var(--font-display); font-size: 22px; color: var(--color-ink);">{{ refund.status_label }}</h2>') &&
+    template.includes('<h1 style="margin: 0 0 6px; font-family: var(--font-display); font-size: 22px; color: var(--color-ink);">No se ha podido cargar el seguimiento</h1>') &&
+    template.includes('<h2 id="refund-timeline-title"') &&
+    template.includes('<main class="vg-public-main">'));
+
   console.log('\n======================================================================');
   if (failures === 0) {
     console.log(` RESULTADO: TODAS LAS PRUEBAS PASARON (${assertions} aserciones, 0 fallos).`);

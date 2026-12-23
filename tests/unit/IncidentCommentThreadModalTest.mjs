@@ -566,6 +566,129 @@ assert('7.5 La plantilla usa VgIcon y el componente queda sin emojis ni hex',
     && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(componentSource)
     && !/#[0-9a-fA-F]{3,8}\b/.test(componentSource));
 
+// ─── Grupo 8: Gestión del foco del diálogo ─────────────────────────────────
+console.log('\n--- Grupo 8: Gestión del foco del diálogo ---');
+
+const originalDocument = globalThis.document;
+const originalWindow = globalThis.window;
+
+function makeFocusable(label) {
+  return {
+    label,
+    hidden: false,
+    isConnected: true,
+    focused: false,
+    getClientRects: () => [{ width: 10, height: 10 }],
+    focus() {
+      this.focused = true;
+      mockDocument.activeElement = this;
+    }
+  };
+}
+
+const focusFirst = makeFocusable('first');
+const focusLast = makeFocusable('last');
+const focusHidden = Object.assign(makeFocusable('hidden'), { hidden: true });
+const mockDialog = {
+  focused: false,
+  focus() {
+    this.focused = true;
+    mockDocument.activeElement = mockDialog;
+  },
+  contains(element) {
+    return element === mockDialog
+      || element === focusFirst
+      || element === focusLast
+      || element === focusHidden;
+  },
+  querySelectorAll: () => [focusFirst, focusLast, focusHidden]
+};
+const trigger = {
+  isConnected: true,
+  focused: false,
+  focus() {
+    this.focused = true;
+    mockDocument.activeElement = this;
+  }
+};
+const mockDocument = {
+  activeElement: trigger,
+  body: { style: { overflow: '' } },
+  querySelector: (selector) => (selector === '[data-testid="incident-comment-modal"]' ? mockDialog : null)
+};
+const windowListeners = [];
+const mockWindow = {
+  addEventListener: (type, handler) => { windowListeners.push({ type, handler }); },
+  removeEventListener: (type, handler) => {
+    const index = windowListeners.findIndex((entry) => entry.type === type && entry.handler === handler);
+    if (index !== -1) windowListeners.splice(index, 1);
+  }
+};
+globalThis.document = mockDocument;
+globalThis.window = mockWindow;
+
+const focusInstance = buildInstance({ isOpen: true, previousFocus: null });
+focusInstance.loadThread = () => {};
+focusInstance.$nextTick = (callback) => callback();
+focusInstance.$refs = { ...focusInstance.$refs, incidentCommentModal: mockDialog };
+mockDocument.activeElement = trigger;
+focusInstance.handleOpenState(true);
+assert('8.1 Al abrir guarda el disparador y mueve el foco al diálogo',
+  focusInstance.previousFocus === trigger
+    && mockDocument.activeElement === mockDialog
+    && mockDialog.focused === true
+    && mockDocument.body.style.overflow === 'hidden'
+    && windowListeners.some((entry) => entry.type === 'keydown'));
+assert('8.2 El diálogo declara el ref, el testid y es enfocable',
+  template.includes('ref="incidentCommentModal"')
+    && template.includes('data-testid="incident-comment-modal"')
+    && template.includes('tabindex="-1"'));
+
+let prevented = false;
+mockDocument.activeElement = focusLast;
+focusInstance.handleKeyDown({ key: 'Tab', shiftKey: false, preventDefault: () => { prevented = true; } });
+assert('8.3 Tab desde el último control vuelve al primero sin escapar del diálogo',
+  mockDocument.activeElement === focusFirst && prevented === true);
+
+prevented = false;
+mockDocument.activeElement = focusFirst;
+focusInstance.handleKeyDown({ key: 'Tab', shiftKey: true, preventDefault: () => { prevented = true; } });
+assert('8.4 Shift+Tab desde el primer control salta al último',
+  mockDocument.activeElement === focusLast && prevented === true);
+
+mockDocument.activeElement = focusFirst;
+focusInstance.handleKeyDown({ key: 'Tab', shiftKey: false, preventDefault: () => {} });
+assert('8.5 Tab en un control intermedio permite el recorrido normal',
+  mockDocument.activeElement === focusFirst);
+
+let closedTabPrevented = false;
+buildInstance({ isOpen: false }).handleKeyDown({ key: 'Tab', shiftKey: false, preventDefault: () => { closedTabPrevented = true; } });
+assert('8.6 Con el hilo cerrado, Tab no se intercepta', closedTabPrevented === false);
+
+mockDocument.activeElement = mockDialog;
+let focusRestoredTick = 0;
+focusInstance.$nextTick = (callback) => { focusRestoredTick++; callback(); };
+focusInstance.handleOpenState(false);
+assert('8.7 Al cerrar devuelve el foco al disparador y limpia el estado',
+  mockDocument.activeElement === trigger
+    && trigger.focused === true
+    && focusInstance.previousFocus === null
+    && mockDocument.body.style.overflow === ''
+    && !windowListeners.some((entry) => entry.type === 'keydown')
+    && focusRestoredTick >= 1);
+
+const unmountTrigger = makeFocusable('unmount-trigger');
+const unmountInstance = buildInstance({ isOpen: true, previousFocus: unmountTrigger });
+unmountInstance.$nextTick = (callback) => callback();
+IncidentCommentThreadModal.beforeUnmount.call(unmountInstance);
+assert('8.8 Al desmontar con el hilo abierto devuelve el foco al disparador',
+  mockDocument.activeElement === unmountTrigger && unmountTrigger.focused === true);
+
+globalThis.document = originalDocument;
+globalThis.window = originalWindow;
+if (originalDocument === undefined) delete globalThis.document;
+if (originalWindow === undefined) delete globalThis.window;
+
 // ---------------------------------------------------------------------
 // SUMMARY
 // ---------------------------------------------------------------------

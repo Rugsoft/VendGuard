@@ -833,6 +833,29 @@ async function assertNoJsErrors(surface, viewport, label) {
   );
 }
 
+async function measureHeadingHierarchy(surface) {
+  return surface.evaluate(`(() => {
+    const clean = (value) => (value || '').replace(/\\s+/g, ' ').trim();
+    const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter((heading) => {
+      const style = getComputedStyle(heading);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+      if (Number(style.opacity) === 0) return false;
+      if (heading.getClientRects().length === 0) return false;
+      if (heading.closest('[aria-hidden="true"]') !== null) return false;
+      return true;
+    });
+    const entries = headings.map((heading) => ({ level: Number(heading.tagName.slice(1)), text: clean(heading.textContent).slice(0, 80) }));
+    const skipped = [];
+    let previous = 0;
+    for (const entry of entries) {
+      if (previous === 0 && entry.level !== 1) skipped.push({ from: 0, to: entry.level, text: entry.text.slice(0, 40) });
+      else if (previous !== 0 && entry.level > previous + 1) skipped.push({ from: previous, to: entry.level, text: entry.text.slice(0, 40) });
+      previous = entry.level;
+    }
+    return { h1Count: entries.filter((entry) => entry.level === 1).length, entries, skipped };
+  })()`);
+}
+
 async function clearHarnessOfflineQueue(surface) {
   try {
     return await surface.evaluate(`(async () => {
@@ -972,6 +995,8 @@ async function runMainSurface(surface, viewport) {
     const s = rectOf(secondCard);
     return {
       bannerFound: Boolean(banner),
+      amberFound: document.querySelector('[data-testid="tech-cold-chain-route-warning"]') !== null,
+      criticalBannerCount: document.querySelectorAll('[data-testid="tech-cold-chain-route-warning"], [data-testid="tech-pending-critical-banner"]').length,
       bannerText: banner ? (banner.innerText || '').replace(/\\s+/g, ' ').trim() : '',
       activeFound: Boolean(active),
       activeText: active ? (active.innerText || '').replace(/\\s+/g, ' ').trim() : '',
@@ -1004,6 +1029,112 @@ async function runMainSurface(surface, viewport) {
       && routeOrder.criticalCard === true,
     formatDetails(routeOrder)
   );
+  assert(
+    `${viewport.id} · H-50-QA-05: una sola alerta crítica cuando la parada ya está en la ruta (sin banner ámbar duplicado)`,
+    routeOrder.amberFound === false
+      && routeOrder.criticalBannerCount === 1
+      && routeOrder.bannerText.includes('en tu ruta')
+      && !routeOrder.bannerText.includes('otra sede'),
+    formatDetails(routeOrder)
+  );
+
+  const filterStrip = await surface.evaluate(`(() => {
+    const strip = document.querySelector('.vg-tech-filter-strip');
+    if (!strip) return { found: false };
+    const stripRect = strip.getBoundingClientRect();
+    const style = getComputedStyle(strip);
+    const controls = [...strip.querySelectorAll('button, a')];
+    const items = controls.map((control) => {
+      const rect = control.getBoundingClientRect();
+      return {
+        text: (control.innerText || '').replace(/\\s+/g, ' ').trim(),
+        left: Number(rect.left.toFixed(1)),
+        right: Number(rect.right.toFixed(1)),
+        top: Number(rect.top.toFixed(1)),
+        bottom: Number(rect.bottom.toFixed(1)),
+        width: Number(rect.width.toFixed(1)),
+        height: Number(rect.height.toFixed(1)),
+        clippedLeft: rect.left < stripRect.left - 0.5,
+        clippedRight: rect.right > stripRect.right + 0.5
+      };
+    });
+    return {
+      found: true,
+      overflowX: style.overflowX,
+      flexWrap: style.flexWrap,
+      whiteSpace: style.whiteSpace,
+      scrollWidth: strip.scrollWidth,
+      clientWidth: strip.clientWidth,
+      scrollLeft: strip.scrollLeft,
+      rect: {
+        left: Number(stripRect.left.toFixed(1)),
+        right: Number(stripRect.right.toFixed(1)),
+        height: Number(stripRect.height.toFixed(1))
+      },
+      items
+    };
+  })()`);
+
+  const filterLabels = filterStrip.found ? filterStrip.items.map((item) => item.text) : [];
+  assert(
+    `${viewport.id} · H-50-QA-06: tira de filtros con 7 controles (2 acciones y 5 filtros) de >= 44 px`,
+    filterStrip.found
+      && filterStrip.items.length === 7
+      && filterStrip.items.every((item) => item.height >= 44 - 0.5 && item.width >= 44 - 0.5)
+      && filterLabels.some((text) => text.includes('Ver Mapa de Ruta'))
+      && filterLabels.some((text) => text.includes('Navegación GPS del día'))
+      && ['Todas', 'En curso', 'Por iniciar', 'Repuestos', 'En espera']
+        .every((label) => filterLabels.some((text) => text.includes(label))),
+    formatDetails(filterStrip)
+  );
+
+  if (viewport.width >= 768) {
+    assert(
+      `${viewport.id} · H-50-QA-06: en escritorio los filtros envuelven sin scroll horizontal ni controles recortados`,
+      filterStrip.flexWrap === 'wrap'
+        && filterStrip.overflowX === 'visible'
+        && filterStrip.scrollWidth <= filterStrip.clientWidth + 1
+        && filterStrip.items.every((item) => !item.clippedLeft
+          && !item.clippedRight
+          && item.left >= filterStrip.rect.left - 0.5
+          && item.right <= filterStrip.rect.right + 0.5
+          && item.right <= viewport.width + 1),
+      formatDetails(filterStrip)
+    );
+  } else {
+    const scrolledFilterStrip = await surface.evaluate(`(() => {
+      const strip = document.querySelector('.vg-tech-filter-strip');
+      if (!strip) return { found: false };
+      strip.scrollLeft = strip.scrollWidth;
+      const stripRect = strip.getBoundingClientRect();
+      const last = strip.querySelector('[data-testid="filter-pending-info"]');
+      const lastRect = last ? last.getBoundingClientRect() : null;
+      const state = {
+        found: true,
+        scrollLeft: Number(strip.scrollLeft.toFixed(1)),
+        maxScrollLeft: Number((strip.scrollWidth - strip.clientWidth).toFixed(1)),
+        lastLeft: lastRect ? Number(lastRect.left.toFixed(1)) : null,
+        lastRight: lastRect ? Number(lastRect.right.toFixed(1)) : null,
+        stripLeft: Number(stripRect.left.toFixed(1)),
+        stripRight: Number(stripRect.right.toFixed(1)),
+        lastClippedRight: lastRect ? lastRect.right > stripRect.right + 0.5 : true
+      };
+      strip.scrollLeft = 0;
+      return state;
+    })()`);
+    assert(
+      `${viewport.id} · H-50-QA-06: en móvil la tira conserva el desplazamiento horizontal y «En espera» es alcanzable`,
+      filterStrip.overflowX === 'auto'
+        && filterStrip.flexWrap === 'nowrap'
+        && filterStrip.scrollWidth > filterStrip.clientWidth
+        && scrolledFilterStrip.found
+        && scrolledFilterStrip.scrollLeft > 0
+        && scrolledFilterStrip.scrollLeft >= scrolledFilterStrip.maxScrollLeft - 1
+        && scrolledFilterStrip.lastClippedRight === false
+        && scrolledFilterStrip.lastRight <= viewport.width + 1,
+      formatDetails({ filterStrip, scrolledFilterStrip })
+    );
+  }
 
   if (viewport.width === 360) {
     assert(
@@ -1667,6 +1798,95 @@ async function runDeepLinkSurface(viewport) {
   }
 }
 
+async function runGuideHeadingCheck(viewport) {
+  const surface = await openSurface(viewport, '/harness.html?tech=1&guides=1');
+  try {
+    await fillTechnicianLogin(surface);
+    const ready = await waitForCondition(
+      surface,
+      `document.querySelector('details.vg-guide-accordion__disclosure .vg-guide-accordion__title') !== null`,
+      12000
+    );
+    assert(`${viewport.id} · H-50-QA-04 técnico: guía de máquina montada`, ready);
+    if (!ready) {
+      await assertNoJsErrors(surface, viewport, 'Técnico con guía');
+      return;
+    }
+    await surface.evaluate(`(() => {
+      const details = document.querySelector('details.vg-guide-accordion__disclosure');
+      if (details) details.open = true;
+    })()`);
+    await sleep(150);
+    const hierarchy = await measureHeadingHierarchy(surface);
+    assert(
+      `${viewport.id} · H-50-QA-04 técnico: <h1> → <h2> máquina → <h3> guía → <h4> secciones sin saltos`,
+      hierarchy.h1Count >= 1
+        && hierarchy.skipped.length === 0
+        && hierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Sanden Vendo G-Drink'))
+        && hierarchy.entries.some((entry) => entry.level === 3 && entry.text.includes('Guía rápida: atasco en carril'))
+        && hierarchy.entries.some((entry) => entry.level === 4 && entry.text.includes('Códigos de display')),
+      formatDetails(hierarchy)
+    );
+    await assertSurfaceClean(surface, viewport, 'Técnico con guía');
+    await assertNoJsErrors(surface, viewport, 'Técnico con guía');
+  } finally {
+    await clearHarnessOfflineQueue(surface);
+    await surface.close();
+  }
+}
+
+async function runExternalCriticalBannerCheck(viewport) {
+  const surface = await openSurface(viewport, '/harness.html?tech=1&external_critical=1');
+  try {
+    await fillTechnicianLogin(surface);
+    const ready = await waitForCondition(
+      surface,
+      `document.querySelector('[data-testid="tech-cold-chain-route-warning"]') !== null
+        && document.querySelector('[data-testid="tech-pending-critical-banner"]') !== null`,
+      12000
+    );
+    assert(
+      `${viewport.id} · H-50-QA-05: con una crítica externa y una en ruta se muestran ambos avisos`,
+      ready
+    );
+    if (!ready) {
+      await assertNoJsErrors(surface, viewport, 'H-50-QA-05 aviso externo');
+      return;
+    }
+
+    const state = await surface.evaluate(`(() => {
+      const amber = document.querySelector('[data-testid="tech-cold-chain-route-warning"]');
+      const red = document.querySelector('[data-testid="tech-pending-critical-banner"]');
+      const clean = (el) => el ? (el.innerText || '').replace(/\\s+/g, ' ').trim() : '';
+      return {
+        amberText: clean(amber),
+        redText: clean(red),
+        amberTop: amber ? Number(amber.getBoundingClientRect().top.toFixed(1)) : 0,
+        redTop: red ? Number(red.getBoundingClientRect().top.toFixed(1)) : 0
+      };
+    })()`);
+
+    assert(
+      `${viewport.id} · H-50-QA-05: el resumen «en otra sede» cuenta solo la parada externa (1, no 2)`,
+      state.amberText.includes('Prioridad sanitaria en otra sede')
+        && state.amberText.includes('Tienes 1 parada(s) crítica(s) esperando')
+        && state.amberText.includes('(1 de comida perecedera)'),
+      formatDetails(state)
+    );
+    assert(
+      `${viewport.id} · H-50-QA-05: el banner de ruta cuenta la parada propia y queda debajo del ámbar`,
+      state.redText.includes('1 parada(s) crítica(s) pendiente(s) en tu ruta')
+        && state.amberTop < state.redTop,
+      formatDetails(state)
+    );
+    await assertSurfaceClean(surface, viewport, 'H-50-QA-05 aviso externo');
+    await assertNoJsErrors(surface, viewport, 'H-50-QA-05 aviso externo');
+  } finally {
+    await clearHarnessOfflineQueue(surface);
+    await surface.close();
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // 8. Ejecutar la matriz de viewports
 // ─────────────────────────────────────────────────────────────────────────
@@ -1684,6 +1904,8 @@ try {
       await mainSurface.close();
     }
 
+    await runGuideHeadingCheck(viewport);
+    await runExternalCriticalBannerCheck(viewport);
     await runSnapshotAgeSurface(viewport, 300, 'stale');
     await runSnapshotAgeSurface(viewport, 780, 'expired');
     await runDeepLinkSurface(viewport);

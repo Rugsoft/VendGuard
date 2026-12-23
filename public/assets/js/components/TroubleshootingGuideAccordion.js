@@ -425,7 +425,7 @@ export const TroubleshootingGuideAccordion = {
           :title="collapsible ? 'Desplegar o contraer las guías de diagnóstico' : null"
         >
           <span class="vg-guide-accordion__eyebrow">Guías rápidas de diagnóstico</span>
-          <h3 class="vg-guide-accordion__title"><VgIcon name="book-open" size="sm" /> {{ modelLabel() }}</h3>
+          <h2 class="vg-guide-accordion__title"><VgIcon name="book-open" size="sm" /> {{ modelLabel() }}</h2>
           <span class="vg-guide-accordion__header-meta">
             <span v-if="orderedGuides.length > 0" class="vg-chip" data-testid="guide-count">
               {{ orderedGuides.length }} {{ orderedGuides.length === 1 ? 'guía' : 'guías' }}
@@ -512,7 +512,7 @@ export const TroubleshootingGuideAccordion = {
               <span v-else-if="hasMultipleGuides && !showAllGuides" class="vg-guide-accordion__eyebrow">
                 Guía sugerida para esta avería
               </span>
-              <h4 class="vg-guide-accordion__guide-title">{{ guide.title }}</h4>
+              <h3 class="vg-guide-accordion__guide-title">{{ guide.title }}</h3>
             </div>
             <button
               v-if="hasMultipleGuides && showAllGuides"
@@ -537,7 +537,7 @@ export const TroubleshootingGuideAccordion = {
           </div>
 
           <div v-if="(guide.error_codes || []).length > 0" class="vg-guide-accordion__codes">
-            <h5>Códigos de display</h5>
+            <h4>Códigos de display</h4>
             <ul>
               <li v-for="entry in guide.error_codes" :key="entry.code">
                 <span class="vg-chip">{{ entry.code }}</span>
@@ -567,7 +567,7 @@ export const TroubleshootingGuideAccordion = {
             class="vg-guide-accordion__parts"
             data-testid="guide-spare-parts"
           >
-            <h5>Repuestos recomendados</h5>
+            <h4>Repuestos recomendados</h4>
             <div class="vg-action-group">
               <span
                 v-for="part in guide.recommended_spare_parts"
@@ -586,7 +586,7 @@ export const TroubleshootingGuideAccordion = {
             class="vg-guide-accordion__cause"
             data-testid="guide-root-cause"
           >
-            <h5>Causa raíz sugerida</h5>
+            <h4>Causa raíz sugerida</h4>
             <p class="vg-guide-accordion__cause-name">
               <strong v-if="guide.suggested_root_cause.code">[{{ guide.suggested_root_cause.code }}]</strong>
               {{ guide.suggested_root_cause.name }}

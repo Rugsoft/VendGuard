@@ -889,12 +889,6 @@
   border-color: var(--color-primary);
 }
 
-.vg-taxonomy-chip--warning {
-  color: var(--color-warning-text);
-  background-color: var(--color-warning-bg);
-  border-color: var(--color-warning-border);
-}
-
 .vg-taxonomy-catalog {
   display: flex;
   flex-direction: column;
@@ -1340,10 +1334,11 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   border-radius: var(--radius-interactive);
 }
 
-.vg-guide-accordion__codes h5,
-.vg-guide-accordion__parts h5,
-.vg-guide-accordion__cause h5 {
+.vg-guide-accordion__codes h4,
+.vg-guide-accordion__parts h4,
+.vg-guide-accordion__cause h4 {
   margin: 0;
+  font-family: var(--font-body);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -2338,6 +2333,17 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   white-space: nowrap;
 }
 
+/* M50 · RF-04.4: botón de perfil sin estilos inline (sin prefijo .btn*, QA-5). */
+.vg-profile-tab-btn {
+  height: 32px;
+  font-size: 13px;
+  padding: 0 12px;
+  border-radius: var(--radius-interactive);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* H-40-UI-05: el selector nativo sustituye a los cuatro botones solo en móvil. */
 .vg-profile-tabs__select {
   display: none;
@@ -3022,38 +3028,6 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 }
 
 /*
- * Vista del técnico · Barra de pestañas frente al lanzador del chat.
- *
- * A 360 px el lanzador fijo de 64 px cubría 64 px de los 99,7 px de «Mis
- * Métricas» y 32,7 px de su alto. La tira reserva 80 px a la derecha —el
- * ancho del lanzador más su margen— y envuelve a dos filas cuando no caben
- * tres pestañas, de modo que ninguna queda debajo de la burbuja.
- */
-.vg-technician-tabs {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 14px;
-  background: var(--color-primary-subtle);
-  padding: 4px;
-  border-radius: 8px;
-}
-
-.vg-technician-tabs > button {
-  flex: 1 1 0;
-}
-
-@media (max-width: 660px) {
-  .vg-technician-tabs {
-    flex-wrap: wrap;
-    padding-right: 80px;
-  }
-
-  .vg-technician-tabs > button {
-    flex: 1 1 100px;
-  }
-}
-
-/*
  * M41 · Retirada sanitaria de lotes.
  *
  * El formulario se construye con etiquetas que contienen su control. Sin una
@@ -3211,6 +3185,10 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   overflow-x: hidden;
   overflow-y: auto;
   transition: width var(--transition-base), flex-basis var(--transition-base);
+}
+
+.vg-sidebar:focus {
+  outline: none;
 }
 
 .vg-sidebar__brand {
@@ -3374,8 +3352,8 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 }
 
 .vg-btn.vg-sidebar-item:hover:not(:disabled) {
-  background-color: var(--color-sidebar-active);
-  border-color: var(--color-ink-muted);
+  background-color: var(--color-primary-subtle);
+  border-color: var(--color-info-border);
   color: var(--color-ink);
 }
 
@@ -3535,6 +3513,10 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   display: none;
 }
 
+.vg-topbar__scroll-hint {
+  display: none;
+}
+
 .vg-sidebar-backdrop {
   display: none;
 }
@@ -3625,13 +3607,11 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   border-color: var(--color-warning-text);
 }
 
-.vg-btn.vg-kpi-card--active,
 .vg-btn.vg-kpi-card[aria-pressed="true"] {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 2px var(--color-primary-subtle), var(--shadow-card-hover);
 }
 
-.vg-btn.vg-kpi-card--active:hover:not(:disabled),
 .vg-btn.vg-kpi-card[aria-pressed="true"]:hover:not(:disabled) {
   border-color: var(--color-primary);
 }
@@ -3845,7 +3825,6 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   }
 
   .vg-topbar__profile-select {
-    max-width: 112px;
     padding: 0 6px;
   }
 }
@@ -4816,22 +4795,6 @@ input[type="date"].audit-filter-control {
   transition: transform 150ms ease-out, opacity 150ms ease-out;
 }
 
-.vg-bottom-sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background-color: rgba(0, 0, 0, 0.45);
-}
-
-.vg-bottom-sheet__header {
-  flex: 0 0 auto;
-  padding: var(--spacing-md) var(--spacing-base);
-  border-bottom: 1px solid var(--color-hairline);
-}
-
 .vg-bottom-sheet__body {
   flex: 1 1 auto;
   min-height: 0;
@@ -4907,6 +4870,14 @@ input[type="date"].audit-filter-control {
   .vg-tech-shell {
     max-width: 720px;
     padding-bottom: 24px;
+  }
+
+  /* H-50-QA-06: en escritorio los filtros envuelven en varias filas para que
+     ninguno quede recortado; en móvil se conserva la tira desplazable. */
+  .vg-tech-filter-strip {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    white-space: normal;
   }
 
   .vg-tech-bottom-nav {
@@ -5348,7 +5319,9 @@ input[type="date"].audit-filter-control {
     margin-left: 0;
     justify-content: flex-start;
     overflow-x: auto;
+    padding-right: 10px;
     padding-bottom: 2px;
+    scroll-padding-inline: 10px;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
   }
@@ -5356,6 +5329,21 @@ input[type="date"].audit-filter-control {
   .vg-topbar__actions .vg-btn,
   .vg-topbar__actions .vg-select {
     flex: 0 0 auto;
+  }
+
+  .vg-topbar__profile-select {
+    max-width: 148px;
+  }
+
+  .vg-topbar__scroll-hint {
+    display: block;
+    order: 6;
+    flex: 1 1 100%;
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--font-size-caption);
+    line-height: 1.3;
+    color: var(--color-ink-secondary);
   }
 }
 
@@ -5592,8 +5580,7 @@ input[type="date"].audit-filter-control {
   touch-action: manipulation;
 }
 
-.vg-restock-stop-card--fefo,
-.vg-restock-stop-card--recall {
+.vg-restock-stop-card--fefo {
   border-left: 3px solid var(--color-error-text);
 }
 
@@ -5829,5 +5816,391 @@ input[type="date"].audit-filter-control {
   .vg-restock-bottom-nav {
     transition: none;
     animation: none;
+  }
+}
+
+/* M50 · T-M50-07: tamaño de escritorio de los campos de acceso de Sede; la regla móvil de 16px prevalece al vivir en la hoja. */
+#site-code-input,
+#access-code-input {
+  font-size: 15px;
+}
+
+/* M50 · D3/RF-03.1–03.2: ergonomía táctil móvil (16px y 44px) en login de sede y selector de perfil. */
+@media (max-width: 767px) {
+  #site-code-input,
+  #access-code-input,
+  .vg-profile-tabs__select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
+
+/* M50 · H-50-QA-07: login de Coordinación con campos y botón táctiles (44px) y campos a 16px en móvil. */
+.vg-coord-login .vg-input {
+  min-height: 44px;
+}
+
+.vg-coord-login .vg-coord-login__submit {
+  min-height: 44px;
+}
+
+@media (max-width: 767px) {
+  .vg-coord-login .vg-input {
+    font-size: 16px;
+  }
+}
+
+/* M50 · C6/RF-05.2: fondo blanco técnico en impresión general; las hojas A4 dedicadas no se tocan. */
+@media print {
+  body {
+    background: var(--color-surface-card) !important;
+  }
+}
+
+/* M50 · H-50-QA-10: pulido de pestañas de Coordinación (Reintegros, Catálogo y
+   Taller, Métricas y BI y Administración). Sin estilos inline heredados ni
+   controles con borde hairline de bajo contraste. */
+.vg-refunds-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  border-radius: var(--radius-card, 8px);
+  background-color: var(--color-surface-card);
+}
+
+.vg-refunds-toolbar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  min-width: 0;
+}
+
+.vg-refunds-toolbar__select {
+  flex: 0 1 220px;
+  width: auto;
+  max-width: 230px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.vg-refunds-toolbar__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 36px;
+  font-family: var(--font-body, Inter, sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vg-refunds-toolbar__check--warning { color: var(--color-warning-text); }
+.vg-refunds-toolbar__check--danger { color: var(--color-error-text); }
+
+.vg-refunds-toolbar__checkbox {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.vg-refunds-toolbar__check--warning .vg-refunds-toolbar__checkbox { accent-color: var(--color-warning); }
+.vg-refunds-toolbar__check--danger .vg-refunds-toolbar__checkbox { accent-color: var(--color-error); }
+
+.vg-refunds-toolbar__search {
+  flex: 1 1 260px;
+  width: auto;
+  min-width: 200px;
+  max-width: 420px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.vg-refunds-toolbar__count {
+  align-self: flex-end;
+  font-family: var(--font-body, Inter, sans-serif);
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.vg-spare-parts-table td {
+  vertical-align: top;
+}
+
+.vg-spare-parts-table td:nth-child(2) {
+  min-width: 200px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.vg-spare-parts-table td:nth-child(5) > div {
+  max-width: 220px;
+}
+
+.vg-spare-parts-table .vg-spare-parts-notes {
+  margin-left: 8px;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.vg-spare-parts-table th:last-child,
+.vg-spare-parts-table td:last-child {
+  white-space: nowrap;
+}
+
+.vg-spare-parts-table .vg-row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+/* En escritorio la tabla fija el ancho de las columnas para que las acciones
+   quepan en una fila y la denominación conserve el espacio restante. */
+@media (min-width: 1024px) {
+  .vg-spare-parts-table {
+    table-layout: fixed;
+    min-width: 960px;
+  }
+
+  .vg-spare-parts-table thead th {
+    white-space: normal;
+  }
+
+  .vg-spare-parts-table td:nth-child(2) {
+    min-width: 0;
+  }
+
+  .vg-spare-parts-table th:nth-child(1) { width: 132px; }
+  .vg-spare-parts-table th:nth-child(3) { width: 148px; }
+  .vg-spare-parts-table th:nth-child(4) { width: 118px; }
+  .vg-spare-parts-table th:nth-child(5) { width: 174px; }
+  .vg-spare-parts-table th:nth-child(6) { width: 86px; }
+  .vg-spare-parts-table th:nth-child(7) { width: 216px; }
+
+  .vg-spare-parts-table td:nth-child(3),
+  .vg-spare-parts-table td:nth-child(3) span {
+    white-space: normal;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .vg-spare-parts-table th:nth-child(1) { width: 108px; }
+  .vg-spare-parts-table th:nth-child(3) { width: 118px; }
+  .vg-spare-parts-table th:nth-child(4) { width: 94px; }
+  .vg-spare-parts-table th:nth-child(5) { width: 142px; }
+  .vg-spare-parts-table th:nth-child(6) { width: 76px; }
+  .vg-spare-parts-table th:nth-child(7) { width: 196px; }
+}
+
+@media (max-width: 1439px) {
+  .vg-spare-parts-table td:nth-child(2) {
+    min-width: 180px;
+  }
+
+  .vg-spare-parts-table td:nth-child(5) > div {
+    max-width: 180px !important;
+  }
+}
+
+.vg-metrics-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: var(--radius-card, 8px);
+  background-color: var(--color-surface-card);
+}
+
+.vg-metrics-period-select {
+  width: auto;
+  min-width: 200px;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.vg-metrics-date-input {
+  width: auto;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.vg-metrics-custom-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.vg-admin-locations-filters {
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+
+.vg-admin-locations-filters__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.vg-admin-locations-filters__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.vg-admin-locations-filters__icon {
+  position: absolute;
+  left: 11px;
+  display: inline-flex;
+  color: var(--color-ink-muted);
+  pointer-events: none;
+}
+
+.vg-admin-locations-filters__input {
+  height: 38px;
+  padding-left: 34px;
+  padding-right: 38px;
+  font-size: 13px;
+}
+
+.vg-admin-locations-filters__clear {
+  position: absolute;
+  right: 4px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+.vg-admin-locations-filters__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.vg-admin-locations-filters__status .vg-label {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink-secondary);
+}
+
+.vg-admin-locations-filters__status .vg-select {
+  width: auto;
+  min-width: 180px;
+  height: 38px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.vg-admin-locations-filters__summary {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+@media (max-width: 767px) {
+  .vg-refunds-toolbar {
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+
+  .vg-refunds-toolbar__select,
+  .vg-refunds-toolbar__search {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: none;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .vg-refunds-toolbar__check {
+    min-height: 44px;
+  }
+
+  .vg-refunds-toolbar__count {
+    align-self: flex-start;
+  }
+
+  .vg-admin-locations-filters {
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+
+  .vg-admin-locations-filters__search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .vg-admin-locations-filters__input {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .vg-admin-locations-filters__status {
+    flex: 1 1 100%;
+  }
+
+  .vg-admin-locations-filters__status .vg-select {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .vg-admin-locations-filters__summary {
+    margin-left: 0;
+  }
+
+  .vg-metrics-period-select {
+    flex: 1 1 170px;
+    min-width: 0;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .vg-metrics-date-input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .vg-metrics-custom-range {
+    display: flex !important;
+    flex-wrap: wrap;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .vg-metrics-custom-range .vg-metrics-date-input {
+    flex: 1 1 120px;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 1023px) {
+  .vg-spare-parts-filters > div:first-child {
+    flex: 1 1 100% !important;
   }
 }

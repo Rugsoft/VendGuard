@@ -323,9 +323,8 @@ export const App = {
             <div class="vg-profile-tabs__buttons">
               <button
                 type="button"
-                class="vg-btn"
+                class="vg-btn vg-profile-tab-btn"
                 :class="currentView === 'portal' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-                style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive); display: inline-flex; align-items: center; gap: 6px;"
                 @click="switchView('portal')"
               >
                 <VgIcon name="building" size="sm" />
@@ -333,9 +332,8 @@ export const App = {
               </button>
               <button
                 type="button"
-                class="vg-btn"
+                class="vg-btn vg-profile-tab-btn"
                 :class="currentView === 'coordinator' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-                style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive); display: inline-flex; align-items: center; gap: 6px;"
                 @click="switchView('coordinator')"
               >
                 <VgIcon name="bar-chart" size="sm" />
@@ -343,9 +341,8 @@ export const App = {
               </button>
               <button
                 type="button"
-                class="vg-btn"
+                class="vg-btn vg-profile-tab-btn"
                 :class="currentView === 'technician' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-                style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive); display: inline-flex; align-items: center; gap: 6px;"
                 @click="switchView('technician')"
               >
                 <VgIcon name="user" size="sm" />
@@ -353,9 +350,8 @@ export const App = {
               </button>
               <button
                 type="button"
-                class="vg-btn"
+                class="vg-btn vg-profile-tab-btn"
                 :class="currentView === 'restocker' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-                style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive); display: inline-flex; align-items: center; gap: 6px;"
                 @click="switchView('restocker')"
               >
                 <VgIcon name="shopping-bag" size="sm" />
@@ -391,15 +387,17 @@ export const App = {
             borderColor: flashMessage.type === 'error' ? 'var(--color-error-border)' : 'var(--color-success-border)',
             color: flashMessage.type === 'error' ? 'var(--color-error-text)' : 'var(--color-success-text)'
           }"
+                    :role="flashMessage.type === 'error' ? 'alert' : 'status'"
           style="border: 1px solid; border-radius: var(--radius-interactive); padding: 10px 14px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;"
         >
           <span>{{ flashMessage.text }}</span>
-          <button type="button" @click="dismissFlash" aria-label="Cerrar aviso" style="background: none; border: none; cursor: pointer; font-size: 14px;">&times;</button>
+          <button type="button" class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close" @click="dismissFlash" aria-label="Cerrar aviso"></button>
+
         </div>
       </div>
 
       <!-- Main Content Area: Dynamic View -->
-      <main :style="{ flex: 1, padding: currentView === 'qr' || currentView === 'tracking' ? '0' : '16px 0' }">
+      <component :is="(currentView === 'qr' || currentView === 'tracking') ? 'div' : 'main'" :style="{ flex: 1, padding: currentView === 'qr' || currentView === 'tracking' ? '0' : '16px 0' }">
         <PublicRefundTrackingView
           v-if="currentView === 'tracking'"
           :token="trackingToken"
@@ -431,7 +429,7 @@ export const App = {
         <RestockerRouteView
           v-else-if="currentView === 'restocker'"
         />
-      </main>
+      </component>
 
       <!-- Footer (Oculto en las vistas públicas QR y seguimiento) -->
       <footer v-if="currentView !== 'qr' && currentView !== 'tracking'" :class="{ 'vg-app-footer--technician': currentView === 'technician', 'vg-app-footer--restocker': currentView === 'restocker' && isRestockerAuthenticated }" style="background-color: var(--color-surface-card); border-top: 1px solid var(--color-hairline); padding: 12px 16px; text-align: center; font-size: 12px; color: var(--color-ink-muted);">

@@ -513,8 +513,12 @@ assert('6.4 El texto visible es castellano y el código es inglés (Dualismo Lin
     && SOURCE.includes('Conexión restablecida.')
     && SOURCE.includes('Sin conexión con el servidor'));
 
-assert('6.5 Módulo ES nativo sin una sola dependencia externa (Dogma Vanilla)',
-  !/^\s*import\s/m.test(SOURCE) && !SOURCE.includes('require('));
+const SOURCE_IMPORTS = [...SOURCE.matchAll(/^\s*import\s+[^;]+?\s+from\s+'([^']+)';/gm)].map((match) => match[1]);
+assert('6.5 Módulo ES nativo sin una sola dependencia externa: solo importa el VgIcon interno (Dogma Vanilla)',
+  SOURCE_IMPORTS.length <= 1
+    && SOURCE_IMPORTS.every((specifier) => specifier === './VgIcon.js')
+    && !SOURCE.includes('require('),
+  `imports: ${JSON.stringify(SOURCE_IMPORTS)}`);
 
 // ---------------------------------------------------------------------
 // GRUPO 7: Integración en la raíz de la aplicación (T-HYBRID-18)
@@ -545,12 +549,13 @@ assert('7.3 El montaje no depende de la vista ni de ninguna condición',
   APP_MOUNT_INDEX >= 0 && !APP_MOUNT_TAG.includes('v-if') && !APP_MOUNT_TAG.includes('v-show'));
 
 // Fuera del contenedor dinámico de vistas y antes de la barra: es hermano de las vistas, no hijo
-// de ninguna, y por eso las cubre a las cinco.
-const APP_MAIN_INDEX = ROOT_TEMPLATE.indexOf('<main');
+// de ninguna, y por eso las cubre a las cinco. Desde M50 el contenedor es un `<component :is>`
+// que elige `div` en las vistas públicas y `main` en el resto (QA-3).
+const APP_MAIN_INDEX = ROOT_TEMPLATE.indexOf('<component');
 const APP_NAVBAR_INDEX = ROOT_TEMPLATE.indexOf('<AppNavbar');
 assert('7.4 Se monta en la raíz, fuera del contenedor de vistas y antes de la barra',
   APP_MOUNT_INDEX >= 0 && APP_MAIN_INDEX > APP_MOUNT_INDEX && APP_NAVBAR_INDEX > APP_MOUNT_INDEX,
-  `banner=${APP_MOUNT_INDEX} · main=${APP_MAIN_INDEX} · navbar=${APP_NAVBAR_INDEX}`);
+  `banner=${APP_MOUNT_INDEX} · vista=${APP_MAIN_INDEX} · navbar=${APP_NAVBAR_INDEX}`);
 
 const ROOT_VIEW_TAGS = ['<LocationPortalView', '<CoordinatorDashboardView', '<TechnicianRouteView', '<QrReportView', '<PublicRefundTrackingView'];
 assert('7.5 Las cinco vistas de la aplicación quedan por debajo del montaje',
@@ -592,6 +597,36 @@ assert('7.10 El documento declara todos los tokens que consume el aviso (no se p
   `tokens sin declarar: ${JSON.stringify(MISSING_TOKENS)}`);
 
 // ---------------------------------------------------------------------
+// ---------------------------------------------------------------------
+// GRUPO 8: Cero emojis — icono vectorial VgIcon del sistema (M50, RF-04.1 / D4)
+// ---------------------------------------------------------------------
+console.log('\n--- Grupo 8: Icono VgIcon del sistema y cero emojis (M50) ---');
+
+const { VgIcon } = await import('../../public/assets/js/components/VgIcon.js');
+
+assert('8.1 El banner declara VgIcon como componente y lo importa de su módulo interno',
+  ConnectionStateBanner.components?.VgIcon === VgIcon
+    && /^\s*import\s+\{\s*VgIcon\s*\}\s+from\s+'\.\/VgIcon\.js';$/m.test(SOURCE));
+
+assert('8.2 El estado elige el icono del catálogo, no un glifo de texto',
+  typeof ConnectionStateBanner.computed.stateIconName === 'function'
+    && idleBanner.stateIconName === 'check-circle'
+    && offlineBanner.stateIconName === 'alert-triangle'
+    && backBanner.stateIconName === 'check-circle',
+  `offline=${offlineBanner.stateIconName} · reconnected=${backBanner.stateIconName}`);
+
+assert('8.3 El estado desconectado y el reconectado usan nombres del catálogo VgIcon',
+  ConnectionStateBanner.template.includes('<VgIcon :name="stateIconName" size="sm" aria-hidden="true" />')
+    && ConnectionStateBanner.template.includes('data-testid="connection-state-icon"')
+    && !ConnectionStateBanner.template.includes('{{ stateIcon }}'));
+
+assert('8.4 El módulo no contiene ningún emoji y conserva las regiones vivas',
+  !/[\p{Extended_Pictographic}\u{2600}-\u{27BF}]/u.test(SOURCE)
+    && !SOURCE.includes('⚠') && !SOURCE.includes('✅')
+    && ConnectionStateBanner.template.includes(':role="isDisconnected ? \'alert\' : \'status\'"')
+    && ConnectionStateBanner.template.includes(':aria-live="isDisconnected ? \'assertive\' : \'polite\'"'),
+  `emojis: ${JSON.stringify(SOURCE.match(/[\p{Extended_Pictographic}\u{2600}-\u{27BF}]/gu) ?? [])}`);
+
 console.log('\n======================================================================');
 console.log(` Total Assertions: ${assertions} | Passed: ${assertions - failures} | Failed: ${failures}`);
 if (failures === 0) {

@@ -179,6 +179,25 @@ const wrongKeyInstance = {
 await wrongKeyInstance.handleSiteLogin();
 assert('1.8 A rejected credential pair leaves the portal unauthenticated with an error', store.isSiteSession === false && wrongKeyInstance.loginError !== '');
 
+// H-50-QA-11: failed login moves focus to the error alert
+let loginErrorFocusCalls = 0;
+const wrongKeyFocusInstance = {
+  siteCodeInput: 'SEDE-BCN-01',
+  accessCodeInput: 'XXXXX-XXXXX',
+  loginError: '',
+  isLoggingIn: false,
+  loadMachines: async () => {},
+  $refs: { siteLoginError: { focus: () => { loginErrorFocusCalls += 1; } } },
+  $nextTick: (callback) => { callback(); return Promise.resolve(); },
+  ...LocationPortalView.methods
+};
+await wrongKeyFocusInstance.handleSiteLogin();
+assert('1.9 H-50-QA-11 failed site login focuses the error alert',
+  loginErrorFocusCalls === 1 && wrongKeyFocusInstance.loginError !== '',
+  `focus calls: ${loginErrorFocusCalls}`);
+assert('1.10 H-50-QA-11 error alert is a programmatic focus target',
+  /<div\b[^>]*v-if="loginError"[^>]*ref="siteLoginError"[^>]*tabindex="-1"[^>]*role="alert"/s.test(LocationPortalView.template));
+
 // ---------------------------------------------------------------------
 // TEST GROUP 2: MachineCard Rendering & 8px Card Radius
 // ---------------------------------------------------------------------
@@ -698,6 +717,18 @@ assert('9.14 MachineCard template uses VgIcon markers and preserves contract tes
     && cardTemplate.includes('btn-machine-previous-sheet')
     && cardTemplate.includes('machine-card-comments-badge')
     && cardTemplate.includes('machine-card-comments-count'));
+
+assert('9.15 LocationPortalView promueve el login y el nombre de sede a <h1> (M50, RF-02.4)',
+  /<h1 style="font-family: var\(--font-display\); font-size: 22px; font-weight: 700; color: var\(--color-ink\); margin: 0;">\s*Portal del Responsable\s*<\/h1>/.test(LocationPortalView.template) &&
+  LocationPortalView.template.includes('<h1 class="vg-location-portal-header__name" style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-ink); margin: 0;">') &&
+  !LocationPortalView.template.includes('<h2 style="font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--color-ink); margin: 0;">') &&
+  !LocationPortalView.template.includes('<h2 class="vg-location-portal-header__name"'));
+
+assert('9.16 MachineCard usa <h3> para el código de máquina y elimina el salto h2 → h4 (M50, RF-02.4)',
+  cardTemplate.includes('<h3') &&
+  cardTemplate.includes('</h3>') &&
+  !cardTemplate.includes('<h4') &&
+  !cardTemplate.includes('</h4>'));
 
 // Summary
 console.log('\n======================================================================');

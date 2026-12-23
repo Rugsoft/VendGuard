@@ -816,16 +816,41 @@ export const CoordinatorDashboardView = {
         reset();
       }
     },
+    /** Focusables visibles del cajón, en orden de tabulación (H-50-QA-08). */
+    getDrawerFocusableElements() {
+      const drawer = this.$refs && this.$refs.sidebarDrawer;
+      if (!drawer || typeof drawer.querySelectorAll !== 'function') return [];
+      const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      return Array.from(drawer.querySelectorAll(selector)).filter((element) => {
+        if (!element || element.hidden) return false;
+        if (typeof element.getClientRects === 'function' && element.getClientRects().length === 0) return false;
+        return true;
+      });
+    },
+    focusDrawerPanel() {
+      const drawer = this.$refs && this.$refs.sidebarDrawer;
+      if (!drawer || typeof drawer.focus !== 'function') return;
+      try {
+        drawer.focus({ preventScroll: true });
+      } catch (error) {
+        drawer.focus();
+      }
+    },
     openMobileDrawer() {
       this.mobileDrawerOpen = true;
       this.lockDrawerBodyScroll();
       this.resetDrawerScroll();
+      const focusPanel = () => this.focusDrawerPanel();
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(focusPanel);
+      } else {
+        focusPanel();
+      }
       if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
         if (!this._sidebarEscapeHandler) {
           this._sidebarEscapeHandler = (event) => {
-            if (event && event.key === 'Escape' && this.mobileDrawerOpen) {
-              if (typeof event.preventDefault === 'function') event.preventDefault();
-              this.closeMobileDrawer({ restoreFocus: true });
+            if (this.mobileDrawerOpen) {
+              this.handleSidebarKeydown(event);
             }
           };
         }
@@ -834,9 +859,40 @@ export const CoordinatorDashboardView = {
       }
     },
     handleSidebarKeydown(event) {
-      if (event && event.key === 'Escape' && this.mobileDrawerOpen) {
+      if (!event || !this.mobileDrawerOpen) return;
+      if (event.key === 'Escape') {
         if (typeof event.preventDefault === 'function') event.preventDefault();
         this.closeMobileDrawer({ restoreFocus: true });
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const drawer = this.$refs && this.$refs.sidebarDrawer;
+      const focusables = this.getDrawerFocusableElements();
+      if (!drawer || focusables.length === 0) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        this.focusDrawerPanel();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      const focusInside = active && (active === drawer || drawer.contains(active));
+      const moveFocus = (target) => {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        if (target && typeof target.focus === 'function') target.focus();
+      };
+      if (!focusInside) {
+        moveFocus(event.shiftKey ? last : first);
+        return;
+      }
+      if (active === drawer) {
+        moveFocus(event.shiftKey ? last : first);
+        return;
+      }
+      if (event.shiftKey && active === first) {
+        moveFocus(last);
+      } else if (!event.shiftKey && active === last) {
+        moveFocus(first);
       }
     },
     closeMobileDrawer(options = {}) {
@@ -2304,6 +2360,7 @@ export const CoordinatorDashboardView = {
       <!-- =================================================================== -->
       <div
         v-if="!isAuthenticated"
+        class="vg-coord-login"
         style="max-width: 440px; margin: 40px auto; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 32px 24px; box-shadow: var(--shadow-card, 0 1px 3px rgba(0, 0, 0, 0.04));"
       >
         <div style="text-align: center; margin-bottom: 24px;">
@@ -2312,9 +2369,9 @@ export const CoordinatorDashboardView = {
           >
             V
           </div>
-          <h2 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 22px; font-weight: 700; color: var(--color-ink); margin: 0;">
+          <h1 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 22px; font-weight: 700; color: var(--color-ink); margin: 0;">
             Panel de Coordinación
-          </h2>
+          </h1>
           <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted); margin-top: 6px;">
             Identifícate con tus credenciales de operador para supervisar el parque de vending.
           </p>
@@ -2374,7 +2431,7 @@ export const CoordinatorDashboardView = {
 
           <button
             type="submit"
-            class="vg-btn vg-btn-lg vg-btn-primary w-100"
+            class="vg-btn vg-btn-lg vg-btn-primary w-100 vg-coord-login__submit"
             :disabled="isLoggingIn"
           >
             <span v-if="!isLoggingIn">Entrar al panel de triaje</span>
@@ -2410,6 +2467,7 @@ export const CoordinatorDashboardView = {
           class="vg-sidebar"
           :class="{ 'vg-sidebar--collapsed': sidebarCollapsed, 'vg-sidebar--mobile-open': mobileDrawerOpen }"
           aria-label="Navegación de Coordinación"
+          tabindex="-1"
         >
           <div class="vg-sidebar__brand">
             <span class="vg-sidebar__brand-mark" aria-hidden="true">V</span>
@@ -2790,6 +2848,9 @@ export const CoordinatorDashboardView = {
                 <option value="restocker">Reponedor</option>
               </select>
             </div>
+            <p class="vg-topbar__scroll-hint" data-testid="topbar-actions-scroll-hint">
+              Desliza horizontalmente para ver más acciones →
+            </p>
           </header>
 
           <div
@@ -2949,7 +3010,7 @@ export const CoordinatorDashboardView = {
           <!-- Controls -->
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex: 1 1 auto;">
             <!-- Status filter -->
-            <select v-model="filterStatus" class="vg-select" style="max-width: 170px; height: 36px;" data-testid="select-status-filter" @change="onManualFilterChange">
+            <select v-model="filterStatus" class="vg-select" style="max-width: 170px; height: 36px;" data-testid="select-status-filter" aria-label="Filtrar por estado" @change="onManualFilterChange">
               <option value="">Todos los estados</option>
               <option value="REGISTERED">Registrada</option>
               <option value="ASSIGNED">Asignada</option>
@@ -2963,7 +3024,7 @@ export const CoordinatorDashboardView = {
             </select>
 
             <!-- Urgency filter -->
-            <select v-model="filterUrgency" class="vg-select" style="max-width: 160px; height: 36px;" @change="onManualFilterChange">
+            <select v-model="filterUrgency" class="vg-select" style="max-width: 160px; height: 36px;" aria-label="Filtrar por urgencia" @change="onManualFilterChange">
               <option value="">Todas las urgencias</option>
               <option value="CRITICAL">Crítica</option>
               <option value="HIGH">Alta</option>
@@ -2976,6 +3037,7 @@ export const CoordinatorDashboardView = {
               v-model="filterDispatchLevel"
               class="vg-select"
               style="max-width: 180px; height: 36px;"
+              aria-label="Filtrar por nivel de despacho"
               data-testid="select-dispatch-level-filter"
               @change="onDispatchLevelFilterChange"
             >
@@ -3448,11 +3510,11 @@ export const CoordinatorDashboardView = {
       <!-- CONTENIDO PESTAÑA 3: ADMINISTRACIÓN INTEGRAL (RF-01, RF-02, RF-03, RF-05) -->
       <div v-else-if="activeTab === 'admin'" class="vg-admin-management-container" data-testid="admin-panel-container">
         <!-- Sub-barra de navegación con subpestañas operativas (EARS 5.1) -->
-        <div class="card mb-4 shadow-sm vg-subtabs-card" style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); background-color: var(--color-surface-card);">
-          <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-3 vg-subtabs-bar">
-            <div class="d-flex align-items-center gap-3 vg-subtabs-label-wrap">
-              <span class="text-muted small fw-bold text-uppercase vg-subtabs-label" style="letter-spacing: 0.05em; font-size: 12px;">Submódulos:</span>
-              <div class="vg-action-group vg-subtabs-scroll" role="group" aria-label="Submódulos de Administración">
+        <div class="vg-subtabs-card vg-admin-subtabs" style="border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); background-color: var(--color-surface-card); padding: 10px 16px; margin-bottom: 20px;">
+          <div class="vg-subtabs-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div class="vg-action-group vg-subtabs-label-wrap" style="gap: 12px;">
+              <span class="vg-subtabs-label" style="font-size: 12px; font-weight: 700; color: var(--color-ink-muted); text-transform: uppercase; letter-spacing: 0.05em;">Submódulos:</span>
+              <div class="vg-action-group vg-subtabs-scroll" role="group" aria-label="Submódulos de Administración" style="gap: 6px;">
                 <button
                   type="button"
                   class="vg-btn"
@@ -3491,7 +3553,7 @@ export const CoordinatorDashboardView = {
                 </button>
               </div>
             </div>
-            <div class="text-muted small vg-subtabs-note" style="font-size: 12px;">
+            <div class="text-muted small vg-subtabs-note" style="font-size: 12px; color: var(--color-ink-muted);">
               <span><VgIcon name="shield-check" size="sm" /> Gestión centralizada con trazabilidad inmutable (Art. III)</span>
             </div>
           </div>

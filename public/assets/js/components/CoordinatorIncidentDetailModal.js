@@ -112,6 +112,8 @@ export const CoordinatorIncidentDetailModal = {
   emits: ['close', 'incident-updated', 'open-comments'],
   data() {
     return {
+      /** Disparador que abrió la ficha; recupera el foco al cerrar (H-50-QA-03). */
+      previousFocus: null,
       detail: null,
       isLoading: false,
       errorMessage: '',
@@ -867,6 +869,7 @@ export const CoordinatorIncidentDetailModal = {
   },
   beforeUnmount() {
     this.releaseScrollLock();
+    this.restoreFocus();
   },
   methods: {
     /**
@@ -877,6 +880,10 @@ export const CoordinatorIncidentDetailModal = {
     handleOpenState(isOpen) {
       if (typeof document !== 'undefined') {
         document.body.style.overflow = isOpen ? 'hidden' : '';
+        if (isOpen) {
+          // H-50-QA-03: se recuerda el disparador para devolverle el foco al cerrar.
+          this.previousFocus = document.activeElement || null;
+        }
       }
 
       if (typeof window !== 'undefined') {
@@ -889,6 +896,100 @@ export const CoordinatorIncidentDetailModal = {
 
       if (isOpen) {
         this.fetchDetail();
+        this.requestInitialFocus();
+      } else {
+        this.restoreFocus();
+      }
+    },
+
+    /** Mueve el foco al diálogo tras pintar el modal (H-50-QA-03). */
+    requestInitialFocus() {
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(() => this.focusInitialElement());
+      } else {
+        this.focusInitialElement();
+      }
+    },
+
+    /** Contenedor del diálogo: recibe el foco inicial y sirve de trampa de Tab. */
+    modalDialogElement() {
+      const ref = this.$refs?.incidentDetailModal;
+      if (ref && typeof ref.focus === 'function') {
+        return ref;
+      }
+      if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
+        return document.querySelector('[data-testid="incident-detail-modal"]');
+      }
+      return null;
+    },
+
+    focusInitialElement() {
+      const dialog = this.modalDialogElement();
+      if (dialog && typeof dialog.focus === 'function') {
+        dialog.focus();
+      }
+    },
+
+    /** Devuelve el foco al disparador que abrió la ficha (H-50-QA-03). */
+    restoreFocus() {
+      const trigger = this.previousFocus;
+      this.previousFocus = null;
+      if (!trigger || trigger.isConnected === false || typeof trigger.focus !== 'function') {
+        return;
+      }
+      const focusTrigger = () => {
+        if (trigger.isConnected === false) return;
+        trigger.focus();
+      };
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(focusTrigger);
+      } else {
+        focusTrigger();
+      }
+    },
+
+    /** Controles enfocables visibles dentro del diálogo. */
+    focusableElements() {
+      const dialog = this.modalDialogElement();
+      if (!dialog || typeof dialog.querySelectorAll !== 'function') {
+        return [];
+      }
+      const selector = [
+        'a[href]',
+        'button:not([disabled])',
+        'input:not([disabled]):not([type="hidden"])',
+        'select:not([disabled])',
+        'textarea:not([disabled])',
+        '[tabindex]:not([tabindex="-1"])'
+      ].join(', ');
+      return Array.from(dialog.querySelectorAll(selector))
+        .filter((element) => element && typeof element.focus === 'function')
+        .filter((element) => !element.hidden
+          && (typeof element.getClientRects !== 'function' || element.getClientRects().length > 0));
+    },
+
+    /** Mantiene Tab y Shift+Tab dentro del diálogo mientras está abierto. */
+    trapFocus(event) {
+      const dialog = this.modalDialogElement();
+      if (!dialog) {
+        return;
+      }
+      const focusable = this.focusableElements();
+      if (focusable.length === 0) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        if (typeof dialog.focus === 'function') dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      const inside = !!(active && typeof dialog.contains === 'function' && dialog.contains(active));
+      if (event.shiftKey && (!inside || active === first || active === dialog)) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (!inside || active === last || active === dialog)) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        first.focus();
       }
     },
 
@@ -1680,7 +1781,14 @@ export const CoordinatorIncidentDetailModal = {
      * la ficha que queda debajo.
      */
     handleKeyDown(event) {
-      if (event.key !== 'Escape' || !this.isOpen || this.commentThreadOpen) {
+      if (!this.isOpen || this.commentThreadOpen) {
+        return;
+      }
+      if (event.key === 'Tab') {
+        this.trapFocus(event);
+        return;
+      }
+      if (event.key !== 'Escape') {
         return;
       }
       if (this.photoZoomOpen) {
@@ -1710,6 +1818,7 @@ export const CoordinatorIncidentDetailModal = {
         @click.self="handleBackdropClick"
       >
         <div
+          ref="incidentDetailModal"
           class="vg-modal-container incident-detail-modal"
           role="dialog"
           aria-modal="true"
@@ -2517,10 +2626,11 @@ export const CoordinatorIncidentDetailModal = {
                     v-model="newCommentText"
                     class="vg-textarea"
                     data-testid="comment-input"
+                    aria-label="Escribir comentario o nota técnica"
                     rows="2"
                     placeholder="Escribir comentario o nota técnica..."
                     :disabled="isSubmittingComment"
-                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                   ></textarea>
                   <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px;">
                     <label style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary); cursor: pointer;">
@@ -2622,7 +2732,7 @@ export const CoordinatorIncidentDetailModal = {
                   rows="3"
                   placeholder="Describe el fallo observado (mínimo 20 caracteres)..."
                   :disabled="isSubmittingResolve"
-                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                 ></textarea>
                 <span data-testid="resolve-diagnosis-counter" style="display: block; margin: 4px 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-ink-muted);">
                   {{ resolveDiagnosisLength }} / 20 caracteres
@@ -2639,7 +2749,7 @@ export const CoordinatorIncidentDetailModal = {
                   rows="3"
                   placeholder="Describe la reparación aplicada (mínimo 20 caracteres)..."
                   :disabled="isSubmittingResolve"
-                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                 ></textarea>
                 <span data-testid="resolve-action-counter" style="display: block; margin: 4px 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-ink-muted);">
                   {{ resolveActionLength }} / 20 caracteres
@@ -2753,7 +2863,7 @@ export const CoordinatorIncidentDetailModal = {
                   class="vg-select"
                   data-testid="assign-technician-select"
                   :disabled="isSubmittingAssign || isLoadingTechnicians"
-                  style="width: 100%; max-width: 420px; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px;"
+                  style="width: 100%; max-width: 420px; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); padding: 8px 12px;"
                   @change="markDetailTechnicianChosen"
                 >
                   <option :value="null">Selecciona un técnico…</option>
@@ -2782,7 +2892,7 @@ export const CoordinatorIncidentDetailModal = {
                     rows="3"
                     placeholder="Explica por qué cambia el técnico responsable (mínimo 10 caracteres)..."
                     :disabled="isSubmittingAssign"
-                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                   ></textarea>
                   <span
                     data-testid="assign-reason-counter"
@@ -2804,7 +2914,7 @@ export const CoordinatorIncidentDetailModal = {
                     placeholder="Ej: El titular de zona está próximo y ya conocía esta máquina..."
                     required
                     :disabled="isSubmittingAssign"
-                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                   ></textarea>
                 </div>
                 <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
@@ -2848,7 +2958,7 @@ export const CoordinatorIncidentDetailModal = {
                   rows="3"
                   placeholder="Motivo del descarte (mínimo 20 caracteres)..."
                   :disabled="isSubmittingCancel"
-                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                 ></textarea>
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; flex-wrap: wrap;">
                   <span
@@ -2907,7 +3017,7 @@ export const CoordinatorIncidentDetailModal = {
                   rows="3"
                   placeholder="Motivo de la cancelación por inactividad (mínimo 20 caracteres)..."
                   :disabled="isSubmittingInactivity"
-                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                 ></textarea>
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; flex-wrap: wrap;">
                   <span

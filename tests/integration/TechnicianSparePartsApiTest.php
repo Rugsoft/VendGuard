@@ -104,7 +104,7 @@ $techId = (int)$technician->getId();
 (new \VendGuard\Infrastructure\Repository\PdoTechnicianShiftRepository($pdo))->startShift($techId);
 
 // 3. Obtención de máquinas de prueba
-$machine1 = $machineRepo->findByCode('VEND-0101'); // Sanden Vendo G-Drink
+$machine1 = $machineRepo->findByCode('VEND-0101'); // FAS Perla Fast Cold
 $machine2 = $machineRepo->findByCode('VEND-0102'); // Bianchi Gaia Espresso
 
 $assert("0.2 Máquinas semilla localizadas", $machine1 !== null && $machine2 !== null);

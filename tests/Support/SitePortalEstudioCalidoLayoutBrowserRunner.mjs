@@ -81,6 +81,17 @@ function formatDetails(value) {
   return JSON.stringify(value);
 }
 
+function durationsMs(value) {
+  return String(value ?? '')
+    .split(',')
+    .map((part) => {
+      const token = part.trim();
+      if (token.endsWith('ms')) return Number.parseFloat(token);
+      if (token.endsWith('s')) return Number.parseFloat(token) * 1000;
+      return Number.NaN;
+    });
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // 1. Navegador instalado y Node con WebSocket global
 // ─────────────────────────────────────────────────────────────────────────
@@ -696,6 +707,29 @@ async function measureEmoji(surface) {
   })()`);
 }
 
+async function measureHeadingHierarchy(surface) {
+  return surface.evaluate(`(() => {
+    const clean = (value) => (value || '').replace(/\\s+/g, ' ').trim();
+    const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter((heading) => {
+      const style = getComputedStyle(heading);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+      if (Number(style.opacity) === 0) return false;
+      if (heading.getClientRects().length === 0) return false;
+      if (heading.closest('[aria-hidden="true"]') !== null) return false;
+      return true;
+    });
+    const entries = headings.map((heading) => ({ level: Number(heading.tagName.slice(1)), text: clean(heading.textContent).slice(0, 80) }));
+    const skipped = [];
+    let previous = 0;
+    for (const entry of entries) {
+      if (previous === 0 && entry.level !== 1) skipped.push({ from: 0, to: entry.level, text: entry.text.slice(0, 40) });
+      else if (previous !== 0 && entry.level > previous + 1) skipped.push({ from: previous, to: entry.level, text: entry.text.slice(0, 40) });
+      previous = entry.level;
+    }
+    return { h1Count: entries.filter((entry) => entry.level === 1).length, entries, skipped };
+  })()`);
+}
+
 async function assertSurfaceClean(surface, viewport, label) {
   const metrics = await measureDocument(surface);
   const noOverflow = metrics.documentScrollWidth <= metrics.clientWidth + 1
@@ -805,6 +839,72 @@ async function runViewport(surface, viewport) {
   );
   await assertSurfaceClean(surface, viewport, 'State A login');
 
+  // H-50-QA-11 · reduced-motion en la cáscara de login (selector y botones de perfil)
+  await surface.send('Emulation.setEmulatedMedia', {
+    media: '',
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+  });
+  const reducedProfile = await surface.evaluate(`(() => {
+    const select = document.querySelector('select.vg-profile-tabs__select');
+    const buttons = [...document.querySelectorAll('.vg-profile-tab-btn')];
+    return {
+      selectFound: select !== null,
+      selectDuration: select ? getComputedStyle(select).transitionDuration : null,
+      buttonCount: buttons.length,
+      buttonDurations: buttons.map((button) => getComputedStyle(button).transitionDuration)
+    };
+  })()`);
+  await surface.send('Emulation.setEmulatedMedia', { media: '', features: [] });
+  const reducedDurations = [
+    ...durationsMs(reducedProfile.selectDuration ?? ''),
+    ...reducedProfile.buttonDurations.flatMap((value) => durationsMs(value))
+  ];
+  assert(
+    `${viewport.id} · H-50-QA-11 reduced-motion anula las transiciones del selector y botones de perfil`,
+    reducedProfile.selectFound === true
+      && reducedProfile.buttonCount === 4
+      && reducedDurations.length === 5
+      && reducedDurations.every((duration) => Number.isFinite(duration) && duration === 0),
+    formatDetails({ ...reducedProfile, reducedDurations })
+  );
+
+  // H-50-QA-11 · login de sede fallido: el foco pasa al mensaje de error
+  await surface.evaluate('window.__harnessFlags.rejectSiteLogin = true');
+  await loginThroughForm(surface, SITE_CODE, 'XXXXX-XXXXX');
+  const loginErrorFocused = await waitForCondition(
+    surface,
+    `(() => {
+      const alert = document.querySelector('.vg-location-portal-login [role="alert"]');
+      return alert !== null && document.activeElement === alert;
+    })()`,
+    5000
+  );
+  const loginErrorState = await surface.evaluate(`(() => {
+    const alert = document.querySelector('.vg-location-portal-login [role="alert"]');
+    const active = document.activeElement;
+    return {
+      found: alert !== null,
+      role: alert ? alert.getAttribute('role') : null,
+      tabIndex: alert ? alert.getAttribute('tabindex') : null,
+      text: alert ? (alert.innerText || '').replace(/\\s+/g, ' ').trim() : '',
+      activeTag: active ? active.tagName : null,
+      activeRole: active ? active.getAttribute('role') : null,
+      focused: alert !== null && active === alert
+    };
+  })()`);
+  await surface.evaluate('window.__harnessFlags.rejectSiteLogin = false');
+  assert(
+    `${viewport.id} · H-50-QA-11 login de sede inválido muestra el error y mueve el foco al alert`,
+    loginErrorFocused === true
+      && loginErrorState.found === true
+      && loginErrorState.role === 'alert'
+      && loginErrorState.tabIndex === '-1'
+      && loginErrorState.focused === true
+      && loginErrorState.activeRole === 'alert'
+      && loginErrorState.text.includes('Código o clave no reconocidos'),
+    formatDetails(loginErrorState)
+  );
+
   // 5.2 State B · login real por formulario
   await loginThroughForm(surface, SITE_CODE, ACCESS_CODE);
   const loggedIn = await waitFor(
@@ -814,7 +914,9 @@ async function runViewport(surface, viewport) {
   );
 
   const loginRequests = await surface.evaluate('window.__requests');
-  const loginPost = loginRequests.find((request) => request.path === '/api/auth/site-login' && request.method === 'POST');
+  const loginPost = loginRequests.find((request) => request.path === '/api/auth/site-login'
+    && request.method === 'POST'
+    && request.body?.access_code === ACCESS_CODE);
   assert(
     `${viewport.id} · login envía site_code y access_code al endpoint de sede`,
     loginPost?.body?.site_code === SITE_CODE && loginPost?.body?.access_code === ACCESS_CODE
@@ -1673,6 +1775,15 @@ async function runViewport(surface, viewport) {
     historyTabClicked && historyLoaded && historyState.kpis >= 4
       && historyState.rows >= 1 && historyState.hasTicket && historyState.monthSelect && historyState.reportButton,
     formatDetails(historyState)
+  );
+  const historyHierarchy = await measureHeadingHierarchy(surface);
+  assert(
+    `${viewport.id} · H-50-QA-04 Histórico: <h1> → <h2> «Histórico de actuaciones y SLA» sin saltos`,
+    historyLoaded === true
+      && historyHierarchy.h1Count >= 1
+      && historyHierarchy.skipped.length === 0
+      && historyHierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Histórico de actuaciones y SLA')),
+    formatDetails(historyHierarchy)
   );
   await assertSurfaceClean(surface, viewport, 'Pestaña Histórico');
 

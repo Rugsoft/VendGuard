@@ -1142,6 +1142,13 @@ assert('11.3 El filtro de pendientes sigue declarado y legible en la barra',
   TechnicianRouteView.template.includes('data-testid="filter-pending-info"')
     && TechnicianRouteView.template.includes('En espera ({{ routeMetrics.pendingInfo }})'));
 
+const desktopFilterStripRule = (stylesSource.match(/@media\s*\(min-width:\s*768px\)\s*\{[\s\S]*?\.vg-tech-shell\s*\{[^}]*max-width:\s*720px;[^}]*\}[\s\S]*?\.vg-tech-filter-strip\s*\{([^}]*)\}/) || ['', ''])[1];
+assert('11.4 H-50-QA-06: desde 768 px la tira envuelve los filtros sin scroll horizontal y conserva el gesto en móvil',
+  /flex-wrap:\s*wrap;/.test(desktopFilterStripRule)
+    && /overflow-x:\s*visible;/.test(desktopFilterStripRule)
+    && /white-space:\s*normal;/.test(desktopFilterStripRule)
+    && /\.vg-tech-filter-strip\s*\{[^}]*overflow-x:\s*auto;[^}]*white-space:\s*nowrap;/.test(stylesSource));
+
 // ---------------------------------------------------------------------
 // TEST GROUP 12: Site answer notice on the paused stop (RF-05.6, amendment E-1)
 // ---------------------------------------------------------------------
@@ -2146,7 +2153,7 @@ console.log('\n--- Group 23: M47 shell móvil, En curso ahora, sheets y guardas 
       ]
     }
   );
-  for (const name of ['filteredIncidents', 'activeInProgressIncidents', 'remainingFilteredIncidents', 'pendingCriticalRouteStops', 'presentedRouteIncidents']) {
+  for (const name of ['filteredIncidents', 'activeInProgressIncidents', 'remainingFilteredIncidents', 'pendingCriticalRouteStops', 'pendingCriticalSummary', 'presentedRouteIncidents']) {
     Object.defineProperty(layoutVm, name, {
       configurable: true,
       get: () => TechnicianRouteView.computed[name].call(layoutVm)
@@ -2175,6 +2182,22 @@ console.log('\n--- Group 23: M47 shell móvil, En curso ahora, sheets y guardas 
   layoutVm.scrollToPendingCriticalStop();
   assert('23.6b El salto de un toque desplaza a la primera parada crítica pendiente',
     scrolledTo !== null && scrolledTo.id === 'technician-stop-603');
+
+  layoutVm.pendingCriticalStops = [
+    { incident_id: 603, ticket_code: 'INC-M47-603', urgency: 'CRITICAL', machine_type: 'PERISHABLE_FOOD', location_id: 13 },
+    { incident_id: 699, ticket_code: 'INC-M47-699', urgency: 'CRITICAL', machine_type: 'PERISHABLE_FOOD', location_id: 99 }
+  ];
+  assert('23.6c H-50-QA-05: el resumen «en otra sede» excluye la parada crítica que ya está en la ruta',
+    layoutVm.pendingCriticalSummary.count === 1
+      && layoutVm.pendingCriticalSummary.perishable_count === 1
+      && layoutVm.pendingCriticalRouteStops.length === 1
+      && layoutVm.pendingCriticalRouteStops[0].id === 603);
+  layoutVm.pendingCriticalStops = [layoutVm.pendingCriticalStops[0]];
+  assert('23.6d H-50-QA-05: si la única pendiente crítica ya está en la ruta, el banner ámbar no se muestra',
+    layoutVm.pendingCriticalSummary.count === 0
+      && routeTemplate.includes('v-if="pendingCriticalSummary.count > 0"')
+      && routeTemplate.includes('data-testid="tech-cold-chain-route-warning"')
+      && routeTemplate.includes('data-testid="tech-pending-critical-banner"'));
 
   const refreshVm = createRouteInstance();
   const originalGetMyRoute = api.technician.getMyRoute;
@@ -2321,6 +2344,31 @@ console.log('\n--- Group 23: M47 shell móvil, En curso ahora, sheets y guardas 
       && routeTemplate.includes('ref="metricsPanel"')
       && routeTemplate.includes('@click="toggleMetricsInMore"')
       && stylesSource.includes('scroll-margin-top: 84px'));
+
+  assert('23.17 El login y la cabecera de ruta usan <h1> semántico sin cambio visual (M50, RF-02.4)',
+    /<h1 style="font-family: var\(--font-display\); font-size: 20px; font-weight: 700; color: var\(--color-ink\); margin: 0;">\s*Mi Ruta Técnica\s*<\/h1>/.test(routeTemplate)
+      && /<h1 style="display: flex; align-items: baseline; gap: 6px; min-width: 0; margin: 0; font-weight: 700; font-size: 14px; color: var\(--color-slate\); line-height: 1.2;">/.test(routeTemplate)
+      && routeTemplate.includes('data-testid="technician-route-name"')
+      && routeTemplate.includes('data-testid="technician-route-status"'));
+
+  const guideAccordionSource = readFileSync(
+    new URL('../../public/assets/js/components/TroubleshootingGuideAccordion.js', import.meta.url),
+    'utf8'
+  );
+  assert('23.18 H-50-QA-04: el técnico usa h1 → h2 (máquina) → h3 (guía) → h4 (secciones) sin saltos',
+    /<h2 style="font-family: var\(--font-display\); font-size: 16px; font-weight: 700; color: var\(--color-slate\); margin: 0 0 6px 0;">\s*Sin averías con este filtro\s*<\/h2>/.test(routeTemplate)
+      && /<h2 style="font-family: var\(--font-display\); font-size: 16px; font-weight: 700; color: var\(--color-slate\); margin: 0 0 6px 0;">\s*¡Ruta al día!\s*<\/h2>/.test(routeTemplate)
+      && guideAccordionSource.includes('<h2 class="vg-guide-accordion__title">')
+      && guideAccordionSource.includes('<h3 class="vg-guide-accordion__guide-title">')
+      && guideAccordionSource.includes('<h4>Códigos de display</h4>')
+      && guideAccordionSource.includes('<h4>Repuestos recomendados</h4>')
+      && guideAccordionSource.includes('<h4>Causa raíz sugerida</h4>')
+      && !guideAccordionSource.includes('<h3 class="vg-guide-accordion__title">')
+      && !guideAccordionSource.includes('<h4 class="vg-guide-accordion__guide-title">')
+      && !guideAccordionSource.includes('<h5>')
+      && stylesSource.includes('.vg-guide-accordion__codes h4,')
+      && stylesSource.includes('.vg-guide-accordion__parts h4,')
+      && stylesSource.includes('.vg-guide-accordion__cause h4 {'));
 }
 
 // ---------------------------------------------------------------------

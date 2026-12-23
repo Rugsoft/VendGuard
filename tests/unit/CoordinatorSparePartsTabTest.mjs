@@ -442,6 +442,32 @@ assert('7.6 En móvil los KPIs de catálogo forman rejilla 2x2 y compactan barra
   templateStr.includes('vg-spare-parts-toolbar') &&
   templateStr.includes('vg-spare-parts-filters') &&
   /@media \(max-width: 1023px\)[\s\S]*?\.vg-spare-parts-kpis\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(stylesStr));
+assert('7.7 H-50-QA-09: buscador, categoría y modelo del catálogo exponen nombre accesible',
+  templateStr.includes('data-testid="spare-parts-search-input"')
+    && templateStr.includes('aria-label="Buscar repuesto por código, denominación o fabricante"')
+    && templateStr.includes('data-testid="spare-parts-category-filter"')
+    && templateStr.includes('aria-label="Filtrar repuestos por categoría"')
+    && templateStr.includes('data-testid="spare-parts-model-filter"')
+    && templateStr.includes('aria-label="Filtrar repuestos por modelo compatible"'));
+
+const filterBlock = templateStr.slice(
+  templateStr.indexOf('class="vg-spare-parts-filters"'),
+  templateStr.indexOf('<!-- Tabla de Repuestos -->')
+);
+assert('7.8 H-50-QA-10: los filtros usan borde tokenizado, el placeholder cabe y las notas no se truncan',
+  templateStr.includes('placeholder="Buscar código, nombre o fabricante..."')
+    && filterBlock.includes('class="vg-input"')
+    && filterBlock.includes('class="vg-select"')
+    && !filterBlock.includes('border: 1px solid var(--color-hairline)')
+    && !templateStr.includes('part.notes.length > 35')
+    && !templateStr.includes("substring(0, 35)")
+    && templateStr.includes('{{ part.notes }}')
+    && templateStr.includes('vg-spare-parts-notes'));
+assert('7.9 H-50-QA-10: la tabla permite envolver nombre y notas y mantiene las acciones en una fila',
+  /\.vg-spare-parts-table \.vg-row-actions\s*\{[^}]*flex-wrap:\s*nowrap;/s.test(stylesStr)
+    && /\.vg-spare-parts-table td:nth-child\(2\)\s*\{[^}]*min-width:\s*200px;/s.test(stylesStr)
+    && /\.vg-spare-parts-table td:nth-child\(2\)\s*\{[^}]*overflow-wrap:\s*anywhere;/s.test(stylesStr)
+    && stylesStr.includes('.vg-spare-parts-table .vg-spare-parts-notes'));
 
 console.log('\n======================================================================');
 console.log(` RESULTADOS TEST: ${assertions} aserciones ejecutadas.`);

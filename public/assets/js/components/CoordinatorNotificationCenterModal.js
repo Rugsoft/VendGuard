@@ -156,6 +156,8 @@ export const CoordinatorNotificationCenterModal = {
   emits: ['update:modelValue', 'close', 'outbox-updated'],
   data() {
     return {
+      /** Disparador enfocado antes de abrir; recupera el foco al cerrar. */
+      previousFocus: null,
       activeTab: 'outbox', // 'outbox' | 'webhook'
       statusOptions: STATUS_OPTIONS,
       channelOptions: CHANNEL_OPTIONS,
@@ -286,9 +288,15 @@ export const CoordinatorNotificationCenterModal = {
         this.toggleScrollLock(isOpen);
 
         if (isOpen) {
+          if (typeof document !== 'undefined') {
+            this.previousFocus = document.activeElement || null;
+          }
           this.errorMessage = '';
           this.successMessage = '';
           this.loadAll();
+          this.requestInitialFocus();
+        } else {
+          this.restoreFocus();
         }
       }
     }
@@ -300,6 +308,7 @@ export const CoordinatorNotificationCenterModal = {
   },
   beforeUnmount() {
     this.toggleScrollLock(false);
+    this.restoreFocus();
 
     if (typeof window !== 'undefined') {
       window.removeEventListener('keydown', this.handleKeyDown);
@@ -312,8 +321,106 @@ export const CoordinatorNotificationCenterModal = {
     },
 
     handleKeyDown(event) {
-      if (event && event.key === 'Escape' && this.modelValue) {
+      if (!event || !this.modelValue) {
+        return;
+      }
+      if (event.key === 'Tab') {
+        this.trapFocus(event);
+        return;
+      }
+      if (event.key === 'Escape') {
         this.close();
+      }
+    },
+
+    /** Mueve el foco al diálogo tras pintar el modal. */
+    requestInitialFocus() {
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(() => this.focusInitialElement());
+      } else {
+        this.focusInitialElement();
+      }
+    },
+
+    /** Contenedor del diálogo: recibe el foco inicial y sirve de trampa de Tab. */
+    modalDialogElement() {
+      const ref = this.$refs?.notificationCenterDialog;
+      if (ref && typeof ref.focus === 'function') {
+        return ref;
+      }
+      if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
+        return document.querySelector('[data-testid="notification-center-dialog"]');
+      }
+      return null;
+    },
+
+    focusInitialElement() {
+      const dialog = this.modalDialogElement();
+      if (dialog && typeof dialog.focus === 'function') {
+        dialog.focus();
+      }
+    },
+
+    /** Devuelve el foco al disparador que abrió el centro de notificaciones. */
+    restoreFocus() {
+      const trigger = this.previousFocus;
+      this.previousFocus = null;
+      if (!trigger || trigger.isConnected === false || typeof trigger.focus !== 'function') {
+        return;
+      }
+      const focusTrigger = () => {
+        if (trigger.isConnected === false) return;
+        trigger.focus();
+      };
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(focusTrigger);
+      } else {
+        focusTrigger();
+      }
+    },
+
+    /** Controles enfocables visibles dentro del diálogo. */
+    focusableElements() {
+      const dialog = this.modalDialogElement();
+      if (!dialog || typeof dialog.querySelectorAll !== 'function') {
+        return [];
+      }
+      const selector = [
+        'a[href]',
+        'button:not([disabled])',
+        'input:not([disabled]):not([type="hidden"])',
+        'select:not([disabled])',
+        'textarea:not([disabled])',
+        '[tabindex]:not([tabindex="-1"])'
+      ].join(', ');
+      return Array.from(dialog.querySelectorAll(selector))
+        .filter((element) => element && typeof element.focus === 'function')
+        .filter((element) => !element.hidden
+          && (typeof element.getClientRects !== 'function' || element.getClientRects().length > 0));
+    },
+
+    /** Mantiene Tab y Shift+Tab dentro del diálogo mientras está abierto. */
+    trapFocus(event) {
+      const dialog = this.modalDialogElement();
+      if (!dialog) {
+        return;
+      }
+      const focusable = this.focusableElements();
+      if (focusable.length === 0) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        if (typeof dialog.focus === 'function') dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      const inside = !!(active && typeof dialog.contains === 'function' && dialog.contains(active));
+      if (event.shiftKey && (!inside || active === first || active === dialog)) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (!inside || active === last || active === dialog)) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        first.focus();
       }
     },
 
@@ -674,10 +781,13 @@ export const CoordinatorNotificationCenterModal = {
       data-testid="modal-notification-center"
     >
       <div
+        ref="notificationCenterDialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="notification-center-title"
-        style="background-color: var(--color-surface-card); width: 100%; max-width: 1080px; max-height: 92vh; border-radius: var(--radius-card); border: 1px solid var(--color-hairline); box-shadow: var(--shadow-modal, 0 12px 32px rgba(0, 0, 0, 0.15)); display: flex; flex-direction: column; overflow: hidden;"
+        tabindex="-1"
+        data-testid="notification-center-dialog"
+        style="background-color: var(--color-surface-card); width: 100%; max-width: 1080px; max-height: 92vh; border-radius: var(--radius-card); border: 1px solid var(--color-hairline); box-shadow: var(--shadow-modal, 0 12px 32px rgba(0, 0, 0, 0.15)); display: flex; flex-direction: column; overflow: hidden; outline: none;"
       >
         <!-- Cabecera -->
         <div style="padding: 16px 20px; border-bottom: 1px solid var(--color-hairline); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;">

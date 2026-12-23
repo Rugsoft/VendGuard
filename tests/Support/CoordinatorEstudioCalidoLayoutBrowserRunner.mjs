@@ -77,6 +77,29 @@ function formatDetails(value) {
   return JSON.stringify(value);
 }
 
+async function measureHeadingHierarchy(surface) {
+  return surface.evaluate(`(() => {
+    const clean = (value) => (value || '').replace(/\\s+/g, ' ').trim();
+    const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter((heading) => {
+      const style = getComputedStyle(heading);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+      if (Number(style.opacity) === 0) return false;
+      if (heading.getClientRects().length === 0) return false;
+      if (heading.closest('[aria-hidden="true"]') !== null) return false;
+      return true;
+    });
+    const entries = headings.map((heading) => ({ level: Number(heading.tagName.slice(1)), text: clean(heading.textContent).slice(0, 80) }));
+    const skipped = [];
+    let previous = 0;
+    for (const entry of entries) {
+      if (previous === 0 && entry.level !== 1) skipped.push({ from: 0, to: entry.level, text: entry.text.slice(0, 40) });
+      else if (previous !== 0 && entry.level > previous + 1) skipped.push({ from: previous, to: entry.level, text: entry.text.slice(0, 40) });
+      previous = entry.level;
+    }
+    return { h1Count: entries.filter((entry) => entry.level === 1).length, entries, skipped };
+  })()`);
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // 1. Navegador instalado y Node con WebSocket global
 // ─────────────────────────────────────────────────────────────────────────
@@ -369,7 +392,7 @@ const SIGNALS = Object.freeze({
   expand: 'Expandir barra lateral'
 });
 
-async function openSurface(cdp, viewport) {
+async function openSurface(cdp, viewport, path = '/harness.html') {
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
 
@@ -499,7 +522,7 @@ async function openSurface(cdp, viewport) {
     // La barra también se oculta por CSS en el arnés; este ajuste es opcional.
   }
 
-  await send('Page.navigate', { url: `${origin}/harness.html` });
+  await send('Page.navigate', { url: `${origin}${path}` });
 
   const deadline = Date.now() + 20000;
   let ready = false;
@@ -597,6 +620,67 @@ async function pressEscape(surface) {
     windowsVirtualKeyCode: 27,
     nativeVirtualKeyCode: 27
   });
+}
+
+async function pressTab(surface, shiftKey = false) {
+  const modifiers = shiftKey ? 8 : 0;
+  await surface.send('Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    key: 'Tab',
+    code: 'Tab',
+    windowsVirtualKeyCode: 9,
+    nativeVirtualKeyCode: 9,
+    modifiers
+  });
+  await surface.send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key: 'Tab',
+    code: 'Tab',
+    windowsVirtualKeyCode: 9,
+    nativeVirtualKeyCode: 9,
+    modifiers
+  });
+}
+
+async function measureAccessibleNames(surface, selectors) {
+  return surface.evaluate(`(() => {
+    const clean = (value) => String(value ?? '').replace(/\\s+/g, ' ').trim();
+    const nameOf = (element) => {
+      if (!element) return '';
+      const aria = clean(element.getAttribute('aria-label'));
+      if (aria !== '') return aria;
+      const labelledBy = clean(element.getAttribute('aria-labelledby'));
+      if (labelledBy !== '') {
+        const parts = labelledBy.split(' ').map((id) => document.getElementById(id)).filter(Boolean)
+          .map((node) => clean(node.innerText || node.textContent)).filter(Boolean);
+        if (parts.length > 0) return parts.join(' ');
+      }
+      if (element.id) {
+        const explicit = [...document.querySelectorAll('label')].find((label) => label.htmlFor === element.id);
+        if (explicit) {
+          const text = clean(explicit.innerText || explicit.textContent);
+          if (text !== '') return text;
+        }
+      }
+      const wrapping = element.closest('label');
+      if (wrapping) {
+        const text = clean(wrapping.innerText || wrapping.textContent);
+        if (text !== '') return text;
+      }
+      return clean(element.getAttribute('title'));
+    };
+    return ${JSON.stringify(selectors)}.map((selector) => {
+      const element = document.querySelector(selector);
+      const rect = element ? element.getBoundingClientRect() : null;
+      return {
+        selector,
+        found: element !== null,
+        visible: rect !== null && rect.width > 0 && rect.height > 0,
+        name: element ? nameOf(element) : '',
+        ariaLabel: element ? element.getAttribute('aria-label') : null
+      };
+    });
+  })()`);
 }
 
 async function measureDocument(surface) {
@@ -887,6 +971,8 @@ async function measureSidebar(surface) {
         right: Number(backdropRect.right.toFixed(1)),
         bottom: Number(backdropRect.bottom.toFixed(1))
       } : null,
+      sidebarTabIndex: sidebar.getAttribute('tabindex'),
+      activeIsSidebarPanel: active !== null && active === sidebar,
       activeIsTrigger: active !== null && active === trigger,
       activeIsHeading: active !== null && active === heading,
       activeIsSidebarItem: active !== null && sidebar.contains(active),
@@ -904,6 +990,104 @@ async function measureSidebar(surface) {
       })()
     };
   })()`);
+}
+
+async function runTopbarChecks(surface, viewport) {
+  const compact = viewport.width <= 640;
+  const state = await surface.evaluate(`(() => {
+    const topbar = document.querySelector('.vg-topbar');
+    const actions = document.querySelector('.vg-topbar__actions');
+    const select = document.querySelector('[data-testid="profile-view-select"]');
+    const hint = document.querySelector('[data-testid="topbar-actions-scroll-hint"]');
+    if (!topbar || !actions || !select || !hint) return { found: false };
+
+    const topbarRect = topbar.getBoundingClientRect();
+    const actionsRect = actions.getBoundingClientRect();
+    const actionsStyle = getComputedStyle(actions);
+    const hintStyle = getComputedStyle(hint);
+    const selectStyle = getComputedStyle(select);
+    const hintRect = hint.getBoundingClientRect();
+    const previousMaxWidth = select.style.maxWidth;
+    select.style.maxWidth = 'none';
+    const naturalSelectWidth = select.getBoundingClientRect().width;
+    select.style.maxWidth = previousMaxWidth;
+    const maxScroll = Math.max(0, actions.scrollWidth - actions.clientWidth);
+    actions.scrollLeft = actions.scrollWidth;
+    const scrolledLeft = actions.scrollLeft;
+    const selectRect = select.getBoundingClientRect();
+    const result = {
+      found: true,
+      hintDisplay: hintStyle.display,
+      hintText: (hint.textContent || '').replace(/\\s+/g, ' ').trim(),
+      actionsOverflowX: actionsStyle.overflowX,
+      actionsFlexWrap: actionsStyle.flexWrap,
+      maxScroll,
+      scrolledLeft,
+      actionsLeft: Number(actionsRect.left.toFixed(1)),
+      actionsRight: Number(actionsRect.right.toFixed(1)),
+      selectLeft: Number(selectRect.left.toFixed(1)),
+      selectRight: Number(selectRect.right.toFixed(1)),
+      selectWidth: Number(selectRect.width.toFixed(1)),
+      naturalSelectWidth: Number(naturalSelectWidth.toFixed(1)),
+      selectMaxWidth: selectStyle.maxWidth,
+      selectScrollWidth: select.scrollWidth,
+      selectClientWidth: select.clientWidth,
+      topbarLeft: Number(topbarRect.left.toFixed(1)),
+      topbarRight: Number(topbarRect.right.toFixed(1)),
+      topbarBottom: Number(topbarRect.bottom.toFixed(1)),
+      hintLeft: Number(hintRect.left.toFixed(1)),
+      hintRight: Number(hintRect.right.toFixed(1)),
+      hintTop: Number(hintRect.top.toFixed(1)),
+      hintBottom: Number(hintRect.bottom.toFixed(1)),
+      hintHeight: Number(hintRect.height.toFixed(1)),
+      viewportWidth: document.documentElement.clientWidth
+    };
+    actions.scrollLeft = 0;
+    return result;
+  })()`);
+
+  if (compact) {
+    assert(
+      `Topbar · ${viewport.id} muestra una indicación visible de desplazamiento horizontal`,
+      state.found === true
+        && state.hintDisplay !== 'none'
+        && state.hintHeight > 0
+        && state.hintText.includes('Desliza horizontalmente')
+        && state.hintLeft >= -0.5
+        && state.hintRight <= state.viewportWidth + 0.5
+        && state.hintBottom <= state.topbarBottom + 0.5
+        && state.actionsOverflowX === 'auto'
+        && state.actionsFlexWrap === 'nowrap'
+        && state.maxScroll > 0,
+      formatDetails(state)
+    );
+    assert(
+      `Topbar · ${viewport.id} el selector de perfil completo cabe dentro del carrusel y del viewport`,
+      state.found === true
+        && state.scrolledLeft > 0
+        && state.selectWidth >= state.naturalSelectWidth - 0.5
+        && state.selectScrollWidth <= state.selectClientWidth + 1
+        && state.selectLeft >= state.actionsLeft - 0.5
+        && state.selectRight <= state.actionsRight - 8
+        && state.selectRight <= state.viewportWidth + 0.5
+        && state.topbarLeft >= -0.5
+        && state.topbarRight <= state.viewportWidth + 0.5,
+      formatDetails(state)
+    );
+  } else {
+    assert(
+      `Topbar · ${viewport.id} sin carrusel móvil: indicación oculta y selector contenido`,
+      state.found === true
+        && state.hintDisplay === 'none'
+        && state.actionsOverflowX !== 'auto'
+        && state.actionsOverflowX !== 'scroll'
+        && state.selectLeft >= state.actionsLeft - 0.5
+        && state.selectRight <= state.actionsRight + 0.5
+        && state.topbarLeft >= -0.5
+        && state.topbarRight <= state.viewportWidth + 0.5,
+      formatDetails(state)
+    );
+  }
 }
 
 async function runBannerChecks(surface, viewport) {
@@ -1379,6 +1563,68 @@ async function runDesktopSidebarChecks(surface, viewport) {
     formatDetails({ brandText: initial.brandText, nav: initial.nav })
   );
 
+  const hoverProbe = await surface.evaluate(`(() => {
+    const items = [...document.querySelectorAll('.vg-btn.vg-sidebar-item')];
+    const active = items.find((item) => item.classList.contains('is-active') || item.getAttribute('aria-current') === 'page');
+    const other = items.find((item) => item !== active && !item.disabled && (() => {
+      const rect = item.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= window.innerHeight && rect.width > 0;
+    })());
+    if (!active || !other) return null;
+    const rect = other.getBoundingClientRect();
+    const styleOf = (element) => {
+      const style = getComputedStyle(element);
+      return {
+        background: style.backgroundColor,
+        border: style.borderTopColor,
+        weight: style.fontWeight
+      };
+    };
+    return {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      active: styleOf(active),
+      target: styleOf(other),
+      activeLabel: (active.innerText || '').replace(/\\s+/g, ' ').trim(),
+      targetLabel: (other.innerText || '').replace(/\\s+/g, ' ').trim()
+    };
+  })()`);
+  if (hoverProbe !== null) {
+    await surface.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: Math.round(hoverProbe.x),
+      y: Math.round(hoverProbe.y)
+    });
+    await sleep(260);
+  }
+  const hoverState = await surface.evaluate(`(() => {
+    const active = [...document.querySelectorAll('.vg-btn.vg-sidebar-item')].find((item) => item.classList.contains('is-active') || item.getAttribute('aria-current') === 'page');
+    const hovered = document.querySelector('.vg-btn.vg-sidebar-item:hover');
+    if (!active || !hovered) return null;
+    const styleOf = (element) => {
+      const style = getComputedStyle(element);
+      return {
+        background: style.backgroundColor,
+        border: style.borderTopColor,
+        weight: style.fontWeight
+      };
+    };
+    return { active: styleOf(active), hovered: styleOf(hovered), hoveredIsActive: hovered === active };
+  })()`);
+  await surface.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
+  assert(
+    `Sidebar · ${viewport.id} H-50-QA-11 hover distinguible del ítem activo (fondo y borde propios)`,
+    hoverProbe !== null
+      && hoverState !== null
+      && hoverState.hoveredIsActive === false
+      && hoverState.active.background === hoverProbe.active.background
+      && hoverState.hovered.background === 'rgb(235, 240, 246)'
+      && hoverState.hovered.border === 'rgb(198, 211, 227)'
+      && hoverState.hovered.background !== hoverState.active.background
+      && hoverState.hovered.border !== hoverState.active.border,
+    formatDetails({ hoverProbe, hoverState })
+  );
+
   const transitionState = await surface.evaluate(`(() => {
     const sidebar = document.querySelector('.vg-sidebar');
     const kpi = document.querySelector('.vg-btn.vg-kpi-card');
@@ -1535,6 +1781,57 @@ async function runDrawerChecks(surface, viewport) {
       && openDocument.bodyScrollWidth <= openDocument.clientWidth
       && openDocument.offenders.length === 0,
     formatDetails({ openState, openDocument })
+  );
+
+  const panelFocused = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    return sidebar !== null && document.activeElement === sidebar;
+  })()`);
+  const openFocus = await measureSidebar(surface);
+  await pressTab(surface);
+  const firstAfterTab = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const close = document.querySelector(${JSON.stringify(closeSelector)});
+    return sidebar !== null && close !== null && document.activeElement === close && sidebar.contains(close);
+  })()`);
+  const afterTab = await measureSidebar(surface);
+  assert(
+    `Cajón · ${viewport.id} al abrir mueve el foco al panel y Tab entra al primer control`,
+    panelFocused === true
+      && openFocus.activeIsSidebarPanel === true
+      && openFocus.sidebarTabIndex === '-1'
+      && firstAfterTab === true
+      && afterTab.activeIsSidebarItem === true
+      && afterTab.activeLabel === SIGNALS.close,
+    formatDetails({ panelFocused, openFocus, firstAfterTab, afterTab })
+  );
+
+  const logoutSelector = '.vg-sidebar [aria-label="Cerrar sesión"]';
+  await focusSelector(surface, logoutSelector);
+  await pressTab(surface);
+  const wrappedForward = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const close = document.querySelector(${JSON.stringify(closeSelector)});
+    return sidebar !== null && close !== null && document.activeElement === close;
+  })()`);
+  const forwardState = await measureSidebar(surface);
+  await focusSelector(surface, closeSelector);
+  await pressTab(surface, true);
+  const wrappedBackward = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const logout = document.querySelector(${JSON.stringify(logoutSelector)});
+    return sidebar !== null && logout !== null && document.activeElement === logout;
+  })()`);
+  const backwardState = await measureSidebar(surface);
+  assert(
+    `Cajón · ${viewport.id} atrapa el foco dentro del panel con Tab y Shift+Tab`,
+    forwardState.activeIsSidebarItem === true
+      && wrappedForward === true
+      && forwardState.activeLabel === SIGNALS.close
+      && backwardState.activeIsSidebarItem === true
+      && wrappedBackward === true
+      && backwardState.activeLabel === 'Cerrar sesión',
+    formatDetails({ wrappedForward, forwardState, wrappedBackward, backwardState })
   );
 
   const focusedItem = await focusSelector(surface, '[data-testid="tab-incidents"]');
@@ -1724,6 +2021,81 @@ async function runChartChecks(surface, viewport) {
     metricsSelected === true && metricsReady === true
   );
 
+  const periodSetCustom = await surface.evaluate(`(() => {
+    const select = document.getElementById('coordinator-metrics-period');
+    if (!select) return false;
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+    setter.call(select, 'custom');
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return select.value === 'custom';
+  })()`);
+  const customDatesReady = await waitForCondition(surface, `document.querySelectorAll('.vg-metrics-toolbar input[type="date"]').length === 2`);
+  const periodControls = await measureAccessibleNames(surface, [
+    '#coordinator-metrics-period',
+    'input[aria-label="Fecha inicial del rango personalizado"]',
+    'input[aria-label="Fecha final del rango personalizado"]'
+  ]);
+  assert(
+    `Métricas · ${viewport.id} H-50-QA-09 selector de periodo y rango personalizado con nombre accesible`,
+    periodSetCustom === true
+      && customDatesReady === true
+      && periodControls.length === 3
+      && periodControls.every((control) => control.found === true && control.visible === true && control.name !== '')
+      && periodControls[0].name === 'Período:'
+      && periodControls[1].name === 'Fecha inicial del rango personalizado'
+      && periodControls[2].name === 'Fecha final del rango personalizado',
+    formatDetails({ periodSetCustom, customDatesReady, periodControls })
+  );
+  const metricsChrome = await surface.evaluate(`(() => {
+    const select = document.getElementById('coordinator-metrics-period');
+    const dates = [...document.querySelectorAll('.vg-metrics-toolbar input[type="date"]')];
+    const buttons = [...document.querySelectorAll('.vg-metrics-toolbar .vg-action-group .vg-btn')];
+    const toolbar = document.querySelector('.vg-metrics-toolbar');
+    const selectStyle = select ? getComputedStyle(select) : null;
+    return {
+      selectBorder: selectStyle ? selectStyle.borderTopColor : '',
+      selectRadius: selectStyle ? parseFloat(selectStyle.borderTopLeftRadius) : 0,
+      dateBorders: dates.map((input) => getComputedStyle(input).borderTopColor),
+      toolbarOverflow: toolbar ? toolbar.scrollWidth > toolbar.clientWidth + 1 : true,
+      buttons: buttons.map((button) => {
+        const rect = button.getBoundingClientRect();
+        const style = getComputedStyle(button);
+        return {
+          text: (button.textContent || '').trim(),
+          top: Math.round(rect.top),
+          height: Math.round(rect.height),
+          radius: parseFloat(style.borderTopLeftRadius),
+          icons: button.querySelectorAll('svg').length
+        };
+      })
+    };
+  })()`);
+  const metricsSelectContrast = contrastRatio(metricsChrome.selectBorder, 'rgb(255, 255, 255)');
+  const metricsDateContrasts = metricsChrome.dateBorders.map((color) => contrastRatio(color, 'rgb(255, 255, 255)'));
+  const metricsButtonsAligned = viewport.width <= 767
+    ? metricsChrome.buttons.length === 2
+    : metricsChrome.buttons.length === 2
+      && Math.abs(metricsChrome.buttons[0].top - metricsChrome.buttons[1].top) <= 1;
+  assert(
+    `Métricas · ${viewport.id} H-50-QA-10 periodo y rango con borde tokenizado (>= 3:1) y botones alineados con icono`,
+    metricsChrome.selectRadius >= 6
+      && metricsSelectContrast >= 3
+      && metricsDateContrasts.every((ratio) => ratio >= 3)
+      && metricsChrome.toolbarOverflow === false
+      && metricsButtonsAligned
+      && metricsChrome.buttons.every((button) => button.icons >= 1 && button.radius >= 6 && button.height === metricsChrome.buttons[0].height),
+    formatDetails({ metricsChrome, metricsSelectContrast: Number(metricsSelectContrast.toFixed(2)), metricsDateContrasts })
+  );
+  await surface.evaluate(`(() => {
+    const select = document.getElementById('coordinator-metrics-period');
+    if (!select) return false;
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+    setter.call(select, 'last_30_days');
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(60);
+
   const restockingClicked = await clickSelector(surface, '[data-testid="tab-restocking-bi"]');
   const restockingReady = await waitForCondition(surface, `(() => {
     const root = document.querySelector('[data-testid="restocking-bi-tab"]');
@@ -1846,6 +2218,48 @@ async function runMapChecks(surface, viewport) {
     formatDetails(state)
   );
   await assertSurfaceClean(surface, viewport, 'Mapa Territorial');
+  const mapHierarchy = await measureHeadingHierarchy(surface);
+  assert(
+    `Mapa · ${viewport.id} H-50-QA-04 <h1> → <h2> «Mapa Territorial de Averías» sin saltos`,
+    selected === true && ready === true
+      && mapHierarchy.h1Count >= 1
+      && mapHierarchy.skipped.length === 0
+      && mapHierarchy.entries.some((entry) => entry.level === 1 && entry.text.includes('Mapa Territorial'))
+      && mapHierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Mapa Territorial de Averías')),
+    formatDetails(mapHierarchy)
+  );
+  const mapFilterState = await surface.evaluate(`(() => {
+    const container = document.querySelector('.territorial-filters');
+    const zoneSelect = document.querySelector('[data-testid="filter-territorial-zone"]');
+    const checks = [...document.querySelectorAll('.territorial-filters .territorial-filter-check')];
+    const zoneRect = zoneSelect ? zoneSelect.getBoundingClientRect() : null;
+    const rects = checks.map((check) => check.getBoundingClientRect());
+    const axisGap = (from, to) => {
+      if (!from || !to) return -1;
+      const sameRow = to.top < from.bottom - 0.5 && to.bottom > from.top + 0.5;
+      return sameRow ? Number((to.left - from.right).toFixed(1)) : Number((to.top - from.bottom).toFixed(1));
+    };
+    return {
+      count: checks.length,
+      labels: checks.map((check) => (check.querySelector('label')?.textContent || '').trim()),
+      zoneBorder: zoneSelect ? getComputedStyle(zoneSelect).borderTopColor : '',
+      firstCheckGap: axisGap(zoneRect, rects[0]),
+      betweenChecksGap: axisGap(rects[0], rects[1]),
+      minHeights: checks.map((check) => parseFloat(getComputedStyle(check).minHeight || '0')),
+      containerOverflow: container ? container.scrollWidth > container.clientWidth + 1 : true
+    };
+  })()`);
+  const mapZoneBorderContrast = contrastRatio(mapFilterState.zoneBorder, 'rgb(255, 255, 255)');
+  assert(
+    `Mapa · ${viewport.id} H-50-QA-10 casillas separadas del selector y entre sí, con select tokenizado`,
+    mapFilterState.count === 2
+      && mapFilterState.firstCheckGap >= 7
+      && mapFilterState.betweenChecksGap >= 7
+      && mapZoneBorderContrast >= 3
+      && mapFilterState.containerOverflow === false
+      && mapFilterState.minHeights.every((height) => height >= (viewport.width <= 767 ? 44 : 36)),
+    formatDetails({ ...mapFilterState, mapZoneBorderContrast: Number(mapZoneBorderContrast.toFixed(2)) })
+  );
 }
 
 async function runSparePartsChecks(surface, viewport) {
@@ -1891,17 +2305,51 @@ async function runSparePartsCatalogChecks(surface, viewport) {
   })()`, 8000);
   const state = await surface.evaluate(`(() => {
     window.scrollTo(0, 0);
+    const root = document.querySelector('.coordinator-spare-parts-tab');
     const bar = document.querySelector('.vg-subtabs-scroll[aria-label="Vistas de repuestos"]');
     const buttons = bar ? Array.from(bar.querySelectorAll('button')) : [];
     const tops = buttons.map((button) => Math.round(button.getBoundingClientRect().top));
-    const table = document.querySelector('.coordinator-spare-parts-tab table.vg-table');
+    const table = root ? root.querySelector('table.vg-table') : null;
+    const wrap = table ? table.closest('.vg-table-wrap') : null;
     const tableRect = table ? table.getBoundingClientRect() : null;
+    const controls = ['spare-parts-search-input', 'spare-parts-category-filter', 'spare-parts-model-filter']
+      .map((id) => (root ? root.querySelector('[data-testid="' + id + '"]') : null));
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const placeholderFits = controls.filter((el) => el && el.tagName === 'INPUT').map((el) => {
+      const style = getComputedStyle(el);
+      ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+      const textWidth = ctx.measureText(el.placeholder || '').width;
+      const available = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+        - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+      return { testId: el.getAttribute('data-testid'), textWidth: Math.round(textWidth), available: Math.round(available), fits: textWidth <= available + 1 };
+    });
+    const controlBorders = controls.map((el) => ({
+      testId: el ? el.getAttribute('data-testid') : null,
+      border: el ? getComputedStyle(el).borderTopColor : ''
+    }));
+    const rows = table ? Array.from(table.querySelectorAll('tbody tr')) : [];
+    const actionRows = rows.map((row) => {
+      const actionButtons = Array.from(row.querySelectorAll('.vg-row-actions .vg-btn'));
+      return new Set(actionButtons.map((button) => Math.round(button.getBoundingClientRect().top))).size;
+    });
+    const nameCells = rows.map((row) => row.cells[1]);
+    const tableText = table ? (table.textContent || '') : '';
     return {
       buttons: buttons.length,
       rowsOfButtons: new Set(tops).size,
       tableTop: tableRect ? Math.round(tableRect.top) : 0,
       docClientWidth: document.documentElement.clientWidth,
-      docScrollWidth: document.documentElement.scrollWidth
+      docScrollWidth: document.documentElement.scrollWidth,
+      placeholderFits,
+      controlBorders,
+      rows: rows.length,
+      actionRows,
+      tableOverflow: wrap ? wrap.scrollWidth > wrap.clientWidth + 1 : true,
+      hasFullNotes: tableText.includes('Diseñado para equipos de agua potable con filtro de sedimentos y selección de usuario.')
+        && tableText.includes('Módulo con selección de usuario y contraste ajustable para interiores.'),
+      hasEllipsisNotes: tableText.includes('...'),
+      clippedNameCells: nameCells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).length
     };
   })()`);
   assert(
@@ -1913,7 +2361,106 @@ async function runSparePartsCatalogChecks(surface, viewport) {
       && (viewport.width > 1023 || (state.rowsOfButtons === 1 && state.tableTop > 0 && state.tableTop < viewport.height)),
     formatDetails(state)
   );
+  const catalogControls = await measureAccessibleNames(surface, [
+    '[data-testid="spare-parts-search-input"]',
+    '[data-testid="spare-parts-category-filter"]',
+    '[data-testid="spare-parts-model-filter"]'
+  ]);
+  assert(
+    `Catálogo y Taller · ${viewport.id} H-50-QA-09 buscador, categoría y modelo con nombre accesible`,
+    catalogControls.length === 3
+      && catalogControls.every((control) => control.found === true && control.visible === true && control.name !== '')
+      && catalogControls[0].name === 'Buscar repuesto por código, denominación o fabricante'
+      && catalogControls[1].name === 'Filtrar repuestos por categoría'
+      && catalogControls[2].name === 'Filtrar repuestos por modelo compatible',
+    formatDetails(catalogControls)
+  );
+  const spareBorderContrasts = state.controlBorders.map((entry) => contrastRatio(entry.border, 'rgb(255, 255, 255)'));
+  assert(
+    `Catálogo y Taller · ${viewport.id} H-50-QA-10 filtros con borde tokenizado (>= 3:1) y placeholder completo`,
+    spareBorderContrasts.length === 3
+      && spareBorderContrasts.every((ratio) => ratio >= 3)
+      && state.placeholderFits.length === 1
+      && state.placeholderFits.every((entry) => entry.fits === true),
+    formatDetails({ placeholderFits: state.placeholderFits, spareBorderContrasts: spareBorderContrasts.map((ratio) => Number(ratio.toFixed(2))) })
+  );
+  assert(
+    `Catálogo y Taller · ${viewport.id} H-50-QA-10 nombres y notas completos sin truncado y acciones en una fila`,
+    state.rows >= 3
+      && state.hasFullNotes === true
+      && state.hasEllipsisNotes === false
+      && state.clippedNameCells === 0
+      && state.actionRows.length === state.rows
+      && state.actionRows.every((count) => count === 1)
+      && (viewport.width < 1440 || state.tableOverflow === false),
+    formatDetails({ rows: state.rows, actionRows: state.actionRows, hasFullNotes: state.hasFullNotes, hasEllipsisNotes: state.hasEllipsisNotes, clippedNameCells: state.clippedNameCells, tableOverflow: state.tableOverflow })
+  );
   await assertSurfaceClean(surface, viewport, 'Catálogo y Taller');
+}
+
+async function runRefundsChecks(surface, viewport) {
+  const selected = await selectSidebarTab(surface, viewport, 'refunds', 'tab-refunds');
+  const ready = await waitForCondition(surface, `(() => {
+    const root = document.querySelector('[data-testid="coordinator-refunds-tab"]');
+    return root !== null
+      && root.querySelector('[data-testid="refund-status-filter"]') !== null
+      && root.querySelector('[data-testid="refund-search"]') !== null;
+  })()`, 6000);
+  const controls = await measureAccessibleNames(surface, [
+    '[data-testid="refund-status-filter"]',
+    '[data-testid="refund-search"]'
+  ]);
+  assert(
+    `Reintegros · ${viewport.id} H-50-QA-09 filtro de estado y buscador con nombre accesible`,
+    selected === true
+      && ready === true
+      && controls.length === 2
+      && controls.every((control) => control.found === true && control.visible === true && control.name !== '')
+      && controls[0].name === 'Filtrar reintegros por estado'
+      && controls[1].name === 'Buscar reintegros por ticket, máquina, sede o afectado',
+    formatDetails({ selected, ready, controls })
+  );
+  const toolbarState = await surface.evaluate(`(() => {
+    const root = document.querySelector('[data-testid="coordinator-refunds-tab"]');
+    const toolbar = root ? root.querySelector('.vg-refunds-toolbar') : null;
+    const controlsRow = toolbar ? toolbar.querySelector('.vg-refunds-toolbar__controls') : null;
+    const counter = toolbar ? toolbar.querySelector('.vg-refunds-toolbar__count') : null;
+    const search = root ? root.querySelector('[data-testid="refund-search"]') : null;
+    if (toolbar === null || controlsRow === null || counter === null || search === null) {
+      return { found: false };
+    }
+    const toolbarRect = toolbar.getBoundingClientRect();
+    const controlsRect = controlsRow.getBoundingClientRect();
+    const counterRect = counter.getBoundingClientRect();
+    const style = getComputedStyle(search);
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+    const textWidth = ctx.measureText(search.placeholder || '').width;
+    const available = search.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+    return {
+      found: true,
+      overflow: toolbar.scrollWidth > toolbar.clientWidth + 1,
+      placeholder: search.placeholder,
+      placeholderFits: textWidth <= available + 1,
+      countBelowControls: counterRect.top >= controlsRect.bottom - 1,
+      countInside: counterRect.left >= toolbarRect.left - 0.5 && counterRect.right <= toolbarRect.right + 0.5,
+      countText: (counter.textContent || '').trim()
+    };
+  })()`);
+  assert(
+    `Reintegros · ${viewport.id} H-50-QA-10 barra de filtros sin hueco a la derecha y placeholder completo`,
+    selected === true
+      && ready === true
+      && toolbarState.found === true
+      && toolbarState.overflow === false
+      && toolbarState.placeholderFits === true
+      && toolbarState.placeholder === 'Buscar ticket, sede o afectado...'
+      && toolbarState.countBelowControls === true
+      && toolbarState.countInside === true,
+    formatDetails(toolbarState)
+  );
 }
 
 async function runAuditChecks(surface, viewport) {
@@ -2002,6 +2549,102 @@ async function runAuditChecks(surface, viewport) {
 async function runAdminChecks(surface, viewport) {
   const selected = await selectSidebarTab(surface, viewport, 'admin', 'tab-admin');
   const panelReady = await waitForCondition(surface, `document.querySelector('[data-testid="admin-panel-container"]') !== null`);
+  const adminHeadingReady = await waitForCondition(surface, `document.querySelector('.vg-admin-management-container h2') !== null`, 6000);
+  const adminHierarchy = await measureHeadingHierarchy(surface);
+  assert(
+    `Admin · ${viewport.id} H-50-QA-04 <h1> → <h2> «Gestión y Catálogo de Sedes» sin saltos`,
+    selected === true && panelReady === true && adminHeadingReady === true
+      && adminHierarchy.h1Count >= 1
+      && adminHierarchy.skipped.length === 0
+      && adminHierarchy.entries.some((entry) => entry.level === 1 && entry.text.includes('Administración'))
+      && adminHierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Gestión y Catálogo de Sedes')),
+    formatDetails(adminHierarchy)
+  );
+  const locationControls = await measureAccessibleNames(surface, [
+    '#admin-location-search',
+    '#admin-locations-status-filter'
+  ]);
+  assert(
+    `Admin · ${viewport.id} H-50-QA-09 buscador de sedes y filtro de estado con nombre accesible`,
+    locationControls.length === 2
+      && locationControls.every((control) => control.found === true && control.visible === true && control.name !== '')
+      && locationControls[0].name === 'Buscar sede o dirección'
+      && locationControls[1].name === 'Estado:',
+    formatDetails(locationControls)
+  );
+  const adminChrome = await surface.evaluate(`(() => {
+    const container = document.querySelector('[data-testid="admin-panel-container"]');
+    const subtabs = container ? container.querySelector(':scope > .vg-subtabs-card') : null;
+    const filters = container ? container.querySelector('.vg-admin-locations-filters') : null;
+    const search = document.getElementById('admin-location-search');
+    const select = document.getElementById('admin-locations-status-filter');
+    const table = document.querySelector('.vg-admin-locations-table');
+    const tableCard = table ? table.closest('.card') : null;
+    const rect = (element) => (element ? element.getBoundingClientRect() : null);
+    const subtabsRect = rect(subtabs);
+    const filtersRect = rect(filters);
+    const tableRect = rect(tableCard);
+    const searchRect = rect(search);
+    const selectRect = rect(select);
+    const subtabsStyle = subtabs ? getComputedStyle(subtabs) : null;
+    const searchStyle = search ? getComputedStyle(search) : null;
+    let placeholderFits = false;
+    if (search && searchStyle) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.font = searchStyle.fontWeight + ' ' + searchStyle.fontSize + ' ' + searchStyle.fontFamily;
+      const textWidth = ctx.measureText(search.placeholder || '').width;
+      const available = search.clientWidth - parseFloat(searchStyle.paddingLeft) - parseFloat(searchStyle.paddingRight)
+        - parseFloat(searchStyle.borderLeftWidth) - parseFloat(searchStyle.borderRightWidth);
+      placeholderFits = textWidth <= available + 1;
+    }
+    return {
+      hasSubtabs: subtabs !== null,
+      hasFilters: filters !== null,
+      legacyCount: filters ? filters.querySelectorAll('.form-control, .form-select, .input-group, .card-body').length : -1,
+      subtabsPadding: subtabsStyle ? {
+        top: parseFloat(subtabsStyle.paddingTop),
+        bottom: parseFloat(subtabsStyle.paddingBottom),
+        left: parseFloat(subtabsStyle.paddingLeft)
+      } : null,
+      alignedLeft: subtabsRect && filtersRect && tableRect
+        ? Math.max(Math.abs(subtabsRect.left - filtersRect.left), Math.abs(subtabsRect.left - tableRect.left)) <= 1
+        : false,
+      alignedWidth: subtabsRect && filtersRect && tableRect
+        ? Math.max(Math.abs(subtabsRect.width - filtersRect.width), Math.abs(subtabsRect.width - tableRect.width)) <= 1
+        : false,
+      searchBorder: searchStyle ? searchStyle.borderTopColor : '',
+      selectBorder: select ? getComputedStyle(select).borderTopColor : '',
+      searchHeight: searchRect ? searchRect.height : 0,
+      selectHeight: selectRect ? selectRect.height : 0,
+      placeholderFits
+    };
+  })()`);
+  const adminSearchContrast = contrastRatio(adminChrome.searchBorder, 'rgb(255, 255, 255)');
+  const adminSelectContrast = contrastRatio(adminChrome.selectBorder, 'rgb(255, 255, 255)');
+  const adminMinHeight = viewport.width <= 767 ? 44 : 36;
+  const compactAdminSubtabs = viewport.width <= 1023;
+  const expectedSubtabsPadding = compactAdminSubtabs
+    ? { top: 8, bottom: 8, left: 10 }
+    : { top: 10, bottom: 10, left: 16 };
+  assert(
+    `Admin · ${viewport.id} H-50-QA-10 filtros tokenizados, borde >= 3:1 y subbarra alineada con las tarjetas`,
+    adminChrome.hasSubtabs === true
+      && adminChrome.hasFilters === true
+      && adminChrome.legacyCount === 0
+      && adminChrome.subtabsPadding !== null
+      && adminChrome.subtabsPadding.top === expectedSubtabsPadding.top
+      && adminChrome.subtabsPadding.bottom === expectedSubtabsPadding.bottom
+      && adminChrome.subtabsPadding.left === expectedSubtabsPadding.left
+      && adminChrome.alignedLeft === true
+      && adminChrome.alignedWidth === true
+      && adminSearchContrast >= 3
+      && adminSelectContrast >= 3
+      && adminChrome.searchHeight >= adminMinHeight
+      && adminChrome.selectHeight >= adminMinHeight
+      && adminChrome.placeholderFits === true,
+    formatDetails({ ...adminChrome, adminSearchContrast: Number(adminSearchContrast.toFixed(2)), adminSelectContrast: Number(adminSelectContrast.toFixed(2)) })
+  );
   const machinesClicked = await clickSelector(surface, '[data-testid="subtab-machines"]');
   const machinesReady = await waitForCondition(surface, `(() => {
     const table = document.querySelector('.admin-machines-table');
@@ -2146,6 +2789,22 @@ async function runAdminChecks(surface, viewport) {
     formatDetails(usersState)
   );
   await assertSurfaceClean(surface, viewport, 'Administración');
+}
+
+async function runAbsencesChecks(surface, viewport) {
+  const selected = await selectSidebarTab(surface, viewport, 'absences', 'tab-absences');
+  const ready = await waitForCondition(surface, `document.querySelector('.vg-coordinator-absences-tab h2') !== null`, 6000);
+  const hierarchy = await measureHeadingHierarchy(surface);
+  assert(
+    `Ausencias · ${viewport.id} H-50-QA-04 <h1> → <h2> «Gestión de Ausencias y Turnos» sin saltos`,
+    selected === true && ready === true
+      && hierarchy.h1Count >= 1
+      && hierarchy.skipped.length === 0
+      && hierarchy.entries.some((entry) => entry.level === 1 && entry.text.includes('Ausencias'))
+      && hierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Gestión de Ausencias y Turnos')),
+    formatDetails(hierarchy)
+  );
+  await assertSurfaceClean(surface, viewport, 'Ausencias');
 }
 
 async function runPlanogramChecks(surface, viewport) {
@@ -2445,6 +3104,7 @@ async function runWideTableChecks(surface, viewport) {
 async function runDetailChecks(surface, viewport) {
   const selected = await selectSidebarTab(surface, viewport, 'incidents', 'tab-incidents');
   const rowsReady = await waitForCondition(surface, `document.querySelectorAll('tr.vg-incident-row').length === 4`);
+  const focusedTrigger = await focusSelector(surface, '[data-testid="btn-view-detail"]');
   const clicked = await clickSelector(surface, '[data-testid="btn-view-detail"]');
   const ready = await waitForCondition(surface, `(() => {
     const modal = document.querySelector('[data-testid="incident-detail-modal"]');
@@ -2486,6 +3146,99 @@ async function runDetailChecks(surface, viewport) {
       && state.rect.right <= viewport.width + 0.5,
     formatDetails(state)
   );
+  const commentControl = await measureAccessibleNames(surface, ['[data-testid="comment-input"]']);
+  assert(
+    `Detalle · ${viewport.id} H-50-QA-09 textarea de comentario con nombre accesible`,
+    commentControl.length === 1
+      && commentControl[0].found === true
+      && commentControl[0].visible === true
+      && commentControl[0].name === 'Escribir comentario o nota técnica',
+    formatDetails(commentControl)
+  );
+  const commentChrome = await surface.evaluate(`(() => {
+    const textarea = document.querySelector('[data-testid="comment-input"]');
+    if (textarea === null) return null;
+    const style = getComputedStyle(textarea);
+    return {
+      borderColor: style.borderTopColor,
+      borderWidth: parseFloat(style.borderTopWidth),
+      radius: parseFloat(style.borderTopLeftRadius),
+      background: style.backgroundColor
+    };
+  })()`);
+  const commentBorderContrast = commentChrome
+    ? contrastRatio(commentChrome.borderColor, commentChrome.background)
+    : 0;
+  assert(
+    `Detalle · ${viewport.id} H-50-QA-10 textarea de comentario con borde tokenizado (>= 3:1)`,
+    commentChrome !== null
+      && commentBorderContrast >= 3
+      && commentChrome.borderWidth >= 1
+      && commentChrome.radius >= 6,
+    formatDetails({ ...commentChrome, commentBorderContrast: Number(commentBorderContrast.toFixed(2)) })
+  );
+  const modalFocus = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-detail-modal"]');
+    const active = document.activeElement;
+    return {
+      focusInsideModal: modal !== null && active !== null && modal.contains(active),
+      activeTestId: active && active.getAttribute ? (active.getAttribute('data-testid') || '') : ''
+    };
+  })()`);
+  assert(
+    `Detalle · ${viewport.id} al abrir mueve el foco al diálogo (H-50-QA-03)`,
+    focusedTrigger === true && clicked === true && ready === true && modalFocus.focusInsideModal === true,
+    formatDetails({ focusedTrigger, ...modalFocus })
+  );
+
+  const detailFocusableSelector = `a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])`;
+  const trapSetup = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-detail-modal"]');
+    if (!modal) return { ok: false };
+    const focusables = Array.from(modal.querySelectorAll(${JSON.stringify(detailFocusableSelector)}))
+      .filter((element) => !element.hidden && (typeof element.getClientRects !== 'function' || element.getClientRects().length > 0));
+    if (focusables.length < 2) return { ok: false, count: focusables.length };
+    window.__detailFocusables = focusables;
+    focusables[focusables.length - 1].focus();
+    return { ok: true, count: focusables.length };
+  })()`);
+  await pressTab(surface);
+  await sleep(50);
+  const tabWrap = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-detail-modal"]');
+    const list = window.__detailFocusables || [];
+    const active = document.activeElement;
+    return {
+      inside: modal !== null && active !== null && modal.contains(active),
+      firstFocused: list.length > 0 && active === list[0],
+      activeTestId: active && active.getAttribute ? (active.getAttribute('data-testid') || '') : ''
+    };
+  })()`);
+  const shiftSetup = await surface.evaluate(`(() => {
+    const list = window.__detailFocusables || [];
+    if (list.length < 2) return false;
+    list[0].focus();
+    return document.activeElement === list[0];
+  })()`);
+  await pressTab(surface, true);
+  await sleep(50);
+  const shiftWrap = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-detail-modal"]');
+    const list = window.__detailFocusables || [];
+    const active = document.activeElement;
+    return {
+      inside: modal !== null && active !== null && modal.contains(active),
+      lastFocused: list.length > 0 && active === list[list.length - 1]
+    };
+  })()`);
+  assert(
+    `Detalle · ${viewport.id} atrapa Tab y Shift+Tab dentro del diálogo (H-50-QA-03)`,
+    trapSetup.ok === true
+      && tabWrap.inside === true && tabWrap.firstFocused === true
+      && shiftSetup === true && shiftWrap.inside === true && shiftWrap.lastFocused === true,
+    formatDetails({ trapSetup, tabWrap, shiftSetup, shiftWrap })
+  );
+
   await assertSurfaceClean(surface, viewport, 'Ficha de detalle');
 
   const closeClicked = await clickSelector(surface, '[data-testid="incident-detail-close"]');
@@ -2496,6 +3249,229 @@ async function runDetailChecks(surface, viewport) {
   assert(
     `Detalle · ${viewport.id} cierra la ficha y libera el scroll del fondo`,
     closeClicked === true && closed === true
+  );
+  const restoredFocus = await waitForCondition(surface, `(() => {
+    const trigger = document.querySelector('[data-testid="btn-view-detail"]');
+    return trigger !== null && document.activeElement === trigger;
+  })()`);
+  assert(
+    `Detalle · ${viewport.id} al cerrar devuelve el foco al disparador (H-50-QA-03)`,
+    restoredFocus === true,
+    formatDetails({ restoredFocus })
+  );
+}
+
+async function runCommentModalFocusChecks(surface, viewport) {
+  const selected = await selectSidebarTab(surface, viewport, 'incidents', 'tab-incidents');
+  const rowsReady = await waitForCondition(surface, `document.querySelectorAll('tr.vg-incident-row').length === 4`);
+  const triggerSelector = '[data-testid="btn-row-comments"]';
+  const focusedTrigger = await focusSelector(surface, triggerSelector);
+  const clicked = await clickSelector(surface, triggerSelector);
+  const ready = await waitForCondition(surface, `(() => {
+    const modal = document.querySelector('[data-testid="incident-comment-modal"]');
+    const loading = document.querySelector('[data-testid="incident-comment-loading"]');
+    return modal !== null
+      && loading === null
+      && (document.querySelector('[data-testid="incident-comment-empty"]') !== null
+        || document.querySelector('[data-testid="incident-comment-thread"]') !== null
+        || document.querySelector('[data-testid="incident-comment-error"]') !== null);
+  })()`, 8000);
+  const openedFocus = await waitForCondition(surface, `(() => {
+    const modal = document.querySelector('[data-testid="incident-comment-modal"]');
+    const active = document.activeElement;
+    return modal !== null && active !== null && modal.contains(active);
+  })()`, 2000);
+  const modalState = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-comment-modal"]');
+    const active = document.activeElement;
+    return {
+      modalFound: modal !== null,
+      focusInsideModal: modal !== null && active !== null && modal.contains(active),
+      activeTestId: active && active.getAttribute ? (active.getAttribute('data-testid') || '') : '',
+      tabIndex: modal ? modal.getAttribute('tabindex') : null
+    };
+  })()`);
+  assert(
+    `Hilo · ${viewport.id} al abrir mueve el foco al diálogo`,
+    selected === true
+      && rowsReady === true
+      && focusedTrigger === true
+      && clicked === true
+      && ready === true
+      && openedFocus === true
+      && modalState.focusInsideModal === true
+      && modalState.tabIndex === '-1',
+    formatDetails({ selected, rowsReady, focusedTrigger, clicked, ready, openedFocus, ...modalState })
+  );
+
+  const focusableSelector = `a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])`;
+  const trapSetup = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-comment-modal"]');
+    if (!modal) return { ok: false };
+    const focusables = Array.from(modal.querySelectorAll(${JSON.stringify(focusableSelector)}))
+      .filter((element) => !element.hidden && (typeof element.getClientRects !== 'function' || element.getClientRects().length > 0));
+    if (focusables.length < 2) return { ok: false, count: focusables.length };
+    window.__commentFocusables = focusables;
+    focusables[focusables.length - 1].focus();
+    return { ok: true, count: focusables.length };
+  })()`);
+  await pressTab(surface);
+  await sleep(50);
+  const tabWrap = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-comment-modal"]');
+    const list = window.__commentFocusables || [];
+    const active = document.activeElement;
+    return {
+      inside: modal !== null && active !== null && modal.contains(active),
+      firstFocused: list.length > 0 && active === list[0],
+      activeTestId: active && active.getAttribute ? (active.getAttribute('data-testid') || '') : ''
+    };
+  })()`);
+  const shiftSetup = await surface.evaluate(`(() => {
+    const list = window.__commentFocusables || [];
+    if (list.length < 2) return false;
+    list[0].focus();
+    return document.activeElement === list[0];
+  })()`);
+  await pressTab(surface, true);
+  await sleep(50);
+  const shiftWrap = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-comment-modal"]');
+    const list = window.__commentFocusables || [];
+    const active = document.activeElement;
+    return {
+      inside: modal !== null && active !== null && modal.contains(active),
+      lastFocused: list.length > 0 && active === list[list.length - 1]
+    };
+  })()`);
+  assert(
+    `Hilo · ${viewport.id} atrapa Tab y Shift+Tab dentro del diálogo`,
+    trapSetup.ok === true
+      && tabWrap.inside === true && tabWrap.firstFocused === true
+      && shiftSetup === true && shiftWrap.inside === true && shiftWrap.lastFocused === true,
+    formatDetails({ trapSetup, tabWrap, shiftSetup, shiftWrap })
+  );
+
+  await assertSurfaceClean(surface, viewport, 'Hilo de conversación');
+
+  const closeClicked = await clickSelector(surface, '[data-testid="incident-comment-close"]');
+  const closed = await waitForCondition(surface, `(() => {
+    return document.querySelector('[data-testid="incident-comment-modal"]') === null
+      && document.body.style.overflow !== 'hidden';
+  })()`);
+  assert(
+    `Hilo · ${viewport.id} cierra el diálogo y libera el scroll del fondo`,
+    closeClicked === true && closed === true
+  );
+  const restoredFocus = await waitForCondition(surface, `(() => {
+    const trigger = document.querySelector('[data-testid="btn-row-comments"]');
+    return trigger !== null && document.activeElement === trigger;
+  })()`);
+  assert(
+    `Hilo · ${viewport.id} al cerrar devuelve el foco al disparador`,
+    restoredFocus === true,
+    formatDetails({ restoredFocus })
+  );
+}
+
+async function runNotificationModalFocusChecks(surface, viewport) {
+  const triggerSelector = '[data-testid="open-notification-center"]';
+  const focusedTrigger = await focusSelector(surface, triggerSelector);
+  const clicked = await clickSelector(surface, triggerSelector);
+  const ready = await waitForCondition(surface, `document.querySelector('[data-testid="notification-center-dialog"]') !== null`, 8000);
+  const openedFocus = await waitForCondition(surface, `(() => {
+    const modal = document.querySelector('[data-testid="notification-center-dialog"]');
+    const active = document.activeElement;
+    return modal !== null && active !== null && modal.contains(active);
+  })()`, 2000);
+  const modalState = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="notification-center-dialog"]');
+    const active = document.activeElement;
+    return {
+      modalFound: modal !== null,
+      focusInsideModal: modal !== null && active !== null && modal.contains(active),
+      activeTestId: active && active.getAttribute ? (active.getAttribute('data-testid') || '') : '',
+      tabIndex: modal ? modal.getAttribute('tabindex') : null
+    };
+  })()`);
+  assert(
+    `Notificaciones · ${viewport.id} al abrir mueve el foco al diálogo`,
+    focusedTrigger === true
+      && clicked === true
+      && ready === true
+      && openedFocus === true
+      && modalState.focusInsideModal === true
+      && modalState.tabIndex === '-1',
+    formatDetails({ focusedTrigger, clicked, ready, openedFocus, ...modalState })
+  );
+
+  const focusableSelector = `a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])`;
+  const trapSetup = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="notification-center-dialog"]');
+    if (!modal) return { ok: false };
+    const focusables = Array.from(modal.querySelectorAll(${JSON.stringify(focusableSelector)}))
+      .filter((element) => !element.hidden && (typeof element.getClientRects !== 'function' || element.getClientRects().length > 0));
+    if (focusables.length < 2) return { ok: false, count: focusables.length };
+    window.__notificationFocusables = focusables;
+    focusables[focusables.length - 1].focus();
+    return { ok: true, count: focusables.length };
+  })()`);
+  await pressTab(surface);
+  await sleep(50);
+  const tabWrap = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="notification-center-dialog"]');
+    const list = window.__notificationFocusables || [];
+    const active = document.activeElement;
+    return {
+      inside: modal !== null && active !== null && modal.contains(active),
+      firstFocused: list.length > 0 && active === list[0],
+      activeTestId: active && active.getAttribute ? (active.getAttribute('data-testid') || '') : ''
+    };
+  })()`);
+  const shiftSetup = await surface.evaluate(`(() => {
+    const list = window.__notificationFocusables || [];
+    if (list.length < 2) return false;
+    list[0].focus();
+    return document.activeElement === list[0];
+  })()`);
+  await pressTab(surface, true);
+  await sleep(50);
+  const shiftWrap = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="notification-center-dialog"]');
+    const list = window.__notificationFocusables || [];
+    const active = document.activeElement;
+    return {
+      inside: modal !== null && active !== null && modal.contains(active),
+      lastFocused: list.length > 0 && active === list[list.length - 1]
+    };
+  })()`);
+  assert(
+    `Notificaciones · ${viewport.id} atrapa Tab y Shift+Tab dentro del diálogo`,
+    trapSetup.ok === true
+      && tabWrap.inside === true && tabWrap.firstFocused === true
+      && shiftSetup === true && shiftWrap.inside === true && shiftWrap.lastFocused === true,
+    formatDetails({ trapSetup, tabWrap, shiftSetup, shiftWrap })
+  );
+
+  await assertSurfaceClean(surface, viewport, 'Centro de Notificaciones');
+
+  const closeClicked = await clickSelector(surface, '[data-testid="btn-close-notification-center"]');
+  const closed = await waitForCondition(surface, `(() => {
+    return document.querySelector('[data-testid="notification-center-dialog"]') === null
+      && document.body.style.overflow !== 'hidden';
+  })()`);
+  assert(
+    `Notificaciones · ${viewport.id} cierra el diálogo y libera el scroll del fondo`,
+    closeClicked === true && closed === true
+  );
+  const restoredFocus = await waitForCondition(surface, `(() => {
+    const trigger = document.querySelector('[data-testid="open-notification-center"]');
+    return trigger !== null && document.activeElement === trigger;
+  })()`);
+  assert(
+    `Notificaciones · ${viewport.id} al cerrar devuelve el foco al disparador`,
+    restoredFocus === true,
+    formatDetails({ restoredFocus })
   );
 }
 
@@ -2604,6 +3580,122 @@ async function runExecutiveReportChecks(surface, viewport) {
   await assertSurfaceClean(surface, viewport, 'Informe Ejecutivo');
 }
 
+async function runLoginChecks(cdp, viewport) {
+  const surface = await openSurface(cdp, viewport, '/harness.html?login=1');
+  try {
+    const ready = await waitForCondition(
+      surface,
+      `document.querySelector('.vg-coord-login') !== null
+        && document.querySelector('#coord-email') !== null
+        && document.querySelector('#coord-password') !== null`,
+      6000
+    );
+    assert(
+      `${viewport.id} · H-50-QA-07 login de Coordinador montado en State A`,
+      ready
+    );
+    if (!ready) {
+      return;
+    }
+
+    const state = await surface.evaluate(`(() => {
+      const card = document.querySelector('.vg-coord-login');
+      const email = document.querySelector('#coord-email');
+      const password = document.querySelector('#coord-password');
+      const submit = document.querySelector('.vg-coord-login__submit');
+      const heading = card ? card.querySelector('h1') : null;
+      const cardRect = card ? card.getBoundingClientRect() : null;
+      const measure = (element) => {
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return {
+          width: Number(rect.width.toFixed(1)),
+          height: Number(rect.height.toFixed(1)),
+          left: Number(rect.left.toFixed(1)),
+          right: Number(rect.right.toFixed(1)),
+          fontSize: parseFloat(style.fontSize),
+          minHeight: style.minHeight
+        };
+      };
+      return {
+        shellPresent: document.querySelector('.vg-coord-shell') !== null,
+        headingTag: heading ? heading.tagName : null,
+        headingText: heading ? (heading.innerText || '').trim() : '',
+        email: measure(email),
+        password: measure(password),
+        submit: measure(submit),
+        card: cardRect ? {
+          left: Number(cardRect.left.toFixed(1)),
+          right: Number(cardRect.right.toFixed(1)),
+          width: Number(cardRect.width.toFixed(1))
+        } : null,
+        documentScrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        bodyScrollWidth: document.body.scrollWidth
+      };
+    })()`);
+
+    assert(
+      `${viewport.id} · H-50-QA-07 login: State A con campos, botón y sin cáscara autenticada`,
+      state.shellPresent === false
+        && state.headingTag === 'H1'
+        && state.headingText.includes('Panel de Coordinación')
+        && state.email !== null
+        && state.password !== null
+        && state.submit !== null
+        && state.card !== null
+        && state.card.left >= 0
+        && state.card.right <= viewport.width + 1,
+      formatDetails(state)
+    );
+    assert(
+      `${viewport.id} · H-50-QA-07 login: campos y botón de envío >= 44 px de alto`,
+      state.email !== null
+        && state.password !== null
+        && state.submit !== null
+        && state.email.height >= 44 - 0.5
+        && state.password.height >= 44 - 0.5
+        && state.submit.height >= 44 - 0.5,
+      formatDetails(state)
+    );
+    if (viewport.width < 768) {
+      assert(
+        `${viewport.id} · H-50-QA-07 login móvil: campos a 16px o más y sin desbordamiento`,
+        state.email !== null
+          && state.password !== null
+          && state.email.fontSize >= 16
+          && state.password.fontSize >= 16
+          && state.documentScrollWidth <= state.clientWidth + 1
+          && state.bodyScrollWidth <= state.clientWidth + 1,
+        formatDetails(state)
+      );
+    } else {
+      assert(
+        `${viewport.id} · H-50-QA-07 login: sin desbordamiento horizontal en escritorio`,
+        state.documentScrollWidth <= state.clientWidth + 1
+          && state.bodyScrollWidth <= state.clientWidth + 1,
+        formatDetails(state)
+      );
+    }
+
+    await sleep(120);
+    assert(
+      `${viewport.id} · H-50-QA-07 login: cero errores de consola, excepciones y errores de log`,
+      surface.consoleErrors.length === 0
+        && surface.exceptions.length === 0
+        && surface.logErrors.length === 0,
+      formatDetails({
+        consoleErrors: surface.consoleErrors,
+        exceptions: surface.exceptions,
+        logErrors: surface.logErrors
+      })
+    );
+  } finally {
+    await surface.close();
+  }
+}
+
 async function runViewport(cdp, viewport) {
   console.log(`\n--- Viewport ${viewport.id} (${viewport.width} x ${viewport.height}) ---`);
   const surface = await openSurface(cdp, viewport);
@@ -2640,6 +3732,7 @@ async function runViewport(cdp, viewport) {
       formatDetails({ shell, topbar })
     );
 
+    await runTopbarChecks(surface, viewport);
     await runBannerChecks(surface, viewport);
     await runTableChecks(surface, viewport);
     await runKpiChecks(surface, viewport);
@@ -2655,13 +3748,17 @@ async function runViewport(cdp, viewport) {
     await runMapChecks(surface, viewport);
     await runSparePartsChecks(surface, viewport);
     await runSparePartsCatalogChecks(surface, viewport);
+    await runRefundsChecks(surface, viewport);
     await runAuditChecks(surface, viewport);
     await runAdminChecks(surface, viewport);
+    await runAbsencesChecks(surface, viewport);
     await runPlanogramChecks(surface, viewport);
     await runProductLoadingChecks(surface, viewport);
     await runPreventiveChecks(surface, viewport);
     await runWideTableChecks(surface, viewport);
     await runDetailChecks(surface, viewport);
+    await runCommentModalFocusChecks(surface, viewport);
+    await runNotificationModalFocusChecks(surface, viewport);
     await runExecutiveReportChecks(surface, viewport);
 
     await sleep(120);
@@ -2694,6 +3791,7 @@ try {
   checkPrintSheets();
 
   for (const viewport of VIEWPORTS) {
+    await runLoginChecks(cdp, viewport);
     await runViewport(cdp, viewport);
   }
 } catch (error) {

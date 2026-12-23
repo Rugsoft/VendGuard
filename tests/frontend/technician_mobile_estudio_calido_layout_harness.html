@@ -27,6 +27,47 @@
     const params = new URLSearchParams(window.location.search);
     const snapshotAgeMinutes = Number(params.get('snapshot_age_minutes') || 0);
     const routeDelayMs = Number(params.get('route_delay_ms') || 0);
+    const guidesEnabled = params.get('guides') === '1';
+    const externalCritical = params.get('external_critical') === '1';
+    const troubleshootingGuideFixture = {
+      id: 901,
+      machine_model_key: 'sanden vendo g-drink',
+      machine_model: 'Sanden Vendo G-Drink',
+      title: 'Guía rápida: atasco en carril',
+      breakdown_type: 'PRODUCT_JAM',
+      is_active: true,
+      sanitary_cold_warning: false,
+      error_codes: [{ code: 'E-04', meaning: 'Atasco en carril' }],
+      steps: [{ step_order: 1, title: 'Abrir la puerta', instruction: 'Revisa el carril y retira el producto atascado.' }],
+      recommended_spare_parts: [],
+      suggested_root_cause: null
+    };
+    const pendingCriticalStopsOtherLocations = [
+      {
+        incident_id: 703,
+        ticket_code: 'INC-2026-0103',
+        urgency: 'CRITICAL',
+        category: 'TEMPERATURE_COLD',
+        machine_code: 'VEND-0703',
+        machine_type: 'PERISHABLE_FOOD',
+        location_id: 3,
+        location_name: 'Hospital Clínic',
+        sla_target_at: '2026-12-18T12:00:00+00:00'
+      }
+    ];
+    if (externalCritical) {
+      pendingCriticalStopsOtherLocations.push({
+        incident_id: 799,
+        ticket_code: 'INC-2026-0199',
+        urgency: 'CRITICAL',
+        category: 'TEMPERATURE_COLD',
+        machine_code: 'VEND-0799',
+        machine_type: 'PERISHABLE_FOOD',
+        location_id: 6,
+        location_name: 'Hospital de Sant Pau',
+        sla_target_at: '2026-12-18T11:00:00+00:00'
+      });
+    }
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     try {
@@ -310,12 +351,12 @@
         route: {
           stops,
           enabled_locations: enabledLocations,
-          pending_critical_stops_other_locations: []
+          pending_critical_stops_other_locations: pendingCriticalStopsOtherLocations
         },
         preventive_orders: preventiveOrders,
         root_cause_taxonomy: rootCauses,
         preventive_checklists_by_order: {},
-        troubleshooting_guides: [],
+        troubleshooting_guides: guidesEnabled ? [troubleshootingGuideFixture] : [],
         spare_parts_catalog_by_machine: {},
         van_stock: vanStock
       };
@@ -360,7 +401,7 @@
           data: {
             stops,
             enabled_locations: enabledLocations,
-            pending_critical_stops_other_locations: []
+            pending_critical_stops_other_locations: pendingCriticalStopsOtherLocations
           }
         });
       }
@@ -386,7 +427,7 @@
       }
 
       if (parsed.pathname === '/api/troubleshooting-guides/by-model') {
-        return jsonResponse({ success: true, data: { guides: [] } });
+        return jsonResponse({ success: true, data: { guides: guidesEnabled ? [troubleshootingGuideFixture] : [], sanitary_cold_warning_for_machine: false } });
       }
 
       if (parsed.pathname === '/api/technician/preventive/route') {
@@ -511,7 +552,7 @@
     window.__harnessState = { initialized: false, error: null };
 
     try {
-      await import('/assets/js/App.js');
+      await import('/assets/js/app.js');
       const deadline = Date.now() + 10000;
       while (Date.now() < deadline && document.querySelector('.vg-tech-shell') === null) {
         await wait(50);

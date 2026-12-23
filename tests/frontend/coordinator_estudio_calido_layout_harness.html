@@ -29,6 +29,8 @@
 
     window.__harnessReady = false;
     window.__harnessState = {};
+    const harnessParams = new URLSearchParams(window.location.search);
+    const loginOnly = harnessParams.get('login') === '1';
 
     try {
       localStorage.removeItem('vendguard.coord.sidebarCollapsed');
@@ -850,6 +852,28 @@
               reference_cost: 24.5,
               compatible_models: ['Sanden Vendo G-Drink'],
               is_active: true
+            },
+            {
+              id: 2,
+              code: 'FILT-CAR-04',
+              name: 'Cartucho Filtración Antical y Carbón Activo',
+              manufacturer: 'BWT',
+              category: 'HYDRAULIC',
+              reference_cost: 38.9,
+              compatible_models: ['Sanden Vendo G-Drink', 'Necta Krea'],
+              notes: 'Diseñado para equipos de agua potable con filtro de sedimentos y selección de usuario.',
+              is_active: true
+            },
+            {
+              id: 3,
+              code: 'DISP-LCD-05',
+              name: 'Display LCD Gráfico 128×64 Azul',
+              manufacturer: 'Necta',
+              category: 'PAYMENT_SYSTEM',
+              reference_cost: 54.2,
+              compatible_models: ['Necta Krea'],
+              notes: 'Módulo con selección de usuario y contraste ajustable para interiores.',
+              is_active: true
             }
           ]
         });
@@ -913,6 +937,45 @@
                 loss_adjusted_by_name: null, temperature_max_c: 4.0, temperature_min_c: 3.2
               }
             ]
+          }
+        });
+      }
+      if (url.includes('/coordinator/incidents/') && url.includes('/comments')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            incident: {
+              id: 1,
+              ticket_code: 'INC-2026-0001',
+              machine_code: 'VEND-0101',
+              machine_model: 'FAS Perla Fast Cold',
+              location_name: 'Hospital del Mar',
+              status: 'IN_PROGRESS',
+              status_label: 'En curso',
+              is_sealed: false
+            },
+            pagination: {
+              total_comments: 0,
+              loaded_count: 0,
+              has_more_before: false,
+              oldest_id: null,
+              latest_id: null
+            },
+            comments: []
+          }
+        });
+      }
+      if (url.includes('/coordinator/notifications/settings')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            webhook_name: '',
+            webhook_url: '',
+            is_webhook_enabled: false,
+            last_tested_at: null,
+            last_test_status: null,
+            last_test_error: null,
+            on_call_technicians: []
           }
         });
       }
@@ -1009,17 +1072,19 @@
       return jsonResponse({ success: true, data: {} });
     };
 
-    api.setToken('harness-coordinator-token');
+    if (!loginOnly) {
+      api.setToken('harness-coordinator-token');
 
-    store.state.user = {
-      id: 1,
-      name: 'Marta Soler',
-      email: 'coordinacion@vendguard.internal',
-      role: 'COORDINATOR',
-      phone: ''
-    };
-    store.state.token = 'auth_token_harness';
-    store.state.authType = 'internal';
+      store.state.user = {
+        id: 1,
+        name: 'Marta Soler',
+        email: 'coordinacion@vendguard.internal',
+        role: 'COORDINATOR',
+        phone: ''
+      };
+      store.state.token = 'auth_token_harness';
+      store.state.authType = 'internal';
+    }
 
     const app = Vue.createApp(CoordinatorDashboardView, {
       currentView: 'coordinator',
@@ -1033,12 +1098,14 @@
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     };
 
-    const deadline = Date.now() + 12000;
-    while (Date.now() < deadline) {
-      if (!vm.isLoading && Array.isArray(vm.incidents) && vm.incidents.length === 4) {
-        break;
+    if (!loginOnly) {
+      const deadline = Date.now() + 12000;
+      while (Date.now() < deadline) {
+        if (!vm.isLoading && Array.isArray(vm.incidents) && vm.incidents.length === 4) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 30));
       }
-      await new Promise((resolve) => setTimeout(resolve, 30));
     }
 
     await settle();

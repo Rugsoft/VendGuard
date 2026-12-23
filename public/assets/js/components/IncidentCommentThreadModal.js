@@ -110,6 +110,8 @@ export const IncidentCommentThreadModal = {
   emits: ['close', 'comment-added'],
   data() {
     return {
+      /** Disparador enfocado antes de abrir; recupera el foco al cerrar. */
+      previousFocus: null,
       /**
        * `IncidentCommentThreadDto` del expediente tal y como lo entrega la API.
        */
@@ -315,6 +317,7 @@ export const IncidentCommentThreadModal = {
   },
   beforeUnmount() {
     this.releaseScrollLock();
+    this.restoreFocus();
   },
   methods: {
     /**
@@ -325,6 +328,9 @@ export const IncidentCommentThreadModal = {
     handleOpenState(isOpen) {
       if (typeof document !== 'undefined') {
         document.body.style.overflow = isOpen ? 'hidden' : '';
+        if (isOpen) {
+          this.previousFocus = document.activeElement || null;
+        }
       }
 
       if (typeof window !== 'undefined') {
@@ -337,8 +343,101 @@ export const IncidentCommentThreadModal = {
 
       if (isOpen) {
         this.loadThread();
+        this.requestInitialFocus();
       } else {
+        this.restoreFocus();
         this.resetState();
+      }
+    },
+
+    /** Mueve el foco al diálogo tras pintar el modal. */
+    requestInitialFocus() {
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(() => this.focusInitialElement());
+      } else {
+        this.focusInitialElement();
+      }
+    },
+
+    /** Contenedor del diálogo: recibe el foco inicial y sirve de trampa de Tab. */
+    modalDialogElement() {
+      const ref = this.$refs?.incidentCommentModal;
+      if (ref && typeof ref.focus === 'function') {
+        return ref;
+      }
+      if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
+        return document.querySelector('[data-testid="incident-comment-modal"]');
+      }
+      return null;
+    },
+
+    focusInitialElement() {
+      const dialog = this.modalDialogElement();
+      if (dialog && typeof dialog.focus === 'function') {
+        dialog.focus();
+      }
+    },
+
+    /** Devuelve el foco al disparador que abrió el hilo. */
+    restoreFocus() {
+      const trigger = this.previousFocus;
+      this.previousFocus = null;
+      if (!trigger || trigger.isConnected === false || typeof trigger.focus !== 'function') {
+        return;
+      }
+      const focusTrigger = () => {
+        if (trigger.isConnected === false) return;
+        trigger.focus();
+      };
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(focusTrigger);
+      } else {
+        focusTrigger();
+      }
+    },
+
+    /** Controles enfocables visibles dentro del diálogo. */
+    focusableElements() {
+      const dialog = this.modalDialogElement();
+      if (!dialog || typeof dialog.querySelectorAll !== 'function') {
+        return [];
+      }
+      const selector = [
+        'a[href]',
+        'button:not([disabled])',
+        'input:not([disabled]):not([type="hidden"])',
+        'select:not([disabled])',
+        'textarea:not([disabled])',
+        '[tabindex]:not([tabindex="-1"])'
+      ].join(', ');
+      return Array.from(dialog.querySelectorAll(selector))
+        .filter((element) => element && typeof element.focus === 'function')
+        .filter((element) => !element.hidden
+          && (typeof element.getClientRects !== 'function' || element.getClientRects().length > 0));
+    },
+
+    /** Mantiene Tab y Shift+Tab dentro del diálogo mientras está abierto. */
+    trapFocus(event) {
+      const dialog = this.modalDialogElement();
+      if (!dialog) {
+        return;
+      }
+      const focusable = this.focusableElements();
+      if (focusable.length === 0) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        if (typeof dialog.focus === 'function') dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      const inside = !!(active && typeof dialog.contains === 'function' && dialog.contains(active));
+      if (event.shiftKey && (!inside || active === first || active === dialog)) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (!inside || active === last || active === dialog)) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        first.focus();
       }
     },
 
@@ -603,7 +702,14 @@ export const IncidentCommentThreadModal = {
      * Escape cierra primero el visor integrado de la evidencia y, después, el modal.
      */
     handleKeyDown(event) {
-      if (event.key !== 'Escape' || !this.isOpen) {
+      if (!this.isOpen) {
+        return;
+      }
+      if (event.key === 'Tab') {
+        this.trapFocus(event);
+        return;
+      }
+      if (event.key !== 'Escape') {
         return;
       }
       if (this.expandedPhoto) {
@@ -776,6 +882,7 @@ export const IncidentCommentThreadModal = {
         @click.self="handleBackdropClick"
       >
         <div
+          ref="incidentCommentModal"
           class="vg-modal-container incident-comment-modal"
           role="dialog"
           aria-modal="true"

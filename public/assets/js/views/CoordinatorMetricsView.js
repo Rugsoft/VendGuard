@@ -233,17 +233,18 @@ export const CoordinatorMetricsView = {
       
       <!-- Barra Superior de Control y Período: se oculta en las pestañas con
            barra de filtros y CSV propios (reposición y rentabilidad). -->
-      <div v-if="activeSubTab !== 'restocking-bi' && activeSubTab !== 'unit-economics-bi'" class="vg-metrics-toolbar" style="background: var(--color-surface-card); border-radius: 8px; border: 1px solid var(--color-hairline); padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
+      <div v-if="activeSubTab !== 'restocking-bi' && activeSubTab !== 'unit-economics-bi'" class="vg-card vg-metrics-toolbar">
         
         <!-- Selector de Período -->
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
-          <label style="font-size: 13px; font-weight: 700; color: var(--color-ink-secondary); display: flex; align-items: center; gap: 6px;">
+          <label for="coordinator-metrics-period" style="font-size: 13px; font-weight: 700; color: var(--color-ink-secondary); display: flex; align-items: center; gap: 6px;">
             <span>Período:</span>
           </label>
           <select
+            id="coordinator-metrics-period"
             v-model="selectedPeriod"
+            class="vg-select vg-metrics-period-select"
             @change="handlePeriodChange"
-            style="padding: 7px 12px; font-size: 13px; border: 1px solid var(--color-hairline); border-radius: 4px; background: var(--color-surface-card); font-weight: 600; color: var(--color-ink);"
           >
             <option value="last_7_days">Últimos 7 días</option>
             <option value="last_30_days">Últimos 30 días</option>
@@ -253,17 +254,19 @@ export const CoordinatorMetricsView = {
           </select>
 
           <!-- Rango Personalizado -->
-          <div v-if="selectedPeriod === 'custom'" style="display: inline-flex; align-items: center; gap: 6px;">
+          <div v-if="selectedPeriod === 'custom'" class="vg-metrics-custom-range">
             <input
               type="date"
               v-model="customFrom"
-              style="padding: 6px 10px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: 4px;"
+              class="vg-input vg-metrics-date-input"
+              aria-label="Fecha inicial del rango personalizado"
             />
             <span style="font-size: 12px; color: var(--color-ink-muted);">a</span>
             <input
               type="date"
               v-model="customTo"
-              style="padding: 6px 10px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: 4px;"
+              class="vg-input vg-metrics-date-input"
+              aria-label="Fecha final del rango personalizado"
             />
             <button
               type="button"
@@ -283,6 +286,7 @@ export const CoordinatorMetricsView = {
             @click="exportMetricsCsv"
             title="Descargar archivo plano CSV con codificación UTF-8 BOM"
           >
+            <VgIcon name="download" size="sm" />
             <span>Exportar CSV</span>
           </button>
 
@@ -291,6 +295,7 @@ export const CoordinatorMetricsView = {
             class="vg-btn vg-btn-primary"
             @click="showExecutiveModal = true"
           >
+            <VgIcon name="file-text" size="sm" />
             <span>Generar Informe Ejecutivo</span>
           </button>
         </div>

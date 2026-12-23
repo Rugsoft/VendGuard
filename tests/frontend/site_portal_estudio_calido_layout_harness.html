@@ -351,7 +351,8 @@
     window.__harnessFlags = {
       failMachines: false,
       failSanitary: false,
-      delayMachineCertMs: 0
+      delayMachineCertMs: 0,
+      rejectSiteLogin: false
     };
     window.__machinesPayload = null;
     window.__harnessFixtures = { defaultMachines, incidentOnlyMachines, location };
@@ -372,6 +373,9 @@
       });
 
       if (parsed.pathname === '/api/auth/site-login' && method === 'POST') {
+        if (window.__harnessFlags.rejectSiteLogin === true) {
+          return errorResponse(401, 'INVALID_SITE_CREDENTIALS', 'Código o clave no reconocidos. Contacte con el servicio técnico.');
+        }
         const requestedCode = String(body?.site_code || location.site_code).trim().toUpperCase();
         return jsonResponse({
           success: true,
@@ -502,7 +506,7 @@
     };
 
     try {
-      await import('/assets/js/App.js');
+      await import('/assets/js/app.js');
       const deadline = Date.now() + 10000;
       while (Date.now() < deadline && document.querySelector('.vg-location-portal') === null) {
         await wait(50);

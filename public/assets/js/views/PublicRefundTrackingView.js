@@ -362,7 +362,7 @@ export const PublicRefundTrackingView = {
         <template v-else-if="refund">
           <!-- Ranura «Acción Primero»: PIN de recogida -->
           <section v-if="showPickupPin" class="vg-public-card" data-testid="pickup-pin-card" style="border-color: var(--color-success-border); background-color: var(--color-success-bg);">
-            <h2 style="margin: 0 0 6px; font-family: var(--font-display); font-size: 20px; color: var(--color-ink);">Tu dinero está en conserjería</h2>
+            <h1 style="margin: 0 0 6px; font-family: var(--font-display); font-size: 20px; color: var(--color-ink);">Tu dinero está en conserjería</h1>
             <p style="margin: 0 0 12px; color: var(--color-ink); line-height: 1.5;">Presenta este PIN de cuatro cifras para recogerlo en el centro indicado.</p>
             <strong class="vg-public-pin-display" data-testid="tracking-pickup-pin" aria-label="PIN de recogida" style="display: block; margin-bottom: 12px; font-variant-numeric: tabular-nums;">{{ refund.pickup_pin }}</strong>
             <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -377,7 +377,7 @@ export const PublicRefundTrackingView = {
 
           <!-- Ranura «Acción Primero»: rectificación de datos de pago -->
           <section v-if="canRectify" class="vg-public-card" aria-labelledby="rectification-title" data-testid="rectification-card" style="border-color: var(--color-warning-text); background-color: var(--color-warning-bg);">
-            <h2 id="rectification-title" style="margin: 0 0 6px; font-family: var(--font-display); font-size: 20px; color: var(--color-ink);">Corrige tus datos de pago</h2>
+            <h1 id="rectification-title" style="margin: 0 0 6px; font-family: var(--font-display); font-size: 20px; color: var(--color-ink);">Corrige tus datos de pago</h1>
             <p style="margin: 0 0 14px; color: var(--color-ink); line-height: 1.5;">El dato corregido se enviará de forma segura a Coordinación. No mostraremos tus datos bancarios en el seguimiento.</p>
             <form @submit.prevent="submitRectification">
               <div v-if="rectificationMethod === 'BIZUM'" style="margin-bottom: 14px;">
@@ -400,7 +400,8 @@ export const PublicRefundTrackingView = {
           <section class="vg-public-card" data-testid="tracking-summary-card">
             <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px;">
               <span class="vg-badge" data-testid="tracking-status-badge" :style="statusBadgeStyle">{{ statusBadgeLabel }}</span>
-              <h2 style="margin: 0; font-family: var(--font-display); font-size: 22px; color: var(--color-ink);">{{ refund.status_label }}</h2>
+              <h1 v-if="!showPickupPin && !canRectify" style="margin: 0; font-family: var(--font-display); font-size: 22px; color: var(--color-ink);">{{ refund.status_label }}</h1>
+              <h2 v-else style="margin: 0; font-family: var(--font-display); font-size: 22px; color: var(--color-ink);">{{ refund.status_label }}</h2>
               <strong style="font-size: 24px; color: var(--color-primary); white-space: nowrap; font-variant-numeric: tabular-nums;">{{ formattedAmount }}</strong>
             </div>
             <p style="margin: 12px 0 0; line-height: 1.5;">{{ refund.status_description }}</p>

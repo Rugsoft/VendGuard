@@ -219,12 +219,14 @@ export const LocationPortalView = {
       const code = this.siteCodeInput.trim().toUpperCase();
       if (!code) {
         this.loginError = 'Por favor, introduzca un código de sede válido (ej: SEDE-BCN-01).';
+        this.focusLoginError();
         return;
       }
 
       const accessCode = this.accessCodeInput.trim();
       if (!accessCode) {
         this.loginError = 'Introduzca la clave de centro entregada por el servicio técnico.';
+        this.focusLoginError();
         return;
       }
 
@@ -241,9 +243,26 @@ export const LocationPortalView = {
         await this.loadPendingSurveys();
       } catch (err) {
         this.loginError = err.message || 'Código o clave no reconocidos. Contacte con el servicio técnico.';
+        this.focusLoginError();
       } finally {
         this.isLoggingIn = false;
         store.setLoading(false);
+      }
+    },
+
+    /** Lleva el foco al mensaje de error para que el lector de pantalla y el teclado lo alcancen. */
+    focusLoginError() {
+      const focusAlert = () => {
+        const alert = this.$refs && this.$refs.siteLoginError;
+        if (alert && typeof alert.focus === 'function') {
+          alert.focus();
+        }
+      };
+
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(focusAlert);
+      } else {
+        focusAlert();
       }
     },
 
@@ -461,9 +480,9 @@ export const LocationPortalView = {
           >
             V
           </div>
-          <h2 style="font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--color-ink); margin: 0;">
+          <h1 style="font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--color-ink); margin: 0;">
             Portal del Responsable
-          </h2>
+          </h1>
           <p style="font-family: var(--font-body); font-size: 14px; color: var(--color-ink-muted); margin-top: 6px;">
             Introduce el código de tu sede y la clave de centro entregada por el servicio técnico.
           </p>
@@ -496,7 +515,7 @@ export const LocationPortalView = {
               class="vg-input"
               placeholder="Ej: SEDE-BCN-01"
               autocapitalize="characters"
-              style="text-transform: uppercase; font-family: monospace; font-size: 15px; font-weight: 600; letter-spacing: 0.05em; font-variant-numeric: tabular-nums;"
+              style="text-transform: uppercase; font-family: monospace; font-weight: 600; letter-spacing: 0.05em; font-variant-numeric: tabular-nums;"
               :disabled="isLoggingIn"
               required
             />
@@ -515,7 +534,7 @@ export const LocationPortalView = {
               placeholder="Ej: K7M4P-2QX9R"
               autocapitalize="characters"
               autocomplete="off"
-              style="text-transform: uppercase; font-family: monospace; font-size: 15px; font-weight: 600; letter-spacing: 0.05em; font-variant-numeric: tabular-nums;"
+              style="text-transform: uppercase; font-family: monospace; font-weight: 600; letter-spacing: 0.05em; font-variant-numeric: tabular-nums;"
               :disabled="isLoggingIn"
               required
             />
@@ -524,6 +543,8 @@ export const LocationPortalView = {
           <!-- Error Alert -->
           <div
             v-if="loginError"
+            ref="siteLoginError"
+            tabindex="-1"
             style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px 12px; border-radius: var(--radius-interactive); font-size: 13px; margin-bottom: 16px; font-family: var(--font-body);"
             role="alert"
           >
@@ -564,9 +585,9 @@ export const LocationPortalView = {
               >
                 {{ location.site_code }}
               </span>
-              <h2 class="vg-location-portal-header__name" style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-ink); margin: 0;">
+              <h1 class="vg-location-portal-header__name" style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-ink); margin: 0;">
                 {{ location.name }}
-              </h2>
+              </h1>
             </div>
             <p style="display: flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: 13px; color: var(--color-slate); margin: 0;">
               <VgIcon name="map-pin" size="sm" />
@@ -634,6 +655,8 @@ export const LocationPortalView = {
 
         <!-- TAB 1: Machines & Incidents View -->
         <div v-if="activePortalTab === 'machines'">
+          <!-- M50 · T-M50-07: encabezado de sección accesible que cierra el salto h1 → h3 de MachineCard. -->
+          <h2 class="sr-only">Máquinas e Incidencias</h2>
           <!-- Aviso persistente de valoraciones pendientes (RF-05.2, R3) -->
           <div
             v-if="surveyNotice"

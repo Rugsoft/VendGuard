@@ -510,6 +510,24 @@ assert('7.10 Q2: tras Reintentar se actualizan las métricas y se limpia el erro
     && retryableView.errorMessage === ''
     && retryableView.csatReloadCalls === 2);
 
+const coordinatorPeriodTemplate = CoordinatorMetricsView.template;
+assert('7.11 H-50-QA-09: el selector de periodo se asocia a su etiqueta y los campos de rango personalizado tienen nombre accesible',
+  /<label[^>]*for="coordinator-metrics-period"[\s\S]{0,220}?<select[\s\S]{0,160}?id="coordinator-metrics-period"/.test(coordinatorPeriodTemplate)
+    && coordinatorPeriodTemplate.includes('aria-label="Fecha inicial del rango personalizado"')
+    && coordinatorPeriodTemplate.includes('aria-label="Fecha final del rango personalizado"'));
+
+const coordinatorMetricsStyles = readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
+assert('7.12 H-50-QA-10: Métricas usa controles y botones del sistema, sin borde hairline inline',
+  coordinatorPeriodTemplate.includes('class="vg-card vg-metrics-toolbar"')
+    && coordinatorPeriodTemplate.includes('class="vg-select vg-metrics-period-select"')
+    && coordinatorPeriodTemplate.includes('class="vg-input vg-metrics-date-input"')
+    && coordinatorPeriodTemplate.includes('class="vg-metrics-custom-range"')
+    && coordinatorPeriodTemplate.includes('<VgIcon name="download" size="sm" />')
+    && coordinatorPeriodTemplate.includes('<VgIcon name="file-text" size="sm" />')
+    && !coordinatorPeriodTemplate.includes('style="padding: 7px 12px; font-size: 13px; border: 1px solid var(--color-hairline)')
+    && coordinatorMetricsStyles.includes('.vg-metrics-period-select')
+    && coordinatorMetricsStyles.includes('.vg-metrics-date-input'));
+
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions - failures} de ${assertions} aserciones superadas.`);
 if (failures === 0) {

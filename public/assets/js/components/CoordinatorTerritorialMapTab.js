@@ -645,7 +645,7 @@ export const CoordinatorTerritorialMapTab = {
   template: `
   <div class="territorial-map-tab">
     <div class="d-flex justify-content-between align-items-center mb-2">
-      <h5 class="fw-bold mb-0" style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="map" size="md" /> Mapa Territorial de Averías</h5>
+      <h2 class="fw-bold mb-0" style="display: inline-flex; align-items: center; gap: 6px; font-family: inherit; font-size: 0.83em; font-weight: 700; letter-spacing: normal; color: inherit;"><VgIcon name="map" size="md" /> Mapa Territorial de Averías</h2>
       <button type="button" class="vg-btn vg-btn-sm vg-btn-primary-outline" data-testid="btn-refresh-territorial" @click="loadTerritorialData()" :disabled="isLoading">
         <span v-if="isLoading" class="spinner-border spinner-border-sm me-1" role="status"></span>
         <VgIcon name="refresh-cw" size="sm" /> Actualizar
@@ -658,14 +658,14 @@ export const CoordinatorTerritorialMapTab = {
 
     <!-- Reactive triage filters (RF-MAP-09) -->
     <div class="territorial-filters">
-      <label class="small fw-bold" for="territorial-technician-filter">Técnico asignado</label>
-      <select id="territorial-technician-filter" v-model="filters.technician_id" class="form-select form-select-sm" data-testid="filter-territorial-technician">
+      <label class="vg-territorial-filter-label" for="territorial-technician-filter">Técnico asignado</label>
+      <select id="territorial-technician-filter" v-model="filters.technician_id" class="vg-select vg-territorial-select" data-testid="filter-territorial-technician">
         <option value="">Todos los técnicos</option>
         <option v-for="tech in technicians" :key="tech.id" :value="tech.id">{{ tech.name }}</option>
       </select>
       <!-- Filtro por zona operativa (Módulo 17, RF-01 / RF-06.1): colorea y acota los centros -->
-      <label class="small fw-bold ms-2" for="territorial-zone-filter">Zona operativa</label>
-      <select id="territorial-zone-filter" v-model="filters.zone_id" class="form-select form-select-sm" data-testid="filter-territorial-zone">
+      <label class="vg-territorial-filter-label" for="territorial-zone-filter">Zona operativa</label>
+      <select id="territorial-zone-filter" v-model="filters.zone_id" class="vg-select vg-territorial-select" data-testid="filter-territorial-zone">
         <option value="">Todas las zonas</option>
         <option v-for="zone in zoneFilterOptions" :key="zone.id" :value="zone.id">
           {{ zone.name }} ({{ zone.sitesCount }})
@@ -681,13 +681,13 @@ export const CoordinatorTerritorialMapTab = {
         <i class="route-dot" :style="{ background: selectedZone.color_hex }"></i>
         {{ selectedZone.name }}
       </span>
-      <div class="form-check form-check-inline ms-2">
+      <div class="form-check form-check-inline territorial-filter-check">
         <input class="form-check-input" type="checkbox" id="territorial-critical-only" v-model="filters.is_critical_only" data-testid="filter-territorial-critical" />
-        <label class="form-check-label small" for="territorial-critical-only">Solo cadena de frío (críticas)</label>
+        <label class="form-check-label" for="territorial-critical-only">Solo cadena de frío (críticas)</label>
       </div>
-      <div class="form-check form-check-inline">
+      <div class="form-check form-check-inline territorial-filter-check">
         <input class="form-check-input" type="checkbox" id="territorial-unassigned-only" v-model="filters.unassigned_only" data-testid="filter-territorial-unassigned" />
-        <label class="form-check-label small" for="territorial-unassigned-only">Solo sin asignar</label>
+        <label class="form-check-label" for="territorial-unassigned-only">Solo sin asignar</label>
       </div>
     </div>
 

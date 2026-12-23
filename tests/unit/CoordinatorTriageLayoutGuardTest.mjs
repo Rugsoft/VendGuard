@@ -99,6 +99,15 @@ assert(
   `cache version detected: ${cacheVersion}`
 );
 
+assert(
+  '1.7 Los tres selects de filtro de Triaje exponen nombre accesible sin alterar sus data-testid (M50, RF-02.2)',
+  dashboard.includes('data-testid="select-status-filter"') &&
+  /<select[^>]*v-model="filterStatus"[^>]*aria-label="Filtrar por estado"/.test(dashboard) &&
+  /<select[^>]*v-model="filterUrgency"[^>]*aria-label="Filtrar por urgencia"/.test(dashboard) &&
+  /<select[\s\S]{0,320}?v-model="filterDispatchLevel"[\s\S]{0,320}?aria-label="Filtrar por nivel de despacho"/.test(dashboard) &&
+  dashboard.includes('data-testid="select-dispatch-level-filter"')
+);
+
 console.log(`\n${assertions - failures}/${assertions} assertions passed.`);
 if (failures > 0) {
   process.exitCode = 1;

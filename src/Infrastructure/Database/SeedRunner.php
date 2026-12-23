@@ -5238,7 +5238,7 @@ class SeedRunner
             [
                 'site_code' => 'SEDE-BCN-01',
                 'code' => 'VEND-0101',
-                'model' => 'Sanden Vendo G-Drink',
+                'model' => 'FAS Perla Fast Cold',
                 'machine_type' => 'PERISHABLE_FOOD',
                 'floor_wing' => 'Planta Baja - Urgencias',
                 'notes' => 'Máquina de sándwiches y lácteos frescos',
@@ -5262,7 +5262,7 @@ class SeedRunner
             [
                 'site_code' => 'SEDE-BCN-03',
                 'code' => 'VEND-0301',
-                'model' => 'Sanden Vendo G-Drink',
+                'model' => 'FAS Perla Fast Cold',
                 'machine_type' => 'PERISHABLE_FOOD',
                 'floor_wing' => 'Edificio Principal - Hall Consultas',
                 'notes' => 'Comida fresca y ensaladas preparadas',
@@ -5310,7 +5310,7 @@ class SeedRunner
             [
                 'site_code' => 'SEDE-BCN-07',
                 'code' => 'VEND-0701',
-                'model' => 'Sanden Vendo G-Drink',
+                'model' => 'FAS Perla Fast Cold',
                 'machine_type' => 'PERISHABLE_FOOD',
                 'floor_wing' => 'Planta 0 - Accés Visitants',
                 'notes' => 'Sandwiches envasados y yogures refrigerados',

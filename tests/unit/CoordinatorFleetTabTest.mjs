@@ -245,6 +245,11 @@ async function runTests() {
     && CoordinatorFleetTab.methods.installedMachinesLabel(2) === '2 máquinas instaladas'
     && !fleetTemplate.includes('máquina(s)'));
 
+  assert('5.7 El buscador de máquinas expone aria-label accesible (M50, RF-02.2)',
+    fleetTemplate.includes('aria-label="Buscar máquina por código, modelo o planta"')
+    && fleetTemplate.includes('v-model="searchQuery"')
+    && fleetTemplate.includes('placeholder="Buscar código, modelo o planta..."'));
+
   // =====================================================================
   // Resumen Final
   // =====================================================================

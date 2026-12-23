@@ -293,6 +293,117 @@ $assert(
 );
 
 // =====================================================================
+// GRUPO 8: Consolidación M50 · Deuda cromática cero y accesibilidad
+// =====================================================================
+echo "\n--- Grupo 8: Consolidación M50 · Deuda cromática cero y accesibilidad ---\n";
+
+$cssNormalized = str_replace(["\r\n", "\r"], "\n", $cssContent);
+$cssWithoutComments = (string) preg_replace('/\/\*[\s\S]*?\*\//', ' ', $cssNormalized);
+$cssWithoutRoot = (string) preg_replace('/:root\s*\{[^}]*\}/', ' ', $cssWithoutComments, 1);
+$hexOutsideRoot = preg_match_all('/#[0-9a-fA-F]{3,8}\b/', $cssWithoutRoot, $hexMatches) ? $hexMatches[0] : [];
+
+$assert(
+    '8.1 Declara --color-text-inverse: #ffffff en :root y 0 literales hex fuera de :root',
+    (bool) preg_match('/:root\s*\{[^}]*--color-text-inverse:\s*#ffffff\s*;/s', $cssWithoutComments)
+        && $hexOutsideRoot === [],
+    'hex fuera de :root: ' . implode(', ', array_slice($hexOutsideRoot, 0, 8))
+);
+
+$assert(
+    '8.2 .form-control y .form-select usan borde --color-ink-muted (>= 3:1, WCAG 1.4.11)',
+    (bool) preg_match('/\.form-control,\s*\.form-select\s*\{[^}]*border\s*:\s*1px\s+solid\s+var\(--color-ink-muted\)\s*;/s', $cssNormalized)
+);
+
+$assert(
+    '8.3 Regla global :focus-visible con outline 2px solid --color-primary y outline-offset 2px',
+    (bool) preg_match('/:is\(button,\s*a\[href\],\s*input,\s*select,\s*textarea,\s*summary,\s*\[tabindex\]:not\(\[tabindex="-1"\]\)\):focus-visible\s*\{[^}]*outline\s*:\s*2px\s+solid\s+var\(--color-primary\)\s*;[^}]*outline-offset\s*:\s*2px\s*;/s', $cssNormalized)
+);
+
+$extractBalancedBlock = static function (string $css, string $needle, string $marker): ?string {
+    $offset = 0;
+    $length = strlen($css);
+
+    while (($pos = strpos($css, $needle, $offset)) !== false) {
+        $open = strpos($css, '{', $pos);
+        if ($open === false) {
+            return null;
+        }
+
+        $depth = 0;
+
+        for ($i = $open; $i < $length; $i++) {
+            if ($css[$i] === '{') {
+                $depth++;
+            } elseif ($css[$i] === '}') {
+                $depth--;
+
+                if ($depth === 0) {
+                    break;
+                }
+            }
+        }
+
+        $block = substr($css, $open + 1, $i - $open - 1);
+
+        if (str_contains($block, $marker)) {
+            return $block;
+        }
+
+        $offset = $pos + strlen($needle);
+    }
+
+    return null;
+};
+
+$prmBlock = $extractBalancedBlock($cssNormalized, '@media (prefers-reduced-motion: reduce)', '.spinner-border');
+$prmAnimSelectors = ['.spinner-border', '.qr-indicator-pulse', '.vg-public-skeleton-line', '.vg-public-spinner', '.vg-skeleton-card', '.vg-skeleton-line'];
+$prmTransitionSelectors = ['.modal', '.modal-content', '.vg-coord-shell', '.vg-sidebar', '.vg-topbar', '.vg-kpi-card', '.vg-sidebar-item', '.vg-bottom-sheet', '.vg-modal-sheet-mobile', '.vg-tech-bottom-nav', '.vg-restock-modal-sheet', '.vg-restock-bottom-nav', '.vg-profile-tabs__select', '.vg-profile-tab-btn', '.vg-public-details summary::after'];
+$prmAnimPattern = '/' . implode('.*?', array_map(static fn (string $selector): string => preg_quote($selector, '/'), $prmAnimSelectors)) . '[^}]*animation:\s*none/s';
+
+$assert(
+    '8.4 Bloque consolidado prefers-reduced-motion neutraliza .spinner-border, skeletons, pulso y spinner públicos',
+    $prmBlock !== null && (bool) preg_match($prmAnimPattern, $prmBlock)
+);
+
+$assert(
+    '8.5 El mismo bloque consolidado neutraliza transiciones de modales, drawers, shell, perfil y resumen público',
+    $prmBlock !== null
+        && str_contains($prmBlock, 'transition: none')
+        && array_reduce($prmTransitionSelectors, static fn (bool $carry, string $selector): bool => $carry && str_contains($prmBlock, $selector), true)
+);
+
+$stylesFilePath = dirname(__DIR__, 2) . '/public/assets/css/styles.css';
+$stylesNormalized = str_replace(["\r\n", "\r"], "\n", (string) file_get_contents($stylesFilePath));
+
+$assert(
+    '8.6 styles.css declara .vg-profile-tab-btn con la geometría del contrato (sin prefijo .btn*)',
+    (bool) preg_match('/\.vg-profile-tab-btn\s*\{(?=[^}]*height:\s*32px)(?=[^}]*font-size:\s*13px)(?=[^}]*padding:\s*0\s+12px)(?=[^}]*border-radius:\s*var\(--radius-interactive\))(?=[^}]*display:\s*inline-flex)(?=[^}]*align-items:\s*center)(?=[^}]*gap:\s*6px)[^}]*\}/s', $stylesNormalized)
+);
+
+$mobileProfileBlock = $extractBalancedBlock($stylesNormalized, '@media (max-width: 767px)', '#site-code-input');
+
+$assert(
+    '8.7 En <= 767px, #site-code-input, #access-code-input y .vg-profile-tabs__select usan 16px y 44px',
+    $mobileProfileBlock !== null
+        && (bool) preg_match('/#site-code-input,\s*#access-code-input,\s*\.vg-profile-tabs__select\s*\{[^}]*font-size:\s*16px\s*;[^}]*min-height:\s*44px\s*;/s', $mobileProfileBlock)
+);
+
+$assert(
+    '8.8 styles.css fija body blanco (--color-surface-card) en @media print',
+    (bool) preg_match('/@media\s+print\s*\{[^}]*body\s*\{[^}]*background\s*:\s*var\(--color-surface-card\)\s*!important\s*;/s', $stylesNormalized)
+);
+
+$mobileCoordLoginBlock = $extractBalancedBlock($stylesNormalized, '@media (max-width: 767px)', '.vg-coord-login');
+
+$assert(
+    '8.9 El login de Coordinación declara campos y botón de 44px y campos a 16px en <= 767px (H-50-QA-07)',
+    (bool) preg_match('/\.vg-coord-login\s+\.vg-input\s*\{[^}]*min-height:\s*44px;/s', $stylesNormalized)
+        && (bool) preg_match('/\.vg-coord-login\s+\.vg-coord-login__submit\s*\{[^}]*min-height:\s*44px;/s', $stylesNormalized)
+        && $mobileCoordLoginBlock !== null
+        && (bool) preg_match('/\.vg-coord-login\s+\.vg-input\s*\{[^}]*font-size:\s*16px;/s', $mobileCoordLoginBlock)
+);
+
+// =====================================================================
 // RESUMEN DE EJECUCIÓN
 // =====================================================================
 echo "\n======================================================================\n";

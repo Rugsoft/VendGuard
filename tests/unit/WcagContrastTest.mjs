@@ -315,6 +315,13 @@ const borderTokenOf = (css, fragment) => {
   return match ? match[1] : null;
 };
 
+const backgroundTokenOf = (css, fragment) => {
+  const body = ruleBodyByFragment(css, fragment);
+  if (!body) return null;
+  const match = body.match(/(?:^|;)\s*background(?:-color)?\s*:\s*var\((--[a-z0-9-]+)\)/i);
+  return match ? match[1] : null;
+};
+
 const ratioBetween = (foreground, background) => {
   const fg = resolveTokenValue(foreground);
   const bg = resolveTokenValue(background);
@@ -359,15 +366,25 @@ assert('6.4 Los botones de aviso (.vg-btn-warning y .vg-btn-warning-soft) supera
   warningButtonChecks.every((check) => check.token !== null && check.ratio !== null && check.ratio >= AA_NON_TEXT),
   warningButtonChecks.map((check) => `${check.label}=${check.token || 'no encontrado'} (${formatRatio(check.ratio)})`).join(' · '));
 
-const sidebarHoverToken = borderTokenOf(stylesCss, '.vg-btn.vg-sidebar-item:hover:not(:disabled) {');
+const sidebarHoverFragment = '.vg-btn.vg-sidebar-item:hover:not(:disabled) {';
+const sidebarHoverToken = borderTokenOf(stylesCss, sidebarHoverFragment);
+const sidebarHoverBgToken = backgroundTokenOf(stylesCss, sidebarHoverFragment);
 const sidebarActiveToken = borderTokenOf(stylesCss, '.vg-sidebar-item--active,');
-const sidebarHoverRatio = sidebarHoverToken ? ratioBetween(`var(${sidebarHoverToken})`, 'var(--color-sidebar-active)') : null;
-const sidebarActiveRatio = sidebarActiveToken ? ratioBetween(`var(${sidebarActiveToken})`, 'var(--color-sidebar-active)') : null;
-assert('6.5 El borde activo y hover de la barra lateral supera 3:1 sobre el fondo activo',
-  sidebarHoverToken !== null && sidebarActiveToken !== null
-    && sidebarHoverRatio !== null && sidebarHoverRatio >= AA_NON_TEXT
-    && sidebarActiveRatio !== null && sidebarActiveRatio >= AA_NON_TEXT,
-  `hover=${sidebarHoverToken || 'no encontrado'} (${formatRatio(sidebarHoverRatio)}) · activo=${sidebarActiveToken || 'no encontrado'} (${formatRatio(sidebarActiveRatio)})`);
+const sidebarActiveBgToken = backgroundTokenOf(stylesCss, '.vg-sidebar-item--active,');
+const sidebarActiveRatio = sidebarActiveToken && sidebarActiveBgToken
+  ? ratioBetween(`var(${sidebarActiveToken})`, `var(${sidebarActiveBgToken})`)
+  : null;
+const sidebarHoverBg = sidebarHoverBgToken ? resolveTokenValue(`var(${sidebarHoverBgToken})`) : null;
+const sidebarActiveBg = sidebarActiveBgToken ? resolveTokenValue(`var(${sidebarActiveBgToken})`) : null;
+const sidebarBaseBg = resolveTokenValue('var(--color-sidebar)');
+assert('6.5 Borde activo >= 3:1 y hover de la barra lateral con fondo y borde distintos del activo',
+  sidebarHoverToken !== null && sidebarHoverBgToken !== null
+    && sidebarActiveToken !== null && sidebarActiveBgToken !== null
+    && sidebarActiveRatio !== null && sidebarActiveRatio >= AA_NON_TEXT
+    && sidebarHoverToken !== sidebarActiveToken
+    && sidebarHoverBg !== null && sidebarActiveBg !== null
+    && sidebarHoverBg !== sidebarActiveBg && sidebarHoverBg !== sidebarBaseBg,
+  `hover=${sidebarHoverBgToken || 'no encontrado'}/${sidebarHoverToken || 'no encontrado'} · activo=${sidebarActiveBgToken || 'no encontrado'}/${sidebarActiveToken || 'no encontrado'} (${formatRatio(sidebarActiveRatio)})`);
 
 const focusBody = ruleBodyByFragment(stylesCss, '.vg-coord-shell :focus-visible,');
 const focusOutlineToken = focusBody ? (focusBody.match(/outline\s*:\s*2px\s+solid\s+var\((--[a-z0-9-]+)\)/i) || [])[1] || null : null;
@@ -439,6 +456,32 @@ for (const [label, fragment, backdrop] of publicBorderChecks) {
     token === '--color-ink-muted' && ratio !== null && ratio >= AA_NON_TEXT,
     `token=${token || 'no encontrado'} · ratio=${formatRatio(ratio)}`);
 }
+
+// ─── Grupo 9: Controles .form-control/.form-select y foco global (M50, QA-10) ──
+console.log('\n--- Grupo 9: Borde .form-control/.form-select (>= 3:1) y :focus-visible global (M50, QA-10) ---');
+
+const formControlBorderToken = borderTokenOf(tokensCss, '.form-control, .form-select {');
+const formControlBackdrops = [
+  ['var(--color-surface-card)', 'tarjeta'],
+  ['var(--color-canvas)', 'lienzo']
+];
+const formControlBorderRatios = formControlBackdrops.map(([backdrop, label]) => ({
+  label,
+  ratio: formControlBorderToken ? ratioBetween(`var(${formControlBorderToken})`, backdrop) : null
+}));
+assert('9.1 .form-control y .form-select declaran borde --color-ink-muted con contraste >= 3:1 sobre tarjeta y lienzo',
+  formControlBorderToken === '--color-ink-muted'
+    && formControlBorderRatios.every(({ ratio }) => ratio !== null && ratio >= AA_NON_TEXT),
+  `token=${formControlBorderToken || 'no encontrado'} · ${formControlBorderRatios.map(({ label, ratio }) => `${label}=${formatRatio(ratio)}`).join(' · ')}`);
+
+const globalFocusRule = tokensCss.match(/:is\(button,\s*a\[href\],\s*input,\s*select,\s*textarea,\s*summary,\s*\[tabindex\]:not\(\[tabindex="-1"\]\)\):focus-visible\s*\{([^}]*)\}/);
+const globalFocusBody = globalFocusRule ? globalFocusRule[1] : '';
+const globalFocusPrimaryRatio = ratioBetween('var(--color-primary)', 'var(--color-canvas)');
+assert('9.2 design-tokens.css declara la regla global :focus-visible con outline 2px solid --color-primary y outline-offset 2px',
+  /outline\s*:\s*2px\s+solid\s+var\(--color-primary\)/i.test(globalFocusBody)
+    && /outline-offset\s*:\s*2px/i.test(globalFocusBody)
+    && globalFocusPrimaryRatio !== null && globalFocusPrimaryRatio >= AA_NON_TEXT,
+  `regla=${globalFocusRule ? 'encontrada' : 'ausente'} · ratio=${formatRatio(globalFocusPrimaryRatio)}`);
 
 // Informe de la medición completa, para que el resultado sea auditable desde el log.
 console.log('\n[INFORME] Ratios medidos (texto sobre fondo):');

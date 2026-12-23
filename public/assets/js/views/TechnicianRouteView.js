@@ -547,10 +547,22 @@ export const TechnicianRouteView = {
 
     /**
      * Resumen del aviso sanitario de otra sede (RF-03.1): cuántas paradas críticas o
-     * de cadena de frío esperan y cuál es el SLA más próximo.
+     * de cadena de frío esperan fuera de la ruta y cuál es el SLA más próximo. Las
+     * paradas que ya están en la ruta las anuncia el banner rojo «en tu ruta» y no
+     * se cuentan dos veces (H-50-QA-05).
      */
     pendingCriticalSummary() {
-      return summarizePendingCriticalStops(this.pendingCriticalStops);
+      const routeIds = new Set(
+        (Array.isArray(this.incidents) ? this.incidents : [])
+          .map((incident) => String(incident?.id ?? incident?.incident_id ?? ''))
+          .filter((id) => id !== '')
+      );
+      const otherLocations = (Array.isArray(this.pendingCriticalStops) ? this.pendingCriticalStops : [])
+        .filter((stop) => {
+          const stopId = String(stop?.incident_id ?? stop?.id ?? '');
+          return stopId === '' || !routeIds.has(stopId);
+        });
+      return summarizePendingCriticalStops(otherLocations);
     },
 
     /**
@@ -4398,9 +4410,9 @@ export const TechnicianRouteView = {
           >
             <VgIcon name="wrench" size="lg" />
           </div>
-          <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-ink); margin: 0;">
+          <h1 style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-ink); margin: 0;">
             Mi Ruta Técnica
-          </h2>
+          </h1>
           <p style="font-size: 13px; color: var(--color-ink-muted); margin-top: 6px; line-height: 1.4;">
             Acceso de campo para gestión y resolución in situ de máquinas de vending.
           </p>
@@ -4489,7 +4501,7 @@ export const TechnicianRouteView = {
               <VgIcon name="wrench" size="md" />
             </div>
             <div style="min-width: 0;">
-              <div style="display: flex; align-items: baseline; gap: 6px; min-width: 0; font-weight: 700; font-size: 14px; color: var(--color-slate); line-height: 1.2;">
+              <h1 style="display: flex; align-items: baseline; gap: 6px; min-width: 0; margin: 0; font-weight: 700; font-size: 14px; color: var(--color-slate); line-height: 1.2;">
                 <span
                   data-testid="technician-route-name"
                   style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
@@ -4502,7 +4514,7 @@ export const TechnicianRouteView = {
                 >
                   {{ routeMetrics.total }} avería(s)
                 </span>
-              </div>
+              </h1>
             </div>
           </div>
 
@@ -4832,8 +4844,8 @@ export const TechnicianRouteView = {
         </div>
 
         <!-- Aviso sanitario de otra sede (Módulo 16, RF-03.1, Art. II): la decisión de
-             quedarse aquí se confirma en el modal; la ruta solo avisa de que existe la
-             emergencia para que el técnico no la descubra al abrir el catálogo. -->
+             quedarse aquí se confirma en el modal; la ruta solo avisa de las emergencias
+             que no están ya en la ruta para no duplicar el banner rojo (H-50-QA-05). -->
         <div
           v-if="pendingCriticalSummary.count > 0"
           class="vg-alert vg-alert-warning"
@@ -4876,7 +4888,7 @@ export const TechnicianRouteView = {
           </button>
         </div>
 
-          <!-- Guardia sanitaria Art. II en ruta (QA-10, K3); no duplica las paradas de pendingCriticalStops -->
+          <!-- Guardia sanitaria Art. II en ruta (QA-10, K3); pendingCriticalSummary excluye estas paradas (H-50-QA-05) -->
           <div
             v-if="pendingCriticalRouteStops.length > 0"
             data-testid="tech-pending-critical-banner"
@@ -4905,9 +4917,9 @@ export const TechnicianRouteView = {
             style="background-color: var(--color-surface-card); border: 1px dashed var(--color-hairline); border-radius: var(--radius-card); padding: 36px 16px; text-align: center;"
           >
             <template v-if="routeMetrics.total > 0">
-              <h3 style="font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--color-slate); margin: 0 0 6px 0;">
+              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--color-slate); margin: 0 0 6px 0;">
                 Sin averías con este filtro
-              </h3>
+              </h2>
               <p style="font-size: 13px; color: var(--color-ink-muted); margin: 0 0 12px 0;">
                 Puedes volver a todas las paradas de tu ruta.
               </p>
@@ -4915,9 +4927,9 @@ export const TechnicianRouteView = {
             </template>
             <template v-else>
               <div style="margin-bottom: 8px; color: var(--color-ink-muted);"><VgIcon name="check-circle" size="lg" /></div>
-              <h3 style="font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--color-slate); margin: 0 0 6px 0;">
+              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--color-slate); margin: 0 0 6px 0;">
                 ¡Ruta al día!
-              </h3>
+              </h2>
               <p style="font-size: 13px; color: var(--color-ink-muted); margin: 0;">
                 No tienes averías asignadas. Pulsa refrescar para revisar nuevas asignaciones de coordinación.
               </p>

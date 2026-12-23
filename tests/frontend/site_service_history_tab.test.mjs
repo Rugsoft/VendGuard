@@ -548,7 +548,7 @@ async function runTests() {
     '6.3 El Service Worker precachea los dos componentes y sube a v40',
     swSource.includes('/assets/js/components/LocationServiceHistoryTab.js')
       && swSource.includes('/assets/js/components/SiteMonthlySlaReportModal.js')
-      && /const CACHE_NAME = 'vendguard-app-shell-v49'/.test(swSource)
+      && /const CACHE_NAME = 'vendguard-app-shell-v50'/.test(swSource)
   );
   assert(
     '6.4 La impresión A4 cubre el informe y no deja páginas en blanco',
@@ -627,6 +627,11 @@ async function runTests() {
       && satisfactionSurveySource.includes('value <= rating')
       && satisfactionSurveySource.includes('class="vg-textarea"')
       && !/\p{Extended_Pictographic}|★/u.test(satisfactionSurveySource)
+  );
+  assert(
+    '6.12 H-50-QA-04: el título «Histórico de actuaciones y SLA» usa <h2> y elimina el salto H1 → H3',
+    historyTabSource.includes('<h2 class="vg-sla-history__title vg-subtab-title">')
+      && !historyTabSource.includes('<h3 class="vg-sla-history__title')
   );
 
   console.log('\n======================================================================');

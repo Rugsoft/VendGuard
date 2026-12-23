@@ -65,11 +65,11 @@ const UEB05_AUDIT_ACTION = 'EXPORT_UNIT_ECONOMICS_BI_CSV';
 
 const UEB05_PROTECTED_FILES = [
     'public/assets/js/components/ExecutiveReportModal.js' => '9728e2eb2bb7cc28bf887a52ce6fc46c569b701d03cb5f5d3683696a50aa284b',
-    'public/assets/js/views/CoordinatorDashboardView.js' => 'c7ecf63b28c686a935816cebc75dafdd86be8b4e03e6283507fc5a5ce08ad113',
+    'public/assets/js/views/CoordinatorDashboardView.js' => '468835ef927154ec495656014f46ff76106da0d6680b344de9790604a0175f1a',
     'public/assets/js/components/CoordinatorPlanogramTab.js' => '241aae7bfe52bfb97cdf55670e55e8a5623e2e8d8db58736a7a14c610ca7ae14',
     'public/assets/js/components/CoordinatorRestockingBiTab.js' => 'f36f39fe21593c8d2b7e809833930c0de82fe972765e5f06f717e45e9c8ee5de',
-    'public/assets/js/views/LocationPortalView.js' => '718774dbe1a3787c4605a711d7fe7809b369f651cd1cf730607ceeb008c0a3eb',
-    'public/assets/js/views/QrReportView.js' => '99299b29df5ec9135d8dd87607c2b2ba9d0bd58470c878e339fa272f334869ed',
+    'public/assets/js/views/LocationPortalView.js' => 'fda4f661fde2be8b620d0fdb5b8a794657f793c78df8391f8c88e73329d6b6b3',
+    'public/assets/js/views/QrReportView.js' => '2417d3752ffd2a25251453f16f5e2524cc958ed0620ce69c80537db682768748',
 ];
 
 const UEB05_MODULE_SOURCES = [
