@@ -4865,6 +4865,14 @@ input[type="date"].audit-filter-control {
     padding-bottom: 24px;
   }
 
+  /* H-50-QA-06: en escritorio los filtros envuelven en varias filas para que
+     ninguno quede recortado; en móvil se conserva la tira desplazable. */
+  .vg-tech-filter-strip {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    white-space: normal;
+  }
+
   .vg-tech-bottom-nav {
     position: static;
     left: auto;

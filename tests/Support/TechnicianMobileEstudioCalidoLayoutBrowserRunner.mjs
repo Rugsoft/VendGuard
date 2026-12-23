@@ -1038,6 +1038,104 @@ async function runMainSurface(surface, viewport) {
     formatDetails(routeOrder)
   );
 
+  const filterStrip = await surface.evaluate(`(() => {
+    const strip = document.querySelector('.vg-tech-filter-strip');
+    if (!strip) return { found: false };
+    const stripRect = strip.getBoundingClientRect();
+    const style = getComputedStyle(strip);
+    const controls = [...strip.querySelectorAll('button, a')];
+    const items = controls.map((control) => {
+      const rect = control.getBoundingClientRect();
+      return {
+        text: (control.innerText || '').replace(/\\s+/g, ' ').trim(),
+        left: Number(rect.left.toFixed(1)),
+        right: Number(rect.right.toFixed(1)),
+        top: Number(rect.top.toFixed(1)),
+        bottom: Number(rect.bottom.toFixed(1)),
+        width: Number(rect.width.toFixed(1)),
+        height: Number(rect.height.toFixed(1)),
+        clippedLeft: rect.left < stripRect.left - 0.5,
+        clippedRight: rect.right > stripRect.right + 0.5
+      };
+    });
+    return {
+      found: true,
+      overflowX: style.overflowX,
+      flexWrap: style.flexWrap,
+      whiteSpace: style.whiteSpace,
+      scrollWidth: strip.scrollWidth,
+      clientWidth: strip.clientWidth,
+      scrollLeft: strip.scrollLeft,
+      rect: {
+        left: Number(stripRect.left.toFixed(1)),
+        right: Number(stripRect.right.toFixed(1)),
+        height: Number(stripRect.height.toFixed(1))
+      },
+      items
+    };
+  })()`);
+
+  const filterLabels = filterStrip.found ? filterStrip.items.map((item) => item.text) : [];
+  assert(
+    `${viewport.id} · H-50-QA-06: tira de filtros con 7 controles (2 acciones y 5 filtros) de >= 44 px`,
+    filterStrip.found
+      && filterStrip.items.length === 7
+      && filterStrip.items.every((item) => item.height >= 44 - 0.5 && item.width >= 44 - 0.5)
+      && filterLabels.some((text) => text.includes('Ver Mapa de Ruta'))
+      && filterLabels.some((text) => text.includes('Navegación GPS del día'))
+      && ['Todas', 'En curso', 'Por iniciar', 'Repuestos', 'En espera']
+        .every((label) => filterLabels.some((text) => text.includes(label))),
+    formatDetails(filterStrip)
+  );
+
+  if (viewport.width >= 768) {
+    assert(
+      `${viewport.id} · H-50-QA-06: en escritorio los filtros envuelven sin scroll horizontal ni controles recortados`,
+      filterStrip.flexWrap === 'wrap'
+        && filterStrip.overflowX === 'visible'
+        && filterStrip.scrollWidth <= filterStrip.clientWidth + 1
+        && filterStrip.items.every((item) => !item.clippedLeft
+          && !item.clippedRight
+          && item.left >= filterStrip.rect.left - 0.5
+          && item.right <= filterStrip.rect.right + 0.5
+          && item.right <= viewport.width + 1),
+      formatDetails(filterStrip)
+    );
+  } else {
+    const scrolledFilterStrip = await surface.evaluate(`(() => {
+      const strip = document.querySelector('.vg-tech-filter-strip');
+      if (!strip) return { found: false };
+      strip.scrollLeft = strip.scrollWidth;
+      const stripRect = strip.getBoundingClientRect();
+      const last = strip.querySelector('[data-testid="filter-pending-info"]');
+      const lastRect = last ? last.getBoundingClientRect() : null;
+      const state = {
+        found: true,
+        scrollLeft: Number(strip.scrollLeft.toFixed(1)),
+        maxScrollLeft: Number((strip.scrollWidth - strip.clientWidth).toFixed(1)),
+        lastLeft: lastRect ? Number(lastRect.left.toFixed(1)) : null,
+        lastRight: lastRect ? Number(lastRect.right.toFixed(1)) : null,
+        stripLeft: Number(stripRect.left.toFixed(1)),
+        stripRight: Number(stripRect.right.toFixed(1)),
+        lastClippedRight: lastRect ? lastRect.right > stripRect.right + 0.5 : true
+      };
+      strip.scrollLeft = 0;
+      return state;
+    })()`);
+    assert(
+      `${viewport.id} · H-50-QA-06: en móvil la tira conserva el desplazamiento horizontal y «En espera» es alcanzable`,
+      filterStrip.overflowX === 'auto'
+        && filterStrip.flexWrap === 'nowrap'
+        && filterStrip.scrollWidth > filterStrip.clientWidth
+        && scrolledFilterStrip.found
+        && scrolledFilterStrip.scrollLeft > 0
+        && scrolledFilterStrip.scrollLeft >= scrolledFilterStrip.maxScrollLeft - 1
+        && scrolledFilterStrip.lastClippedRight === false
+        && scrolledFilterStrip.lastRight <= viewport.width + 1,
+      formatDetails({ filterStrip, scrolledFilterStrip })
+    );
+  }
+
   if (viewport.width === 360) {
     assert(
       '360x800 · Primera parada visible en el primer viewport',

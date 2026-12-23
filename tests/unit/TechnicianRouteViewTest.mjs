@@ -1142,6 +1142,13 @@ assert('11.3 El filtro de pendientes sigue declarado y legible en la barra',
   TechnicianRouteView.template.includes('data-testid="filter-pending-info"')
     && TechnicianRouteView.template.includes('En espera ({{ routeMetrics.pendingInfo }})'));
 
+const desktopFilterStripRule = (stylesSource.match(/@media\s*\(min-width:\s*768px\)\s*\{[\s\S]*?\.vg-tech-shell\s*\{[^}]*max-width:\s*720px;[^}]*\}[\s\S]*?\.vg-tech-filter-strip\s*\{([^}]*)\}/) || ['', ''])[1];
+assert('11.4 H-50-QA-06: desde 768 px la tira envuelve los filtros sin scroll horizontal y conserva el gesto en móvil',
+  /flex-wrap:\s*wrap;/.test(desktopFilterStripRule)
+    && /overflow-x:\s*visible;/.test(desktopFilterStripRule)
+    && /white-space:\s*normal;/.test(desktopFilterStripRule)
+    && /\.vg-tech-filter-strip\s*\{[^}]*overflow-x:\s*auto;[^}]*white-space:\s*nowrap;/.test(stylesSource));
+
 // ---------------------------------------------------------------------
 // TEST GROUP 12: Site answer notice on the paused stop (RF-05.6, amendment E-1)
 // ---------------------------------------------------------------------

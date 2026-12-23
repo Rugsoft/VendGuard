@@ -12,7 +12,7 @@
 - **Naturaleza:** acta de verificación manual sobre la aplicación ensamblada. No sustituye las suites automatizadas del M50 ni la matriz de trazabilidad. Las pruebas automáticas de la rama (`php tests/run_all.php`: 503 suites / 20 865 aserciones; runner Chromium 164/164) se cerraron antes de esta corrida con árbol limpio y no se reejecutaron aquí.
 - **Árbol:** esta corrida **no modificó código**. El envío real de demo creó la incidencia `#INC-2026-S4PK` (con solicitud de reintegro) sobre `VEND-1001` en la base local `vendguard_battery` (ver §5).
 - **Evidencias:** capturas PNG y volcados JSON en `C:\Users\Friki\AppData\Local\Temp\opencode\vg-qa\out` (`phase-a.json` … `phase-j.json`, `d*.png`, `m*.png`). Directorio temporal fuera del repositorio.
-- **Estado:** **H-50-QA-02**, **H-50-QA-03**, **H-50-QA-04** y **H-50-QA-05** quedan **Corregidos (2026-12-23)**; ver §7. **H-50-QA-01** (chatbot) queda omitido por indicación. El resto de hallazgos sigue **Abierto**.
+- **Estado:** **H-50-QA-02**, **H-50-QA-03**, **H-50-QA-04**, **H-50-QA-05** y **H-50-QA-06** quedan **Corregidos (2026-12-23)**; ver §7. **H-50-QA-01** (chatbot) queda omitido por indicación. El resto de hallazgos sigue **Abierto**.
 
 > Se registran **11 hallazgos agrupados** (3 de prioridad alta, 6 de prioridad media/media-alta y 2 de prioridad baja/mixta). Ninguno impide operar el flujo principal ni pierde datos. Los tres de mayor impacto son: el asistente de chat no carga (webhook externo 404), la bandeja de Triaje de Coordinación muestra «Ubicación no especificada» en todas las filas por un campo ausente en la API, y el modal de detalle de Coordinación no gestiona el foco del teclado.
 
@@ -27,7 +27,7 @@
 | 3 | **H-50-QA-03** | **Alta** | Modal «Ver detalle» de Coordinación no mueve, atrapa ni restaura el foco | **Corregido (2026-12-23)** |
 | 4 | **H-50-QA-04** | **Media-alta** | Encabezados ausentes o con saltos de nivel en estados reales (QR, confirmación, login Coordinador, Técnico, Coordinación, Portal) | **Corregido (2026-12-23)** |
 | 5 | **H-50-QA-05** | **Media** | Técnico: doble banner de prioridad sanitaria contradictorio | **Corregido (2026-12-23)** |
-| 6 | **H-50-QA-06** | **Media** | Técnico desktop: filtros de ruta recortados sin indicador de desplazamiento | Abierto |
+| 6 | **H-50-QA-06** | **Media** | Técnico desktop: filtros de ruta recortados sin indicador de desplazamiento | **Corregido (2026-12-23)** |
 | 7 | **H-50-QA-07** | **Media** | Login de Coordinador móvil incumple `16px` / `44px` en campos y botón | Abierto |
 | 8 | **H-50-QA-08** | **Media** | Drawer de navegación de Coordinación en móvil no mueve el foco al panel | Abierto |
 | 9 | **H-50-QA-09** | **Media** | Controles sin nombre accesible en pestañas de Coordinación y modal de detalle | Abierto |
@@ -106,13 +106,15 @@
 - **Corrección:** `TechnicianRouteView.pendingCriticalSummary` excluye las paradas cuyo `incident_id`/`id` ya está en `incidents`; el aviso ámbar «en otra sede» solo cuenta las que no están en la ruta.
 - **Evidencia:** `phase-c.json` (`technician.text`), captura `d20-tech-route-desktop.png`, `m34-tech-route-mobile.png`.
 
-### H-50-QA-06 · Media · Abierto · Técnico desktop: filtros de ruta recortados sin indicador de desplazamiento
+### H-50-QA-06 · Media · Corregido (2026-12-23) · Técnico desktop: filtros de ruta recortados sin indicador de desplazamiento
 
 - **Superficie:** Técnico autenticado, escritorio `1440 × 900`.
 - **Síntoma:** la barra `.vg-tech-filter-strip` mide `696 px` de ancho visible con `897 px` de contenido; «Repuestos (0)» queda cortado a mitad y «En espera (0)» oculto. Tiene `overflow-x: auto`, pero `scrollbarH: 0` (barra superpuesta no visible) y no hay degradado ni flecha que indique que se puede desplazar.
 - **Contexto medido:** el shell `.vg-tech-shell.vg-technician-route` está limitado a `max-width: 720px` (contenido centrado en 1440), por lo que la barra queda angosta. En móvil `360 px` también hay scroll horizontal (`scrollWidth 897` vs `clientWidth 336`), correctamente desplazable por gesto.
 - **Referencias:** `public/assets/js/views/TechnicianRouteView.js:4745-4758`; `public/assets/css/styles.css:4708-4717` (`.vg-tech-filter-strip`).
 - **Impacto:** en escritorio los filtros «Repuestos» y «En espera» no se ven y no hay pista de que existan; el usuario puede creer que la ruta solo tiene tres filtros.
+- **Causa:** `.vg-tech-filter-strip` mantenía una sola fila con `overflow-x: auto` y `white-space: nowrap` también en escritorio; con el shell limitado a `720px`, los siete controles (acciones y filtros) superaban el ancho visible (`897px` frente a `696px`) y la barra de desplazamiento superpuesta no se veía.
+- **Corrección:** en `@media (min-width: 768px)` la tira usa `flex-wrap: wrap`, `overflow-x: visible` y `white-space: normal`: los controles se reparten en dos filas y todos los filtros quedan visibles sin recorte ni scroll horizontal. En móvil se conserva la tira desplazable por gesto.
 - **Evidencia:** `phase-i` (medición directa: `scrollWidth 897`, `clientWidth 696`, botones `Repuestos`/`En espera` con `clippedRight: true`), `phase-d.json` (`techMobile.filterStrip`), captura `d20-tech-route-desktop.png`.
 
 ### H-50-QA-07 · Media · Abierto · Login de Coordinador móvil incumple `16px` / `44px`
@@ -204,6 +206,7 @@
 | **H-50-QA-04** | Encabezados semánticos sin saltos: QR `h1.qr-active-title`, `h1.qr-warranty-title`, `h2#refund-receipt-title` y `h2.qr-form-subtitle` (con `.qr-warranty-title`/`.qr-form-subtitle` en `design-tokens.css` para conservar tamaños); login de Coordinador en `h1`; Mapa Territorial, Administración y Ausencias en `h2` conservando su estilo; Técnico con `h2` de máquina, `h3` de guía y `h4` de secciones en `TroubleshootingGuideAccordion` (más estados vacíos en `h2`); Portal de Sede con `h2` en «Histórico de actuaciones y SLA». | `QrReportViewTest.mjs` 7.29; `CoordinatorLoginShellGuardTest.mjs` 1.18; `TechnicianRouteViewTest.mjs` 23.18; `CoordinatorTerritorialMapTabTest.mjs` 6.13; `AdminLocationsTabTest.mjs` 7.16; `CoordinatorAbsencesTabTest.mjs`; `site_service_history_tab.test.mjs` 6.12; runners Chromium M49 (549/549), M44 (399/399), M46 (339/339) y M47 (381/381). |
 
 | **H-50-QA-05** | `TechnicianRouteView.pendingCriticalSummary` excluye de `pending_critical_stops_other_locations` las paradas ya presentes en `incidents` (`incident_id`/`id`); el banner ámbar solo cuenta emergencias fuera de la ruta y el rojo mantiene «Ir a la parada». | `TechnicianRouteViewTest.mjs` 23.6c/23.6d (206/206); `OpportunisticFrontendIntegrationTest.mjs` 3.8b (73/73); M47 Técnico con `?tech=1` (409/409 en 4 viewports: una sola alerta con `pending` duplicado) y `?external_critical=1` (el ámbar cuenta solo la externa). |
+| **H-50-QA-06** | `.vg-tech-filter-strip` envuelve sus controles desde `768px` (`flex-wrap: wrap`, `overflow-x: visible`, `white-space: normal`) para mostrar los cinco filtros y las dos acciones sin recorte; en móvil conserva la tira desplazable por gesto. | `TechnicianRouteViewTest.mjs` 11.4 (207/207); M47 Técnico (417/417 en 4 viewports: 7 controles de `>= 44px`, dos filas sin scroll horizontal ni recorte en escritorio, y scroll horizontal con «En espera» alcanzable en móvil). |
 
 **Verificación ejecutada (2026-12-23)**
 
@@ -226,4 +229,11 @@
 - Pruebas unitarias en verde: `TechnicianRouteViewTest.mjs` **206/206** (23.6c/23.6d) y `OpportunisticFrontendIntegrationTest.mjs` **73/73** (3.8b).
 - Runner Chromium M47 Técnico en 4 viewports: **409/409** (el arnés devuelve `INC-2026-0103` también en `pending_critical_stops_other_locations`, como el backend real; con `?tech=1` solo se pinta el banner rojo, y con `?external_critical=1` el ámbar cuenta 1 ajena a la ruta y el rojo 1 en ruta).
 - App real en Chromium (360×800, sesión de Técnico): con respuesta de `my-route` que incluye la parada crítica `INC-2026-0103` en `stops` y en `pending_critical_stops_other_locations`, se muestra solo el banner rojo «1 parada(s) crítica(s) pendiente(s) en tu ruta — Ir a la parada» (0 banners ámbar, sin desbordamiento); al añadir una segunda crítica externa, el ámbar muestra «Tienes 1 parada(s) crítica(s) esperando (1 de comida perecedera)» y queda encima del rojo, sin contradicción. La respuesta de `my-route` se simuló en el navegador para no modificar la BD local, que está sin paradas de Jordi.
+- Auditoría transversal final M50 (`EstudioCalidoFinalAuditBrowserRunner.mjs`): **164/164**.
+
+**H-50-QA-06 · verificación (2026-12-23)**
+
+- Prueba unitaria en verde: `TechnicianRouteViewTest.mjs` **207/207** (11.4) y `UIComponentsTest.mjs` **81/81**.
+- Runner Chromium M47 Técnico en 4 viewports: **417/417**. Con 7 controles (2 acciones y 5 filtros) de `>= 44px`, a `768×1024`, `1280×720` y `1440×900` la tira usa `flex-wrap: wrap` y `overflow-x: visible`, mide `scrollWidth === clientWidth` y ningún control queda recortado; a `360×800` conserva `overflow-x: auto` y `flex-wrap: nowrap`, y al desplazarla hasta el final «En espera» queda dentro de la tira y del viewport.
+- App real en Chromium (1440×900, sesión de Técnico): con la ruta vacía los 6 controles visibles (sin enlace GPS) caben sin recorte; con una respuesta de `my-route` simulada en el navegador que añade una parada con coordenadas (7 controles), la tira pasa a dos filas (`height 96px`), `scrollWidth = clientWidth = 696`, los siete botones quedan entre `364,5px` y `1031,3px` dentro de la tira (`364,5–1060,5px`) sin `clippedRight`, y el documento no desborda (`scrollWidth = clientWidth = 1425`). La respuesta se simuló para no modificar la BD local, que está sin paradas de Jordi; después se restauró `fetch` y se recargó la app.
 - Auditoría transversal final M50 (`EstudioCalidoFinalAuditBrowserRunner.mjs`): **164/164**.
