@@ -930,6 +930,8 @@ async function measureSidebar(surface) {
         right: Number(backdropRect.right.toFixed(1)),
         bottom: Number(backdropRect.bottom.toFixed(1))
       } : null,
+      sidebarTabIndex: sidebar.getAttribute('tabindex'),
+      activeIsSidebarPanel: active !== null && active === sidebar,
       activeIsTrigger: active !== null && active === trigger,
       activeIsHeading: active !== null && active === heading,
       activeIsSidebarItem: active !== null && sidebar.contains(active),
@@ -1578,6 +1580,57 @@ async function runDrawerChecks(surface, viewport) {
       && openDocument.bodyScrollWidth <= openDocument.clientWidth
       && openDocument.offenders.length === 0,
     formatDetails({ openState, openDocument })
+  );
+
+  const panelFocused = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    return sidebar !== null && document.activeElement === sidebar;
+  })()`);
+  const openFocus = await measureSidebar(surface);
+  await pressTab(surface);
+  const firstAfterTab = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const close = document.querySelector(${JSON.stringify(closeSelector)});
+    return sidebar !== null && close !== null && document.activeElement === close && sidebar.contains(close);
+  })()`);
+  const afterTab = await measureSidebar(surface);
+  assert(
+    `Cajón · ${viewport.id} al abrir mueve el foco al panel y Tab entra al primer control`,
+    panelFocused === true
+      && openFocus.activeIsSidebarPanel === true
+      && openFocus.sidebarTabIndex === '-1'
+      && firstAfterTab === true
+      && afterTab.activeIsSidebarItem === true
+      && afterTab.activeLabel === SIGNALS.close,
+    formatDetails({ panelFocused, openFocus, firstAfterTab, afterTab })
+  );
+
+  const logoutSelector = '.vg-sidebar [aria-label="Cerrar sesión"]';
+  await focusSelector(surface, logoutSelector);
+  await pressTab(surface);
+  const wrappedForward = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const close = document.querySelector(${JSON.stringify(closeSelector)});
+    return sidebar !== null && close !== null && document.activeElement === close;
+  })()`);
+  const forwardState = await measureSidebar(surface);
+  await focusSelector(surface, closeSelector);
+  await pressTab(surface, true);
+  const wrappedBackward = await waitForCondition(surface, `(() => {
+    const sidebar = document.querySelector('.vg-sidebar');
+    const logout = document.querySelector(${JSON.stringify(logoutSelector)});
+    return sidebar !== null && logout !== null && document.activeElement === logout;
+  })()`);
+  const backwardState = await measureSidebar(surface);
+  assert(
+    `Cajón · ${viewport.id} atrapa el foco dentro del panel con Tab y Shift+Tab`,
+    forwardState.activeIsSidebarItem === true
+      && wrappedForward === true
+      && forwardState.activeLabel === SIGNALS.close
+      && backwardState.activeIsSidebarItem === true
+      && wrappedBackward === true
+      && backwardState.activeLabel === 'Cerrar sesión',
+    formatDetails({ wrappedForward, forwardState, wrappedBackward, backwardState })
   );
 
   const focusedItem = await focusSelector(surface, '[data-testid="tab-incidents"]');

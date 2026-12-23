@@ -329,6 +329,18 @@ assert(
   loginBlock.slice(0, 220)
 );
 
+assert(
+  '1.20 H-50-QA-08: el cajón móvil es enfocable, recibe el foco al abrir y atrapa Tab / Shift+Tab',
+  /<aside\s+id="coord-sidebar"[^>]*ref="sidebarDrawer"[^>]*tabindex="-1"/.test(sidebarTemplate)
+    && view.includes('getDrawerFocusableElements()')
+    && view.includes('focusDrawerPanel()')
+    && /event\.key !== 'Tab'/.test(view)
+    && view.includes('event.shiftKey && active === first')
+    && view.includes('!event.shiftKey && active === last')
+    && view.includes('this.focusDrawerPanel();'),
+  sidebarTemplate.slice(0, 260)
+);
+
 console.log(`\n${assertions - failures}/${assertions} assertions passed.`);
 if (failures > 0) {
   process.exitCode = 1;

@@ -816,16 +816,41 @@ export const CoordinatorDashboardView = {
         reset();
       }
     },
+    /** Focusables visibles del cajón, en orden de tabulación (H-50-QA-08). */
+    getDrawerFocusableElements() {
+      const drawer = this.$refs && this.$refs.sidebarDrawer;
+      if (!drawer || typeof drawer.querySelectorAll !== 'function') return [];
+      const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      return Array.from(drawer.querySelectorAll(selector)).filter((element) => {
+        if (!element || element.hidden) return false;
+        if (typeof element.getClientRects === 'function' && element.getClientRects().length === 0) return false;
+        return true;
+      });
+    },
+    focusDrawerPanel() {
+      const drawer = this.$refs && this.$refs.sidebarDrawer;
+      if (!drawer || typeof drawer.focus !== 'function') return;
+      try {
+        drawer.focus({ preventScroll: true });
+      } catch (error) {
+        drawer.focus();
+      }
+    },
     openMobileDrawer() {
       this.mobileDrawerOpen = true;
       this.lockDrawerBodyScroll();
       this.resetDrawerScroll();
+      const focusPanel = () => this.focusDrawerPanel();
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(focusPanel);
+      } else {
+        focusPanel();
+      }
       if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
         if (!this._sidebarEscapeHandler) {
           this._sidebarEscapeHandler = (event) => {
-            if (event && event.key === 'Escape' && this.mobileDrawerOpen) {
-              if (typeof event.preventDefault === 'function') event.preventDefault();
-              this.closeMobileDrawer({ restoreFocus: true });
+            if (this.mobileDrawerOpen) {
+              this.handleSidebarKeydown(event);
             }
           };
         }
@@ -834,9 +859,40 @@ export const CoordinatorDashboardView = {
       }
     },
     handleSidebarKeydown(event) {
-      if (event && event.key === 'Escape' && this.mobileDrawerOpen) {
+      if (!event || !this.mobileDrawerOpen) return;
+      if (event.key === 'Escape') {
         if (typeof event.preventDefault === 'function') event.preventDefault();
         this.closeMobileDrawer({ restoreFocus: true });
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const drawer = this.$refs && this.$refs.sidebarDrawer;
+      const focusables = this.getDrawerFocusableElements();
+      if (!drawer || focusables.length === 0) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        this.focusDrawerPanel();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      const focusInside = active && (active === drawer || drawer.contains(active));
+      const moveFocus = (target) => {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        if (target && typeof target.focus === 'function') target.focus();
+      };
+      if (!focusInside) {
+        moveFocus(event.shiftKey ? last : first);
+        return;
+      }
+      if (active === drawer) {
+        moveFocus(event.shiftKey ? last : first);
+        return;
+      }
+      if (event.shiftKey && active === first) {
+        moveFocus(last);
+      } else if (!event.shiftKey && active === last) {
+        moveFocus(first);
       }
     },
     closeMobileDrawer(options = {}) {
@@ -2411,6 +2467,7 @@ export const CoordinatorDashboardView = {
           class="vg-sidebar"
           :class="{ 'vg-sidebar--collapsed': sidebarCollapsed, 'vg-sidebar--mobile-open': mobileDrawerOpen }"
           aria-label="Navegación de Coordinación"
+          tabindex="-1"
         >
           <div class="vg-sidebar__brand">
             <span class="vg-sidebar__brand-mark" aria-hidden="true">V</span>

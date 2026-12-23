@@ -12,7 +12,7 @@
 - **Naturaleza:** acta de verificación manual sobre la aplicación ensamblada. No sustituye las suites automatizadas del M50 ni la matriz de trazabilidad. Las pruebas automáticas de la rama (`php tests/run_all.php`: 503 suites / 20 865 aserciones; runner Chromium 164/164) se cerraron antes de esta corrida con árbol limpio y no se reejecutaron aquí.
 - **Árbol:** esta corrida **no modificó código**. El envío real de demo creó la incidencia `#INC-2026-S4PK` (con solicitud de reintegro) sobre `VEND-1001` en la base local `vendguard_battery` (ver §5).
 - **Evidencias:** capturas PNG y volcados JSON en `C:\Users\Friki\AppData\Local\Temp\opencode\vg-qa\out` (`phase-a.json` … `phase-j.json`, `d*.png`, `m*.png`). Directorio temporal fuera del repositorio.
-- **Estado:** **H-50-QA-02**, **H-50-QA-03**, **H-50-QA-04**, **H-50-QA-05**, **H-50-QA-06** y **H-50-QA-07** quedan **Corregidos (2026-12-23)**; ver §7. **H-50-QA-01** (chatbot) queda omitido por indicación. El resto de hallazgos sigue **Abierto**.
+- **Estado:** **H-50-QA-02**, **H-50-QA-03**, **H-50-QA-04**, **H-50-QA-05**, **H-50-QA-06**, **H-50-QA-07** y **H-50-QA-08** quedan **Corregidos (2026-12-23)**; ver §7. **H-50-QA-01** (chatbot) queda omitido por indicación. El resto de hallazgos sigue **Abierto**.
 
 > Se registran **11 hallazgos agrupados** (3 de prioridad alta, 6 de prioridad media/media-alta y 2 de prioridad baja/mixta). Ninguno impide operar el flujo principal ni pierde datos. Los tres de mayor impacto son: el asistente de chat no carga (webhook externo 404), la bandeja de Triaje de Coordinación muestra «Ubicación no especificada» en todas las filas por un campo ausente en la API, y el modal de detalle de Coordinación no gestiona el foco del teclado.
 
@@ -29,7 +29,7 @@
 | 5 | **H-50-QA-05** | **Media** | Técnico: doble banner de prioridad sanitaria contradictorio | **Corregido (2026-12-23)** |
 | 6 | **H-50-QA-06** | **Media** | Técnico desktop: filtros de ruta recortados sin indicador de desplazamiento | **Corregido (2026-12-23)** |
 | 7 | **H-50-QA-07** | **Media** | Login de Coordinador móvil incumple `16px` / `44px` en campos y botón | **Corregido (2026-12-23)** |
-| 8 | **H-50-QA-08** | **Media** | Drawer de navegación de Coordinación en móvil no mueve el foco al panel | Abierto |
+| 8 | **H-50-QA-08** | **Media** | Drawer de navegación de Coordinación en móvil no mueve el foco al panel | **Corregido (2026-12-23)** |
 | 9 | **H-50-QA-09** | **Media** | Controles sin nombre accesible en pestañas de Coordinación y modal de detalle | Abierto |
 | 10 | **H-50-QA-10** | **Media-baja** | Pestañas de Coordinación: recortes de texto, huecos, bajo contraste de bordes y estilos heredados | Abierto |
 | 11 | **H-50-QA-11** | **Baja** | Detalles varios: transiciones con `prefers-reduced-motion`, foco tras login fallido, hover≈activo en sidebar y dato demo de máquina | Abierto |
@@ -127,12 +127,14 @@
 - **Corrección:** la tarjeta de login usa `.vg-coord-login` y el botón de envío `.vg-coord-login__submit`. En `styles.css`, ambos campos y el botón declaran `min-height: 44px`, y bajo `@media (max-width: 767px)` los campos usan `font-size: 16px`.
 - **Evidencia:** `phase-e.json` (`coordMobileLogin.audit.smallTargets`), `phase-f.json` (`coordLoginMobile`: email/pass `h:35, fs:14`, botón `h:40`), captura `m43-coord-login-mobile.png`.
 
-### H-50-QA-08 · Media · Abierto · Drawer de navegación de Coordinación en móvil no mueve el foco al panel
+### H-50-QA-08 · Media · Corregido (2026-12-23) · Drawer de navegación de Coordinación en móvil no mueve el foco al panel
 
 - **Superficie:** Coordinación autenticada en móvil `360 × 800`, botón hamburguesa de la topbar.
 - **Síntoma:** al pulsar el botón «Abrir menú de navegación» (visible y clicable: `44 × 44 px`, sin superposición) el drawer sí se abre (`#coord-sidebar` pasa a `left: 0`, `aria-expanded="true"`, backdrop visible, `body.overflow: hidden`), pero el foco permanece en el botón hamburguesa de la topbar, que queda detrás del backdrop (z-index 50) y del drawer (z-index 60). No se mueve el foco al panel ni se advierte trampa de foco dentro del drawer.
 - **Lo que sí funciona:** abrir/cerrar drawer, navegar con clic real a «Reintegros» y «Administración» (cambia la pestaña, cierra el drawer, deja la sidebar en `left: -290`, foco al `<h1>` de la página), backdrop y bloqueo de scroll.
 - **Referencias:** `public/assets/js/views/CoordinatorDashboardView.js:780-860` (`openMobileDrawer`, `closeMobileDrawer`, `selectSidebarTab`); el foco solo se restaura al trigger al cerrar con Escape/backdrop, pero no se mueve al abrir.
+- **Causa:** `openMobileDrawer` no enfocaba el panel y el foco quedaba en el botón hamburguesa, tapado por el overlay; el listener de `keydown` solo atendía `Escape` y no confinaba `Tab` dentro del cajón.
+- **Corrección:** el `<aside id="coord-sidebar">` declara `tabindex="-1"`; `openMobileDrawer` llama a `focusDrawerPanel()` en `$nextTick`; `handleSidebarKeydown` atiende `Tab` y `Shift+Tab` ciclando sobre los enfocables visibles del cajón (`getDrawerFocusableElements`), y mantiene `Escape` con retorno de foco al disparador. `.vg-sidebar:focus` no pinta contorno en el panel.
 - **Impacto:** usuario de teclado/lector de pantalla que abre el menú sigue con el foco en un control tapado por el overlay; el siguiente `Tab` puede recorrer la página de fondo.
 - **Evidencia:** `phase-g.json` (`drawer.afterOpen`: `focusInDrawer: false`, `activeLabel: "Abrir menú de navegación"`, `drawer.afterClick`, `drawer.afterAdmin`). Capturas `m52-coord-drawer-open-real.png`, `m53-coord-reintegros-mobile.png`, `m54-coord-admin-mobile.png`.
 
@@ -210,6 +212,7 @@
 | **H-50-QA-05** | `TechnicianRouteView.pendingCriticalSummary` excluye de `pending_critical_stops_other_locations` las paradas ya presentes en `incidents` (`incident_id`/`id`); el banner ámbar solo cuenta emergencias fuera de la ruta y el rojo mantiene «Ir a la parada». | `TechnicianRouteViewTest.mjs` 23.6c/23.6d (206/206); `OpportunisticFrontendIntegrationTest.mjs` 3.8b (73/73); M47 Técnico con `?tech=1` (409/409 en 4 viewports: una sola alerta con `pending` duplicado) y `?external_critical=1` (el ámbar cuenta solo la externa). |
 | **H-50-QA-06** | `.vg-tech-filter-strip` envuelve sus controles desde `768px` (`flex-wrap: wrap`, `overflow-x: visible`, `white-space: normal`) para mostrar los cinco filtros y las dos acciones sin recorte; en móvil conserva la tira desplazable por gesto. | `TechnicianRouteViewTest.mjs` 11.4 (207/207); M47 Técnico (417/417 en 4 viewports: 7 controles de `>= 44px`, dos filas sin scroll horizontal ni recorte en escritorio, y scroll horizontal con «En espera» alcanzable en móvil). |
 | **H-50-QA-07** | La tarjeta del login de Coordinación usa `.vg-coord-login` y el botón `.vg-coord-login__submit`; `styles.css` fija `min-height: 44px` en campos y botón, y `font-size: 16px` en campos bajo `@media (max-width: 767px)`. | `CoordinatorLoginShellGuardTest.mjs` 1.19 (20/20); `DesignTokensTest.php` 8.9 (51/51); M44 Coordinación (419/419 en 4 viewports: State A sin sesión, campos/botón `>= 44px` y campos `>= 16px` en móvil sin desbordamiento). |
+| **H-50-QA-08** | El cajón móvil es enfocable (`tabindex="-1"`) y recibe el foco al abrir; `handleSidebarKeydown` atrapa `Tab` y `Shift+Tab` entre los enfocables visibles del panel y conserva `Escape` con retorno al disparador. | `CoordinatorLoginShellGuardTest.mjs` 1.20 (21/21); M44 Coordinación (423/423 en 4 viewports: en 768×1024 y 360×800 el foco pasa al panel, `Tab` entra al botón de cierre, el ciclo envuelve en ambos sentidos y `Escape` devuelve el foco al disparador). |
 
 **Verificación ejecutada (2026-12-23)**
 
@@ -246,4 +249,11 @@
 - Pruebas unitarias en verde: `CoordinatorLoginShellGuardTest.mjs` **20/20** (1.19) y `DesignTokensTest.php` **51/51** (8.9).
 - Runner Chromium M44 en 4 viewports: **419/419**. State A sin sesión monta `.vg-coord-login` con `h1` «Panel de Coordinación» y sin `.vg-coord-shell`; `#coord-email`, `#coord-password` y `.vg-coord-login__submit` miden `>= 44px` de alto en los cuatro viewports; a `360×800` los campos miden `font-size: 16px` y no hay desbordamiento horizontal ni errores de consola.
 - App real en Chromium (360×800, perfil «2. Coordinador» sin sesión): `#coord-email` y `#coord-password` miden **263 × 44 px** con `font-size: 16px`; el botón «Entrar al panel de triaje» mide **263 × 44 px**; la tarjeta queda entre `16px` y `329px`; el documento no desborda (`scrollWidth = clientWidth = 345`) y la consola está limpia.
+- Auditoría transversal final M50 (`EstudioCalidoFinalAuditBrowserRunner.mjs`): **164/164**.
+
+**H-50-QA-08 · verificación (2026-12-23)**
+
+- Pruebas unitarias en verde: `CoordinatorLoginShellGuardTest.mjs` **21/21** (1.20) y `CoordinatorDashboardViewTest.mjs` en verde.
+- Runner Chromium M44 en 4 viewports: **423/423**. En `768×1024` y `360×800`, tras abrir el cajón el foco está en el panel (`tabindex="-1"`), `Tab` entra al botón «Cerrar menú de navegación», `Tab` desde el último control («Cerrar sesión») vuelve al primero y `Shift+Tab` desde el primero va al último; `Escape` sigue cerrando y devolviendo el foco al disparador.
+- App real en Chromium (360×800, sesión de Coordinador): al pulsar el botón hamburguesa el cajón se abre (`left: 0`, `aria-expanded="true"`, `body.overflow: hidden`) y `document.activeElement` es `ASIDE#coord-sidebar` (`tabindex="-1"`); `Tab` enfoca «Cerrar menú de navegación»; con 18 controles enfocables visibles, `Tab` desde «Cerrar sesión» vuelve al botón de cierre y `Shift+Tab` desde el cierre va a «Cerrar sesión»; `Escape` cierra el cajón, restaura `aria-expanded="false"`, `body.overflow` y devuelve el foco a «Abrir menú de navegación», sin desbordamiento (`scrollWidth = clientWidth = 345`). La consola solo muestra los avisos ya conocidos del chatbot (H-50-QA-01).
 - Auditoría transversal final M50 (`EstudioCalidoFinalAuditBrowserRunner.mjs`): **164/164**.

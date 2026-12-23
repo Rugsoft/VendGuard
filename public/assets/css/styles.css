@@ -3187,6 +3187,10 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   transition: width var(--transition-base), flex-basis var(--transition-base);
 }
 
+.vg-sidebar:focus {
+  outline: none;
+}
+
 .vg-sidebar__brand {
   display: flex;
   align-items: center;
