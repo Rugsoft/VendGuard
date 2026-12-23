@@ -2848,6 +2848,9 @@ export const CoordinatorDashboardView = {
                 <option value="restocker">Reponedor</option>
               </select>
             </div>
+            <p class="vg-topbar__scroll-hint" data-testid="topbar-actions-scroll-hint">
+              Desliza horizontalmente para ver más acciones →
+            </p>
           </header>
 
           <div

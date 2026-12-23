@@ -992,6 +992,104 @@ async function measureSidebar(surface) {
   })()`);
 }
 
+async function runTopbarChecks(surface, viewport) {
+  const compact = viewport.width <= 640;
+  const state = await surface.evaluate(`(() => {
+    const topbar = document.querySelector('.vg-topbar');
+    const actions = document.querySelector('.vg-topbar__actions');
+    const select = document.querySelector('[data-testid="profile-view-select"]');
+    const hint = document.querySelector('[data-testid="topbar-actions-scroll-hint"]');
+    if (!topbar || !actions || !select || !hint) return { found: false };
+
+    const topbarRect = topbar.getBoundingClientRect();
+    const actionsRect = actions.getBoundingClientRect();
+    const actionsStyle = getComputedStyle(actions);
+    const hintStyle = getComputedStyle(hint);
+    const selectStyle = getComputedStyle(select);
+    const hintRect = hint.getBoundingClientRect();
+    const previousMaxWidth = select.style.maxWidth;
+    select.style.maxWidth = 'none';
+    const naturalSelectWidth = select.getBoundingClientRect().width;
+    select.style.maxWidth = previousMaxWidth;
+    const maxScroll = Math.max(0, actions.scrollWidth - actions.clientWidth);
+    actions.scrollLeft = actions.scrollWidth;
+    const scrolledLeft = actions.scrollLeft;
+    const selectRect = select.getBoundingClientRect();
+    const result = {
+      found: true,
+      hintDisplay: hintStyle.display,
+      hintText: (hint.textContent || '').replace(/\\s+/g, ' ').trim(),
+      actionsOverflowX: actionsStyle.overflowX,
+      actionsFlexWrap: actionsStyle.flexWrap,
+      maxScroll,
+      scrolledLeft,
+      actionsLeft: Number(actionsRect.left.toFixed(1)),
+      actionsRight: Number(actionsRect.right.toFixed(1)),
+      selectLeft: Number(selectRect.left.toFixed(1)),
+      selectRight: Number(selectRect.right.toFixed(1)),
+      selectWidth: Number(selectRect.width.toFixed(1)),
+      naturalSelectWidth: Number(naturalSelectWidth.toFixed(1)),
+      selectMaxWidth: selectStyle.maxWidth,
+      selectScrollWidth: select.scrollWidth,
+      selectClientWidth: select.clientWidth,
+      topbarLeft: Number(topbarRect.left.toFixed(1)),
+      topbarRight: Number(topbarRect.right.toFixed(1)),
+      topbarBottom: Number(topbarRect.bottom.toFixed(1)),
+      hintLeft: Number(hintRect.left.toFixed(1)),
+      hintRight: Number(hintRect.right.toFixed(1)),
+      hintTop: Number(hintRect.top.toFixed(1)),
+      hintBottom: Number(hintRect.bottom.toFixed(1)),
+      hintHeight: Number(hintRect.height.toFixed(1)),
+      viewportWidth: document.documentElement.clientWidth
+    };
+    actions.scrollLeft = 0;
+    return result;
+  })()`);
+
+  if (compact) {
+    assert(
+      `Topbar · ${viewport.id} muestra una indicación visible de desplazamiento horizontal`,
+      state.found === true
+        && state.hintDisplay !== 'none'
+        && state.hintHeight > 0
+        && state.hintText.includes('Desliza horizontalmente')
+        && state.hintLeft >= -0.5
+        && state.hintRight <= state.viewportWidth + 0.5
+        && state.hintBottom <= state.topbarBottom + 0.5
+        && state.actionsOverflowX === 'auto'
+        && state.actionsFlexWrap === 'nowrap'
+        && state.maxScroll > 0,
+      formatDetails(state)
+    );
+    assert(
+      `Topbar · ${viewport.id} el selector de perfil completo cabe dentro del carrusel y del viewport`,
+      state.found === true
+        && state.scrolledLeft > 0
+        && state.selectWidth >= state.naturalSelectWidth - 0.5
+        && state.selectScrollWidth <= state.selectClientWidth + 1
+        && state.selectLeft >= state.actionsLeft - 0.5
+        && state.selectRight <= state.actionsRight - 8
+        && state.selectRight <= state.viewportWidth + 0.5
+        && state.topbarLeft >= -0.5
+        && state.topbarRight <= state.viewportWidth + 0.5,
+      formatDetails(state)
+    );
+  } else {
+    assert(
+      `Topbar · ${viewport.id} sin carrusel móvil: indicación oculta y selector contenido`,
+      state.found === true
+        && state.hintDisplay === 'none'
+        && state.actionsOverflowX !== 'auto'
+        && state.actionsOverflowX !== 'scroll'
+        && state.selectLeft >= state.actionsLeft - 0.5
+        && state.selectRight <= state.actionsRight + 0.5
+        && state.topbarLeft >= -0.5
+        && state.topbarRight <= state.viewportWidth + 0.5,
+      formatDetails(state)
+    );
+  }
+}
+
 async function runBannerChecks(surface, viewport) {
   const banner = await surface.evaluate(`(() => {
     const element = document.querySelector('.vg-sla-alert-banner');
@@ -3163,6 +3261,220 @@ async function runDetailChecks(surface, viewport) {
   );
 }
 
+async function runCommentModalFocusChecks(surface, viewport) {
+  const selected = await selectSidebarTab(surface, viewport, 'incidents', 'tab-incidents');
+  const rowsReady = await waitForCondition(surface, `document.querySelectorAll('tr.vg-incident-row').length === 4`);
+  const triggerSelector = '[data-testid="btn-row-comments"]';
+  const focusedTrigger = await focusSelector(surface, triggerSelector);
+  const clicked = await clickSelector(surface, triggerSelector);
+  const ready = await waitForCondition(surface, `(() => {
+    const modal = document.querySelector('[data-testid="incident-comment-modal"]');
+    const loading = document.querySelector('[data-testid="incident-comment-loading"]');
+    return modal !== null
+      && loading === null
+      && (document.querySelector('[data-testid="incident-comment-empty"]') !== null
+        || document.querySelector('[data-testid="incident-comment-thread"]') !== null
+        || document.querySelector('[data-testid="incident-comment-error"]') !== null);
+  })()`, 8000);
+  const openedFocus = await waitForCondition(surface, `(() => {
+    const modal = document.querySelector('[data-testid="incident-comment-modal"]');
+    const active = document.activeElement;
+    return modal !== null && active !== null && modal.contains(active);
+  })()`, 2000);
+  const modalState = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-comment-modal"]');
+    const active = document.activeElement;
+    return {
+      modalFound: modal !== null,
+      focusInsideModal: modal !== null && active !== null && modal.contains(active),
+      activeTestId: active && active.getAttribute ? (active.getAttribute('data-testid') || '') : '',
+      tabIndex: modal ? modal.getAttribute('tabindex') : null
+    };
+  })()`);
+  assert(
+    `Hilo · ${viewport.id} al abrir mueve el foco al diálogo`,
+    selected === true
+      && rowsReady === true
+      && focusedTrigger === true
+      && clicked === true
+      && ready === true
+      && openedFocus === true
+      && modalState.focusInsideModal === true
+      && modalState.tabIndex === '-1',
+    formatDetails({ selected, rowsReady, focusedTrigger, clicked, ready, openedFocus, ...modalState })
+  );
+
+  const focusableSelector = `a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])`;
+  const trapSetup = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-comment-modal"]');
+    if (!modal) return { ok: false };
+    const focusables = Array.from(modal.querySelectorAll(${JSON.stringify(focusableSelector)}))
+      .filter((element) => !element.hidden && (typeof element.getClientRects !== 'function' || element.getClientRects().length > 0));
+    if (focusables.length < 2) return { ok: false, count: focusables.length };
+    window.__commentFocusables = focusables;
+    focusables[focusables.length - 1].focus();
+    return { ok: true, count: focusables.length };
+  })()`);
+  await pressTab(surface);
+  await sleep(50);
+  const tabWrap = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-comment-modal"]');
+    const list = window.__commentFocusables || [];
+    const active = document.activeElement;
+    return {
+      inside: modal !== null && active !== null && modal.contains(active),
+      firstFocused: list.length > 0 && active === list[0],
+      activeTestId: active && active.getAttribute ? (active.getAttribute('data-testid') || '') : ''
+    };
+  })()`);
+  const shiftSetup = await surface.evaluate(`(() => {
+    const list = window.__commentFocusables || [];
+    if (list.length < 2) return false;
+    list[0].focus();
+    return document.activeElement === list[0];
+  })()`);
+  await pressTab(surface, true);
+  await sleep(50);
+  const shiftWrap = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-comment-modal"]');
+    const list = window.__commentFocusables || [];
+    const active = document.activeElement;
+    return {
+      inside: modal !== null && active !== null && modal.contains(active),
+      lastFocused: list.length > 0 && active === list[list.length - 1]
+    };
+  })()`);
+  assert(
+    `Hilo · ${viewport.id} atrapa Tab y Shift+Tab dentro del diálogo`,
+    trapSetup.ok === true
+      && tabWrap.inside === true && tabWrap.firstFocused === true
+      && shiftSetup === true && shiftWrap.inside === true && shiftWrap.lastFocused === true,
+    formatDetails({ trapSetup, tabWrap, shiftSetup, shiftWrap })
+  );
+
+  await assertSurfaceClean(surface, viewport, 'Hilo de conversación');
+
+  const closeClicked = await clickSelector(surface, '[data-testid="incident-comment-close"]');
+  const closed = await waitForCondition(surface, `(() => {
+    return document.querySelector('[data-testid="incident-comment-modal"]') === null
+      && document.body.style.overflow !== 'hidden';
+  })()`);
+  assert(
+    `Hilo · ${viewport.id} cierra el diálogo y libera el scroll del fondo`,
+    closeClicked === true && closed === true
+  );
+  const restoredFocus = await waitForCondition(surface, `(() => {
+    const trigger = document.querySelector('[data-testid="btn-row-comments"]');
+    return trigger !== null && document.activeElement === trigger;
+  })()`);
+  assert(
+    `Hilo · ${viewport.id} al cerrar devuelve el foco al disparador`,
+    restoredFocus === true,
+    formatDetails({ restoredFocus })
+  );
+}
+
+async function runNotificationModalFocusChecks(surface, viewport) {
+  const triggerSelector = '[data-testid="open-notification-center"]';
+  const focusedTrigger = await focusSelector(surface, triggerSelector);
+  const clicked = await clickSelector(surface, triggerSelector);
+  const ready = await waitForCondition(surface, `document.querySelector('[data-testid="notification-center-dialog"]') !== null`, 8000);
+  const openedFocus = await waitForCondition(surface, `(() => {
+    const modal = document.querySelector('[data-testid="notification-center-dialog"]');
+    const active = document.activeElement;
+    return modal !== null && active !== null && modal.contains(active);
+  })()`, 2000);
+  const modalState = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="notification-center-dialog"]');
+    const active = document.activeElement;
+    return {
+      modalFound: modal !== null,
+      focusInsideModal: modal !== null && active !== null && modal.contains(active),
+      activeTestId: active && active.getAttribute ? (active.getAttribute('data-testid') || '') : '',
+      tabIndex: modal ? modal.getAttribute('tabindex') : null
+    };
+  })()`);
+  assert(
+    `Notificaciones · ${viewport.id} al abrir mueve el foco al diálogo`,
+    focusedTrigger === true
+      && clicked === true
+      && ready === true
+      && openedFocus === true
+      && modalState.focusInsideModal === true
+      && modalState.tabIndex === '-1',
+    formatDetails({ focusedTrigger, clicked, ready, openedFocus, ...modalState })
+  );
+
+  const focusableSelector = `a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])`;
+  const trapSetup = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="notification-center-dialog"]');
+    if (!modal) return { ok: false };
+    const focusables = Array.from(modal.querySelectorAll(${JSON.stringify(focusableSelector)}))
+      .filter((element) => !element.hidden && (typeof element.getClientRects !== 'function' || element.getClientRects().length > 0));
+    if (focusables.length < 2) return { ok: false, count: focusables.length };
+    window.__notificationFocusables = focusables;
+    focusables[focusables.length - 1].focus();
+    return { ok: true, count: focusables.length };
+  })()`);
+  await pressTab(surface);
+  await sleep(50);
+  const tabWrap = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="notification-center-dialog"]');
+    const list = window.__notificationFocusables || [];
+    const active = document.activeElement;
+    return {
+      inside: modal !== null && active !== null && modal.contains(active),
+      firstFocused: list.length > 0 && active === list[0],
+      activeTestId: active && active.getAttribute ? (active.getAttribute('data-testid') || '') : ''
+    };
+  })()`);
+  const shiftSetup = await surface.evaluate(`(() => {
+    const list = window.__notificationFocusables || [];
+    if (list.length < 2) return false;
+    list[0].focus();
+    return document.activeElement === list[0];
+  })()`);
+  await pressTab(surface, true);
+  await sleep(50);
+  const shiftWrap = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="notification-center-dialog"]');
+    const list = window.__notificationFocusables || [];
+    const active = document.activeElement;
+    return {
+      inside: modal !== null && active !== null && modal.contains(active),
+      lastFocused: list.length > 0 && active === list[list.length - 1]
+    };
+  })()`);
+  assert(
+    `Notificaciones · ${viewport.id} atrapa Tab y Shift+Tab dentro del diálogo`,
+    trapSetup.ok === true
+      && tabWrap.inside === true && tabWrap.firstFocused === true
+      && shiftSetup === true && shiftWrap.inside === true && shiftWrap.lastFocused === true,
+    formatDetails({ trapSetup, tabWrap, shiftSetup, shiftWrap })
+  );
+
+  await assertSurfaceClean(surface, viewport, 'Centro de Notificaciones');
+
+  const closeClicked = await clickSelector(surface, '[data-testid="btn-close-notification-center"]');
+  const closed = await waitForCondition(surface, `(() => {
+    return document.querySelector('[data-testid="notification-center-dialog"]') === null
+      && document.body.style.overflow !== 'hidden';
+  })()`);
+  assert(
+    `Notificaciones · ${viewport.id} cierra el diálogo y libera el scroll del fondo`,
+    closeClicked === true && closed === true
+  );
+  const restoredFocus = await waitForCondition(surface, `(() => {
+    const trigger = document.querySelector('[data-testid="open-notification-center"]');
+    return trigger !== null && document.activeElement === trigger;
+  })()`);
+  assert(
+    `Notificaciones · ${viewport.id} al cerrar devuelve el foco al disparador`,
+    restoredFocus === true,
+    formatDetails({ restoredFocus })
+  );
+}
+
 async function runExecutiveReportChecks(surface, viewport) {
   const selected = await selectSidebarTab(surface, viewport, 'metrics', 'tab-metrics');
   const metricsReady = await waitForCondition(surface, `document.querySelector('.vg-coordinator-metrics-view') !== null`);
@@ -3420,6 +3732,7 @@ async function runViewport(cdp, viewport) {
       formatDetails({ shell, topbar })
     );
 
+    await runTopbarChecks(surface, viewport);
     await runBannerChecks(surface, viewport);
     await runTableChecks(surface, viewport);
     await runKpiChecks(surface, viewport);
@@ -3444,6 +3757,8 @@ async function runViewport(cdp, viewport) {
     await runPreventiveChecks(surface, viewport);
     await runWideTableChecks(surface, viewport);
     await runDetailChecks(surface, viewport);
+    await runCommentModalFocusChecks(surface, viewport);
+    await runNotificationModalFocusChecks(surface, viewport);
     await runExecutiveReportChecks(surface, viewport);
 
     await sleep(120);

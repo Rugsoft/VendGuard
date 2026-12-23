@@ -3513,6 +3513,10 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   display: none;
 }
 
+.vg-topbar__scroll-hint {
+  display: none;
+}
+
 .vg-sidebar-backdrop {
   display: none;
 }
@@ -3821,7 +3825,6 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   }
 
   .vg-topbar__profile-select {
-    max-width: 112px;
     padding: 0 6px;
   }
 }
@@ -5316,7 +5319,9 @@ input[type="date"].audit-filter-control {
     margin-left: 0;
     justify-content: flex-start;
     overflow-x: auto;
+    padding-right: 10px;
     padding-bottom: 2px;
+    scroll-padding-inline: 10px;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
   }
@@ -5324,6 +5329,21 @@ input[type="date"].audit-filter-control {
   .vg-topbar__actions .vg-btn,
   .vg-topbar__actions .vg-select {
     flex: 0 0 auto;
+  }
+
+  .vg-topbar__profile-select {
+    max-width: 148px;
+  }
+
+  .vg-topbar__scroll-hint {
+    display: block;
+    order: 6;
+    flex: 1 1 100%;
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--font-size-caption);
+    line-height: 1.3;
+    color: var(--color-ink-secondary);
   }
 }
 

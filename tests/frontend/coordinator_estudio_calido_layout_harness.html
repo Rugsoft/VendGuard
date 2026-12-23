@@ -940,6 +940,45 @@
           }
         });
       }
+      if (url.includes('/coordinator/incidents/') && url.includes('/comments')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            incident: {
+              id: 1,
+              ticket_code: 'INC-2026-0001',
+              machine_code: 'VEND-0101',
+              machine_model: 'FAS Perla Fast Cold',
+              location_name: 'Hospital del Mar',
+              status: 'IN_PROGRESS',
+              status_label: 'En curso',
+              is_sealed: false
+            },
+            pagination: {
+              total_comments: 0,
+              loaded_count: 0,
+              has_more_before: false,
+              oldest_id: null,
+              latest_id: null
+            },
+            comments: []
+          }
+        });
+      }
+      if (url.includes('/coordinator/notifications/settings')) {
+        return jsonResponse({
+          success: true,
+          data: {
+            webhook_name: '',
+            webhook_url: '',
+            is_webhook_enabled: false,
+            last_tested_at: null,
+            last_test_status: null,
+            last_test_error: null,
+            on_call_technicians: []
+          }
+        });
+      }
       if (url.includes('/coordinator/incidents/') && url.includes('/detail')) {
         return jsonResponse({ success: true, data: buildDetailFixture() });
       }
