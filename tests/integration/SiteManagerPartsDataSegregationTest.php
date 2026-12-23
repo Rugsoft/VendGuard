@@ -92,7 +92,7 @@ echo "\n--- BLOQUE 0: Datos Semilla y Preparación del Escenario ---\n";
 $technician = $userRepo->findByEmail('jordi.ruta@vendguard.internal');
 $coordinator = $userRepo->findByEmail('coordinacion@vendguard.internal');
 $locationBCN1 = $locationRepo->findBySiteCode('SEDE-BCN-01');
-$machine1 = $machineRepo->findByCode('VEND-0101'); // Sanden Vendo G-Drink (PERISHABLE_FOOD, SEDE-BCN-01)
+$machine1 = $machineRepo->findByCode('VEND-0101'); // FAS Perla Fast Cold (PERISHABLE_FOOD, SEDE-BCN-01)
 $machine2 = $machineRepo->findByCode('VEND-0102'); // Bianchi Gaia Espresso (SEDE-BCN-01)
 
 $assert(

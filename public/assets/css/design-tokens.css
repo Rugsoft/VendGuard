@@ -2456,6 +2456,8 @@ textarea.form-control {
   .vg-tech-bottom-nav,
   .vg-restock-modal-sheet,
   .vg-restock-bottom-nav,
+  .vg-profile-tabs__select,
+  .vg-profile-tab-btn,
   .vg-public-details summary::after {
     transition: none !important;
     scroll-behavior: auto !important;

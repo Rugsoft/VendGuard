@@ -357,7 +357,7 @@ $extractBalancedBlock = static function (string $css, string $needle, string $ma
 
 $prmBlock = $extractBalancedBlock($cssNormalized, '@media (prefers-reduced-motion: reduce)', '.spinner-border');
 $prmAnimSelectors = ['.spinner-border', '.qr-indicator-pulse', '.vg-public-skeleton-line', '.vg-public-spinner', '.vg-skeleton-card', '.vg-skeleton-line'];
-$prmTransitionSelectors = ['.modal', '.modal-content', '.vg-coord-shell', '.vg-sidebar', '.vg-topbar', '.vg-kpi-card', '.vg-sidebar-item', '.vg-bottom-sheet', '.vg-modal-sheet-mobile', '.vg-tech-bottom-nav', '.vg-restock-modal-sheet', '.vg-restock-bottom-nav', '.vg-public-details summary::after'];
+$prmTransitionSelectors = ['.modal', '.modal-content', '.vg-coord-shell', '.vg-sidebar', '.vg-topbar', '.vg-kpi-card', '.vg-sidebar-item', '.vg-bottom-sheet', '.vg-modal-sheet-mobile', '.vg-tech-bottom-nav', '.vg-restock-modal-sheet', '.vg-restock-bottom-nav', '.vg-profile-tabs__select', '.vg-profile-tab-btn', '.vg-public-details summary::after'];
 $prmAnimPattern = '/' . implode('.*?', array_map(static fn (string $selector): string => preg_quote($selector, '/'), $prmAnimSelectors)) . '[^}]*animation:\s*none/s';
 
 $assert(
@@ -366,7 +366,7 @@ $assert(
 );
 
 $assert(
-    '8.5 El mismo bloque consolidado neutraliza transiciones de modales, drawers, shell y resumen público',
+    '8.5 El mismo bloque consolidado neutraliza transiciones de modales, drawers, shell, perfil y resumen público',
     $prmBlock !== null
         && str_contains($prmBlock, 'transition: none')
         && array_reduce($prmTransitionSelectors, static fn (bool $carry, string $selector): bool => $carry && str_contains($prmBlock, $selector), true)

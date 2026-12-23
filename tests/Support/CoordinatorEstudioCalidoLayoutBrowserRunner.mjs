@@ -1465,6 +1465,68 @@ async function runDesktopSidebarChecks(surface, viewport) {
     formatDetails({ brandText: initial.brandText, nav: initial.nav })
   );
 
+  const hoverProbe = await surface.evaluate(`(() => {
+    const items = [...document.querySelectorAll('.vg-btn.vg-sidebar-item')];
+    const active = items.find((item) => item.classList.contains('is-active') || item.getAttribute('aria-current') === 'page');
+    const other = items.find((item) => item !== active && !item.disabled && (() => {
+      const rect = item.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= window.innerHeight && rect.width > 0;
+    })());
+    if (!active || !other) return null;
+    const rect = other.getBoundingClientRect();
+    const styleOf = (element) => {
+      const style = getComputedStyle(element);
+      return {
+        background: style.backgroundColor,
+        border: style.borderTopColor,
+        weight: style.fontWeight
+      };
+    };
+    return {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      active: styleOf(active),
+      target: styleOf(other),
+      activeLabel: (active.innerText || '').replace(/\\s+/g, ' ').trim(),
+      targetLabel: (other.innerText || '').replace(/\\s+/g, ' ').trim()
+    };
+  })()`);
+  if (hoverProbe !== null) {
+    await surface.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: Math.round(hoverProbe.x),
+      y: Math.round(hoverProbe.y)
+    });
+    await sleep(260);
+  }
+  const hoverState = await surface.evaluate(`(() => {
+    const active = [...document.querySelectorAll('.vg-btn.vg-sidebar-item')].find((item) => item.classList.contains('is-active') || item.getAttribute('aria-current') === 'page');
+    const hovered = document.querySelector('.vg-btn.vg-sidebar-item:hover');
+    if (!active || !hovered) return null;
+    const styleOf = (element) => {
+      const style = getComputedStyle(element);
+      return {
+        background: style.backgroundColor,
+        border: style.borderTopColor,
+        weight: style.fontWeight
+      };
+    };
+    return { active: styleOf(active), hovered: styleOf(hovered), hoveredIsActive: hovered === active };
+  })()`);
+  await surface.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
+  assert(
+    `Sidebar · ${viewport.id} H-50-QA-11 hover distinguible del ítem activo (fondo y borde propios)`,
+    hoverProbe !== null
+      && hoverState !== null
+      && hoverState.hoveredIsActive === false
+      && hoverState.active.background === hoverProbe.active.background
+      && hoverState.hovered.background === 'rgb(235, 240, 246)'
+      && hoverState.hovered.border === 'rgb(198, 211, 227)'
+      && hoverState.hovered.background !== hoverState.active.background
+      && hoverState.hovered.border !== hoverState.active.border,
+    formatDetails({ hoverProbe, hoverState })
+  );
+
   const transitionState = await surface.evaluate(`(() => {
     const sidebar = document.querySelector('.vg-sidebar');
     const kpi = document.querySelector('.vg-btn.vg-kpi-card');

@@ -219,12 +219,14 @@ export const LocationPortalView = {
       const code = this.siteCodeInput.trim().toUpperCase();
       if (!code) {
         this.loginError = 'Por favor, introduzca un código de sede válido (ej: SEDE-BCN-01).';
+        this.focusLoginError();
         return;
       }
 
       const accessCode = this.accessCodeInput.trim();
       if (!accessCode) {
         this.loginError = 'Introduzca la clave de centro entregada por el servicio técnico.';
+        this.focusLoginError();
         return;
       }
 
@@ -241,9 +243,26 @@ export const LocationPortalView = {
         await this.loadPendingSurveys();
       } catch (err) {
         this.loginError = err.message || 'Código o clave no reconocidos. Contacte con el servicio técnico.';
+        this.focusLoginError();
       } finally {
         this.isLoggingIn = false;
         store.setLoading(false);
+      }
+    },
+
+    /** Lleva el foco al mensaje de error para que el lector de pantalla y el teclado lo alcancen. */
+    focusLoginError() {
+      const focusAlert = () => {
+        const alert = this.$refs && this.$refs.siteLoginError;
+        if (alert && typeof alert.focus === 'function') {
+          alert.focus();
+        }
+      };
+
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(focusAlert);
+      } else {
+        focusAlert();
       }
     },
 
@@ -524,6 +543,8 @@ export const LocationPortalView = {
           <!-- Error Alert -->
           <div
             v-if="loginError"
+            ref="siteLoginError"
+            tabindex="-1"
             style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px 12px; border-radius: var(--radius-interactive); font-size: 13px; margin-bottom: 16px; font-family: var(--font-body);"
             role="alert"
           >

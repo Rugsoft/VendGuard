@@ -341,6 +341,23 @@ assert(
   sidebarTemplate.slice(0, 260)
 );
 
+const tokensCss = read('public/assets/css/design-tokens.css');
+const sidebarHoverBody = (styles.match(/\.vg-btn\.vg-sidebar-item:hover:not\(:disabled\)\s*\{([^}]*)\}/) || [])[1] || '';
+const sidebarActiveBody = (styles.match(/\.vg-btn\.vg-sidebar-item\.is-active,[^{]*\{([^}]*)\}/) || [])[1] || '';
+const prmStart = tokensCss.indexOf('@media (prefers-reduced-motion: reduce)');
+const prmBlockSource = prmStart >= 0 ? tokensCss.slice(prmStart) : '';
+assert(
+  '1.21 H-50-QA-11: sidebar hover differs from active and reduced-motion neutralizes profile controls',
+  /background-color:\s*var\(--color-primary-subtle\)/.test(sidebarHoverBody)
+    && /border-color:\s*var\(--color-info-border\)/.test(sidebarHoverBody)
+    && /background-color:\s*var\(--color-sidebar-active\)/.test(sidebarActiveBody)
+    && /border-color:\s*var\(--color-primary\)/.test(sidebarActiveBody)
+    && prmBlockSource.includes('.vg-profile-tabs__select')
+    && prmBlockSource.includes('.vg-profile-tab-btn')
+    && /\.vg-profile-tabs__select,\s*\.vg-profile-tab-btn,[\s\S]*?transition:\s*none\s*!important/.test(prmBlockSource),
+  `hover=${sidebarHoverBody.trim().slice(0, 120)} · active=${sidebarActiveBody.trim().slice(0, 120)}`
+);
+
 console.log(`\n${assertions - failures}/${assertions} assertions passed.`);
 if (failures > 0) {
   process.exitCode = 1;

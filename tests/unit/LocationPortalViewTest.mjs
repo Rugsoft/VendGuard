@@ -179,6 +179,25 @@ const wrongKeyInstance = {
 await wrongKeyInstance.handleSiteLogin();
 assert('1.8 A rejected credential pair leaves the portal unauthenticated with an error', store.isSiteSession === false && wrongKeyInstance.loginError !== '');
 
+// H-50-QA-11: failed login moves focus to the error alert
+let loginErrorFocusCalls = 0;
+const wrongKeyFocusInstance = {
+  siteCodeInput: 'SEDE-BCN-01',
+  accessCodeInput: 'XXXXX-XXXXX',
+  loginError: '',
+  isLoggingIn: false,
+  loadMachines: async () => {},
+  $refs: { siteLoginError: { focus: () => { loginErrorFocusCalls += 1; } } },
+  $nextTick: (callback) => { callback(); return Promise.resolve(); },
+  ...LocationPortalView.methods
+};
+await wrongKeyFocusInstance.handleSiteLogin();
+assert('1.9 H-50-QA-11 failed site login focuses the error alert',
+  loginErrorFocusCalls === 1 && wrongKeyFocusInstance.loginError !== '',
+  `focus calls: ${loginErrorFocusCalls}`);
+assert('1.10 H-50-QA-11 error alert is a programmatic focus target',
+  /<div\b[^>]*v-if="loginError"[^>]*ref="siteLoginError"[^>]*tabindex="-1"[^>]*role="alert"/s.test(LocationPortalView.template));
+
 // ---------------------------------------------------------------------
 // TEST GROUP 2: MachineCard Rendering & 8px Card Radius
 // ---------------------------------------------------------------------

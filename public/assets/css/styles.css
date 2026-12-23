@@ -3352,8 +3352,8 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
 }
 
 .vg-btn.vg-sidebar-item:hover:not(:disabled) {
-  background-color: var(--color-sidebar-active);
-  border-color: var(--color-ink-muted);
+  background-color: var(--color-primary-subtle);
+  border-color: var(--color-info-border);
   color: var(--color-ink);
 }
 

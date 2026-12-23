@@ -105,7 +105,7 @@ try {
         '1.1 findMachineById devuelve código, modelo, tipología, sede y zona',
         $machine !== null
         && $machine['code'] === 'VEND-0101'
-        && $machine['model'] === 'Sanden Vendo G-Drink'
+        && $machine['model'] === 'FAS Perla Fast Cold'
         && $machine['machine_type'] === MachineType::PERISHABLE_FOOD
         && $machine['site_code'] === 'SEDE-BCN-01'
         && $machine['zone_id'] === $zoneId

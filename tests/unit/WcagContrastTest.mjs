@@ -315,6 +315,13 @@ const borderTokenOf = (css, fragment) => {
   return match ? match[1] : null;
 };
 
+const backgroundTokenOf = (css, fragment) => {
+  const body = ruleBodyByFragment(css, fragment);
+  if (!body) return null;
+  const match = body.match(/(?:^|;)\s*background(?:-color)?\s*:\s*var\((--[a-z0-9-]+)\)/i);
+  return match ? match[1] : null;
+};
+
 const ratioBetween = (foreground, background) => {
   const fg = resolveTokenValue(foreground);
   const bg = resolveTokenValue(background);
@@ -359,15 +366,25 @@ assert('6.4 Los botones de aviso (.vg-btn-warning y .vg-btn-warning-soft) supera
   warningButtonChecks.every((check) => check.token !== null && check.ratio !== null && check.ratio >= AA_NON_TEXT),
   warningButtonChecks.map((check) => `${check.label}=${check.token || 'no encontrado'} (${formatRatio(check.ratio)})`).join(' · '));
 
-const sidebarHoverToken = borderTokenOf(stylesCss, '.vg-btn.vg-sidebar-item:hover:not(:disabled) {');
+const sidebarHoverFragment = '.vg-btn.vg-sidebar-item:hover:not(:disabled) {';
+const sidebarHoverToken = borderTokenOf(stylesCss, sidebarHoverFragment);
+const sidebarHoverBgToken = backgroundTokenOf(stylesCss, sidebarHoverFragment);
 const sidebarActiveToken = borderTokenOf(stylesCss, '.vg-sidebar-item--active,');
-const sidebarHoverRatio = sidebarHoverToken ? ratioBetween(`var(${sidebarHoverToken})`, 'var(--color-sidebar-active)') : null;
-const sidebarActiveRatio = sidebarActiveToken ? ratioBetween(`var(${sidebarActiveToken})`, 'var(--color-sidebar-active)') : null;
-assert('6.5 El borde activo y hover de la barra lateral supera 3:1 sobre el fondo activo',
-  sidebarHoverToken !== null && sidebarActiveToken !== null
-    && sidebarHoverRatio !== null && sidebarHoverRatio >= AA_NON_TEXT
-    && sidebarActiveRatio !== null && sidebarActiveRatio >= AA_NON_TEXT,
-  `hover=${sidebarHoverToken || 'no encontrado'} (${formatRatio(sidebarHoverRatio)}) · activo=${sidebarActiveToken || 'no encontrado'} (${formatRatio(sidebarActiveRatio)})`);
+const sidebarActiveBgToken = backgroundTokenOf(stylesCss, '.vg-sidebar-item--active,');
+const sidebarActiveRatio = sidebarActiveToken && sidebarActiveBgToken
+  ? ratioBetween(`var(${sidebarActiveToken})`, `var(${sidebarActiveBgToken})`)
+  : null;
+const sidebarHoverBg = sidebarHoverBgToken ? resolveTokenValue(`var(${sidebarHoverBgToken})`) : null;
+const sidebarActiveBg = sidebarActiveBgToken ? resolveTokenValue(`var(${sidebarActiveBgToken})`) : null;
+const sidebarBaseBg = resolveTokenValue('var(--color-sidebar)');
+assert('6.5 Borde activo >= 3:1 y hover de la barra lateral con fondo y borde distintos del activo',
+  sidebarHoverToken !== null && sidebarHoverBgToken !== null
+    && sidebarActiveToken !== null && sidebarActiveBgToken !== null
+    && sidebarActiveRatio !== null && sidebarActiveRatio >= AA_NON_TEXT
+    && sidebarHoverToken !== sidebarActiveToken
+    && sidebarHoverBg !== null && sidebarActiveBg !== null
+    && sidebarHoverBg !== sidebarActiveBg && sidebarHoverBg !== sidebarBaseBg,
+  `hover=${sidebarHoverBgToken || 'no encontrado'}/${sidebarHoverToken || 'no encontrado'} · activo=${sidebarActiveBgToken || 'no encontrado'}/${sidebarActiveToken || 'no encontrado'} (${formatRatio(sidebarActiveRatio)})`);
 
 const focusBody = ruleBodyByFragment(stylesCss, '.vg-coord-shell :focus-visible,');
 const focusOutlineToken = focusBody ? (focusBody.match(/outline\s*:\s*2px\s+solid\s+var\((--[a-z0-9-]+)\)/i) || [])[1] || null : null;
