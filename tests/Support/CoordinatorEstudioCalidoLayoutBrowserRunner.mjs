@@ -392,7 +392,7 @@ const SIGNALS = Object.freeze({
   expand: 'Expandir barra lateral'
 });
 
-async function openSurface(cdp, viewport) {
+async function openSurface(cdp, viewport, path = '/harness.html') {
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
 
@@ -522,7 +522,7 @@ async function openSurface(cdp, viewport) {
     // La barra también se oculta por CSS en el arnés; este ajuste es opcional.
   }
 
-  await send('Page.navigate', { url: `${origin}/harness.html` });
+  await send('Page.navigate', { url: `${origin}${path}` });
 
   const deadline = Date.now() + 20000;
   let ready = false;
@@ -2756,6 +2756,122 @@ async function runExecutiveReportChecks(surface, viewport) {
   await assertSurfaceClean(surface, viewport, 'Informe Ejecutivo');
 }
 
+async function runLoginChecks(cdp, viewport) {
+  const surface = await openSurface(cdp, viewport, '/harness.html?login=1');
+  try {
+    const ready = await waitForCondition(
+      surface,
+      `document.querySelector('.vg-coord-login') !== null
+        && document.querySelector('#coord-email') !== null
+        && document.querySelector('#coord-password') !== null`,
+      6000
+    );
+    assert(
+      `${viewport.id} · H-50-QA-07 login de Coordinador montado en State A`,
+      ready
+    );
+    if (!ready) {
+      return;
+    }
+
+    const state = await surface.evaluate(`(() => {
+      const card = document.querySelector('.vg-coord-login');
+      const email = document.querySelector('#coord-email');
+      const password = document.querySelector('#coord-password');
+      const submit = document.querySelector('.vg-coord-login__submit');
+      const heading = card ? card.querySelector('h1') : null;
+      const cardRect = card ? card.getBoundingClientRect() : null;
+      const measure = (element) => {
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return {
+          width: Number(rect.width.toFixed(1)),
+          height: Number(rect.height.toFixed(1)),
+          left: Number(rect.left.toFixed(1)),
+          right: Number(rect.right.toFixed(1)),
+          fontSize: parseFloat(style.fontSize),
+          minHeight: style.minHeight
+        };
+      };
+      return {
+        shellPresent: document.querySelector('.vg-coord-shell') !== null,
+        headingTag: heading ? heading.tagName : null,
+        headingText: heading ? (heading.innerText || '').trim() : '',
+        email: measure(email),
+        password: measure(password),
+        submit: measure(submit),
+        card: cardRect ? {
+          left: Number(cardRect.left.toFixed(1)),
+          right: Number(cardRect.right.toFixed(1)),
+          width: Number(cardRect.width.toFixed(1))
+        } : null,
+        documentScrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        bodyScrollWidth: document.body.scrollWidth
+      };
+    })()`);
+
+    assert(
+      `${viewport.id} · H-50-QA-07 login: State A con campos, botón y sin cáscara autenticada`,
+      state.shellPresent === false
+        && state.headingTag === 'H1'
+        && state.headingText.includes('Panel de Coordinación')
+        && state.email !== null
+        && state.password !== null
+        && state.submit !== null
+        && state.card !== null
+        && state.card.left >= 0
+        && state.card.right <= viewport.width + 1,
+      formatDetails(state)
+    );
+    assert(
+      `${viewport.id} · H-50-QA-07 login: campos y botón de envío >= 44 px de alto`,
+      state.email !== null
+        && state.password !== null
+        && state.submit !== null
+        && state.email.height >= 44 - 0.5
+        && state.password.height >= 44 - 0.5
+        && state.submit.height >= 44 - 0.5,
+      formatDetails(state)
+    );
+    if (viewport.width < 768) {
+      assert(
+        `${viewport.id} · H-50-QA-07 login móvil: campos a 16px o más y sin desbordamiento`,
+        state.email !== null
+          && state.password !== null
+          && state.email.fontSize >= 16
+          && state.password.fontSize >= 16
+          && state.documentScrollWidth <= state.clientWidth + 1
+          && state.bodyScrollWidth <= state.clientWidth + 1,
+        formatDetails(state)
+      );
+    } else {
+      assert(
+        `${viewport.id} · H-50-QA-07 login: sin desbordamiento horizontal en escritorio`,
+        state.documentScrollWidth <= state.clientWidth + 1
+          && state.bodyScrollWidth <= state.clientWidth + 1,
+        formatDetails(state)
+      );
+    }
+
+    await sleep(120);
+    assert(
+      `${viewport.id} · H-50-QA-07 login: cero errores de consola, excepciones y errores de log`,
+      surface.consoleErrors.length === 0
+        && surface.exceptions.length === 0
+        && surface.logErrors.length === 0,
+      formatDetails({
+        consoleErrors: surface.consoleErrors,
+        exceptions: surface.exceptions,
+        logErrors: surface.logErrors
+      })
+    );
+  } finally {
+    await surface.close();
+  }
+}
+
 async function runViewport(cdp, viewport) {
   console.log(`\n--- Viewport ${viewport.id} (${viewport.width} x ${viewport.height}) ---`);
   const surface = await openSurface(cdp, viewport);
@@ -2847,6 +2963,7 @@ try {
   checkPrintSheets();
 
   for (const viewport of VIEWPORTS) {
+    await runLoginChecks(cdp, viewport);
     await runViewport(cdp, viewport);
   }
 } catch (error) {

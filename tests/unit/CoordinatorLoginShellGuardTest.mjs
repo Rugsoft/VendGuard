@@ -48,6 +48,9 @@ const serviceWorker = read('public/sw.js');
 const template = view.slice(view.indexOf('template: `'));
 const loginIndex = template.indexOf('v-if="!isAuthenticated"');
 const authenticatedIndex = template.indexOf('STATE B: AUTHENTICATED');
+const loginBlock = loginIndex >= 0 && authenticatedIndex > loginIndex
+  ? template.slice(loginIndex, authenticatedIndex)
+  : '';
 const tabsIndex = template.indexOf('data-testid="tab-incidents"');
 const authenticatedBranch = authenticatedIndex >= 0 && tabsIndex > authenticatedIndex
   ? template.slice(authenticatedIndex, tabsIndex)
@@ -312,6 +315,18 @@ assert(
   '1.18 El login de Coordinación usa <h1> visible para «Panel de Coordinación» (H-50-QA-04)',
   /<h1 style="font-family: var\(--font-display, 'DM Sans', sans-serif\); font-size: 22px; font-weight: 700; color: var\(--color-ink\); margin: 0;">\s*Panel de Coordinación\s*<\/h1>/.test(template)
     && !/<h2[^>]*>\s*Panel de Coordinación\s*<\/h2>/.test(template)
+);
+
+assert(
+  '1.19 H-50-QA-07: el login de Coordinación usa campos y botón táctiles y campos a 16px en móvil',
+  loginBlock.includes('class="vg-coord-login"')
+    && loginBlock.includes('id="coord-email"')
+    && loginBlock.includes('id="coord-password"')
+    && /class="[^"]*vg-coord-login__submit[^"]*"/.test(loginBlock)
+    && /\.vg-coord-login\s+\.vg-input\s*\{[^}]*min-height:\s*44px;/.test(styles)
+    && /\.vg-coord-login\s+\.vg-coord-login__submit\s*\{[^}]*min-height:\s*44px;/.test(styles)
+    && /@media\s*\(max-width:\s*767px\)\s*\{[\s\S]*?\.vg-coord-login\s+\.vg-input\s*\{[^}]*font-size:\s*16px;/.test(styles),
+  loginBlock.slice(0, 220)
 );
 
 console.log(`\n${assertions - failures}/${assertions} assertions passed.`);

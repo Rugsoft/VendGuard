@@ -393,6 +393,16 @@ $assert(
     (bool) preg_match('/@media\s+print\s*\{[^}]*body\s*\{[^}]*background\s*:\s*var\(--color-surface-card\)\s*!important\s*;/s', $stylesNormalized)
 );
 
+$mobileCoordLoginBlock = $extractBalancedBlock($stylesNormalized, '@media (max-width: 767px)', '.vg-coord-login');
+
+$assert(
+    '8.9 El login de Coordinación declara campos y botón de 44px y campos a 16px en <= 767px (H-50-QA-07)',
+    (bool) preg_match('/\.vg-coord-login\s+\.vg-input\s*\{[^}]*min-height:\s*44px;/s', $stylesNormalized)
+        && (bool) preg_match('/\.vg-coord-login\s+\.vg-coord-login__submit\s*\{[^}]*min-height:\s*44px;/s', $stylesNormalized)
+        && $mobileCoordLoginBlock !== null
+        && (bool) preg_match('/\.vg-coord-login\s+\.vg-input\s*\{[^}]*font-size:\s*16px;/s', $mobileCoordLoginBlock)
+);
+
 // =====================================================================
 // RESUMEN DE EJECUCIÓN
 // =====================================================================

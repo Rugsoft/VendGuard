@@ -12,7 +12,7 @@
 - **Naturaleza:** acta de verificación manual sobre la aplicación ensamblada. No sustituye las suites automatizadas del M50 ni la matriz de trazabilidad. Las pruebas automáticas de la rama (`php tests/run_all.php`: 503 suites / 20 865 aserciones; runner Chromium 164/164) se cerraron antes de esta corrida con árbol limpio y no se reejecutaron aquí.
 - **Árbol:** esta corrida **no modificó código**. El envío real de demo creó la incidencia `#INC-2026-S4PK` (con solicitud de reintegro) sobre `VEND-1001` en la base local `vendguard_battery` (ver §5).
 - **Evidencias:** capturas PNG y volcados JSON en `C:\Users\Friki\AppData\Local\Temp\opencode\vg-qa\out` (`phase-a.json` … `phase-j.json`, `d*.png`, `m*.png`). Directorio temporal fuera del repositorio.
-- **Estado:** **H-50-QA-02**, **H-50-QA-03**, **H-50-QA-04**, **H-50-QA-05** y **H-50-QA-06** quedan **Corregidos (2026-12-23)**; ver §7. **H-50-QA-01** (chatbot) queda omitido por indicación. El resto de hallazgos sigue **Abierto**.
+- **Estado:** **H-50-QA-02**, **H-50-QA-03**, **H-50-QA-04**, **H-50-QA-05**, **H-50-QA-06** y **H-50-QA-07** quedan **Corregidos (2026-12-23)**; ver §7. **H-50-QA-01** (chatbot) queda omitido por indicación. El resto de hallazgos sigue **Abierto**.
 
 > Se registran **11 hallazgos agrupados** (3 de prioridad alta, 6 de prioridad media/media-alta y 2 de prioridad baja/mixta). Ninguno impide operar el flujo principal ni pierde datos. Los tres de mayor impacto son: el asistente de chat no carga (webhook externo 404), la bandeja de Triaje de Coordinación muestra «Ubicación no especificada» en todas las filas por un campo ausente en la API, y el modal de detalle de Coordinación no gestiona el foco del teclado.
 
@@ -28,7 +28,7 @@
 | 4 | **H-50-QA-04** | **Media-alta** | Encabezados ausentes o con saltos de nivel en estados reales (QR, confirmación, login Coordinador, Técnico, Coordinación, Portal) | **Corregido (2026-12-23)** |
 | 5 | **H-50-QA-05** | **Media** | Técnico: doble banner de prioridad sanitaria contradictorio | **Corregido (2026-12-23)** |
 | 6 | **H-50-QA-06** | **Media** | Técnico desktop: filtros de ruta recortados sin indicador de desplazamiento | **Corregido (2026-12-23)** |
-| 7 | **H-50-QA-07** | **Media** | Login de Coordinador móvil incumple `16px` / `44px` en campos y botón | Abierto |
+| 7 | **H-50-QA-07** | **Media** | Login de Coordinador móvil incumple `16px` / `44px` en campos y botón | **Corregido (2026-12-23)** |
 | 8 | **H-50-QA-08** | **Media** | Drawer de navegación de Coordinación en móvil no mueve el foco al panel | Abierto |
 | 9 | **H-50-QA-09** | **Media** | Controles sin nombre accesible en pestañas de Coordinación y modal de detalle | Abierto |
 | 10 | **H-50-QA-10** | **Media-baja** | Pestañas de Coordinación: recortes de texto, huecos, bajo contraste de bordes y estilos heredados | Abierto |
@@ -117,12 +117,14 @@
 - **Corrección:** en `@media (min-width: 768px)` la tira usa `flex-wrap: wrap`, `overflow-x: visible` y `white-space: normal`: los controles se reparten en dos filas y todos los filtros quedan visibles sin recorte ni scroll horizontal. En móvil se conserva la tira desplazable por gesto.
 - **Evidencia:** `phase-i` (medición directa: `scrollWidth 897`, `clientWidth 696`, botones `Repuestos`/`En espera` con `clippedRight: true`), `phase-d.json` (`techMobile.filterStrip`), captura `d20-tech-route-desktop.png`.
 
-### H-50-QA-07 · Media · Abierto · Login de Coordinador móvil incumple `16px` / `44px`
+### H-50-QA-07 · Media · Corregido (2026-12-23) · Login de Coordinador móvil incumple `16px` / `44px`
 
 - **Superficie:** Login de Coordinador a `360 × 800` (seleccionando «2. Coordinador» en el selector de perfil).
 - **Síntoma:** `#coord-email` y `#coord-password` miden `278 × 35 px` con `font-size: 14px`; el botón «Entrar al panel de triaje» mide `40 px` de alto. El login del Portal sí cumple (`#site-code-input`/`#access-code-input` a `16px`/`44px`; `select[data-testid=profile-view-select]` a `16px`/`44px`).
 - **Referencias:** `public/assets/js/views/CoordinatorDashboardView.js:2342-2360` (estilos del formulario de login de Coordinación).
 - **Requisito M50:** `EARS-03.1`, `EARS-03.2`, `EARS-05.3` y `D3` (campos móviles a `16px` y `min-height: 44px` para evitar auto-zoom en iOS y cumplir ergonomía táctil).
+- **Causa:** los campos `.vg-input` heredaban `14px` de `.vg-input` con altura resultante de `35px`, y el botón `.vg-btn-lg` usaba `--control-height-lg: 40px`; el login de Coordinación no tenía regla táctil móvil propia.
+- **Corrección:** la tarjeta de login usa `.vg-coord-login` y el botón de envío `.vg-coord-login__submit`. En `styles.css`, ambos campos y el botón declaran `min-height: 44px`, y bajo `@media (max-width: 767px)` los campos usan `font-size: 16px`.
 - **Evidencia:** `phase-e.json` (`coordMobileLogin.audit.smallTargets`), `phase-f.json` (`coordLoginMobile`: email/pass `h:35, fs:14`, botón `h:40`), captura `m43-coord-login-mobile.png`.
 
 ### H-50-QA-08 · Media · Abierto · Drawer de navegación de Coordinación en móvil no mueve el foco al panel
@@ -207,6 +209,7 @@
 
 | **H-50-QA-05** | `TechnicianRouteView.pendingCriticalSummary` excluye de `pending_critical_stops_other_locations` las paradas ya presentes en `incidents` (`incident_id`/`id`); el banner ámbar solo cuenta emergencias fuera de la ruta y el rojo mantiene «Ir a la parada». | `TechnicianRouteViewTest.mjs` 23.6c/23.6d (206/206); `OpportunisticFrontendIntegrationTest.mjs` 3.8b (73/73); M47 Técnico con `?tech=1` (409/409 en 4 viewports: una sola alerta con `pending` duplicado) y `?external_critical=1` (el ámbar cuenta solo la externa). |
 | **H-50-QA-06** | `.vg-tech-filter-strip` envuelve sus controles desde `768px` (`flex-wrap: wrap`, `overflow-x: visible`, `white-space: normal`) para mostrar los cinco filtros y las dos acciones sin recorte; en móvil conserva la tira desplazable por gesto. | `TechnicianRouteViewTest.mjs` 11.4 (207/207); M47 Técnico (417/417 en 4 viewports: 7 controles de `>= 44px`, dos filas sin scroll horizontal ni recorte en escritorio, y scroll horizontal con «En espera» alcanzable en móvil). |
+| **H-50-QA-07** | La tarjeta del login de Coordinación usa `.vg-coord-login` y el botón `.vg-coord-login__submit`; `styles.css` fija `min-height: 44px` en campos y botón, y `font-size: 16px` en campos bajo `@media (max-width: 767px)`. | `CoordinatorLoginShellGuardTest.mjs` 1.19 (20/20); `DesignTokensTest.php` 8.9 (51/51); M44 Coordinación (419/419 en 4 viewports: State A sin sesión, campos/botón `>= 44px` y campos `>= 16px` en móvil sin desbordamiento). |
 
 **Verificación ejecutada (2026-12-23)**
 
@@ -236,4 +239,11 @@
 - Prueba unitaria en verde: `TechnicianRouteViewTest.mjs` **207/207** (11.4) y `UIComponentsTest.mjs` **81/81**.
 - Runner Chromium M47 Técnico en 4 viewports: **417/417**. Con 7 controles (2 acciones y 5 filtros) de `>= 44px`, a `768×1024`, `1280×720` y `1440×900` la tira usa `flex-wrap: wrap` y `overflow-x: visible`, mide `scrollWidth === clientWidth` y ningún control queda recortado; a `360×800` conserva `overflow-x: auto` y `flex-wrap: nowrap`, y al desplazarla hasta el final «En espera» queda dentro de la tira y del viewport.
 - App real en Chromium (1440×900, sesión de Técnico): con la ruta vacía los 6 controles visibles (sin enlace GPS) caben sin recorte; con una respuesta de `my-route` simulada en el navegador que añade una parada con coordenadas (7 controles), la tira pasa a dos filas (`height 96px`), `scrollWidth = clientWidth = 696`, los siete botones quedan entre `364,5px` y `1031,3px` dentro de la tira (`364,5–1060,5px`) sin `clippedRight`, y el documento no desborda (`scrollWidth = clientWidth = 1425`). La respuesta se simuló para no modificar la BD local, que está sin paradas de Jordi; después se restauró `fetch` y se recargó la app.
+- Auditoría transversal final M50 (`EstudioCalidoFinalAuditBrowserRunner.mjs`): **164/164**.
+
+**H-50-QA-07 · verificación (2026-12-23)**
+
+- Pruebas unitarias en verde: `CoordinatorLoginShellGuardTest.mjs` **20/20** (1.19) y `DesignTokensTest.php` **51/51** (8.9).
+- Runner Chromium M44 en 4 viewports: **419/419**. State A sin sesión monta `.vg-coord-login` con `h1` «Panel de Coordinación» y sin `.vg-coord-shell`; `#coord-email`, `#coord-password` y `.vg-coord-login__submit` miden `>= 44px` de alto en los cuatro viewports; a `360×800` los campos miden `font-size: 16px` y no hay desbordamiento horizontal ni errores de consola.
+- App real en Chromium (360×800, perfil «2. Coordinador» sin sesión): `#coord-email` y `#coord-password` miden **263 × 44 px** con `font-size: 16px`; el botón «Entrar al panel de triaje» mide **263 × 44 px**; la tarjeta queda entre `16px` y `329px`; el documento no desborda (`scrollWidth = clientWidth = 345`) y la consola está limpia.
 - Auditoría transversal final M50 (`EstudioCalidoFinalAuditBrowserRunner.mjs`): **164/164**.

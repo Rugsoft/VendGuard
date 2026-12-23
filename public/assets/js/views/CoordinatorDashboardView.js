@@ -2304,6 +2304,7 @@ export const CoordinatorDashboardView = {
       <!-- =================================================================== -->
       <div
         v-if="!isAuthenticated"
+        class="vg-coord-login"
         style="max-width: 440px; margin: 40px auto; background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card, 8px); padding: 32px 24px; box-shadow: var(--shadow-card, 0 1px 3px rgba(0, 0, 0, 0.04));"
       >
         <div style="text-align: center; margin-bottom: 24px;">
@@ -2374,7 +2375,7 @@ export const CoordinatorDashboardView = {
 
           <button
             type="submit"
-            class="vg-btn vg-btn-lg vg-btn-primary w-100"
+            class="vg-btn vg-btn-lg vg-btn-primary w-100 vg-coord-login__submit"
             :disabled="isLoggingIn"
           >
             <span v-if="!isLoggingIn">Entrar al panel de triaje</span>

@@ -29,6 +29,8 @@
 
     window.__harnessReady = false;
     window.__harnessState = {};
+    const harnessParams = new URLSearchParams(window.location.search);
+    const loginOnly = harnessParams.get('login') === '1';
 
     try {
       localStorage.removeItem('vendguard.coord.sidebarCollapsed');
@@ -1009,17 +1011,19 @@
       return jsonResponse({ success: true, data: {} });
     };
 
-    api.setToken('harness-coordinator-token');
+    if (!loginOnly) {
+      api.setToken('harness-coordinator-token');
 
-    store.state.user = {
-      id: 1,
-      name: 'Marta Soler',
-      email: 'coordinacion@vendguard.internal',
-      role: 'COORDINATOR',
-      phone: ''
-    };
-    store.state.token = 'auth_token_harness';
-    store.state.authType = 'internal';
+      store.state.user = {
+        id: 1,
+        name: 'Marta Soler',
+        email: 'coordinacion@vendguard.internal',
+        role: 'COORDINATOR',
+        phone: ''
+      };
+      store.state.token = 'auth_token_harness';
+      store.state.authType = 'internal';
+    }
 
     const app = Vue.createApp(CoordinatorDashboardView, {
       currentView: 'coordinator',
@@ -1033,12 +1037,14 @@
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     };
 
-    const deadline = Date.now() + 12000;
-    while (Date.now() < deadline) {
-      if (!vm.isLoading && Array.isArray(vm.incidents) && vm.incidents.length === 4) {
-        break;
+    if (!loginOnly) {
+      const deadline = Date.now() + 12000;
+      while (Date.now() < deadline) {
+        if (!vm.isLoading && Array.isArray(vm.incidents) && vm.incidents.length === 4) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 30));
       }
-      await new Promise((resolve) => setTimeout(resolve, 30));
     }
 
     await settle();

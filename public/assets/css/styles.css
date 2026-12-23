@@ -5811,6 +5811,21 @@ input[type="date"].audit-filter-control {
   }
 }
 
+/* M50 · H-50-QA-07: login de Coordinación con campos y botón táctiles (44px) y campos a 16px en móvil. */
+.vg-coord-login .vg-input {
+  min-height: 44px;
+}
+
+.vg-coord-login .vg-coord-login__submit {
+  min-height: 44px;
+}
+
+@media (max-width: 767px) {
+  .vg-coord-login .vg-input {
+    font-size: 16px;
+  }
+}
+
 /* M50 · C6/RF-05.2: fondo blanco técnico en impresión general; las hojas A4 dedicadas no se tocan. */
 @media print {
   body {
