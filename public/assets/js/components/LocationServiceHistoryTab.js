@@ -378,10 +378,10 @@ export const LocationServiceHistoryTab = {
     <section class="vg-sla-history" data-testid="location-service-history-tab">
       <div class="vg-sla-history__header vg-subtab-header">
         <div>
-          <h3 class="vg-sla-history__title vg-subtab-title">
+          <h2 class="vg-sla-history__title vg-subtab-title">
             <VgIcon name="clock" size="md" />
             <span>Histórico de actuaciones y SLA</span>
-          </h3>
+          </h2>
           <p class="vg-sla-history__hint vg-subtab-subtitle">Lectura mensual del servicio técnico en esta sede. Sin costes ni datos internos.</p>
         </div>
         <div class="vg-sla-history__actions vg-subtab-actions">

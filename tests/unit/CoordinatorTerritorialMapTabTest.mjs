@@ -390,6 +390,10 @@ assert('6.11 Plantilla: la acción se oculta si la sede no tiene trabajo sin asi
 assert('6.12 Plantilla: iconos VgIcon, cero emojis y cero hex Docker', tmpl.includes('<VgIcon name="map"') && tmpl.includes('<VgIcon name="refresh-cw"') && tmpl.includes('<VgIcon name="alert-triangle"') && tmpl.includes('<VgIcon name="map-pin"') && !/\p{Extended_Pictographic}/u.test(tmpl) && !/#[0-9a-fA-F]{3,8}\b/.test(tmpl));
 
 // =========================================================================
+assert('6.13 H-50-QA-04: el título del mapa usa <h2> semántico con el aspecto previo de <h5>',
+  tmpl.includes('<h2 class="fw-bold mb-0" style="display: inline-flex; align-items: center; gap: 6px; font-family: inherit; font-size: 0.83em; font-weight: 700; letter-spacing: normal; color: inherit;"><VgIcon name="map" size="md" /> Mapa Territorial de Averías</h2>')
+    && !tmpl.includes('<h5'));
+
 // BLOQUE 7: Zoom, gestos y reencuadre del territorio (RF-MAP-09, RNF-MAP-02)
 // =========================================================================
 console.log('\n--- BLOQUE 7: Zoom, gestos y reencuadre ---');

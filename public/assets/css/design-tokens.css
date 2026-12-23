@@ -1866,6 +1866,15 @@ textarea.form-control {
   color: var(--color-slate);
 }
 
+/* H-50-QA-04: el título pasa a <h1>/<h2> semántico sin cambiar el tamaño previo. */
+.qr-warranty-title {
+  font-size: var(--font-size-heading-lg);
+}
+
+.qr-form-subtitle {
+  font-size: var(--font-size-heading-md);
+}
+
 .qr-active-subtitle {
   font-size: var(--font-size-body-sm);
   color: var(--color-ink-secondary);

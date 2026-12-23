@@ -202,6 +202,12 @@ await vm.reassignAffected(noSuggestion);
 assert('reassignAffected() no llama a la API si no hay sugerencia', assignArgs === null);
 assert('reassignAffected() explica la ausencia de sugerencia', vm.assistedError.includes('No hay un técnico sugerido'));
 
+const absencesTemplateSource = readFileSync(new URL('../../public/assets/js/components/CoordinatorAbsencesTab.js', import.meta.url), 'utf8');
+assert('H-50-QA-04: la cabecera «Gestión de Ausencias y Turnos» usa <h2> semántico',
+  absencesTemplateSource.includes('<h2 style="font-family: var(--font-display); font-size: var(--font-size-title-md); font-weight: 700; color: var(--color-ink); margin: 0;">')
+    && /Gestión de Ausencias y Turnos\s*<\/h2>/.test(absencesTemplateSource)
+    && !absencesTemplateSource.includes('<h3 style="font-family: var(--font-display); font-size: var(--font-size-title-md)'));
+
 api.coordinator.assignTechnician = originalAssign;
 
 console.log('\n======================================================================');

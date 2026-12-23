@@ -811,7 +811,7 @@ export const AdminLocationsTab = {
       <div class="admin-tab-header card mb-4">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
           <div>
-            <h3 class="h5 mb-1 text-primary fw-bold"><VgIcon name="building" /> Gestión y Catálogo de Sedes</h3>
+            <h2 class="h5 mb-1 text-primary fw-bold"><VgIcon name="building" /> Gestión y Catálogo de Sedes</h2>
             <p class="text-muted small mb-0">
               Alta, edición y control de sedes clientes. Cero borrado físico conforme a la Constitución (Art. III.1).
             </p>

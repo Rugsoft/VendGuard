@@ -12,7 +12,7 @@
 - **Naturaleza:** acta de verificación manual sobre la aplicación ensamblada. No sustituye las suites automatizadas del M50 ni la matriz de trazabilidad. Las pruebas automáticas de la rama (`php tests/run_all.php`: 503 suites / 20 865 aserciones; runner Chromium 164/164) se cerraron antes de esta corrida con árbol limpio y no se reejecutaron aquí.
 - **Árbol:** esta corrida **no modificó código**. El envío real de demo creó la incidencia `#INC-2026-S4PK` (con solicitud de reintegro) sobre `VEND-1001` en la base local `vendguard_battery` (ver §5).
 - **Evidencias:** capturas PNG y volcados JSON en `C:\Users\Friki\AppData\Local\Temp\opencode\vg-qa\out` (`phase-a.json` … `phase-j.json`, `d*.png`, `m*.png`). Directorio temporal fuera del repositorio.
-- **Estado:** **H-50-QA-02** y **H-50-QA-03** quedan **Corregidos (2026-12-23)**; ver §7. **H-50-QA-01** (chatbot) queda omitido por indicación. El resto de hallazgos sigue **Abierto**.
+- **Estado:** **H-50-QA-02**, **H-50-QA-03** y **H-50-QA-04** quedan **Corregidos (2026-12-23)**; ver §7. **H-50-QA-01** (chatbot) queda omitido por indicación. El resto de hallazgos sigue **Abierto**.
 
 > Se registran **11 hallazgos agrupados** (3 de prioridad alta, 6 de prioridad media/media-alta y 2 de prioridad baja/mixta). Ninguno impide operar el flujo principal ni pierde datos. Los tres de mayor impacto son: el asistente de chat no carga (webhook externo 404), la bandeja de Triaje de Coordinación muestra «Ubicación no especificada» en todas las filas por un campo ausente en la API, y el modal de detalle de Coordinación no gestiona el foco del teclado.
 
@@ -25,7 +25,7 @@
 | 1 | **H-50-QA-01** | **Alta** | Asistente de chat caído en Técnico y Coordinación (webhook n8n 404 + consola sucia) | Abierto |
 | 2 | **H-50-QA-02** | **Alta** | Coordinación > Triaje muestra «Ubicación no especificada» en todas las filas (API omite `floor_wing`) | **Corregido (2026-12-23)** |
 | 3 | **H-50-QA-03** | **Alta** | Modal «Ver detalle» de Coordinación no mueve, atrapa ni restaura el foco | **Corregido (2026-12-23)** |
-| 4 | **H-50-QA-04** | **Media-alta** | Encabezados ausentes o con saltos de nivel en estados reales (QR, confirmación, login Coordinador, Técnico, Coordinación, Portal) | Abierto |
+| 4 | **H-50-QA-04** | **Media-alta** | Encabezados ausentes o con saltos de nivel en estados reales (QR, confirmación, login Coordinador, Técnico, Coordinación, Portal) | **Corregido (2026-12-23)** |
 | 5 | **H-50-QA-05** | **Media** | Técnico: doble banner de prioridad sanitaria contradictorio | Abierto |
 | 6 | **H-50-QA-06** | **Media** | Técnico desktop: filtros de ruta recortados sin indicador de desplazamiento | Abierto |
 | 7 | **H-50-QA-07** | **Media** | Login de Coordinador móvil incumple `16px` / `44px` en campos y botón | Abierto |
@@ -81,7 +81,7 @@
 - **Impacto:** usuarios de teclado y lectores de pantalla pueden activar controles del fondo con el modal abierto; incumple el patrón de diálogo modal y `EARS-05.3` (foco visible/operable).
 - **Evidencia:** `phase-f.json` (`modalA11y.modalInfo`, `modalA11y.tabs`, `modalA11y.afterEsc`); `phase-d.json` (`coordDetailModal`). Captura `d32-coord-detail-modal.png`.
 
-### H-50-QA-04 · Media-alta · Abierto · Encabezados ausentes o con saltos de nivel en estados reales
+### H-50-QA-04 · Media-alta · Corregido (2026-12-23) · Encabezados ausentes o con saltos de nivel en estados reales
 
 - **Superficie y detalle:**
   1. **QR `ACTIVE_INCIDENT`** (`?qr=VEND-0101&site=SEDE-BCN-01`) y **QR `UNDER_WARRANTY`** (`?qr=VEND-0301&site=SEDE-BCN-01`): sin `<h1>`; el primer encabezado es `<h3>` («Esta máquina ya tiene un aviso abierto» / «Máquina reparada recientemente») → salto `0→3`, en escritorio y móvil. En cambio `CAN_REPORT` sí tiene `<h1>Notificar Avería o Incidencia</h1>`. Referencias: `public/assets/js/views/QrReportView.js` ~794 (`h3.qr-active-title`) y ~911 (`h3.qr-warranty-title`), ~831 (`h4`).
@@ -199,6 +199,7 @@
 |---|---|---|
 | **H-50-QA-02** | `PdoIncidentRepository::findAll` selecciona `m.floor_wing AS machine_floor_wing` y `Incident::toArray()` publica `floor_wing`, que es el campo que consume la columna «Sede» de Triaje. | `CoordinatorIncidentsEndpointTest` 3.4, 3.10 y 6.4 (router y HTTP real: `floor_wing` coincide con la máquina). |
 | **H-50-QA-03** | `CoordinatorIncidentDetailModal` guarda el disparador, mueve el foco al diálogo al abrir (`ref="incidentDetailModal"`), atrapa `Tab`/`Shift+Tab` dentro del modal y restaura el foco al cerrar o desmontar. | `CoordinatorIncidentDetailModalTest.mjs` Grupo 24 (204/204); `CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` (379/379 en 4 viewports: foco inicial, trampa de Tab y retorno al disparador). |
+| **H-50-QA-04** | Encabezados semánticos sin saltos: QR `h1.qr-active-title`, `h1.qr-warranty-title`, `h2#refund-receipt-title` y `h2.qr-form-subtitle` (con `.qr-warranty-title`/`.qr-form-subtitle` en `design-tokens.css` para conservar tamaños); login de Coordinador en `h1`; Mapa Territorial, Administración y Ausencias en `h2` conservando su estilo; Técnico con `h2` de máquina, `h3` de guía y `h4` de secciones en `TroubleshootingGuideAccordion` (más estados vacíos en `h2`); Portal de Sede con `h2` en «Histórico de actuaciones y SLA». | `QrReportViewTest.mjs` 7.29; `CoordinatorLoginShellGuardTest.mjs` 1.18; `TechnicianRouteViewTest.mjs` 23.18; `CoordinatorTerritorialMapTabTest.mjs` 6.13; `AdminLocationsTabTest.mjs` 7.16; `CoordinatorAbsencesTabTest.mjs`; `site_service_history_tab.test.mjs` 6.12; runners Chromium M49 (549/549), M44 (399/399), M46 (339/339) y M47 (381/381). |
 
 **Verificación ejecutada (2026-12-23)**
 
@@ -207,3 +208,11 @@
 - `node --test tests/unit/CoordinatorIncidentDetailModalTest.mjs` → 204/204 aserciones.
 - `node --test tests/unit/QrReportViewTest.mjs tests/unit/QrInactiveMachineNoticeTest.mjs` → verde (los cuatro puntos de M49 mencionados siguen cubiertos: `tel:` de `NOT_FOUND`, separación de filas, ficha de máquina inactiva y chevron de contacto).
 - App real en Chromium (360×800): Triaje con 24 filas, `0` textos «Ubicación no especificada» y `INC-MAPA-08` mostrando «Planta 0 - Accés Visitants»; el modal mueve el foco al diálogo, `Tab`/`Shift+Tab` no escapan y al cerrar el foco vuelve a «Ver detalle». También comprobados `tel:600111222` en `NOT_FOUND`, filas de detalle con 12 px de separación, chevron del desplegable de contacto y máquina inactiva con código y modelo en filas distintas.
+
+**H-50-QA-04 · verificación (2026-12-23)**
+
+- Pruebas unitarias en verde: `QrReportViewTest.mjs` 81 aserciones (incluye 7.29); `CoordinatorLoginShellGuardTest.mjs` 19/19 (1.18); `TechnicianRouteViewTest.mjs` 204/204 (23.18); `CoordinatorTerritorialMapTabTest.mjs` 125; `AdminLocationsTabTest.mjs` 102; `CoordinatorAbsencesTabTest.mjs` 34; `site_service_history_tab.test.mjs` 39 (6.12).
+- Runners Chromium reales en 4 viewports: M49 Vistas Públicas **549/549** (avería activa con formulario, garantía y confirmación con resguardo sin saltos); M44 Coordinación **399/399** (Mapa, Administración y Ausencias); M46 Portal de Sede **339/339** (Histórico); M47 Técnico **381/381** (guía de máquina con `?guides=1`: `h1 → h2` máquina → `h3` guía → `h4` secciones).
+- App real en Chromium (360×800): login de Coordinador con único `h1` «Panel de Coordinación» (22 px) sin saltos; Coordinación con `h1` de pestaña → `h2` en Mapa Territorial (13,28 px, peso 700), Administración (18 px) y Ausencias (16 px); Técnico con `h1` → `h2` «¡Ruta al día!»; Portal de Sede con `h1` del centro → `h2` «Histórico de actuaciones y SLA» (20 px); QR real `?qr=VEND-0101&site=SEDE-BCN-01` con `h1` (18 px) → `h2` «Añadir detalles sobre la avería:» (18 px) al abrir el formulario. La variante con incidencias y guías del Técnico se certificó en el arnés M47 porque la BD local quedó reseteada sin paradas tras las suites de integración.
+- Huellas protegidas actualizadas: `UnitEconomicsBiConstitutionalTest` (QrReportView y CoordinatorDashboardView), `RestockingBiConstitutionalTest` (CoordinatorDashboardView), `SiteServiceHistoryConstitutionalTest` (QrReportView) y `RestockRoutePlannerConstitutionalTest` (CoordinatorTerritorialMapTab).
+- Auditoría transversal final M50 (`EstudioCalidoFinalAuditBrowserRunner.mjs`, 7 superficies × 2 viewports) sin regresiones: **164/164**.

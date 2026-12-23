@@ -1334,10 +1334,11 @@ details.vg-guide-accordion__disclosure:not([open]) .vg-guide-accordion__body {
   border-radius: var(--radius-interactive);
 }
 
-.vg-guide-accordion__codes h5,
-.vg-guide-accordion__parts h5,
-.vg-guide-accordion__cause h5 {
+.vg-guide-accordion__codes h4,
+.vg-guide-accordion__parts h4,
+.vg-guide-accordion__cause h4 {
   margin: 0;
+  font-family: var(--font-body);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;

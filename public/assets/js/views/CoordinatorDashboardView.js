@@ -2312,9 +2312,9 @@ export const CoordinatorDashboardView = {
           >
             V
           </div>
-          <h2 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 22px; font-weight: 700; color: var(--color-ink); margin: 0;">
+          <h1 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 22px; font-weight: 700; color: var(--color-ink); margin: 0;">
             Panel de Coordinación
-          </h2>
+          </h1>
           <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted); margin-top: 6px;">
             Identifícate con tus credenciales de operador para supervisar el parque de vending.
           </p>

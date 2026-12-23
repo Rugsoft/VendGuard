@@ -833,6 +833,29 @@ async function assertNoJsErrors(surface, viewport, label) {
   );
 }
 
+async function measureHeadingHierarchy(surface) {
+  return surface.evaluate(`(() => {
+    const clean = (value) => (value || '').replace(/\\s+/g, ' ').trim();
+    const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter((heading) => {
+      const style = getComputedStyle(heading);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+      if (Number(style.opacity) === 0) return false;
+      if (heading.getClientRects().length === 0) return false;
+      if (heading.closest('[aria-hidden="true"]') !== null) return false;
+      return true;
+    });
+    const entries = headings.map((heading) => ({ level: Number(heading.tagName.slice(1)), text: clean(heading.textContent).slice(0, 80) }));
+    const skipped = [];
+    let previous = 0;
+    for (const entry of entries) {
+      if (previous === 0 && entry.level !== 1) skipped.push({ from: 0, to: entry.level, text: entry.text.slice(0, 40) });
+      else if (previous !== 0 && entry.level > previous + 1) skipped.push({ from: previous, to: entry.level, text: entry.text.slice(0, 40) });
+      previous = entry.level;
+    }
+    return { h1Count: entries.filter((entry) => entry.level === 1).length, entries, skipped };
+  })()`);
+}
+
 async function clearHarnessOfflineQueue(surface) {
   try {
     return await surface.evaluate(`(async () => {
@@ -1667,6 +1690,43 @@ async function runDeepLinkSurface(viewport) {
   }
 }
 
+async function runGuideHeadingCheck(viewport) {
+  const surface = await openSurface(viewport, '/harness.html?tech=1&guides=1');
+  try {
+    await fillTechnicianLogin(surface);
+    const ready = await waitForCondition(
+      surface,
+      `document.querySelector('details.vg-guide-accordion__disclosure .vg-guide-accordion__title') !== null`,
+      12000
+    );
+    assert(`${viewport.id} · H-50-QA-04 técnico: guía de máquina montada`, ready);
+    if (!ready) {
+      await assertNoJsErrors(surface, viewport, 'Técnico con guía');
+      return;
+    }
+    await surface.evaluate(`(() => {
+      const details = document.querySelector('details.vg-guide-accordion__disclosure');
+      if (details) details.open = true;
+    })()`);
+    await sleep(150);
+    const hierarchy = await measureHeadingHierarchy(surface);
+    assert(
+      `${viewport.id} · H-50-QA-04 técnico: <h1> → <h2> máquina → <h3> guía → <h4> secciones sin saltos`,
+      hierarchy.h1Count >= 1
+        && hierarchy.skipped.length === 0
+        && hierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Sanden Vendo G-Drink'))
+        && hierarchy.entries.some((entry) => entry.level === 3 && entry.text.includes('Guía rápida: atasco en carril'))
+        && hierarchy.entries.some((entry) => entry.level === 4 && entry.text.includes('Códigos de display')),
+      formatDetails(hierarchy)
+    );
+    await assertSurfaceClean(surface, viewport, 'Técnico con guía');
+    await assertNoJsErrors(surface, viewport, 'Técnico con guía');
+  } finally {
+    await clearHarnessOfflineQueue(surface);
+    await surface.close();
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // 8. Ejecutar la matriz de viewports
 // ─────────────────────────────────────────────────────────────────────────
@@ -1684,6 +1744,7 @@ try {
       await mainSurface.close();
     }
 
+    await runGuideHeadingCheck(viewport);
     await runSnapshotAgeSurface(viewport, 300, 'stale');
     await runSnapshotAgeSurface(viewport, 780, 'expired');
     await runDeepLinkSurface(viewport);

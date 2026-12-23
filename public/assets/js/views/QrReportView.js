@@ -631,7 +631,7 @@ export const QrReportView = {
           </p>
 
           <section v-if="submittedTicket?.refund" class="vg-public-card qr-refund-receipt-card" data-testid="refund-receipt-card" aria-labelledby="refund-receipt-title">
-            <h3 id="refund-receipt-title" class="qr-card-title">Resguardo de tu solicitud de devolución</h3>
+            <h2 id="refund-receipt-title" class="qr-card-title">Resguardo de tu solicitud de devolución</h2>
             <p class="qr-confirmation-message">Importe solicitado: <strong style="font-variant-numeric: tabular-nums;">{{ formattedRefundAmount }}</strong></p>
 
             <div v-if="submittedTicket.refund.pickup_pin" class="qr-refund-pin" data-testid="refund-pickup-pin">
@@ -791,7 +791,7 @@ export const QrReportView = {
               <span style="margin-left: 4px;">Avería en curso de atención</span>
             </div>
 
-            <h3 class="qr-active-title">Esta máquina ya tiene un aviso abierto</h3>
+            <h1 class="qr-active-title">Esta máquina ya tiene un aviso abierto</h1>
             <p class="qr-active-subtitle">
               Nuestro equipo técnico ya está al corriente de la avería. Los técnicos tienen asignado este equipo para su reparación.
             </p>
@@ -828,7 +828,7 @@ export const QrReportView = {
               </div>
 
               <form v-else @submit.prevent="submitAdditionalComment" class="qr-comment-form" data-testid="additional-comment-form">
-                <h4 class="qr-form-subtitle">Añadir detalles sobre la avería:</h4>
+                <h2 class="qr-form-subtitle">Añadir detalles sobre la avería:</h2>
                 <div>
                   <label class="vg-label" for="additional-comment-text">Descripción de la observación <span aria-hidden="true">*</span></label>
                   <textarea
@@ -908,7 +908,7 @@ export const QrReportView = {
               <VgIcon name="shield-check" size="sm" />
               <span style="margin-left: 4px;">Garantía de Reparación</span>
             </div>
-            <h3 class="qr-warranty-title">Máquina reparada recientemente</h3>
+            <h1 class="qr-warranty-title">Máquina reparada recientemente</h1>
             <p class="qr-warranty-desc">
               Esta máquina fue reparada el <span style="white-space: nowrap; font-variant-numeric: tabular-nums;">{{ resolvedIncident?.resolved_at }}</span>. Si la avería ha vuelto a reproducirse, puedes solicitar la reapertura inmediata.
             </p>

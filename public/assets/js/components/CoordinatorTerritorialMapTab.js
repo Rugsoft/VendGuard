@@ -645,7 +645,7 @@ export const CoordinatorTerritorialMapTab = {
   template: `
   <div class="territorial-map-tab">
     <div class="d-flex justify-content-between align-items-center mb-2">
-      <h5 class="fw-bold mb-0" style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="map" size="md" /> Mapa Territorial de Averías</h5>
+      <h2 class="fw-bold mb-0" style="display: inline-flex; align-items: center; gap: 6px; font-family: inherit; font-size: 0.83em; font-weight: 700; letter-spacing: normal; color: inherit;"><VgIcon name="map" size="md" /> Mapa Territorial de Averías</h2>
       <button type="button" class="vg-btn vg-btn-sm vg-btn-primary-outline" data-testid="btn-refresh-territorial" @click="loadTerritorialData()" :disabled="isLoading">
         <span v-if="isLoading" class="spinner-border spinner-border-sm me-1" role="status"></span>
         <VgIcon name="refresh-cw" size="sm" /> Actualizar

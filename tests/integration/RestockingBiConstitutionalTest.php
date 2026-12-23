@@ -60,7 +60,7 @@ const RBI05_AUDIT_ACTION = 'EXPORT_RESTOCKING_BI_CSV';
 /** Huellas normalizadas (LF) de los ficheros que el Art. VI declara intactos. */
 const RBI05_PROTECTED_FILES = [
     'public/assets/js/components/ExecutiveReportModal.js' => '9728e2eb2bb7cc28bf887a52ce6fc46c569b701d03cb5f5d3683696a50aa284b',
-    'public/assets/js/views/CoordinatorDashboardView.js' => '85838f007f1ed3083a90e192a6b8550852f7dad97f6ab072629d4932f1b91325',
+    'public/assets/js/views/CoordinatorDashboardView.js' => '8c8837b6798c367bde2d278369e62b2a520eb4812c5c0f2337dadec19b470cb1',
     'public/assets/js/components/CoordinatorPlanogramTab.js' => '241aae7bfe52bfb97cdf55670e55e8a5623e2e8d8db58736a7a14c610ca7ae14',
 ];
 

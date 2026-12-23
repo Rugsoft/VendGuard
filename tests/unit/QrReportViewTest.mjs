@@ -30,9 +30,12 @@ globalThis.window = {
   }
 };
 
+import { readFileSync } from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { QrReportView, INCIDENT_CATEGORIES } from '../../public/assets/js/views/QrReportView.js';
 import { App } from '../../public/assets/js/app.js';
+
+const designTokensSource = readFileSync(new URL('../../public/assets/css/design-tokens.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 let assertions = 0;
 let failures = 0;
@@ -873,6 +876,18 @@ async function runTests() {
     QrReportView.template.includes('<h1 class="qr-card-title">Notificar Avería o Incidencia</h1>') &&
     !QrReportView.template.includes('Máquina no identificada</h2>') &&
     QrReportView.template.includes('<main class="vg-public-main">'));
+
+  assert('7.29 H-50-QA-04: avería activa, garantía, formulario y resguardo usan jerarquía h1 → h2 sin saltos',
+    QrReportView.template.includes('<h1 class="qr-active-title">Esta máquina ya tiene un aviso abierto</h1>') &&
+    QrReportView.template.includes('<h1 class="qr-warranty-title">Máquina reparada recientemente</h1>') &&
+    QrReportView.template.includes('<h2 id="refund-receipt-title" class="qr-card-title">Resguardo de tu solicitud de devolución</h2>') &&
+    QrReportView.template.includes('<h2 class="qr-form-subtitle">Añadir detalles sobre la avería:</h2>') &&
+    !QrReportView.template.includes('<h3 class="qr-active-title">') &&
+    !QrReportView.template.includes('<h3 class="qr-warranty-title">') &&
+    !QrReportView.template.includes('<h3 id="refund-receipt-title"') &&
+    !QrReportView.template.includes('<h4 class="qr-form-subtitle">') &&
+    designTokensSource.includes('.qr-warranty-title {\n  font-size: var(--font-size-heading-lg);') &&
+    designTokensSource.includes('.qr-form-subtitle {\n  font-size: var(--font-size-heading-md);'));
 
   // =====================================================================
   // Resumen Final

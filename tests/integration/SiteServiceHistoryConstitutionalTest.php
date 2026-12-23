@@ -52,7 +52,7 @@ const SHV05_PROTECTED_FILES = [
     'src/Presentation/Controller/CoordinatorController.php' => 'db2c54fff15c5893c3b9c9748ff3af1cff759f5b4ea1bd9d7446e3f0fce2b90a',
     'src/Presentation/Controller/TechnicianController.php' => '3cb7415b34cf41e5db4f2b7965d85f6a199d75a236d0c5b7c5b1f4d239299220',
     'src/Presentation/Controller/RestockerRouteController.php' => '2ed309214ba0ca50ee8c0d9412e01dabdf21be5ee501f365a0f0e70948ddeaa6',
-    'public/assets/js/views/QrReportView.js' => 'f0b680a3db7a0ac4922be8f53e9887ea254b069b0c195d6e08349d76c0006813',
+    'public/assets/js/views/QrReportView.js' => '2417d3752ffd2a25251453f16f5e2524cc958ed0620ce69c80537db682768748',
 ];
 
 const SHV05_MODULE_SOURCES = [

@@ -760,6 +760,29 @@ async function measureElement(surface, selector) {
   })()`);
 }
 
+async function measureHeadingHierarchy(surface) {
+  return surface.evaluate(`(() => {
+    const clean = (value) => (value || '').replace(/\\s+/g, ' ').trim();
+    const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter((heading) => {
+      const style = getComputedStyle(heading);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+      if (Number(style.opacity) === 0) return false;
+      if (heading.getClientRects().length === 0) return false;
+      if (heading.closest('[aria-hidden="true"]') !== null) return false;
+      return true;
+    });
+    const entries = headings.map((heading) => ({ level: Number(heading.tagName.slice(1)), text: clean(heading.textContent).slice(0, 80) }));
+    const skipped = [];
+    let previous = 0;
+    for (const entry of entries) {
+      if (previous === 0 && entry.level !== 1) skipped.push({ from: 0, to: entry.level, text: entry.text.slice(0, 40) });
+      else if (previous !== 0 && entry.level > previous + 1) skipped.push({ from: previous, to: entry.level, text: entry.text.slice(0, 40) });
+      previous = entry.level;
+    }
+    return { h1Count: entries.filter((entry) => entry.level === 1).length, entries, skipped };
+  })()`);
+}
+
 async function countSelector(surface, selector) {
   return surface.evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
 }
@@ -1351,6 +1374,16 @@ async function runCanReportViewport(viewport) {
       formatDetails(confirmation)
     );
 
+    const confirmationHierarchy = await measureHeadingHierarchy(surface);
+    assert(
+      `${viewport.id} · H-50-QA-04 confirmación con resguardo: <h1> → <h2> sin saltos`,
+      confirmationHierarchy.h1Count >= 1
+        && confirmationHierarchy.skipped.length === 0
+        && confirmationHierarchy.entries.some((entry) => entry.level === 1 && entry.text.includes('¡Aviso Registrado con Éxito!'))
+        && confirmationHierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Resguardo de tu solicitud de devolución')),
+      formatDetails(confirmationHierarchy)
+    );
+
     await assertPinCopyFeedback(surface, viewport, '[data-testid="copy-pickup-pin-btn"]', '[data-testid="pin-copy-feedback"]', 'Confirmación QR');
 
     const confirmTargets = await measureTargets(surface, [
@@ -1638,6 +1671,15 @@ async function runAuxStatesViewport(viewport) {
         ]);
         assertTargets(`${viewport.id} · RNF-03 observación adicional: botones táctiles ≥ 44 px`, formTargets, 44, 44);
         await assertSurfaceClean(surface, viewport, 'avería activa con formulario');
+        const activeHierarchy = await measureHeadingHierarchy(surface);
+        assert(
+          `${viewport.id} · H-50-QA-04 avería activa con formulario: <h1> → <h2> sin saltos`,
+          activeHierarchy.h1Count >= 1
+            && activeHierarchy.skipped.length === 0
+            && activeHierarchy.entries.some((entry) => entry.level === 1 && entry.text.includes('Esta máquina ya tiene un aviso abierto'))
+            && activeHierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Añadir detalles sobre la avería')),
+          formatDetails(activeHierarchy)
+        );
       }
       await assertNoJsErrors(surface, viewport, 'avería activa');
     } finally {
@@ -1672,6 +1714,14 @@ async function runAuxStatesViewport(viewport) {
         formatDetails({ panel, action })
       );
       await assertSurfaceClean(surface, viewport, 'garantía 48 h');
+      const warrantyHierarchy = await measureHeadingHierarchy(surface);
+      assert(
+        `${viewport.id} · H-50-QA-04 garantía 48 h: <h1> y jerarquía sin saltos`,
+        warrantyHierarchy.h1Count >= 1
+          && warrantyHierarchy.skipped.length === 0
+          && warrantyHierarchy.entries.some((entry) => entry.level === 1 && entry.text.includes('Máquina reparada recientemente')),
+        formatDetails(warrantyHierarchy)
+      );
       await assertNoJsErrors(surface, viewport, 'garantía 48 h');
     } finally {
       await surface.close();

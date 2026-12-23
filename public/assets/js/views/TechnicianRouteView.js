@@ -4905,9 +4905,9 @@ export const TechnicianRouteView = {
             style="background-color: var(--color-surface-card); border: 1px dashed var(--color-hairline); border-radius: var(--radius-card); padding: 36px 16px; text-align: center;"
           >
             <template v-if="routeMetrics.total > 0">
-              <h3 style="font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--color-slate); margin: 0 0 6px 0;">
+              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--color-slate); margin: 0 0 6px 0;">
                 Sin averías con este filtro
-              </h3>
+              </h2>
               <p style="font-size: 13px; color: var(--color-ink-muted); margin: 0 0 12px 0;">
                 Puedes volver a todas las paradas de tu ruta.
               </p>
@@ -4915,9 +4915,9 @@ export const TechnicianRouteView = {
             </template>
             <template v-else>
               <div style="margin-bottom: 8px; color: var(--color-ink-muted);"><VgIcon name="check-circle" size="lg" /></div>
-              <h3 style="font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--color-slate); margin: 0 0 6px 0;">
+              <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--color-slate); margin: 0 0 6px 0;">
                 ¡Ruta al día!
-              </h3>
+              </h2>
               <p style="font-size: 13px; color: var(--color-ink-muted); margin: 0;">
                 No tienes averías asignadas. Pulsa refrescar para revisar nuevas asignaciones de coordinación.
               </p>

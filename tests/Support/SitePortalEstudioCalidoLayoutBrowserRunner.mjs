@@ -696,6 +696,29 @@ async function measureEmoji(surface) {
   })()`);
 }
 
+async function measureHeadingHierarchy(surface) {
+  return surface.evaluate(`(() => {
+    const clean = (value) => (value || '').replace(/\\s+/g, ' ').trim();
+    const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter((heading) => {
+      const style = getComputedStyle(heading);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+      if (Number(style.opacity) === 0) return false;
+      if (heading.getClientRects().length === 0) return false;
+      if (heading.closest('[aria-hidden="true"]') !== null) return false;
+      return true;
+    });
+    const entries = headings.map((heading) => ({ level: Number(heading.tagName.slice(1)), text: clean(heading.textContent).slice(0, 80) }));
+    const skipped = [];
+    let previous = 0;
+    for (const entry of entries) {
+      if (previous === 0 && entry.level !== 1) skipped.push({ from: 0, to: entry.level, text: entry.text.slice(0, 40) });
+      else if (previous !== 0 && entry.level > previous + 1) skipped.push({ from: previous, to: entry.level, text: entry.text.slice(0, 40) });
+      previous = entry.level;
+    }
+    return { h1Count: entries.filter((entry) => entry.level === 1).length, entries, skipped };
+  })()`);
+}
+
 async function assertSurfaceClean(surface, viewport, label) {
   const metrics = await measureDocument(surface);
   const noOverflow = metrics.documentScrollWidth <= metrics.clientWidth + 1
@@ -1673,6 +1696,15 @@ async function runViewport(surface, viewport) {
     historyTabClicked && historyLoaded && historyState.kpis >= 4
       && historyState.rows >= 1 && historyState.hasTicket && historyState.monthSelect && historyState.reportButton,
     formatDetails(historyState)
+  );
+  const historyHierarchy = await measureHeadingHierarchy(surface);
+  assert(
+    `${viewport.id} · H-50-QA-04 Histórico: <h1> → <h2> «Histórico de actuaciones y SLA» sin saltos`,
+    historyLoaded === true
+      && historyHierarchy.h1Count >= 1
+      && historyHierarchy.skipped.length === 0
+      && historyHierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Histórico de actuaciones y SLA')),
+    formatDetails(historyHierarchy)
   );
   await assertSurfaceClean(surface, viewport, 'Pestaña Histórico');
 

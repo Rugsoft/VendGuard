@@ -317,9 +317,9 @@ export const CoordinatorAbsencesTab = {
       <!-- Encabezado y acciones -->
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
         <div>
-          <h3 style="font-family: var(--font-display); font-size: var(--font-size-title-md); font-weight: 700; color: var(--color-ink); margin: 0;">
+          <h2 style="font-family: var(--font-display); font-size: var(--font-size-title-md); font-weight: 700; color: var(--color-ink); margin: 0;">
             Gestión de Ausencias y Turnos
-          </h3>
+          </h2>
           <p style="font-size: var(--font-size-body-sm); color: var(--color-ink-muted); margin: 4px 0 0 0;">
             Planificación de bajas médicas, vacaciones y permisos con promoción automática del suplente en el recomendador.
           </p>

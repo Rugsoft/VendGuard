@@ -27,6 +27,20 @@
     const params = new URLSearchParams(window.location.search);
     const snapshotAgeMinutes = Number(params.get('snapshot_age_minutes') || 0);
     const routeDelayMs = Number(params.get('route_delay_ms') || 0);
+    const guidesEnabled = params.get('guides') === '1';
+    const troubleshootingGuideFixture = {
+      id: 901,
+      machine_model_key: 'sanden vendo g-drink',
+      machine_model: 'Sanden Vendo G-Drink',
+      title: 'Guía rápida: atasco en carril',
+      breakdown_type: 'PRODUCT_JAM',
+      is_active: true,
+      sanitary_cold_warning: false,
+      error_codes: [{ code: 'E-04', meaning: 'Atasco en carril' }],
+      steps: [{ step_order: 1, title: 'Abrir la puerta', instruction: 'Revisa el carril y retira el producto atascado.' }],
+      recommended_spare_parts: [],
+      suggested_root_cause: null
+    };
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     try {
@@ -315,7 +329,7 @@
         preventive_orders: preventiveOrders,
         root_cause_taxonomy: rootCauses,
         preventive_checklists_by_order: {},
-        troubleshooting_guides: [],
+        troubleshooting_guides: guidesEnabled ? [troubleshootingGuideFixture] : [],
         spare_parts_catalog_by_machine: {},
         van_stock: vanStock
       };
@@ -386,7 +400,7 @@
       }
 
       if (parsed.pathname === '/api/troubleshooting-guides/by-model') {
-        return jsonResponse({ success: true, data: { guides: [] } });
+        return jsonResponse({ success: true, data: { guides: guidesEnabled ? [troubleshootingGuideFixture] : [], sanitary_cold_warning_for_machine: false } });
       }
 
       if (parsed.pathname === '/api/technician/preventive/route') {

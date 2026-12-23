@@ -594,6 +594,10 @@ assert('7.15 La tabla de sedes muestra nombre, dirección y contacto completos s
     && adminLocationsStyles.includes('.vg-admin-locations-table__text')
     && adminLocationsStyles.includes('overflow-wrap: anywhere;'));
 
+assert('7.16 H-50-QA-04: la cabecera «Gestión y Catálogo de Sedes» usa <h2> y conserva las clases visuales .h5',
+  tmpl.includes('<h2 class="h5 mb-1 text-primary fw-bold"><VgIcon name="building" /> Gestión y Catálogo de Sedes</h2>')
+    && !tmpl.includes('<h3 class="h5 mb-1 text-primary fw-bold"><VgIcon name="building" /> Gestión y Catálogo de Sedes</h3>'));
+
 // =========================================================================
 // RESUMEN FINAL
 // =========================================================================

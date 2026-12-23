@@ -77,6 +77,29 @@ function formatDetails(value) {
   return JSON.stringify(value);
 }
 
+async function measureHeadingHierarchy(surface) {
+  return surface.evaluate(`(() => {
+    const clean = (value) => (value || '').replace(/\\s+/g, ' ').trim();
+    const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter((heading) => {
+      const style = getComputedStyle(heading);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+      if (Number(style.opacity) === 0) return false;
+      if (heading.getClientRects().length === 0) return false;
+      if (heading.closest('[aria-hidden="true"]') !== null) return false;
+      return true;
+    });
+    const entries = headings.map((heading) => ({ level: Number(heading.tagName.slice(1)), text: clean(heading.textContent).slice(0, 80) }));
+    const skipped = [];
+    let previous = 0;
+    for (const entry of entries) {
+      if (previous === 0 && entry.level !== 1) skipped.push({ from: 0, to: entry.level, text: entry.text.slice(0, 40) });
+      else if (previous !== 0 && entry.level > previous + 1) skipped.push({ from: previous, to: entry.level, text: entry.text.slice(0, 40) });
+      previous = entry.level;
+    }
+    return { h1Count: entries.filter((entry) => entry.level === 1).length, entries, skipped };
+  })()`);
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // 1. Navegador instalado y Node con WebSocket global
 // ─────────────────────────────────────────────────────────────────────────
@@ -1866,6 +1889,16 @@ async function runMapChecks(surface, viewport) {
     formatDetails(state)
   );
   await assertSurfaceClean(surface, viewport, 'Mapa Territorial');
+  const mapHierarchy = await measureHeadingHierarchy(surface);
+  assert(
+    `Mapa · ${viewport.id} H-50-QA-04 <h1> → <h2> «Mapa Territorial de Averías» sin saltos`,
+    selected === true && ready === true
+      && mapHierarchy.h1Count >= 1
+      && mapHierarchy.skipped.length === 0
+      && mapHierarchy.entries.some((entry) => entry.level === 1 && entry.text.includes('Mapa Territorial'))
+      && mapHierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Mapa Territorial de Averías')),
+    formatDetails(mapHierarchy)
+  );
 }
 
 async function runSparePartsChecks(surface, viewport) {
@@ -2022,6 +2055,17 @@ async function runAuditChecks(surface, viewport) {
 async function runAdminChecks(surface, viewport) {
   const selected = await selectSidebarTab(surface, viewport, 'admin', 'tab-admin');
   const panelReady = await waitForCondition(surface, `document.querySelector('[data-testid="admin-panel-container"]') !== null`);
+  const adminHeadingReady = await waitForCondition(surface, `document.querySelector('.vg-admin-management-container h2') !== null`, 6000);
+  const adminHierarchy = await measureHeadingHierarchy(surface);
+  assert(
+    `Admin · ${viewport.id} H-50-QA-04 <h1> → <h2> «Gestión y Catálogo de Sedes» sin saltos`,
+    selected === true && panelReady === true && adminHeadingReady === true
+      && adminHierarchy.h1Count >= 1
+      && adminHierarchy.skipped.length === 0
+      && adminHierarchy.entries.some((entry) => entry.level === 1 && entry.text.includes('Administración'))
+      && adminHierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Gestión y Catálogo de Sedes')),
+    formatDetails(adminHierarchy)
+  );
   const machinesClicked = await clickSelector(surface, '[data-testid="subtab-machines"]');
   const machinesReady = await waitForCondition(surface, `(() => {
     const table = document.querySelector('.admin-machines-table');
@@ -2166,6 +2210,22 @@ async function runAdminChecks(surface, viewport) {
     formatDetails(usersState)
   );
   await assertSurfaceClean(surface, viewport, 'Administración');
+}
+
+async function runAbsencesChecks(surface, viewport) {
+  const selected = await selectSidebarTab(surface, viewport, 'absences', 'tab-absences');
+  const ready = await waitForCondition(surface, `document.querySelector('.vg-coordinator-absences-tab h2') !== null`, 6000);
+  const hierarchy = await measureHeadingHierarchy(surface);
+  assert(
+    `Ausencias · ${viewport.id} H-50-QA-04 <h1> → <h2> «Gestión de Ausencias y Turnos» sin saltos`,
+    selected === true && ready === true
+      && hierarchy.h1Count >= 1
+      && hierarchy.skipped.length === 0
+      && hierarchy.entries.some((entry) => entry.level === 1 && entry.text.includes('Ausencias'))
+      && hierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Gestión de Ausencias y Turnos')),
+    formatDetails(hierarchy)
+  );
+  await assertSurfaceClean(surface, viewport, 'Ausencias');
 }
 
 async function runPlanogramChecks(surface, viewport) {
@@ -2749,6 +2809,7 @@ async function runViewport(cdp, viewport) {
     await runSparePartsCatalogChecks(surface, viewport);
     await runAuditChecks(surface, viewport);
     await runAdminChecks(surface, viewport);
+    await runAbsencesChecks(surface, viewport);
     await runPlanogramChecks(surface, viewport);
     await runProductLoadingChecks(surface, viewport);
     await runPreventiveChecks(surface, viewport);

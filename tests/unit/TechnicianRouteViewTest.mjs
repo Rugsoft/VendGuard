@@ -2327,6 +2327,25 @@ console.log('\n--- Group 23: M47 shell móvil, En curso ahora, sheets y guardas 
       && /<h1 style="display: flex; align-items: baseline; gap: 6px; min-width: 0; margin: 0; font-weight: 700; font-size: 14px; color: var\(--color-slate\); line-height: 1.2;">/.test(routeTemplate)
       && routeTemplate.includes('data-testid="technician-route-name"')
       && routeTemplate.includes('data-testid="technician-route-status"'));
+
+  const guideAccordionSource = readFileSync(
+    new URL('../../public/assets/js/components/TroubleshootingGuideAccordion.js', import.meta.url),
+    'utf8'
+  );
+  assert('23.18 H-50-QA-04: el técnico usa h1 → h2 (máquina) → h3 (guía) → h4 (secciones) sin saltos',
+    /<h2 style="font-family: var\(--font-display\); font-size: 16px; font-weight: 700; color: var\(--color-slate\); margin: 0 0 6px 0;">\s*Sin averías con este filtro\s*<\/h2>/.test(routeTemplate)
+      && /<h2 style="font-family: var\(--font-display\); font-size: 16px; font-weight: 700; color: var\(--color-slate\); margin: 0 0 6px 0;">\s*¡Ruta al día!\s*<\/h2>/.test(routeTemplate)
+      && guideAccordionSource.includes('<h2 class="vg-guide-accordion__title">')
+      && guideAccordionSource.includes('<h3 class="vg-guide-accordion__guide-title">')
+      && guideAccordionSource.includes('<h4>Códigos de display</h4>')
+      && guideAccordionSource.includes('<h4>Repuestos recomendados</h4>')
+      && guideAccordionSource.includes('<h4>Causa raíz sugerida</h4>')
+      && !guideAccordionSource.includes('<h3 class="vg-guide-accordion__title">')
+      && !guideAccordionSource.includes('<h4 class="vg-guide-accordion__guide-title">')
+      && !guideAccordionSource.includes('<h5>')
+      && stylesSource.includes('.vg-guide-accordion__codes h4,')
+      && stylesSource.includes('.vg-guide-accordion__parts h4,')
+      && stylesSource.includes('.vg-guide-accordion__cause h4 {'));
 }
 
 // ---------------------------------------------------------------------

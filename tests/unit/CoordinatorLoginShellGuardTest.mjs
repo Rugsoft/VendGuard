@@ -308,6 +308,12 @@ assert(
     && ordersSrc.includes('placeholder="Buscar código, modelo o sede..."')
 );
 
+assert(
+  '1.18 El login de Coordinación usa <h1> visible para «Panel de Coordinación» (H-50-QA-04)',
+  /<h1 style="font-family: var\(--font-display, 'DM Sans', sans-serif\); font-size: 22px; font-weight: 700; color: var\(--color-ink\); margin: 0;">\s*Panel de Coordinación\s*<\/h1>/.test(template)
+    && !/<h2[^>]*>\s*Panel de Coordinación\s*<\/h2>/.test(template)
+);
+
 console.log(`\n${assertions - failures}/${assertions} assertions passed.`);
 if (failures > 0) {
   process.exitCode = 1;
