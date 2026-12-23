@@ -2146,7 +2146,7 @@ console.log('\n--- Group 23: M47 shell móvil, En curso ahora, sheets y guardas 
       ]
     }
   );
-  for (const name of ['filteredIncidents', 'activeInProgressIncidents', 'remainingFilteredIncidents', 'pendingCriticalRouteStops', 'presentedRouteIncidents']) {
+  for (const name of ['filteredIncidents', 'activeInProgressIncidents', 'remainingFilteredIncidents', 'pendingCriticalRouteStops', 'pendingCriticalSummary', 'presentedRouteIncidents']) {
     Object.defineProperty(layoutVm, name, {
       configurable: true,
       get: () => TechnicianRouteView.computed[name].call(layoutVm)
@@ -2175,6 +2175,22 @@ console.log('\n--- Group 23: M47 shell móvil, En curso ahora, sheets y guardas 
   layoutVm.scrollToPendingCriticalStop();
   assert('23.6b El salto de un toque desplaza a la primera parada crítica pendiente',
     scrolledTo !== null && scrolledTo.id === 'technician-stop-603');
+
+  layoutVm.pendingCriticalStops = [
+    { incident_id: 603, ticket_code: 'INC-M47-603', urgency: 'CRITICAL', machine_type: 'PERISHABLE_FOOD', location_id: 13 },
+    { incident_id: 699, ticket_code: 'INC-M47-699', urgency: 'CRITICAL', machine_type: 'PERISHABLE_FOOD', location_id: 99 }
+  ];
+  assert('23.6c H-50-QA-05: el resumen «en otra sede» excluye la parada crítica que ya está en la ruta',
+    layoutVm.pendingCriticalSummary.count === 1
+      && layoutVm.pendingCriticalSummary.perishable_count === 1
+      && layoutVm.pendingCriticalRouteStops.length === 1
+      && layoutVm.pendingCriticalRouteStops[0].id === 603);
+  layoutVm.pendingCriticalStops = [layoutVm.pendingCriticalStops[0]];
+  assert('23.6d H-50-QA-05: si la única pendiente crítica ya está en la ruta, el banner ámbar no se muestra',
+    layoutVm.pendingCriticalSummary.count === 0
+      && routeTemplate.includes('v-if="pendingCriticalSummary.count > 0"')
+      && routeTemplate.includes('data-testid="tech-cold-chain-route-warning"')
+      && routeTemplate.includes('data-testid="tech-pending-critical-banner"'));
 
   const refreshVm = createRouteInstance();
   const originalGetMyRoute = api.technician.getMyRoute;

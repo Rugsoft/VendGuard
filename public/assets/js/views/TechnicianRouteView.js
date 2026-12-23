@@ -547,10 +547,22 @@ export const TechnicianRouteView = {
 
     /**
      * Resumen del aviso sanitario de otra sede (RF-03.1): cuántas paradas críticas o
-     * de cadena de frío esperan y cuál es el SLA más próximo.
+     * de cadena de frío esperan fuera de la ruta y cuál es el SLA más próximo. Las
+     * paradas que ya están en la ruta las anuncia el banner rojo «en tu ruta» y no
+     * se cuentan dos veces (H-50-QA-05).
      */
     pendingCriticalSummary() {
-      return summarizePendingCriticalStops(this.pendingCriticalStops);
+      const routeIds = new Set(
+        (Array.isArray(this.incidents) ? this.incidents : [])
+          .map((incident) => String(incident?.id ?? incident?.incident_id ?? ''))
+          .filter((id) => id !== '')
+      );
+      const otherLocations = (Array.isArray(this.pendingCriticalStops) ? this.pendingCriticalStops : [])
+        .filter((stop) => {
+          const stopId = String(stop?.incident_id ?? stop?.id ?? '');
+          return stopId === '' || !routeIds.has(stopId);
+        });
+      return summarizePendingCriticalStops(otherLocations);
     },
 
     /**
@@ -4832,8 +4844,8 @@ export const TechnicianRouteView = {
         </div>
 
         <!-- Aviso sanitario de otra sede (Módulo 16, RF-03.1, Art. II): la decisión de
-             quedarse aquí se confirma en el modal; la ruta solo avisa de que existe la
-             emergencia para que el técnico no la descubra al abrir el catálogo. -->
+             quedarse aquí se confirma en el modal; la ruta solo avisa de las emergencias
+             que no están ya en la ruta para no duplicar el banner rojo (H-50-QA-05). -->
         <div
           v-if="pendingCriticalSummary.count > 0"
           class="vg-alert vg-alert-warning"
@@ -4876,7 +4888,7 @@ export const TechnicianRouteView = {
           </button>
         </div>
 
-          <!-- Guardia sanitaria Art. II en ruta (QA-10, K3); no duplica las paradas de pendingCriticalStops -->
+          <!-- Guardia sanitaria Art. II en ruta (QA-10, K3); pendingCriticalSummary excluye estas paradas (H-50-QA-05) -->
           <div
             v-if="pendingCriticalRouteStops.length > 0"
             data-testid="tech-pending-critical-banner"

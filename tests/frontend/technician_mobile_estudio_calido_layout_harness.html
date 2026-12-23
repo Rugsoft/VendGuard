@@ -28,6 +28,7 @@
     const snapshotAgeMinutes = Number(params.get('snapshot_age_minutes') || 0);
     const routeDelayMs = Number(params.get('route_delay_ms') || 0);
     const guidesEnabled = params.get('guides') === '1';
+    const externalCritical = params.get('external_critical') === '1';
     const troubleshootingGuideFixture = {
       id: 901,
       machine_model_key: 'sanden vendo g-drink',
@@ -41,6 +42,32 @@
       recommended_spare_parts: [],
       suggested_root_cause: null
     };
+    const pendingCriticalStopsOtherLocations = [
+      {
+        incident_id: 703,
+        ticket_code: 'INC-2026-0103',
+        urgency: 'CRITICAL',
+        category: 'TEMPERATURE_COLD',
+        machine_code: 'VEND-0703',
+        machine_type: 'PERISHABLE_FOOD',
+        location_id: 3,
+        location_name: 'Hospital Clínic',
+        sla_target_at: '2026-12-18T12:00:00+00:00'
+      }
+    ];
+    if (externalCritical) {
+      pendingCriticalStopsOtherLocations.push({
+        incident_id: 799,
+        ticket_code: 'INC-2026-0199',
+        urgency: 'CRITICAL',
+        category: 'TEMPERATURE_COLD',
+        machine_code: 'VEND-0799',
+        machine_type: 'PERISHABLE_FOOD',
+        location_id: 6,
+        location_name: 'Hospital de Sant Pau',
+        sla_target_at: '2026-12-18T11:00:00+00:00'
+      });
+    }
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     try {
@@ -324,7 +351,7 @@
         route: {
           stops,
           enabled_locations: enabledLocations,
-          pending_critical_stops_other_locations: []
+          pending_critical_stops_other_locations: pendingCriticalStopsOtherLocations
         },
         preventive_orders: preventiveOrders,
         root_cause_taxonomy: rootCauses,
@@ -374,7 +401,7 @@
           data: {
             stops,
             enabled_locations: enabledLocations,
-            pending_critical_stops_other_locations: []
+            pending_critical_stops_other_locations: pendingCriticalStopsOtherLocations
           }
         });
       }

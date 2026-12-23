@@ -259,6 +259,27 @@ assert('3.8 El resumen sanitario cuenta la parada perecedera pendiente',
   routeView.pendingCriticalSummary.count === 1 && routeView.pendingCriticalSummary.perishable_count === 1);
 assert('3.9 La plantilla avisa de la prioridad sanitaria de otra sede',
   TechnicianRouteView.template.includes('tech-cold-chain-route-warning'));
+const duplicatedRouteView = createRouteView({
+  incidents: [
+    ...sameLocationIncidents,
+    {
+      id: 99,
+      ticket_code: 'INC-2026-9901',
+      status: 'ASSIGNED',
+      urgency: 'CRITICAL',
+      category: 'TEMPERATURE_COLD',
+      description: 'Emergencia de frío en ruta.',
+      machine: { id: 50, code: 'MAQ-BCN-050', machine_type: 'PERISHABLE_FOOD' },
+      machine_type_snapshot: 'PERISHABLE_FOOD',
+      location: { id: 8, name: 'Centro Logístico Zona Franca', address: 'Zona Franca' }
+    }
+  ],
+  pendingCriticalStops: envelope.pending_critical_stops_other_locations
+});
+assert('3.8b H-50-QA-05: una parada crítica ya incluida en la ruta no se duplica en el aviso «en otra sede»',
+  duplicatedRouteView.pendingCriticalSummary.count === 0
+    && duplicatedRouteView.pendingCriticalRouteStops.length === 1
+    && duplicatedRouteView.pendingCriticalRouteStops[0].id === 99);
 assert('3.10 La ruta solo ofrece el modal cuando hay sedes habilitadas',
   routeView.canOpenOpportunistic === true && createRouteView().canOpenOpportunistic === false);
 

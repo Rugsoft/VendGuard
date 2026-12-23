@@ -995,6 +995,8 @@ async function runMainSurface(surface, viewport) {
     const s = rectOf(secondCard);
     return {
       bannerFound: Boolean(banner),
+      amberFound: document.querySelector('[data-testid="tech-cold-chain-route-warning"]') !== null,
+      criticalBannerCount: document.querySelectorAll('[data-testid="tech-cold-chain-route-warning"], [data-testid="tech-pending-critical-banner"]').length,
       bannerText: banner ? (banner.innerText || '').replace(/\\s+/g, ' ').trim() : '',
       activeFound: Boolean(active),
       activeText: active ? (active.innerText || '').replace(/\\s+/g, ' ').trim() : '',
@@ -1025,6 +1027,14 @@ async function runMainSurface(surface, viewport) {
       && routeOrder.activeRect.top < routeOrder.firstCardRect.top
       && routeOrder.firstCardTicket === true
       && routeOrder.criticalCard === true,
+    formatDetails(routeOrder)
+  );
+  assert(
+    `${viewport.id} · H-50-QA-05: una sola alerta crítica cuando la parada ya está en la ruta (sin banner ámbar duplicado)`,
+    routeOrder.amberFound === false
+      && routeOrder.criticalBannerCount === 1
+      && routeOrder.bannerText.includes('en tu ruta')
+      && !routeOrder.bannerText.includes('otra sede'),
     formatDetails(routeOrder)
   );
 
@@ -1727,6 +1737,58 @@ async function runGuideHeadingCheck(viewport) {
   }
 }
 
+async function runExternalCriticalBannerCheck(viewport) {
+  const surface = await openSurface(viewport, '/harness.html?tech=1&external_critical=1');
+  try {
+    await fillTechnicianLogin(surface);
+    const ready = await waitForCondition(
+      surface,
+      `document.querySelector('[data-testid="tech-cold-chain-route-warning"]') !== null
+        && document.querySelector('[data-testid="tech-pending-critical-banner"]') !== null`,
+      12000
+    );
+    assert(
+      `${viewport.id} · H-50-QA-05: con una crítica externa y una en ruta se muestran ambos avisos`,
+      ready
+    );
+    if (!ready) {
+      await assertNoJsErrors(surface, viewport, 'H-50-QA-05 aviso externo');
+      return;
+    }
+
+    const state = await surface.evaluate(`(() => {
+      const amber = document.querySelector('[data-testid="tech-cold-chain-route-warning"]');
+      const red = document.querySelector('[data-testid="tech-pending-critical-banner"]');
+      const clean = (el) => el ? (el.innerText || '').replace(/\\s+/g, ' ').trim() : '';
+      return {
+        amberText: clean(amber),
+        redText: clean(red),
+        amberTop: amber ? Number(amber.getBoundingClientRect().top.toFixed(1)) : 0,
+        redTop: red ? Number(red.getBoundingClientRect().top.toFixed(1)) : 0
+      };
+    })()`);
+
+    assert(
+      `${viewport.id} · H-50-QA-05: el resumen «en otra sede» cuenta solo la parada externa (1, no 2)`,
+      state.amberText.includes('Prioridad sanitaria en otra sede')
+        && state.amberText.includes('Tienes 1 parada(s) crítica(s) esperando')
+        && state.amberText.includes('(1 de comida perecedera)'),
+      formatDetails(state)
+    );
+    assert(
+      `${viewport.id} · H-50-QA-05: el banner de ruta cuenta la parada propia y queda debajo del ámbar`,
+      state.redText.includes('1 parada(s) crítica(s) pendiente(s) en tu ruta')
+        && state.amberTop < state.redTop,
+      formatDetails(state)
+    );
+    await assertSurfaceClean(surface, viewport, 'H-50-QA-05 aviso externo');
+    await assertNoJsErrors(surface, viewport, 'H-50-QA-05 aviso externo');
+  } finally {
+    await clearHarnessOfflineQueue(surface);
+    await surface.close();
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // 8. Ejecutar la matriz de viewports
 // ─────────────────────────────────────────────────────────────────────────
@@ -1745,6 +1807,7 @@ try {
     }
 
     await runGuideHeadingCheck(viewport);
+    await runExternalCriticalBannerCheck(viewport);
     await runSnapshotAgeSurface(viewport, 300, 'stale');
     await runSnapshotAgeSurface(viewport, 780, 'expired');
     await runDeepLinkSurface(viewport);
