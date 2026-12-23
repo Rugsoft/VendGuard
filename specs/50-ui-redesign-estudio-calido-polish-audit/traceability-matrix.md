@@ -5,7 +5,7 @@
 **Fecha de cierre:** 2026-12-22 · **Estado:** 7/7 tareas cerradas (`T-M50-01` .. `T-M50-07`)<br>
 **Especificación:** [`spec.md`](./spec.md) v1.1 · [`plan.md`](./plan.md) v1.1 · [`tasks.md`](./tasks.md) v1.1 · [`contrato técnico`](../technical/ui_redesign_estudio_calido_polish_audit_contract.md) v1.1 · [ODD tracker](../../odd/tasks/ui-redesign-estudio-calido-polish-audit.md)
 
-batería global: 503 suites · 20.865 aserciones
+batería global: 503 suites · 20.919 aserciones
 
 ## 1. Evidencia global de cierre (`T-M50-07`, 2026-12-22)
 

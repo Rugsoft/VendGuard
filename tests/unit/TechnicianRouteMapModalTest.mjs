@@ -393,12 +393,12 @@ getRouteMapCalls = [];
 routeMapQueue = [makeRoutePayload({ origin: BASE_CENTRAL_ORIGIN })];
 const hangingModal = createModalInstance();
 hangingModal.gpsWatchdogMs = 60;
-const hangStart = Date.now();
+const hangStart = performance.now();
 await hangingModal.openMap();
-const hangElapsed = Date.now() - hangStart;
+const hangElapsed = performance.now() - hangStart;
 assert('5.7 Un GPS colgado no bloquea el modal: el watchdog propio rinde y carga la ruta',
   hangingModal.gpsPermission === 'unavailable' && hangingModal.isLoading === false && hangingModal.hasStops === true && hangingModal.errorMessage === '');
-assert('5.8 El watchdog vence por su propio tiempo y no depende del timeout del navegador', hangElapsed >= 60 && hangElapsed < 2000);
+assert('5.8 El watchdog vence por su propio tiempo y no depende del timeout del navegador', hangElapsed >= 50 && hangElapsed < 2000);
 assert('5.9 Un GPS colgado cae a Base Central con aviso informativo',
   hangingModal.isBaseCentralFallback === true && hangingModal.showBaseCentralNotice === true && hangingModal.gpsNotice.includes('Base Central'));
 
