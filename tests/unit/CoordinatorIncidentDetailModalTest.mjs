@@ -2006,6 +2006,16 @@ if (originalWindow === undefined) delete globalThis.window;
 assert('25.1 H-50-QA-09: el textarea de comentario expone nombre accesible',
   /data-testid="comment-input"[\s\S]{0,160}?aria-label="Escribir comentario o nota técnica"/.test(template));
 
+const commentInputBlock = template.slice(
+  template.indexOf('data-testid="comment-input"') - 320,
+  template.indexOf('data-testid="comment-input"') + 520
+);
+assert('25.2 H-50-QA-10: los campos del modal delegan el borde en las primitivas vg sin hairline-soft inline',
+  commentInputBlock.includes('class="vg-textarea"')
+    && !commentInputBlock.includes('--color-hairline-soft')
+    && !commentInputBlock.includes('border-radius: var(--radius-interactive, 4px)')
+    && !/<textarea[\s\S]{0,420}?border:\s*1px solid var\(--color-hairline-soft\);/.test(template));
+
 // Summary
 console.log('\n======================================================================');
 console.log(` Total Assertions: ${assertions} | Passed: ${assertions - failures} | Failed: ${failures}`);

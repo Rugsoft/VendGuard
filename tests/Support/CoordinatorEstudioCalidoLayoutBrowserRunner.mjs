@@ -1886,6 +1886,46 @@ async function runChartChecks(surface, viewport) {
       && periodControls[2].name === 'Fecha final del rango personalizado',
     formatDetails({ periodSetCustom, customDatesReady, periodControls })
   );
+  const metricsChrome = await surface.evaluate(`(() => {
+    const select = document.getElementById('coordinator-metrics-period');
+    const dates = [...document.querySelectorAll('.vg-metrics-toolbar input[type="date"]')];
+    const buttons = [...document.querySelectorAll('.vg-metrics-toolbar .vg-action-group .vg-btn')];
+    const toolbar = document.querySelector('.vg-metrics-toolbar');
+    const selectStyle = select ? getComputedStyle(select) : null;
+    return {
+      selectBorder: selectStyle ? selectStyle.borderTopColor : '',
+      selectRadius: selectStyle ? parseFloat(selectStyle.borderTopLeftRadius) : 0,
+      dateBorders: dates.map((input) => getComputedStyle(input).borderTopColor),
+      toolbarOverflow: toolbar ? toolbar.scrollWidth > toolbar.clientWidth + 1 : true,
+      buttons: buttons.map((button) => {
+        const rect = button.getBoundingClientRect();
+        const style = getComputedStyle(button);
+        return {
+          text: (button.textContent || '').trim(),
+          top: Math.round(rect.top),
+          height: Math.round(rect.height),
+          radius: parseFloat(style.borderTopLeftRadius),
+          icons: button.querySelectorAll('svg').length
+        };
+      })
+    };
+  })()`);
+  const metricsSelectContrast = contrastRatio(metricsChrome.selectBorder, 'rgb(255, 255, 255)');
+  const metricsDateContrasts = metricsChrome.dateBorders.map((color) => contrastRatio(color, 'rgb(255, 255, 255)'));
+  const metricsButtonsAligned = viewport.width <= 767
+    ? metricsChrome.buttons.length === 2
+    : metricsChrome.buttons.length === 2
+      && Math.abs(metricsChrome.buttons[0].top - metricsChrome.buttons[1].top) <= 1;
+  assert(
+    `Métricas · ${viewport.id} H-50-QA-10 periodo y rango con borde tokenizado (>= 3:1) y botones alineados con icono`,
+    metricsChrome.selectRadius >= 6
+      && metricsSelectContrast >= 3
+      && metricsDateContrasts.every((ratio) => ratio >= 3)
+      && metricsChrome.toolbarOverflow === false
+      && metricsButtonsAligned
+      && metricsChrome.buttons.every((button) => button.icons >= 1 && button.radius >= 6 && button.height === metricsChrome.buttons[0].height),
+    formatDetails({ metricsChrome, metricsSelectContrast: Number(metricsSelectContrast.toFixed(2)), metricsDateContrasts })
+  );
   await surface.evaluate(`(() => {
     const select = document.getElementById('coordinator-metrics-period');
     if (!select) return false;
@@ -2028,6 +2068,38 @@ async function runMapChecks(surface, viewport) {
       && mapHierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Mapa Territorial de Averías')),
     formatDetails(mapHierarchy)
   );
+  const mapFilterState = await surface.evaluate(`(() => {
+    const container = document.querySelector('.territorial-filters');
+    const zoneSelect = document.querySelector('[data-testid="filter-territorial-zone"]');
+    const checks = [...document.querySelectorAll('.territorial-filters .territorial-filter-check')];
+    const zoneRect = zoneSelect ? zoneSelect.getBoundingClientRect() : null;
+    const rects = checks.map((check) => check.getBoundingClientRect());
+    const axisGap = (from, to) => {
+      if (!from || !to) return -1;
+      const sameRow = to.top < from.bottom - 0.5 && to.bottom > from.top + 0.5;
+      return sameRow ? Number((to.left - from.right).toFixed(1)) : Number((to.top - from.bottom).toFixed(1));
+    };
+    return {
+      count: checks.length,
+      labels: checks.map((check) => (check.querySelector('label')?.textContent || '').trim()),
+      zoneBorder: zoneSelect ? getComputedStyle(zoneSelect).borderTopColor : '',
+      firstCheckGap: axisGap(zoneRect, rects[0]),
+      betweenChecksGap: axisGap(rects[0], rects[1]),
+      minHeights: checks.map((check) => parseFloat(getComputedStyle(check).minHeight || '0')),
+      containerOverflow: container ? container.scrollWidth > container.clientWidth + 1 : true
+    };
+  })()`);
+  const mapZoneBorderContrast = contrastRatio(mapFilterState.zoneBorder, 'rgb(255, 255, 255)');
+  assert(
+    `Mapa · ${viewport.id} H-50-QA-10 casillas separadas del selector y entre sí, con select tokenizado`,
+    mapFilterState.count === 2
+      && mapFilterState.firstCheckGap >= 7
+      && mapFilterState.betweenChecksGap >= 7
+      && mapZoneBorderContrast >= 3
+      && mapFilterState.containerOverflow === false
+      && mapFilterState.minHeights.every((height) => height >= (viewport.width <= 767 ? 44 : 36)),
+    formatDetails({ ...mapFilterState, mapZoneBorderContrast: Number(mapZoneBorderContrast.toFixed(2)) })
+  );
 }
 
 async function runSparePartsChecks(surface, viewport) {
@@ -2073,17 +2145,51 @@ async function runSparePartsCatalogChecks(surface, viewport) {
   })()`, 8000);
   const state = await surface.evaluate(`(() => {
     window.scrollTo(0, 0);
+    const root = document.querySelector('.coordinator-spare-parts-tab');
     const bar = document.querySelector('.vg-subtabs-scroll[aria-label="Vistas de repuestos"]');
     const buttons = bar ? Array.from(bar.querySelectorAll('button')) : [];
     const tops = buttons.map((button) => Math.round(button.getBoundingClientRect().top));
-    const table = document.querySelector('.coordinator-spare-parts-tab table.vg-table');
+    const table = root ? root.querySelector('table.vg-table') : null;
+    const wrap = table ? table.closest('.vg-table-wrap') : null;
     const tableRect = table ? table.getBoundingClientRect() : null;
+    const controls = ['spare-parts-search-input', 'spare-parts-category-filter', 'spare-parts-model-filter']
+      .map((id) => (root ? root.querySelector('[data-testid="' + id + '"]') : null));
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const placeholderFits = controls.filter((el) => el && el.tagName === 'INPUT').map((el) => {
+      const style = getComputedStyle(el);
+      ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+      const textWidth = ctx.measureText(el.placeholder || '').width;
+      const available = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+        - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+      return { testId: el.getAttribute('data-testid'), textWidth: Math.round(textWidth), available: Math.round(available), fits: textWidth <= available + 1 };
+    });
+    const controlBorders = controls.map((el) => ({
+      testId: el ? el.getAttribute('data-testid') : null,
+      border: el ? getComputedStyle(el).borderTopColor : ''
+    }));
+    const rows = table ? Array.from(table.querySelectorAll('tbody tr')) : [];
+    const actionRows = rows.map((row) => {
+      const actionButtons = Array.from(row.querySelectorAll('.vg-row-actions .vg-btn'));
+      return new Set(actionButtons.map((button) => Math.round(button.getBoundingClientRect().top))).size;
+    });
+    const nameCells = rows.map((row) => row.cells[1]);
+    const tableText = table ? (table.textContent || '') : '';
     return {
       buttons: buttons.length,
       rowsOfButtons: new Set(tops).size,
       tableTop: tableRect ? Math.round(tableRect.top) : 0,
       docClientWidth: document.documentElement.clientWidth,
-      docScrollWidth: document.documentElement.scrollWidth
+      docScrollWidth: document.documentElement.scrollWidth,
+      placeholderFits,
+      controlBorders,
+      rows: rows.length,
+      actionRows,
+      tableOverflow: wrap ? wrap.scrollWidth > wrap.clientWidth + 1 : true,
+      hasFullNotes: tableText.includes('Diseñado para equipos de agua potable con filtro de sedimentos y selección de usuario.')
+        && tableText.includes('Módulo con selección de usuario y contraste ajustable para interiores.'),
+      hasEllipsisNotes: tableText.includes('...'),
+      clippedNameCells: nameCells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).length
     };
   })()`);
   assert(
@@ -2109,6 +2215,26 @@ async function runSparePartsCatalogChecks(surface, viewport) {
       && catalogControls[2].name === 'Filtrar repuestos por modelo compatible',
     formatDetails(catalogControls)
   );
+  const spareBorderContrasts = state.controlBorders.map((entry) => contrastRatio(entry.border, 'rgb(255, 255, 255)'));
+  assert(
+    `Catálogo y Taller · ${viewport.id} H-50-QA-10 filtros con borde tokenizado (>= 3:1) y placeholder completo`,
+    spareBorderContrasts.length === 3
+      && spareBorderContrasts.every((ratio) => ratio >= 3)
+      && state.placeholderFits.length === 1
+      && state.placeholderFits.every((entry) => entry.fits === true),
+    formatDetails({ placeholderFits: state.placeholderFits, spareBorderContrasts: spareBorderContrasts.map((ratio) => Number(ratio.toFixed(2))) })
+  );
+  assert(
+    `Catálogo y Taller · ${viewport.id} H-50-QA-10 nombres y notas completos sin truncado y acciones en una fila`,
+    state.rows >= 3
+      && state.hasFullNotes === true
+      && state.hasEllipsisNotes === false
+      && state.clippedNameCells === 0
+      && state.actionRows.length === state.rows
+      && state.actionRows.every((count) => count === 1)
+      && (viewport.width < 1440 || state.tableOverflow === false),
+    formatDetails({ rows: state.rows, actionRows: state.actionRows, hasFullNotes: state.hasFullNotes, hasEllipsisNotes: state.hasEllipsisNotes, clippedNameCells: state.clippedNameCells, tableOverflow: state.tableOverflow })
+  );
   await assertSurfaceClean(surface, viewport, 'Catálogo y Taller');
 }
 
@@ -2133,6 +2259,47 @@ async function runRefundsChecks(surface, viewport) {
       && controls[0].name === 'Filtrar reintegros por estado'
       && controls[1].name === 'Buscar reintegros por ticket, máquina, sede o afectado',
     formatDetails({ selected, ready, controls })
+  );
+  const toolbarState = await surface.evaluate(`(() => {
+    const root = document.querySelector('[data-testid="coordinator-refunds-tab"]');
+    const toolbar = root ? root.querySelector('.vg-refunds-toolbar') : null;
+    const controlsRow = toolbar ? toolbar.querySelector('.vg-refunds-toolbar__controls') : null;
+    const counter = toolbar ? toolbar.querySelector('.vg-refunds-toolbar__count') : null;
+    const search = root ? root.querySelector('[data-testid="refund-search"]') : null;
+    if (toolbar === null || controlsRow === null || counter === null || search === null) {
+      return { found: false };
+    }
+    const toolbarRect = toolbar.getBoundingClientRect();
+    const controlsRect = controlsRow.getBoundingClientRect();
+    const counterRect = counter.getBoundingClientRect();
+    const style = getComputedStyle(search);
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+    const textWidth = ctx.measureText(search.placeholder || '').width;
+    const available = search.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+    return {
+      found: true,
+      overflow: toolbar.scrollWidth > toolbar.clientWidth + 1,
+      placeholder: search.placeholder,
+      placeholderFits: textWidth <= available + 1,
+      countBelowControls: counterRect.top >= controlsRect.bottom - 1,
+      countInside: counterRect.left >= toolbarRect.left - 0.5 && counterRect.right <= toolbarRect.right + 0.5,
+      countText: (counter.textContent || '').trim()
+    };
+  })()`);
+  assert(
+    `Reintegros · ${viewport.id} H-50-QA-10 barra de filtros sin hueco a la derecha y placeholder completo`,
+    selected === true
+      && ready === true
+      && toolbarState.found === true
+      && toolbarState.overflow === false
+      && toolbarState.placeholderFits === true
+      && toolbarState.placeholder === 'Buscar ticket, sede o afectado...'
+      && toolbarState.countBelowControls === true
+      && toolbarState.countInside === true,
+    formatDetails(toolbarState)
   );
 }
 
@@ -2244,6 +2411,79 @@ async function runAdminChecks(surface, viewport) {
       && locationControls[0].name === 'Buscar sede o dirección'
       && locationControls[1].name === 'Estado:',
     formatDetails(locationControls)
+  );
+  const adminChrome = await surface.evaluate(`(() => {
+    const container = document.querySelector('[data-testid="admin-panel-container"]');
+    const subtabs = container ? container.querySelector(':scope > .vg-subtabs-card') : null;
+    const filters = container ? container.querySelector('.vg-admin-locations-filters') : null;
+    const search = document.getElementById('admin-location-search');
+    const select = document.getElementById('admin-locations-status-filter');
+    const table = document.querySelector('.vg-admin-locations-table');
+    const tableCard = table ? table.closest('.card') : null;
+    const rect = (element) => (element ? element.getBoundingClientRect() : null);
+    const subtabsRect = rect(subtabs);
+    const filtersRect = rect(filters);
+    const tableRect = rect(tableCard);
+    const searchRect = rect(search);
+    const selectRect = rect(select);
+    const subtabsStyle = subtabs ? getComputedStyle(subtabs) : null;
+    const searchStyle = search ? getComputedStyle(search) : null;
+    let placeholderFits = false;
+    if (search && searchStyle) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.font = searchStyle.fontWeight + ' ' + searchStyle.fontSize + ' ' + searchStyle.fontFamily;
+      const textWidth = ctx.measureText(search.placeholder || '').width;
+      const available = search.clientWidth - parseFloat(searchStyle.paddingLeft) - parseFloat(searchStyle.paddingRight)
+        - parseFloat(searchStyle.borderLeftWidth) - parseFloat(searchStyle.borderRightWidth);
+      placeholderFits = textWidth <= available + 1;
+    }
+    return {
+      hasSubtabs: subtabs !== null,
+      hasFilters: filters !== null,
+      legacyCount: filters ? filters.querySelectorAll('.form-control, .form-select, .input-group, .card-body').length : -1,
+      subtabsPadding: subtabsStyle ? {
+        top: parseFloat(subtabsStyle.paddingTop),
+        bottom: parseFloat(subtabsStyle.paddingBottom),
+        left: parseFloat(subtabsStyle.paddingLeft)
+      } : null,
+      alignedLeft: subtabsRect && filtersRect && tableRect
+        ? Math.max(Math.abs(subtabsRect.left - filtersRect.left), Math.abs(subtabsRect.left - tableRect.left)) <= 1
+        : false,
+      alignedWidth: subtabsRect && filtersRect && tableRect
+        ? Math.max(Math.abs(subtabsRect.width - filtersRect.width), Math.abs(subtabsRect.width - tableRect.width)) <= 1
+        : false,
+      searchBorder: searchStyle ? searchStyle.borderTopColor : '',
+      selectBorder: select ? getComputedStyle(select).borderTopColor : '',
+      searchHeight: searchRect ? searchRect.height : 0,
+      selectHeight: selectRect ? selectRect.height : 0,
+      placeholderFits
+    };
+  })()`);
+  const adminSearchContrast = contrastRatio(adminChrome.searchBorder, 'rgb(255, 255, 255)');
+  const adminSelectContrast = contrastRatio(adminChrome.selectBorder, 'rgb(255, 255, 255)');
+  const adminMinHeight = viewport.width <= 767 ? 44 : 36;
+  const compactAdminSubtabs = viewport.width <= 1023;
+  const expectedSubtabsPadding = compactAdminSubtabs
+    ? { top: 8, bottom: 8, left: 10 }
+    : { top: 10, bottom: 10, left: 16 };
+  assert(
+    `Admin · ${viewport.id} H-50-QA-10 filtros tokenizados, borde >= 3:1 y subbarra alineada con las tarjetas`,
+    adminChrome.hasSubtabs === true
+      && adminChrome.hasFilters === true
+      && adminChrome.legacyCount === 0
+      && adminChrome.subtabsPadding !== null
+      && adminChrome.subtabsPadding.top === expectedSubtabsPadding.top
+      && adminChrome.subtabsPadding.bottom === expectedSubtabsPadding.bottom
+      && adminChrome.subtabsPadding.left === expectedSubtabsPadding.left
+      && adminChrome.alignedLeft === true
+      && adminChrome.alignedWidth === true
+      && adminSearchContrast >= 3
+      && adminSelectContrast >= 3
+      && adminChrome.searchHeight >= adminMinHeight
+      && adminChrome.selectHeight >= adminMinHeight
+      && adminChrome.placeholderFits === true,
+    formatDetails({ ...adminChrome, adminSearchContrast: Number(adminSearchContrast.toFixed(2)), adminSelectContrast: Number(adminSelectContrast.toFixed(2)) })
   );
   const machinesClicked = await clickSelector(surface, '[data-testid="subtab-machines"]');
   const machinesReady = await waitForCondition(surface, `(() => {
@@ -2754,6 +2994,28 @@ async function runDetailChecks(surface, viewport) {
       && commentControl[0].visible === true
       && commentControl[0].name === 'Escribir comentario o nota técnica',
     formatDetails(commentControl)
+  );
+  const commentChrome = await surface.evaluate(`(() => {
+    const textarea = document.querySelector('[data-testid="comment-input"]');
+    if (textarea === null) return null;
+    const style = getComputedStyle(textarea);
+    return {
+      borderColor: style.borderTopColor,
+      borderWidth: parseFloat(style.borderTopWidth),
+      radius: parseFloat(style.borderTopLeftRadius),
+      background: style.backgroundColor
+    };
+  })()`);
+  const commentBorderContrast = commentChrome
+    ? contrastRatio(commentChrome.borderColor, commentChrome.background)
+    : 0;
+  assert(
+    `Detalle · ${viewport.id} H-50-QA-10 textarea de comentario con borde tokenizado (>= 3:1)`,
+    commentChrome !== null
+      && commentBorderContrast >= 3
+      && commentChrome.borderWidth >= 1
+      && commentChrome.radius >= 6,
+    formatDetails({ ...commentChrome, commentBorderContrast: Number(commentBorderContrast.toFixed(2)) })
   );
   const modalFocus = await surface.evaluate(`(() => {
     const modal = document.querySelector('[data-testid="incident-detail-modal"]');

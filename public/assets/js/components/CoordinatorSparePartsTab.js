@@ -484,9 +484,9 @@ export const CoordinatorSparePartsTab = {
               v-model="searchQuery"
               type="text"
               class="vg-input"
-              placeholder="Buscar por código (ej: VALV-SOL-01), denominación o fabricante..."
+              placeholder="Buscar código, nombre o fabricante..."
               aria-label="Buscar repuesto por código, denominación o fabricante"
-              style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); box-sizing: border-box;"
+              style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border-radius: var(--radius-interactive); box-sizing: border-box;"
               data-testid="spare-parts-search-input"
             />
           </div>
@@ -495,8 +495,8 @@ export const CoordinatorSparePartsTab = {
           <div style="flex: 0 1 190px;">
             <select
               v-model="categoryFilter"
-              class="vg-input"
-              style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); box-sizing: border-box;"
+              class="vg-select"
+              style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border-radius: var(--radius-interactive); background-color: var(--color-surface-card); box-sizing: border-box;"
               data-testid="spare-parts-category-filter"
               aria-label="Filtrar repuestos por categoría"
             >
@@ -511,8 +511,8 @@ export const CoordinatorSparePartsTab = {
           <div style="flex: 0 1 190px;">
             <select
               v-model="modelFilter"
-              class="vg-input"
-              style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); box-sizing: border-box;"
+              class="vg-select"
+              style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border-radius: var(--radius-interactive); background-color: var(--color-surface-card); box-sizing: border-box;"
               data-testid="spare-parts-model-filter"
               aria-label="Filtrar repuestos por modelo compatible"
             >
@@ -602,8 +602,8 @@ export const CoordinatorSparePartsTab = {
                   <div style="font-weight: 600; color: var(--color-ink);">{{ part.name }}</div>
                   <div style="font-size: 12px; color: var(--color-ink-muted); margin-top: 2px;">
                     <VgIcon name="building" size="sm" /> {{ part.manufacturer || 'Fabricante genérico' }}
-                    <span v-if="part.notes" style="margin-left: 8px; font-style: italic;" :title="part.notes">
-                      <VgIcon name="file-text" size="sm" /> {{ part.notes.length > 35 ? part.notes.substring(0, 35) + '...' : part.notes }}
+                    <span v-if="part.notes" class="vg-spare-parts-notes" :title="part.notes">
+                      <VgIcon name="file-text" size="sm" /> {{ part.notes }}
                     </span>
                   </div>
                 </td>

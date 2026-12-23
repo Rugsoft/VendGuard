@@ -5836,3 +5836,351 @@ input[type="date"].audit-filter-control {
     background: var(--color-surface-card) !important;
   }
 }
+
+/* M50 · H-50-QA-10: pulido de pestañas de Coordinación (Reintegros, Catálogo y
+   Taller, Métricas y BI y Administración). Sin estilos inline heredados ni
+   controles con borde hairline de bajo contraste. */
+.vg-refunds-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  border-radius: var(--radius-card, 8px);
+  background-color: var(--color-surface-card);
+}
+
+.vg-refunds-toolbar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  min-width: 0;
+}
+
+.vg-refunds-toolbar__select {
+  flex: 0 1 220px;
+  width: auto;
+  max-width: 230px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.vg-refunds-toolbar__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 36px;
+  font-family: var(--font-body, Inter, sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vg-refunds-toolbar__check--warning { color: var(--color-warning-text); }
+.vg-refunds-toolbar__check--danger { color: var(--color-error-text); }
+
+.vg-refunds-toolbar__checkbox {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.vg-refunds-toolbar__check--warning .vg-refunds-toolbar__checkbox { accent-color: var(--color-warning); }
+.vg-refunds-toolbar__check--danger .vg-refunds-toolbar__checkbox { accent-color: var(--color-error); }
+
+.vg-refunds-toolbar__search {
+  flex: 1 1 260px;
+  width: auto;
+  min-width: 200px;
+  max-width: 420px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.vg-refunds-toolbar__count {
+  align-self: flex-end;
+  font-family: var(--font-body, Inter, sans-serif);
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.vg-spare-parts-table td {
+  vertical-align: top;
+}
+
+.vg-spare-parts-table td:nth-child(2) {
+  min-width: 200px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.vg-spare-parts-table td:nth-child(5) > div {
+  max-width: 220px;
+}
+
+.vg-spare-parts-table .vg-spare-parts-notes {
+  margin-left: 8px;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.vg-spare-parts-table th:last-child,
+.vg-spare-parts-table td:last-child {
+  white-space: nowrap;
+}
+
+.vg-spare-parts-table .vg-row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+/* En escritorio la tabla fija el ancho de las columnas para que las acciones
+   quepan en una fila y la denominación conserve el espacio restante. */
+@media (min-width: 1024px) {
+  .vg-spare-parts-table {
+    table-layout: fixed;
+    min-width: 960px;
+  }
+
+  .vg-spare-parts-table thead th {
+    white-space: normal;
+  }
+
+  .vg-spare-parts-table td:nth-child(2) {
+    min-width: 0;
+  }
+
+  .vg-spare-parts-table th:nth-child(1) { width: 132px; }
+  .vg-spare-parts-table th:nth-child(3) { width: 148px; }
+  .vg-spare-parts-table th:nth-child(4) { width: 118px; }
+  .vg-spare-parts-table th:nth-child(5) { width: 174px; }
+  .vg-spare-parts-table th:nth-child(6) { width: 86px; }
+  .vg-spare-parts-table th:nth-child(7) { width: 216px; }
+
+  .vg-spare-parts-table td:nth-child(3),
+  .vg-spare-parts-table td:nth-child(3) span {
+    white-space: normal;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .vg-spare-parts-table th:nth-child(1) { width: 108px; }
+  .vg-spare-parts-table th:nth-child(3) { width: 118px; }
+  .vg-spare-parts-table th:nth-child(4) { width: 94px; }
+  .vg-spare-parts-table th:nth-child(5) { width: 142px; }
+  .vg-spare-parts-table th:nth-child(6) { width: 76px; }
+  .vg-spare-parts-table th:nth-child(7) { width: 196px; }
+}
+
+@media (max-width: 1439px) {
+  .vg-spare-parts-table td:nth-child(2) {
+    min-width: 180px;
+  }
+
+  .vg-spare-parts-table td:nth-child(5) > div {
+    max-width: 180px !important;
+  }
+}
+
+.vg-metrics-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: var(--radius-card, 8px);
+  background-color: var(--color-surface-card);
+}
+
+.vg-metrics-period-select {
+  width: auto;
+  min-width: 200px;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.vg-metrics-date-input {
+  width: auto;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.vg-metrics-custom-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.vg-admin-locations-filters {
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+
+.vg-admin-locations-filters__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.vg-admin-locations-filters__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.vg-admin-locations-filters__icon {
+  position: absolute;
+  left: 11px;
+  display: inline-flex;
+  color: var(--color-ink-muted);
+  pointer-events: none;
+}
+
+.vg-admin-locations-filters__input {
+  height: 38px;
+  padding-left: 34px;
+  padding-right: 38px;
+  font-size: 13px;
+}
+
+.vg-admin-locations-filters__clear {
+  position: absolute;
+  right: 4px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+.vg-admin-locations-filters__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.vg-admin-locations-filters__status .vg-label {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink-secondary);
+}
+
+.vg-admin-locations-filters__status .vg-select {
+  width: auto;
+  min-width: 180px;
+  height: 38px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.vg-admin-locations-filters__summary {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+@media (max-width: 767px) {
+  .vg-refunds-toolbar {
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+
+  .vg-refunds-toolbar__select,
+  .vg-refunds-toolbar__search {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: none;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .vg-refunds-toolbar__check {
+    min-height: 44px;
+  }
+
+  .vg-refunds-toolbar__count {
+    align-self: flex-start;
+  }
+
+  .vg-admin-locations-filters {
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+
+  .vg-admin-locations-filters__search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .vg-admin-locations-filters__input {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .vg-admin-locations-filters__status {
+    flex: 1 1 100%;
+  }
+
+  .vg-admin-locations-filters__status .vg-select {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .vg-admin-locations-filters__summary {
+    margin-left: 0;
+  }
+
+  .vg-metrics-period-select {
+    flex: 1 1 170px;
+    min-width: 0;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .vg-metrics-date-input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .vg-metrics-custom-range {
+    display: flex !important;
+    flex-wrap: wrap;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .vg-metrics-custom-range .vg-metrics-date-input {
+    flex: 1 1 120px;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 1023px) {
+  .vg-spare-parts-filters > div:first-child {
+    flex: 1 1 100% !important;
+  }
+}

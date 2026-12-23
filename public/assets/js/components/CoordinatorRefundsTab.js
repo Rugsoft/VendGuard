@@ -783,17 +783,13 @@ export const CoordinatorRefundsTab = {
       </div>
 
       <!-- Filters toolbar -->
-      <div
-        class="vg-card"
-        style="border-radius: var(--radius-card, 8px); padding: 14px 18px; margin-bottom: 20px; background: var(--color-surface-card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;"
-      >
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex: 1 1 auto;">
+      <div class="vg-card vg-refunds-toolbar">
+        <div class="vg-refunds-toolbar__controls">
           <select
             :value="statusFilter"
-            class="vg-select"
+            class="vg-select vg-refunds-toolbar__select"
             data-testid="refund-status-filter"
             aria-label="Filtrar reintegros por estado"
-            style="max-width: 230px; height: 36px; border-radius: var(--radius-interactive, 4px);"
             @change="setStatusFilter($event.target.value)"
           >
             <option value="">Todos los estados</option>
@@ -802,23 +798,23 @@ export const CoordinatorRefundsTab = {
             </option>
           </select>
 
-          <label style="display: flex; align-items: center; gap: 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-warning-text); cursor: pointer; min-height: 44px;">
+          <label class="vg-refunds-toolbar__check vg-refunds-toolbar__check--warning">
             <input
               type="checkbox"
+              class="vg-refunds-toolbar__checkbox"
               :checked="approvalOnly"
               data-testid="refund-approval-filter"
-              style="width: 18px; height: 18px; accent-color: var(--color-warning);"
               @change="toggleApprovalOnly($event.target.checked)"
             />
             Solo pendientes de visto bueno
           </label>
 
-          <label style="display: flex; align-items: center; gap: 8px; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-error-text); cursor: pointer; min-height: 44px;">
+          <label class="vg-refunds-toolbar__check vg-refunds-toolbar__check--danger">
             <input
               type="checkbox"
+              class="vg-refunds-toolbar__checkbox"
               :checked="strandedOnly"
               data-testid="refund-stranded-filter"
-              style="width: 18px; height: 18px; accent-color: var(--color-error);"
               @change="toggleStrandedOnly($event.target.checked)"
             />
             Solo atascados en inspección
@@ -827,15 +823,14 @@ export const CoordinatorRefundsTab = {
           <input
             v-model="searchQuery"
             type="text"
-            class="vg-input"
+            class="vg-input vg-refunds-toolbar__search"
             data-testid="refund-search"
             aria-label="Buscar reintegros por ticket, máquina, sede o afectado"
-            placeholder="Buscar por ticket, máquina, sede o afectado..."
-            style="max-width: 300px; height: 36px; border-radius: var(--radius-interactive, 4px);"
+            placeholder="Buscar ticket, sede o afectado..."
           />
         </div>
 
-        <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-muted, var(--color-ink-muted));">
+        <div class="vg-refunds-toolbar__count">
           Mostrando {{ filteredItems.length }} de {{ total }} expediente(s)
         </div>
       </div>

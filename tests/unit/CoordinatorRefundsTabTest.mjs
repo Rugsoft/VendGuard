@@ -648,6 +648,22 @@ assert('8.12 H-50-QA-09: el filtro de estado y el buscador de reintegros exponen
   /<select[\s\S]{0,260}?data-testid="refund-status-filter"[\s\S]{0,120}?aria-label="Filtrar reintegros por estado"/.test(strTemplate)
     && /<input[\s\S]{0,220}?data-testid="refund-search"[\s\S]{0,160}?aria-label="Buscar reintegros por ticket, máquina, sede o afectado"/.test(strTemplate));
 
+const refundStyles = readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
+const refundToolbarBlock = strTemplate.slice(
+  strTemplate.indexOf('<!-- Filters toolbar -->'),
+  strTemplate.indexOf('<!-- Loading / Error')
+);
+assert('8.13 H-50-QA-10: la barra de filtros tokenizada elimina el hueco vacío y el placeholder recortado',
+  refundToolbarBlock.includes('class="vg-card vg-refunds-toolbar"')
+    && refundToolbarBlock.includes('vg-refunds-toolbar__controls')
+    && refundToolbarBlock.includes('vg-refunds-toolbar__count')
+    && refundToolbarBlock.includes('placeholder="Buscar ticket, sede o afectado..."')
+    && !refundToolbarBlock.includes('max-width: 300px')
+    && !refundToolbarBlock.includes('justify-content: space-between')
+    && refundStyles.includes('.vg-refunds-toolbar__controls')
+    && refundStyles.includes('.vg-refunds-toolbar__count')
+    && refundStyles.includes('.vg-refunds-toolbar__search'));
+
 // Summary
 console.log('\n======================================================================');
 console.log(` Total Assertions: ${assertions} | Passed: ${assertions - failures} | Failed: ${failures}`);

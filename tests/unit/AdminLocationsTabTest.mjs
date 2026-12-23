@@ -603,6 +603,33 @@ assert('7.17 H-50-QA-09: el buscador de sedes y el filtro de estado exponen nomb
     && /<label[^>]*for="admin-locations-status-filter"[^>]*>Estado:<\/label>/.test(tmpl)
     && /<select[^>]*id="admin-locations-status-filter"/.test(tmpl));
 
+const adminLocationsFilterBlock = tmpl.slice(
+  tmpl.indexOf('vg-admin-locations-filters'),
+  tmpl.indexOf('<!-- Tabla de Sedes -->')
+);
+const adminDashboardSource = fs.readFileSync(
+  new URL('../../public/assets/js/views/CoordinatorDashboardView.js', import.meta.url),
+  'utf8'
+);
+const adminSubtabBlock = adminDashboardSource.slice(
+  adminDashboardSource.indexOf('data-testid="admin-panel-container"'),
+  adminDashboardSource.indexOf('<AdminLocationsTab')
+);
+assert('7.18 H-50-QA-10: los filtros de sedes usan primitivas vg sin Bootstrap heredado',
+  adminLocationsFilterBlock.includes('vg-admin-locations-filters">')
+    && adminLocationsFilterBlock.includes('vg-admin-locations-filters__row')
+    && adminLocationsFilterBlock.includes('class="vg-input vg-admin-locations-filters__input"')
+    && adminLocationsFilterBlock.includes('class="vg-select"')
+    && !adminLocationsFilterBlock.includes('form-control')
+    && !adminLocationsFilterBlock.includes('form-select')
+    && !adminLocationsFilterBlock.includes('input-group')
+    && adminLocationsStyles.includes('.vg-admin-locations-filters__row'));
+assert('7.19 H-50-QA-10: la subbarra de Administración comparte el layout de subpestañas',
+  adminSubtabBlock.includes('vg-subtabs-card vg-admin-subtabs')
+    && adminSubtabBlock.includes('padding: 10px 16px')
+    && adminSubtabBlock.includes('class="vg-subtabs-bar"')
+    && !adminSubtabBlock.includes('card-body py-2 px-3'));
+
 // =========================================================================
 // RESUMEN FINAL
 // =========================================================================

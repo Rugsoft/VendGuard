@@ -872,6 +872,12 @@ assert('10.5 El dashboard abre el listado de órdenes preventivas desde el mapa'
   viewSource.includes('openPreventiveFromMap')
     && viewSource.includes("activePreventiveSubTab = 'orders'")
     && viewSource.includes('@open-preventive="openPreventiveFromMap"'));
+assert('10.6 H-50-QA-10: los filtros del mapa usan select tokenizado y casillas separadas',
+  (tmpl.match(/class="vg-select vg-territorial-select"/g) || []).length === 2
+    && (tmpl.match(/territorial-filter-check/g) || []).length === 2
+    && tmpl.includes('vg-territorial-filter-label')
+    && !tmpl.includes('form-select form-select-sm')
+    && !tmpl.includes('form-check-inline ms-2'));
 
 // =========================================================================
 // RESUMEN FINAL

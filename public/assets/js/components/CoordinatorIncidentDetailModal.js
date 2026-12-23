@@ -2630,7 +2630,7 @@ export const CoordinatorIncidentDetailModal = {
                     rows="2"
                     placeholder="Escribir comentario o nota técnica..."
                     :disabled="isSubmittingComment"
-                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                   ></textarea>
                   <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px;">
                     <label style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: var(--color-ink-secondary); cursor: pointer;">
@@ -2732,7 +2732,7 @@ export const CoordinatorIncidentDetailModal = {
                   rows="3"
                   placeholder="Describe el fallo observado (mínimo 20 caracteres)..."
                   :disabled="isSubmittingResolve"
-                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                 ></textarea>
                 <span data-testid="resolve-diagnosis-counter" style="display: block; margin: 4px 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-ink-muted);">
                   {{ resolveDiagnosisLength }} / 20 caracteres
@@ -2749,7 +2749,7 @@ export const CoordinatorIncidentDetailModal = {
                   rows="3"
                   placeholder="Describe la reparación aplicada (mínimo 20 caracteres)..."
                   :disabled="isSubmittingResolve"
-                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                 ></textarea>
                 <span data-testid="resolve-action-counter" style="display: block; margin: 4px 0 10px; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-ink-muted);">
                   {{ resolveActionLength }} / 20 caracteres
@@ -2863,7 +2863,7 @@ export const CoordinatorIncidentDetailModal = {
                   class="vg-select"
                   data-testid="assign-technician-select"
                   :disabled="isSubmittingAssign || isLoadingTechnicians"
-                  style="width: 100%; max-width: 420px; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px;"
+                  style="width: 100%; max-width: 420px; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); padding: 8px 12px;"
                   @change="markDetailTechnicianChosen"
                 >
                   <option :value="null">Selecciona un técnico…</option>
@@ -2892,7 +2892,7 @@ export const CoordinatorIncidentDetailModal = {
                     rows="3"
                     placeholder="Explica por qué cambia el técnico responsable (mínimo 10 caracteres)..."
                     :disabled="isSubmittingAssign"
-                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                   ></textarea>
                   <span
                     data-testid="assign-reason-counter"
@@ -2914,7 +2914,7 @@ export const CoordinatorIncidentDetailModal = {
                     placeholder="Ej: El titular de zona está próximo y ya conocía esta máquina..."
                     required
                     :disabled="isSubmittingAssign"
-                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                    style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                   ></textarea>
                 </div>
                 <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
@@ -2958,7 +2958,7 @@ export const CoordinatorIncidentDetailModal = {
                   rows="3"
                   placeholder="Motivo del descarte (mínimo 20 caracteres)..."
                   :disabled="isSubmittingCancel"
-                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                 ></textarea>
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; flex-wrap: wrap;">
                   <span
@@ -3017,7 +3017,7 @@ export const CoordinatorIncidentDetailModal = {
                   rows="3"
                   placeholder="Motivo de la cancelación por inactividad (mínimo 20 caracteres)..."
                   :disabled="isSubmittingInactivity"
-                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-interactive, 4px); padding: 8px 12px; resize: vertical;"
+                  style="width: 100%; box-sizing: border-box; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-slate); background-color: var(--color-canvas); padding: 8px 12px; resize: vertical;"
                 ></textarea>
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; flex-wrap: wrap;">
                   <span

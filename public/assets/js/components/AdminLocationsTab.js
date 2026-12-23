@@ -841,47 +841,41 @@ export const AdminLocationsTab = {
       </div>
 
       <!-- Barra de Filtros y Búsqueda -->
-      <div class="card mb-4 shadow-sm">
-        <div class="card-body">
-          <div class="row g-3 align-items-center">
-            <div class="col-md-5">
-              <div class="input-group">
-                <span class="input-group-text bg-white"><VgIcon name="search" size="sm" /></span>
-                <input 
-                  type="text" 
-                  id="admin-location-search"
-                  class="form-control" 
-                  placeholder="Buscar sede o dirección..."
-                  aria-label="Buscar sede o dirección"
-                  v-model="searchQuery"
-                  @input="loadLocations"
-                />
-                <button 
-                  v-if="searchQuery" 
-                  class="vg-btn vg-btn-secondary" 
-                  type="button" 
-                  @click="searchQuery = ''; loadLocations()"
-                  aria-label="Limpiar búsqueda" title="Limpiar búsqueda"
-                ><VgIcon name="x" size="sm" /></button>
-              </div>
-            </div>
+      <div class="vg-card vg-admin-locations-filters">
+        <div class="vg-admin-locations-filters__row">
+          <div class="vg-admin-locations-filters__search">
+            <span class="vg-admin-locations-filters__icon" aria-hidden="true"><VgIcon name="search" size="sm" /></span>
+            <input
+              type="text"
+              id="admin-location-search"
+              class="vg-input vg-admin-locations-filters__input"
+              placeholder="Buscar sede o dirección..."
+              aria-label="Buscar sede o dirección"
+              v-model="searchQuery"
+              @input="loadLocations"
+            />
+            <button
+              v-if="searchQuery"
+              class="vg-btn vg-btn-secondary vg-btn-sm vg-admin-locations-filters__clear"
+              type="button"
+              @click="searchQuery = ''; loadLocations()"
+              aria-label="Limpiar búsqueda" title="Limpiar búsqueda"
+            ><VgIcon name="x" size="sm" /></button>
+          </div>
 
-            <div class="col-md-4">
-              <div class="d-flex align-items-center gap-2">
-                <label for="admin-locations-status-filter" class="form-label mb-0 small text-muted text-nowrap">Estado:</label>
-                <select id="admin-locations-status-filter" class="form-select form-select-sm" v-model="filterStatus" @change="loadLocations">
-                  <option value="all">Todas las Sedes</option>
-                  <option value="active">Solo Sedes Activas</option>
-                  <option value="inactive">Solo Sedes de Baja</option>
-                </select>
-              </div>
-            </div>
+          <div class="vg-admin-locations-filters__status">
+            <label for="admin-locations-status-filter" class="vg-label">Estado:</label>
+            <select id="admin-locations-status-filter" class="vg-select" v-model="filterStatus" @change="loadLocations">
+              <option value="all">Todas las Sedes</option>
+              <option value="active">Solo Sedes Activas</option>
+              <option value="inactive">Solo Sedes de Baja</option>
+            </select>
+          </div>
 
-            <div class="col-md-3 text-md-end text-muted small">
-              <span class="badge bg-light text-dark border">
-                Total: {{ summaryMetrics.total }} | Activas: {{ summaryMetrics.active }}
-              </span>
-            </div>
+          <div class="vg-admin-locations-filters__summary">
+            <span class="badge bg-light text-dark border">
+              Total: {{ summaryMetrics.total }} | Activas: {{ summaryMetrics.active }}
+            </span>
           </div>
         </div>
       </div>
