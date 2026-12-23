@@ -12,7 +12,7 @@
 - **Naturaleza:** acta de verificación manual sobre la aplicación ensamblada. No sustituye las suites automatizadas del M50 ni la matriz de trazabilidad. Las pruebas automáticas de la rama (`php tests/run_all.php`: 503 suites / 20 865 aserciones; runner Chromium 164/164) se cerraron antes de esta corrida con árbol limpio y no se reejecutaron aquí.
 - **Árbol:** esta corrida **no modificó código**. El envío real de demo creó la incidencia `#INC-2026-S4PK` (con solicitud de reintegro) sobre `VEND-1001` en la base local `vendguard_battery` (ver §5).
 - **Evidencias:** capturas PNG y volcados JSON en `C:\Users\Friki\AppData\Local\Temp\opencode\vg-qa\out` (`phase-a.json` … `phase-j.json`, `d*.png`, `m*.png`). Directorio temporal fuera del repositorio.
-- **Estado:** **H-50-QA-02**, **H-50-QA-03**, **H-50-QA-04**, **H-50-QA-05**, **H-50-QA-06**, **H-50-QA-07** y **H-50-QA-08** quedan **Corregidos (2026-12-23)**; ver §7. **H-50-QA-01** (chatbot) queda omitido por indicación. El resto de hallazgos sigue **Abierto**.
+- **Estado:** **H-50-QA-02**, **H-50-QA-03**, **H-50-QA-04**, **H-50-QA-05**, **H-50-QA-06**, **H-50-QA-07**, **H-50-QA-08** y **H-50-QA-09** quedan **Corregidos (2026-12-23)**; ver §7. **H-50-QA-01** (chatbot) queda omitido por indicación. El resto de hallazgos sigue **Abierto**.
 
 > Se registran **11 hallazgos agrupados** (3 de prioridad alta, 6 de prioridad media/media-alta y 2 de prioridad baja/mixta). Ninguno impide operar el flujo principal ni pierde datos. Los tres de mayor impacto son: el asistente de chat no carga (webhook externo 404), la bandeja de Triaje de Coordinación muestra «Ubicación no especificada» en todas las filas por un campo ausente en la API, y el modal de detalle de Coordinación no gestiona el foco del teclado.
 
@@ -30,7 +30,7 @@
 | 6 | **H-50-QA-06** | **Media** | Técnico desktop: filtros de ruta recortados sin indicador de desplazamiento | **Corregido (2026-12-23)** |
 | 7 | **H-50-QA-07** | **Media** | Login de Coordinador móvil incumple `16px` / `44px` en campos y botón | **Corregido (2026-12-23)** |
 | 8 | **H-50-QA-08** | **Media** | Drawer de navegación de Coordinación en móvil no mueve el foco al panel | **Corregido (2026-12-23)** |
-| 9 | **H-50-QA-09** | **Media** | Controles sin nombre accesible en pestañas de Coordinación y modal de detalle | Abierto |
+| 9 | **H-50-QA-09** | **Media** | Controles sin nombre accesible en pestañas de Coordinación y modal de detalle | **Corregido (2026-12-23)** |
 | 10 | **H-50-QA-10** | **Media-baja** | Pestañas de Coordinación: recortes de texto, huecos, bajo contraste de bordes y estilos heredados | Abierto |
 | 11 | **H-50-QA-11** | **Baja** | Detalles varios: transiciones con `prefers-reduced-motion`, foco tras login fallido, hover≈activo en sidebar y dato demo de máquina | Abierto |
 
@@ -138,7 +138,7 @@
 - **Impacto:** usuario de teclado/lector de pantalla que abre el menú sigue con el foco en un control tapado por el overlay; el siguiente `Tab` puede recorrer la página de fondo.
 - **Evidencia:** `phase-g.json` (`drawer.afterOpen`: `focusInDrawer: false`, `activeLabel: "Abrir menú de navegación"`, `drawer.afterClick`, `drawer.afterAdmin`). Capturas `m52-coord-drawer-open-real.png`, `m53-coord-reintegros-mobile.png`, `m54-coord-admin-mobile.png`.
 
-### H-50-QA-09 · Media · Abierto · Controles sin nombre accesible en pestañas de Coordinación y modal de detalle
+### H-50-QA-09 · Media · Corregido (2026-12-23) · Controles sin nombre accesible en pestañas de Coordinación y modal de detalle
 
 - **Superficie y controles detectados (sin `<label>`, `aria-label` ni `aria-labelledby`):**
   - **Reintegros** (escritorio y móvil): `select[data-testid=refund-status-filter]` y `input[data-testid=refund-search]`.
@@ -147,6 +147,8 @@
   - **Administración:** `input.form-control` («Buscar sede o dirección…») y `select.form-select.form-select-sm` («Todas las Sedes / Solo Sedes Activas / …»).
   - **Modal de detalle de incidencia:** `textarea[data-testid=comment-input]` (solo placeholder «Escribir comentario o nota técnica…»).
 - **Requisito M50:** `CA-03` y `EARS-05.3` (`0` controles sin nombre accesible en las 7 superficies).
+- **Causa:** los campos y selectores solo tenían placeholder o texto visual cercano; los `<label>` de Administración y Métricas no estaban asociados con `for`/`id`, y el textarea del modal solo tenía placeholder.
+- **Corrección:** Reintegros y Catálogo y Taller reciben `aria-label` descriptivo en sus filtros y buscadores. En Métricas y BI, el `<label>` «Período:» se asocia con `for="coordinator-metrics-period"` al `<select id="coordinator-metrics-period">`, y los dos campos de fecha del rango personalizado reciben `aria-label`. En Administración, el buscador usa `id="admin-location-search"` + `aria-label`, y «Estado:» se asocia con `for`/`id="admin-locations-status-filter"`. El textarea de comentario del modal recibe `aria-label="Escribir comentario o nota técnica"`.
 - **Impacto:** lectores de pantalla anuncian controles genéricos («cuadro de edición», «lista desplegable») sin propósito; además estos controles quedaron fuera del alcance de la auditoría automatizada actual.
 - **Evidencia:** `phase-c.json` (`coordinator.tabs[].audit.unnamed`), `phase-g.json` (`auditReintegros.unnamed`, `auditAdmin.unnamed`), `phase-d.json` (`coordDetailModal.audit.unnamed`), `phase-e.json` (`coordMobileModal.audit.unnamed`).
 
@@ -213,6 +215,7 @@
 | **H-50-QA-06** | `.vg-tech-filter-strip` envuelve sus controles desde `768px` (`flex-wrap: wrap`, `overflow-x: visible`, `white-space: normal`) para mostrar los cinco filtros y las dos acciones sin recorte; en móvil conserva la tira desplazable por gesto. | `TechnicianRouteViewTest.mjs` 11.4 (207/207); M47 Técnico (417/417 en 4 viewports: 7 controles de `>= 44px`, dos filas sin scroll horizontal ni recorte en escritorio, y scroll horizontal con «En espera» alcanzable en móvil). |
 | **H-50-QA-07** | La tarjeta del login de Coordinación usa `.vg-coord-login` y el botón `.vg-coord-login__submit`; `styles.css` fija `min-height: 44px` en campos y botón, y `font-size: 16px` en campos bajo `@media (max-width: 767px)`. | `CoordinatorLoginShellGuardTest.mjs` 1.19 (20/20); `DesignTokensTest.php` 8.9 (51/51); M44 Coordinación (419/419 en 4 viewports: State A sin sesión, campos/botón `>= 44px` y campos `>= 16px` en móvil sin desbordamiento). |
 | **H-50-QA-08** | El cajón móvil es enfocable (`tabindex="-1"`) y recibe el foco al abrir; `handleSidebarKeydown` atrapa `Tab` y `Shift+Tab` entre los enfocables visibles del panel y conserva `Escape` con retorno al disparador. | `CoordinatorLoginShellGuardTest.mjs` 1.20 (21/21); M44 Coordinación (423/423 en 4 viewports: en 768×1024 y 360×800 el foco pasa al panel, `Tab` entra al botón de cierre, el ciclo envuelve en ambos sentidos y `Escape` devuelve el foco al disparador). |
+| **H-50-QA-09** | Filtros y buscadores de Reintegros y Catálogo y Taller usan `aria-label`; Métricas y BI asocia «Período:» con `for`/`id` y nombra las fechas del rango personalizado; Administración asocia «Estado:» con `for`/`id` y nombra su buscador; el textarea de comentario del modal usa `aria-label`. | `CoordinatorRefundsTabTest.mjs` 8.12 (81/81); `CoordinatorSparePartsTabTest.mjs` 7.7 (58/58); `MetricCardsTest.mjs` 7.11; `AdminLocationsTabTest.mjs` 7.17 (103/103); `CoordinatorIncidentDetailModalTest.mjs` 25.1 (205/205); M44 Coordinación (443/443 en 4 viewports con los nombres accesibles reales de los 10 controles en las 5 superficies). |
 
 **Verificación ejecutada (2026-12-23)**
 
@@ -256,4 +259,11 @@
 - Pruebas unitarias en verde: `CoordinatorLoginShellGuardTest.mjs` **21/21** (1.20) y `CoordinatorDashboardViewTest.mjs` en verde.
 - Runner Chromium M44 en 4 viewports: **423/423**. En `768×1024` y `360×800`, tras abrir el cajón el foco está en el panel (`tabindex="-1"`), `Tab` entra al botón «Cerrar menú de navegación», `Tab` desde el último control («Cerrar sesión») vuelve al primero y `Shift+Tab` desde el primero va al último; `Escape` sigue cerrando y devolviendo el foco al disparador.
 - App real en Chromium (360×800, sesión de Coordinador): al pulsar el botón hamburguesa el cajón se abre (`left: 0`, `aria-expanded="true"`, `body.overflow: hidden`) y `document.activeElement` es `ASIDE#coord-sidebar` (`tabindex="-1"`); `Tab` enfoca «Cerrar menú de navegación»; con 18 controles enfocables visibles, `Tab` desde «Cerrar sesión» vuelve al botón de cierre y `Shift+Tab` desde el cierre va a «Cerrar sesión»; `Escape` cierra el cajón, restaura `aria-expanded="false"`, `body.overflow` y devuelve el foco a «Abrir menú de navegación», sin desbordamiento (`scrollWidth = clientWidth = 345`). La consola solo muestra los avisos ya conocidos del chatbot (H-50-QA-01).
+- Auditoría transversal final M50 (`EstudioCalidoFinalAuditBrowserRunner.mjs`): **164/164**.
+
+**H-50-QA-09 · verificación (2026-12-23)**
+
+- Pruebas unitarias en verde: `CoordinatorRefundsTabTest.mjs` **81/81** (8.12); `CoordinatorSparePartsTabTest.mjs` **58/58** (7.7); `MetricCardsTest.mjs` (7.11); `AdminLocationsTabTest.mjs` **103/103** (7.17); `CoordinatorIncidentDetailModalTest.mjs` **205/205** (25.1).
+- Runner Chromium M44 en 4 viewports: **443/443**. Cada viewport comprueba el nombre accesible real (etiqueta asociada o `aria-label`) de los controles de Reintegros, Catálogo y Taller, Métricas y BI (incluido el rango personalizado), Administración y el textarea del modal de detalle.
+- App real en Chromium (360×800, sesión de Coordinador): los 10 controles están visibles y expuestos con nombre accesible: Reintegros → «Filtrar reintegros por estado» y «Buscar reintegros por ticket, máquina, sede o afectado»; Catálogo y Taller → «Buscar repuesto por código, denominación o fabricante», «Filtrar repuestos por categoría» y «Filtrar repuestos por modelo compatible»; Métricas y BI → `<select id="coordinator-metrics-period">` con nombre «Período:» y fechas «Fecha inicial del rango personalizado» / «Fecha final del rango personalizado»; Administración → «Buscar sede o dirección» y «Estado:»; modal de detalle `#INC-2026-SLA01` → «Escribir comentario o nota técnica». La consola solo muestra los avisos ya conocidos del chatbot (H-50-QA-01).
 - Auditoría transversal final M50 (`EstudioCalidoFinalAuditBrowserRunner.mjs`): **164/164**.

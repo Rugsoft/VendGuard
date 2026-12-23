@@ -510,6 +510,12 @@ assert('7.10 Q2: tras Reintentar se actualizan las métricas y se limpia el erro
     && retryableView.errorMessage === ''
     && retryableView.csatReloadCalls === 2);
 
+const coordinatorPeriodTemplate = CoordinatorMetricsView.template;
+assert('7.11 H-50-QA-09: el selector de periodo se asocia a su etiqueta y los campos de rango personalizado tienen nombre accesible',
+  /<label[^>]*for="coordinator-metrics-period"[\s\S]{0,220}?<select[\s\S]{0,160}?id="coordinator-metrics-period"/.test(coordinatorPeriodTemplate)
+    && coordinatorPeriodTemplate.includes('aria-label="Fecha inicial del rango personalizado"')
+    && coordinatorPeriodTemplate.includes('aria-label="Fecha final del rango personalizado"'));
+
 console.log('\n======================================================================');
 console.log(` RESUMEN: ${assertions - failures} de ${assertions} aserciones superadas.`);
 if (failures === 0) {

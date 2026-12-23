@@ -598,6 +598,11 @@ assert('7.16 H-50-QA-04: la cabecera «Gestión y Catálogo de Sedes» usa <h2> 
   tmpl.includes('<h2 class="h5 mb-1 text-primary fw-bold"><VgIcon name="building" /> Gestión y Catálogo de Sedes</h2>')
     && !tmpl.includes('<h3 class="h5 mb-1 text-primary fw-bold"><VgIcon name="building" /> Gestión y Catálogo de Sedes</h3>'));
 
+assert('7.17 H-50-QA-09: el buscador de sedes y el filtro de estado exponen nombre accesible',
+  /<input[\s\S]{0,260}?id="admin-location-search"[\s\S]{0,260}?aria-label="Buscar sede o dirección"/.test(tmpl)
+    && /<label[^>]*for="admin-locations-status-filter"[^>]*>Estado:<\/label>/.test(tmpl)
+    && /<select[^>]*id="admin-locations-status-filter"/.test(tmpl));
+
 // =========================================================================
 // RESUMEN FINAL
 // =========================================================================

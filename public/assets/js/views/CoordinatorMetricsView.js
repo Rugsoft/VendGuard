@@ -237,10 +237,11 @@ export const CoordinatorMetricsView = {
         
         <!-- Selector de Período -->
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
-          <label style="font-size: 13px; font-weight: 700; color: var(--color-ink-secondary); display: flex; align-items: center; gap: 6px;">
+          <label for="coordinator-metrics-period" style="font-size: 13px; font-weight: 700; color: var(--color-ink-secondary); display: flex; align-items: center; gap: 6px;">
             <span>Período:</span>
           </label>
           <select
+            id="coordinator-metrics-period"
             v-model="selectedPeriod"
             @change="handlePeriodChange"
             style="padding: 7px 12px; font-size: 13px; border: 1px solid var(--color-hairline); border-radius: 4px; background: var(--color-surface-card); font-weight: 600; color: var(--color-ink);"
@@ -257,12 +258,14 @@ export const CoordinatorMetricsView = {
             <input
               type="date"
               v-model="customFrom"
+              aria-label="Fecha inicial del rango personalizado"
               style="padding: 6px 10px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: 4px;"
             />
             <span style="font-size: 12px; color: var(--color-ink-muted);">a</span>
             <input
               type="date"
               v-model="customTo"
+              aria-label="Fecha final del rango personalizado"
               style="padding: 6px 10px; font-size: 12px; border: 1px solid var(--color-hairline); border-radius: 4px;"
             />
             <button

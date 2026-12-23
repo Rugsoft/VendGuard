@@ -644,6 +644,9 @@ assert('8.10 The header exposes a clickable stranded counter',
 assert('8.11 A stranded row is flagged visually',
   strTemplate.includes('data-testid="stranded-flag"')
     && strTemplate.includes('v-if="isStranded(refund)"'));
+assert('8.12 H-50-QA-09: el filtro de estado y el buscador de reintegros exponen nombre accesible',
+  /<select[\s\S]{0,260}?data-testid="refund-status-filter"[\s\S]{0,120}?aria-label="Filtrar reintegros por estado"/.test(strTemplate)
+    && /<input[\s\S]{0,220}?data-testid="refund-search"[\s\S]{0,160}?aria-label="Buscar reintegros por ticket, máquina, sede o afectado"/.test(strTemplate));
 
 // Summary
 console.log('\n======================================================================');

@@ -642,6 +642,47 @@ async function pressTab(surface, shiftKey = false) {
   });
 }
 
+async function measureAccessibleNames(surface, selectors) {
+  return surface.evaluate(`(() => {
+    const clean = (value) => String(value ?? '').replace(/\\s+/g, ' ').trim();
+    const nameOf = (element) => {
+      if (!element) return '';
+      const aria = clean(element.getAttribute('aria-label'));
+      if (aria !== '') return aria;
+      const labelledBy = clean(element.getAttribute('aria-labelledby'));
+      if (labelledBy !== '') {
+        const parts = labelledBy.split(' ').map((id) => document.getElementById(id)).filter(Boolean)
+          .map((node) => clean(node.innerText || node.textContent)).filter(Boolean);
+        if (parts.length > 0) return parts.join(' ');
+      }
+      if (element.id) {
+        const explicit = [...document.querySelectorAll('label')].find((label) => label.htmlFor === element.id);
+        if (explicit) {
+          const text = clean(explicit.innerText || explicit.textContent);
+          if (text !== '') return text;
+        }
+      }
+      const wrapping = element.closest('label');
+      if (wrapping) {
+        const text = clean(wrapping.innerText || wrapping.textContent);
+        if (text !== '') return text;
+      }
+      return clean(element.getAttribute('title'));
+    };
+    return ${JSON.stringify(selectors)}.map((selector) => {
+      const element = document.querySelector(selector);
+      const rect = element ? element.getBoundingClientRect() : null;
+      return {
+        selector,
+        found: element !== null,
+        visible: rect !== null && rect.width > 0 && rect.height > 0,
+        name: element ? nameOf(element) : '',
+        ariaLabel: element ? element.getAttribute('aria-label') : null
+      };
+    });
+  })()`);
+}
+
 async function measureDocument(surface) {
   return surface.evaluate(`(() => {
     const viewportWidth = document.documentElement.clientWidth;
@@ -1820,6 +1861,41 @@ async function runChartChecks(surface, viewport) {
     metricsSelected === true && metricsReady === true
   );
 
+  const periodSetCustom = await surface.evaluate(`(() => {
+    const select = document.getElementById('coordinator-metrics-period');
+    if (!select) return false;
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+    setter.call(select, 'custom');
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return select.value === 'custom';
+  })()`);
+  const customDatesReady = await waitForCondition(surface, `document.querySelectorAll('.vg-metrics-toolbar input[type="date"]').length === 2`);
+  const periodControls = await measureAccessibleNames(surface, [
+    '#coordinator-metrics-period',
+    'input[aria-label="Fecha inicial del rango personalizado"]',
+    'input[aria-label="Fecha final del rango personalizado"]'
+  ]);
+  assert(
+    `Métricas · ${viewport.id} H-50-QA-09 selector de periodo y rango personalizado con nombre accesible`,
+    periodSetCustom === true
+      && customDatesReady === true
+      && periodControls.length === 3
+      && periodControls.every((control) => control.found === true && control.visible === true && control.name !== '')
+      && periodControls[0].name === 'Período:'
+      && periodControls[1].name === 'Fecha inicial del rango personalizado'
+      && periodControls[2].name === 'Fecha final del rango personalizado',
+    formatDetails({ periodSetCustom, customDatesReady, periodControls })
+  );
+  await surface.evaluate(`(() => {
+    const select = document.getElementById('coordinator-metrics-period');
+    if (!select) return false;
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+    setter.call(select, 'last_30_days');
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(60);
+
   const restockingClicked = await clickSelector(surface, '[data-testid="tab-restocking-bi"]');
   const restockingReady = await waitForCondition(surface, `(() => {
     const root = document.querySelector('[data-testid="restocking-bi-tab"]');
@@ -2019,7 +2095,45 @@ async function runSparePartsCatalogChecks(surface, viewport) {
       && (viewport.width > 1023 || (state.rowsOfButtons === 1 && state.tableTop > 0 && state.tableTop < viewport.height)),
     formatDetails(state)
   );
+  const catalogControls = await measureAccessibleNames(surface, [
+    '[data-testid="spare-parts-search-input"]',
+    '[data-testid="spare-parts-category-filter"]',
+    '[data-testid="spare-parts-model-filter"]'
+  ]);
+  assert(
+    `Catálogo y Taller · ${viewport.id} H-50-QA-09 buscador, categoría y modelo con nombre accesible`,
+    catalogControls.length === 3
+      && catalogControls.every((control) => control.found === true && control.visible === true && control.name !== '')
+      && catalogControls[0].name === 'Buscar repuesto por código, denominación o fabricante'
+      && catalogControls[1].name === 'Filtrar repuestos por categoría'
+      && catalogControls[2].name === 'Filtrar repuestos por modelo compatible',
+    formatDetails(catalogControls)
+  );
   await assertSurfaceClean(surface, viewport, 'Catálogo y Taller');
+}
+
+async function runRefundsChecks(surface, viewport) {
+  const selected = await selectSidebarTab(surface, viewport, 'refunds', 'tab-refunds');
+  const ready = await waitForCondition(surface, `(() => {
+    const root = document.querySelector('[data-testid="coordinator-refunds-tab"]');
+    return root !== null
+      && root.querySelector('[data-testid="refund-status-filter"]') !== null
+      && root.querySelector('[data-testid="refund-search"]') !== null;
+  })()`, 6000);
+  const controls = await measureAccessibleNames(surface, [
+    '[data-testid="refund-status-filter"]',
+    '[data-testid="refund-search"]'
+  ]);
+  assert(
+    `Reintegros · ${viewport.id} H-50-QA-09 filtro de estado y buscador con nombre accesible`,
+    selected === true
+      && ready === true
+      && controls.length === 2
+      && controls.every((control) => control.found === true && control.visible === true && control.name !== '')
+      && controls[0].name === 'Filtrar reintegros por estado'
+      && controls[1].name === 'Buscar reintegros por ticket, máquina, sede o afectado',
+    formatDetails({ selected, ready, controls })
+  );
 }
 
 async function runAuditChecks(surface, viewport) {
@@ -2118,6 +2232,18 @@ async function runAdminChecks(surface, viewport) {
       && adminHierarchy.entries.some((entry) => entry.level === 1 && entry.text.includes('Administración'))
       && adminHierarchy.entries.some((entry) => entry.level === 2 && entry.text.includes('Gestión y Catálogo de Sedes')),
     formatDetails(adminHierarchy)
+  );
+  const locationControls = await measureAccessibleNames(surface, [
+    '#admin-location-search',
+    '#admin-locations-status-filter'
+  ]);
+  assert(
+    `Admin · ${viewport.id} H-50-QA-09 buscador de sedes y filtro de estado con nombre accesible`,
+    locationControls.length === 2
+      && locationControls.every((control) => control.found === true && control.visible === true && control.name !== '')
+      && locationControls[0].name === 'Buscar sede o dirección'
+      && locationControls[1].name === 'Estado:',
+    formatDetails(locationControls)
   );
   const machinesClicked = await clickSelector(surface, '[data-testid="subtab-machines"]');
   const machinesReady = await waitForCondition(surface, `(() => {
@@ -2620,6 +2746,15 @@ async function runDetailChecks(surface, viewport) {
       && state.rect.right <= viewport.width + 0.5,
     formatDetails(state)
   );
+  const commentControl = await measureAccessibleNames(surface, ['[data-testid="comment-input"]']);
+  assert(
+    `Detalle · ${viewport.id} H-50-QA-09 textarea de comentario con nombre accesible`,
+    commentControl.length === 1
+      && commentControl[0].found === true
+      && commentControl[0].visible === true
+      && commentControl[0].name === 'Escribir comentario o nota técnica',
+    formatDetails(commentControl)
+  );
   const modalFocus = await surface.evaluate(`(() => {
     const modal = document.querySelector('[data-testid="incident-detail-modal"]');
     const active = document.activeElement;
@@ -2976,6 +3111,7 @@ async function runViewport(cdp, viewport) {
     await runMapChecks(surface, viewport);
     await runSparePartsChecks(surface, viewport);
     await runSparePartsCatalogChecks(surface, viewport);
+    await runRefundsChecks(surface, viewport);
     await runAuditChecks(surface, viewport);
     await runAdminChecks(surface, viewport);
     await runAbsencesChecks(surface, viewport);

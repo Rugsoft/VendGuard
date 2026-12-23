@@ -485,6 +485,7 @@ export const CoordinatorSparePartsTab = {
               type="text"
               class="vg-input"
               placeholder="Buscar por código (ej: VALV-SOL-01), denominación o fabricante..."
+              aria-label="Buscar repuesto por código, denominación o fabricante"
               style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); box-sizing: border-box;"
               data-testid="spare-parts-search-input"
             />
@@ -497,6 +498,7 @@ export const CoordinatorSparePartsTab = {
               class="vg-input"
               style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); box-sizing: border-box;"
               data-testid="spare-parts-category-filter"
+              aria-label="Filtrar repuestos por categoría"
             >
               <option value="ALL">Todas las Categorías</option>
               <option v-for="cat in categoryOptions" :key="cat.value" :value="cat.value">
@@ -512,6 +514,7 @@ export const CoordinatorSparePartsTab = {
               class="vg-input"
               style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); box-sizing: border-box;"
               data-testid="spare-parts-model-filter"
+              aria-label="Filtrar repuestos por modelo compatible"
             >
               <option value="ALL">Todos los Modelos</option>
               <option v-for="m in models" :key="m" :value="m">

@@ -2003,6 +2003,9 @@ globalThis.window = originalWindow;
 if (originalDocument === undefined) delete globalThis.document;
 if (originalWindow === undefined) delete globalThis.window;
 
+assert('25.1 H-50-QA-09: el textarea de comentario expone nombre accesible',
+  /data-testid="comment-input"[\s\S]{0,160}?aria-label="Escribir comentario o nota técnica"/.test(template));
+
 // Summary
 console.log('\n======================================================================');
 console.log(` Total Assertions: ${assertions} | Passed: ${assertions - failures} | Failed: ${failures}`);

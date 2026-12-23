@@ -849,8 +849,10 @@ export const AdminLocationsTab = {
                 <span class="input-group-text bg-white"><VgIcon name="search" size="sm" /></span>
                 <input 
                   type="text" 
+                  id="admin-location-search"
                   class="form-control" 
                   placeholder="Buscar sede o dirección..."
+                  aria-label="Buscar sede o dirección"
                   v-model="searchQuery"
                   @input="loadLocations"
                 />
@@ -866,8 +868,8 @@ export const AdminLocationsTab = {
 
             <div class="col-md-4">
               <div class="d-flex align-items-center gap-2">
-                <label class="form-label mb-0 small text-muted text-nowrap">Estado:</label>
-                <select class="form-select form-select-sm" v-model="filterStatus" @change="loadLocations">
+                <label for="admin-locations-status-filter" class="form-label mb-0 small text-muted text-nowrap">Estado:</label>
+                <select id="admin-locations-status-filter" class="form-select form-select-sm" v-model="filterStatus" @change="loadLocations">
                   <option value="all">Todas las Sedes</option>
                   <option value="active">Solo Sedes Activas</option>
                   <option value="inactive">Solo Sedes de Baja</option>

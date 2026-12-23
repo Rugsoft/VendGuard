@@ -442,6 +442,13 @@ assert('7.6 En móvil los KPIs de catálogo forman rejilla 2x2 y compactan barra
   templateStr.includes('vg-spare-parts-toolbar') &&
   templateStr.includes('vg-spare-parts-filters') &&
   /@media \(max-width: 1023px\)[\s\S]*?\.vg-spare-parts-kpis\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(stylesStr));
+assert('7.7 H-50-QA-09: buscador, categoría y modelo del catálogo exponen nombre accesible',
+  templateStr.includes('data-testid="spare-parts-search-input"')
+    && templateStr.includes('aria-label="Buscar repuesto por código, denominación o fabricante"')
+    && templateStr.includes('data-testid="spare-parts-category-filter"')
+    && templateStr.includes('aria-label="Filtrar repuestos por categoría"')
+    && templateStr.includes('data-testid="spare-parts-model-filter"')
+    && templateStr.includes('aria-label="Filtrar repuestos por modelo compatible"'));
 
 console.log('\n======================================================================');
 console.log(` RESULTADOS TEST: ${assertions} aserciones ejecutadas.`);

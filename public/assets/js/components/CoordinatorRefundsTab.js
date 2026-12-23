@@ -792,6 +792,7 @@ export const CoordinatorRefundsTab = {
             :value="statusFilter"
             class="vg-select"
             data-testid="refund-status-filter"
+            aria-label="Filtrar reintegros por estado"
             style="max-width: 230px; height: 36px; border-radius: var(--radius-interactive, 4px);"
             @change="setStatusFilter($event.target.value)"
           >
@@ -828,6 +829,7 @@ export const CoordinatorRefundsTab = {
             type="text"
             class="vg-input"
             data-testid="refund-search"
+            aria-label="Buscar reintegros por ticket, máquina, sede o afectado"
             placeholder="Buscar por ticket, máquina, sede o afectado..."
             style="max-width: 300px; height: 36px; border-radius: var(--radius-interactive, 4px);"
           />

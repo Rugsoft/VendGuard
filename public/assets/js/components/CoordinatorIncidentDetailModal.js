@@ -2626,6 +2626,7 @@ export const CoordinatorIncidentDetailModal = {
                     v-model="newCommentText"
                     class="vg-textarea"
                     data-testid="comment-input"
+                    aria-label="Escribir comentario o nota técnica"
                     rows="2"
                     placeholder="Escribir comentario o nota técnica..."
                     :disabled="isSubmittingComment"
