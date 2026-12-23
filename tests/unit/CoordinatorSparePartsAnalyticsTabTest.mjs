@@ -33,6 +33,7 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import fs from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { CoordinatorSparePartsAnalyticsTab } from '../../public/assets/js/components/CoordinatorSparePartsAnalyticsTab.js';
 
@@ -355,15 +356,39 @@ assert('8.5 handleViewIncident emite view-incident con ID de incidencia',
 
 // 8.4 Verificación de tokens y marcado en el template
 const templateStr = CoordinatorSparePartsAnalyticsTab.template;
-assert('8.6 Template incluye color primario interactivo #2560ff (Azul eléctrico Docker)', templateStr.includes('#2560ff'));
-assert('8.7 Template incluye color de advertencia para fallos crónicos #f8b60f (Docker Warning)', templateStr.includes('#f8b60f'));
-assert('8.8 Template incluye radio conservador de 4px en botones', templateStr.includes('4px'));
-assert('8.9 Template incluye radio de 8px en tarjetas, contenedores de alerta y tablas', templateStr.includes('8px'));
+assert('8.6 Template usa el token primario interactivo --color-primary sin hex', templateStr.includes('var(--color-primary)') && !templateStr.includes('#2560ff'));
+assert('8.7 Template usa los tokens de advertencia para fallos crónicos sin hex', templateStr.includes('var(--color-warning)') && templateStr.includes('var(--color-warning-text)') && !templateStr.includes('#f8b60f'));
+assert('8.8 Template usa el radio interactivo tokenizado en botones', templateStr.includes('var(--radius-interactive)'));
+assert('8.9 Template usa el radio de tarjeta tokenizado en tarjetas y contenedores', templateStr.includes('var(--radius-card)'));
 assert('8.10 Template incluye data-testid para automatización de pruebas',
   templateStr.includes('data-testid="chronic-failure-alerts-container"') &&
   templateStr.includes('data-testid="pending-review-section"') &&
   templateStr.includes('data-testid="ranking-section"') &&
   templateStr.includes('data-testid="btn-export-spare-parts-csv"'));
+
+// =========================================================================
+// BLOQUE 9: T-M45-07 · Paridad Estudio Cálido
+// =========================================================================
+console.log('\n--- BLOQUE 9: T-M45-07 · Tokens, VgIcon y primitivas ---');
+
+const sourceStr = fs.readFileSync(new URL('../../public/assets/js/components/CoordinatorSparePartsAnalyticsTab.js', import.meta.url), 'utf8');
+const emojiPattern = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
+assert('9.1 El componente registra VgIcon y lo usa en la plantilla',
+  CoordinatorSparePartsAnalyticsTab.components?.VgIcon !== undefined &&
+  templateStr.includes('<VgIcon'));
+assert('9.2 El componente queda sin literales hex ni emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(sourceStr) && !emojiPattern.test(templateStr));
+assert('9.3 Los botones usan variantes .vg-btn y los grupos .vg-action-group',
+  templateStr.includes('vg-btn vg-btn-secondary') &&
+  templateStr.includes('vg-btn vg-btn-primary') &&
+  templateStr.includes('vg-action-group'));
+assert('9.4 Las tablas y estados vacíos usan primitivas .vg-table-wrap, .vg-table y .vg-empty-state',
+  templateStr.includes('vg-table-wrap') &&
+  templateStr.includes('vg-table') &&
+  templateStr.includes('vg-empty-state'));
+assert('9.5 Los estilos de destino devuelven tokens semánticos',
+  tab.getDestinationBadgeStyle('DESGUACE').includes('var(--color-error-bg)') &&
+  tab.getDestinationBadgeStyle('TALLER').includes('var(--color-warning-bg)'));
 
 console.log('\n======================================================================');
 console.log(` RESULTADOS TEST: ${assertions} aserciones ejecutadas.`);

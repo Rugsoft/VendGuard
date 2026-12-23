@@ -36,6 +36,7 @@
  */
 
 import { api } from '../api.js';
+import { VgIcon } from './VgIcon.js';
 
 /**
  * Los 6 estados canónicos del contrato (RF-01.1), en el orden en que se ofrecen
@@ -74,37 +75,37 @@ const PRIORITY_OPTIONS = [
 const STATUS_META = {
   PENDING: {
     label: 'Pendiente',
-    icon: '⏳',
+    vgIcon: 'clock',
     background: 'var(--color-info-bg)',
     color: 'var(--color-info-text)'
   },
   PROCESSING: {
     label: 'En proceso',
-    icon: '🔄',
+    vgIcon: 'refresh-cw',
     background: 'var(--color-neutral-bg)',
     color: 'var(--color-info-text)'
   },
   PENDING_RETRY: {
     label: 'Pendiente de reintento',
-    icon: '↻',
+    vgIcon: 'rotate-ccw',
     background: 'var(--color-warning-bg)',
     color: 'var(--color-warning-text)'
   },
   SENT: {
     label: 'Enviada',
-    icon: '✓',
+    vgIcon: 'check',
     background: 'var(--color-success-bg)',
     color: 'var(--color-success-text)'
   },
   FAILED_PERMANENT: {
     label: 'Fallo definitivo',
-    icon: '✕',
+    vgIcon: 'x',
     background: 'var(--color-error-bg)',
     color: 'var(--color-error-text)'
   },
   CANCELLED_OBSOLETE: {
     label: 'Cancelada por obsolescencia',
-    icon: '∅',
+    vgIcon: 'ban',
     background: 'var(--color-neutral-bg)',
     color: 'var(--color-ink-muted)'
   }
@@ -142,6 +143,7 @@ const EMPTY_SUMMARY = {
 
 export const CoordinatorNotificationCenterModal = {
   name: 'CoordinatorNotificationCenterModal',
+  components: { VgIcon },
   props: {
     /**
      * Controls dialog visibility (v-model).
@@ -154,6 +156,8 @@ export const CoordinatorNotificationCenterModal = {
   emits: ['update:modelValue', 'close', 'outbox-updated'],
   data() {
     return {
+      /** Disparador enfocado antes de abrir; recupera el foco al cerrar. */
+      previousFocus: null,
       activeTab: 'outbox', // 'outbox' | 'webhook'
       statusOptions: STATUS_OPTIONS,
       channelOptions: CHANNEL_OPTIONS,
@@ -284,9 +288,15 @@ export const CoordinatorNotificationCenterModal = {
         this.toggleScrollLock(isOpen);
 
         if (isOpen) {
+          if (typeof document !== 'undefined') {
+            this.previousFocus = document.activeElement || null;
+          }
           this.errorMessage = '';
           this.successMessage = '';
           this.loadAll();
+          this.requestInitialFocus();
+        } else {
+          this.restoreFocus();
         }
       }
     }
@@ -298,6 +308,7 @@ export const CoordinatorNotificationCenterModal = {
   },
   beforeUnmount() {
     this.toggleScrollLock(false);
+    this.restoreFocus();
 
     if (typeof window !== 'undefined') {
       window.removeEventListener('keydown', this.handleKeyDown);
@@ -310,8 +321,106 @@ export const CoordinatorNotificationCenterModal = {
     },
 
     handleKeyDown(event) {
-      if (event && event.key === 'Escape' && this.modelValue) {
+      if (!event || !this.modelValue) {
+        return;
+      }
+      if (event.key === 'Tab') {
+        this.trapFocus(event);
+        return;
+      }
+      if (event.key === 'Escape') {
         this.close();
+      }
+    },
+
+    /** Mueve el foco al diálogo tras pintar el modal. */
+    requestInitialFocus() {
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(() => this.focusInitialElement());
+      } else {
+        this.focusInitialElement();
+      }
+    },
+
+    /** Contenedor del diálogo: recibe el foco inicial y sirve de trampa de Tab. */
+    modalDialogElement() {
+      const ref = this.$refs?.notificationCenterDialog;
+      if (ref && typeof ref.focus === 'function') {
+        return ref;
+      }
+      if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
+        return document.querySelector('[data-testid="notification-center-dialog"]');
+      }
+      return null;
+    },
+
+    focusInitialElement() {
+      const dialog = this.modalDialogElement();
+      if (dialog && typeof dialog.focus === 'function') {
+        dialog.focus();
+      }
+    },
+
+    /** Devuelve el foco al disparador que abrió el centro de notificaciones. */
+    restoreFocus() {
+      const trigger = this.previousFocus;
+      this.previousFocus = null;
+      if (!trigger || trigger.isConnected === false || typeof trigger.focus !== 'function') {
+        return;
+      }
+      const focusTrigger = () => {
+        if (trigger.isConnected === false) return;
+        trigger.focus();
+      };
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(focusTrigger);
+      } else {
+        focusTrigger();
+      }
+    },
+
+    /** Controles enfocables visibles dentro del diálogo. */
+    focusableElements() {
+      const dialog = this.modalDialogElement();
+      if (!dialog || typeof dialog.querySelectorAll !== 'function') {
+        return [];
+      }
+      const selector = [
+        'a[href]',
+        'button:not([disabled])',
+        'input:not([disabled]):not([type="hidden"])',
+        'select:not([disabled])',
+        'textarea:not([disabled])',
+        '[tabindex]:not([tabindex="-1"])'
+      ].join(', ');
+      return Array.from(dialog.querySelectorAll(selector))
+        .filter((element) => element && typeof element.focus === 'function')
+        .filter((element) => !element.hidden
+          && (typeof element.getClientRects !== 'function' || element.getClientRects().length > 0));
+    },
+
+    /** Mantiene Tab y Shift+Tab dentro del diálogo mientras está abierto. */
+    trapFocus(event) {
+      const dialog = this.modalDialogElement();
+      if (!dialog) {
+        return;
+      }
+      const focusable = this.focusableElements();
+      if (focusable.length === 0) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        if (typeof dialog.focus === 'function') dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      const inside = !!(active && typeof dialog.contains === 'function' && dialog.contains(active));
+      if (event.shiftKey && (!inside || active === first || active === dialog)) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (!inside || active === last || active === dialog)) {
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        first.focus();
       }
     },
 
@@ -417,7 +526,7 @@ export const CoordinatorNotificationCenterModal = {
     statusMetaOf(status) {
       return STATUS_META[status] || {
         label: String(status || '—'),
-        icon: '•',
+        vgIcon: null,
         background: 'var(--color-neutral-bg)',
         color: 'var(--color-ink-secondary)'
       };
@@ -672,10 +781,13 @@ export const CoordinatorNotificationCenterModal = {
       data-testid="modal-notification-center"
     >
       <div
+        ref="notificationCenterDialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="notification-center-title"
-        style="background-color: var(--color-surface-card); width: 100%; max-width: 1080px; max-height: 92vh; border-radius: var(--radius-card); border: 1px solid var(--color-hairline); box-shadow: var(--shadow-modal, 0 12px 32px rgba(0, 0, 0, 0.15)); display: flex; flex-direction: column; overflow: hidden;"
+        tabindex="-1"
+        data-testid="notification-center-dialog"
+        style="background-color: var(--color-surface-card); width: 100%; max-width: 1080px; max-height: 92vh; border-radius: var(--radius-card); border: 1px solid var(--color-hairline); box-shadow: var(--shadow-modal, 0 12px 32px rgba(0, 0, 0, 0.15)); display: flex; flex-direction: column; overflow: hidden; outline: none;"
       >
         <!-- Cabecera -->
         <div style="padding: 16px 20px; border-bottom: 1px solid var(--color-hairline); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;">
@@ -684,7 +796,7 @@ export const CoordinatorNotificationCenterModal = {
               id="notification-center-title"
               style="margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 600; color: var(--color-ink); display: flex; align-items: center; gap: var(--spacing-sm);"
             >
-              <span>🔔</span> Centro de Notificaciones
+              <VgIcon name="bell" /> Centro de Notificaciones
             </h3>
             <p style="margin: 4px 0 0 0; font-family: var(--font-body); font-size: var(--font-size-caption); color: var(--color-ink-muted);">
               Bandeja de salida garantizada y Canal Corporativo de Emergencias · Art. II y Art. III de la Constitución.
@@ -697,7 +809,7 @@ export const CoordinatorNotificationCenterModal = {
             aria-label="Cerrar el centro de notificaciones"
             @click="close"
             data-testid="btn-close-notification-center"
-          >✕</button>
+          ><VgIcon name="x" size="sm" /></button>
         </div>
 
         <!-- Pestañas -->
@@ -709,7 +821,7 @@ export const CoordinatorNotificationCenterModal = {
             @click="activeTab = 'outbox'"
             data-testid="tab-notification-outbox"
           >
-            📤 Bandeja de Salida
+            <VgIcon name="upload" size="sm" /> Bandeja de Salida
           </button>
           <button
             type="button"
@@ -718,7 +830,7 @@ export const CoordinatorNotificationCenterModal = {
             @click="activeTab = 'webhook'"
             data-testid="tab-notification-webhook"
           >
-            🔌 Canal de Emergencias
+            <VgIcon name="zap" size="sm" /> Canal de Emergencias
           </button>
         </div>
 
@@ -730,13 +842,14 @@ export const CoordinatorNotificationCenterModal = {
             style="position: sticky; top: 0; z-index: 6; background-color: var(--color-success-bg); border: 1px solid var(--color-success); color: var(--color-success-text); padding: 10px 14px; border-radius: var(--radius-interactive); font-family: var(--font-body); font-size: var(--font-size-body-sm); display: flex; justify-content: space-between; align-items: center; gap: 8px;"
             data-testid="notification-success-banner"
           >
-            <span>✅ {{ successMessage }}</span>
+            <span><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</span>
             <button
               type="button"
               class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-success"
               title="Cerrar el aviso"
+              aria-label="Cerrar el aviso"
               @click="successMessage = ''"
-            >✕</button>
+            ><VgIcon name="x" size="sm" /></button>
           </div>
 
           <div
@@ -744,13 +857,14 @@ export const CoordinatorNotificationCenterModal = {
             style="position: sticky; top: 0; z-index: 6; background-color: var(--color-error-bg); border: 1px solid var(--color-error); color: var(--color-error-text); padding: 10px 14px; border-radius: var(--radius-interactive); font-family: var(--font-body); font-size: var(--font-size-body-sm); display: flex; justify-content: space-between; align-items: center; gap: 8px;"
             data-testid="notification-error-banner"
           >
-            <span>⚠️ {{ errorMessage }}</span>
+            <span><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
             <button
               type="button"
               class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-danger"
               title="Cerrar el aviso"
+              aria-label="Cerrar el aviso"
               @click="errorMessage = ''"
-            >✕</button>
+            ><VgIcon name="x" size="sm" /></button>
           </div>
 
           <!-- ============================================================= -->
@@ -897,7 +1011,7 @@ export const CoordinatorNotificationCenterModal = {
                 @click="retryAllFailed"
                 data-testid="btn-retry-all-failed"
               >
-                ↻ Reintentar todas las fallidas ({{ failedPermanentCount }})
+                <VgIcon name="refresh-cw" size="sm" /> Reintentar todas las fallidas ({{ failedPermanentCount }})
               </button>
             </div>
 
@@ -961,7 +1075,7 @@ export const CoordinatorNotificationCenterModal = {
                         }"
                         :data-status="item.status"
                       >
-                        {{ statusMetaOf(item.status).icon }} {{ statusMetaOf(item.status).label }}
+                        <VgIcon v-if="statusMetaOf(item.status).vgIcon" :name="statusMetaOf(item.status).vgIcon" size="sm" /> {{ statusMetaOf(item.status).label }}
                       </span>
                       <div v-if="item.processed_at" style="color: var(--color-ink-muted); margin-top: 3px;">
                         {{ formatDate(item.processed_at) }}
@@ -982,7 +1096,7 @@ export const CoordinatorNotificationCenterModal = {
                           :disabled="isActionRunning"
                           @click="retryNotification(item)"
                           data-testid="btn-retry-notification"
-                        >↻ Reintentar envío</button>
+                        ><VgIcon name="refresh-cw" size="sm" /> Reintentar envío</button>
                         <button
                           v-if="item.can_cancel"
                           type="button"
@@ -990,7 +1104,7 @@ export const CoordinatorNotificationCenterModal = {
                           :disabled="isActionRunning"
                           @click="askCancel(item)"
                           data-testid="btn-cancel-notification"
-                        >✕ Cancelar envío</button>
+                        ><VgIcon name="x" size="sm" /> Cancelar envío</button>
                         <span
                           v-if="!item.can_retry && !item.can_cancel"
                           style="font-size: var(--font-size-caption); color: var(--color-ink-muted);"
@@ -1088,7 +1202,7 @@ export const CoordinatorNotificationCenterModal = {
           <!-- ============================================================= -->
           <div v-else-if="activeTab === 'webhook'" style="display: flex; flex-direction: column; gap: var(--spacing-base);">
             <div style="background-color: var(--color-info-bg); border-left: 4px solid var(--color-info); padding: 10px 14px; border-radius: var(--radius-interactive); font-family: var(--font-body); font-size: var(--font-size-caption); color: var(--color-slate);">
-              🛡️ <strong>Canal Corporativo de Emergencias (Art. II):</strong> recibe las alertas de frío,
+              <VgIcon name="shield-check" size="sm" /> <strong>Canal Corporativo de Emergencias (Art. II):</strong> recibe las alertas de frío,
               cuarentena sanitaria y escalado del barrido. Sólo se admite una dirección cifrada
               <code>https://</code> hacia un dominio público: los destinos locales y los rangos de red
               privada se rechazan para impedir ataques SSRF.
@@ -1122,7 +1236,7 @@ export const CoordinatorNotificationCenterModal = {
                 v-if="webhookUrlError"
                 style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 8px 12px; border-radius: var(--radius-interactive); font-family: var(--font-body); font-size: var(--font-size-caption);"
                 data-testid="webhook-url-error"
-              >⚠️ {{ webhookUrlError }}</div>
+              ><VgIcon name="alert-triangle" size="sm" /> {{ webhookUrlError }}</div>
 
               <label style="display: flex; align-items: center; gap: var(--spacing-sm); font-family: var(--font-body); font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-slate);">
                 <input
@@ -1152,7 +1266,7 @@ export const CoordinatorNotificationCenterModal = {
                     data-testid="btn-test-webhook"
                   >
                     <span v-if="isTestingWebhook">Probando…</span>
-                    <span v-else>🔌 Probar conexión</span>
+                    <span v-else><VgIcon name="zap" size="sm" /> Probar conexión</span>
                   </button>
                   <button
                     type="button"
@@ -1177,11 +1291,11 @@ export const CoordinatorNotificationCenterModal = {
                 data-testid="webhook-test-result"
               >
                 <div v-if="testResult.passed">
-                  ✅ Conexión verificada en {{ testResult.durationMs }} ms
+                  <VgIcon name="check-circle" size="sm" /> Conexión verificada en {{ testResult.durationMs }} ms
                   <span v-if="testResult.httpCode"> (HTTP {{ testResult.httpCode }})</span>.
                 </div>
                 <div v-else>
-                  ⚠️ La prueba de conexión falló
+                  <VgIcon name="alert-triangle" size="sm" /> La prueba de conexión falló
                   <span v-if="testResult.httpCode"> (HTTP {{ testResult.httpCode }})</span>:
                   {{ testResult.error || 'el destino no respondió como se esperaba.' }}
                 </div>
@@ -1198,7 +1312,7 @@ export const CoordinatorNotificationCenterModal = {
                 style="font-family: var(--font-body); font-size: var(--font-size-body-sm); color: var(--color-warning-text); background-color: var(--color-warning-bg); border-radius: var(--radius-interactive); padding: 8px 12px;"
                 data-testid="on-call-empty-state"
               >
-                ⚠️ No hay ningún técnico con la marca de guardia. Las alertas de frío sin asignar
+                <VgIcon name="alert-triangle" size="sm" /> No hay ningún técnico con la marca de guardia. Las alertas de frío sin asignar
                 se enviarán igualmente a Coordinación con la advertencia de asignación manual inmediata.
               </div>
 
@@ -1209,7 +1323,7 @@ export const CoordinatorNotificationCenterModal = {
                   class="vg-chip vg-chip-success"
                   :title="technician.email"
                 >
-                  🛡️ {{ technician.name }} · {{ technician.operator_code }}
+                  <VgIcon name="shield-check" size="sm" /> {{ technician.name }} · {{ technician.operator_code }}
                 </span>
               </div>
 

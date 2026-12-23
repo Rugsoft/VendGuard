@@ -4,7 +4,7 @@
  * Certifica T-RSS-10 del Módulo 36 (RF-02.1, RF-04.1, RF-05.2.2, RF-05.3,
  * RNF-03, D2, D4, Art. V.4):
  * - Coordinación filtra por `dispatch_level` y pinta el nivel/taxonomía L1.
- * - El modal de Triaje conmuta el nivel y ofrece el `#1 RECOMENDADO ⭐`.
+ * - El modal de Triaje conmuta el nivel y ofrece el `#1 RECOMENDADO` con `<VgIcon name="star">`.
  * - El despacho L1 viaja al endpoint `dispatch-level` con el reponedor elegido.
  * - La ruta del técnico pinta la insignia de escalado y el banner de
  *   Coincidencia en Sede sin exponer datos al Portal.
@@ -109,7 +109,7 @@ assert(
 );
 assert(
   'La sugerencia del reponedor se rotula #1 RECOMENDADO',
-  coordinatorSource.includes('#1 RECOMENDADO ⭐')
+  coordinatorSource.includes('<VgIcon name="star" size="sm" /> #1 RECOMENDADO')
     && coordinatorSource.includes('data-testid="assign-restocker-suggestions"')
 );
 
@@ -324,16 +324,16 @@ assert(
 assert(
   'La tarjeta incluye la insignia y la Nota Interna/foto del escalado',
   technicianSource.includes('data-testid="tech-escalated-by-restocker"')
-    && technicianSource.includes('⚡ Escalado por Reponedor In Situ')
+    && technicianSource.includes('Escalado por Reponedor In Situ')
     && technicianSource.includes('data-testid="tech-workshop-internal-note"')
     && technicianSource.includes('workshop_internal_note')
     && technicianSource.includes('workshop_internal_photo_path')
     && technicianSource.includes('data-testid="tech-workshop-internal-photo"')
 );
 assert(
-  'La tarjeta incluye el banner 🤝 Coincidencia en Sede',
+  'La tarjeta incluye el banner Coincidencia en Sede',
   technicianSource.includes('data-testid="tech-site-coincidence"')
-    && technicianSource.includes('🤝 Coincidencia en Sede')
+    && technicianSource.includes('Coincidencia en Sede')
 );
 assert(
   'La vista técnica no publica dispatch_level en su plantilla',

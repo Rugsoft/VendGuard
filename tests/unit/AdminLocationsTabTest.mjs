@@ -33,6 +33,7 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import fs from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { AdminLocationsTab } from '../../public/assets/js/components/AdminLocationsTab.js';
 
@@ -429,7 +430,8 @@ assert('6.6.1 Template contiene inputs numéricos requeridos de latitud y longit
     && tmpl.includes('v-model="editForm.longitude"'));
 assert('6.7 Template contiene modal de confirmación de baja con advertencia interactiva', tmpl.includes('showDeactivateModal') && tmpl.includes('canConfirmDeactivate'));
 assert('6.8 Template contiene el botón "Geocodificar dirección" en alta y edición',
-  (tmpl.match(/📍 Geocodificar dirección/g) || []).length === 2
+  (tmpl.match(/Geocodificar dirección/g) || []).length === 2
+    && tmpl.includes('<VgIcon name="map-pin"')
     && tmpl.includes("geocodeAddress('create')")
     && tmpl.includes("geocodeAddress('edit')"));
 assert('6.8.1 Los formularios de alta y edición piden el correo oficial obligatorio (RF-02.1)',
@@ -581,6 +583,52 @@ assert('7.14 Un fallo del override deja el modal abierto y declara lo que sí se
     && tab.editErrors.general.includes('se guardaron')
     && tab.editErrors.general.includes('no se pudo aplicar'));
 zoneOverrideFailure = null;
+
+const adminLocationsStyles = fs.readFileSync(
+  new URL('../../public/assets/css/styles.css', import.meta.url),
+  'utf8'
+);
+assert('7.15 La tabla de sedes muestra nombre, dirección y contacto completos sin truncado',
+  !tmpl.includes('vg-admin-locations-table__truncate')
+    && tmpl.includes('vg-admin-locations-table__text')
+    && adminLocationsStyles.includes('.vg-admin-locations-table__text')
+    && adminLocationsStyles.includes('overflow-wrap: anywhere;'));
+
+assert('7.16 H-50-QA-04: la cabecera «Gestión y Catálogo de Sedes» usa <h2> y conserva las clases visuales .h5',
+  tmpl.includes('<h2 class="h5 mb-1 text-primary fw-bold"><VgIcon name="building" /> Gestión y Catálogo de Sedes</h2>')
+    && !tmpl.includes('<h3 class="h5 mb-1 text-primary fw-bold"><VgIcon name="building" /> Gestión y Catálogo de Sedes</h3>'));
+
+assert('7.17 H-50-QA-09: el buscador de sedes y el filtro de estado exponen nombre accesible',
+  /<input[\s\S]{0,260}?id="admin-location-search"[\s\S]{0,260}?aria-label="Buscar sede o dirección"/.test(tmpl)
+    && /<label[^>]*for="admin-locations-status-filter"[^>]*>Estado:<\/label>/.test(tmpl)
+    && /<select[^>]*id="admin-locations-status-filter"/.test(tmpl));
+
+const adminLocationsFilterBlock = tmpl.slice(
+  tmpl.indexOf('vg-admin-locations-filters'),
+  tmpl.indexOf('<!-- Tabla de Sedes -->')
+);
+const adminDashboardSource = fs.readFileSync(
+  new URL('../../public/assets/js/views/CoordinatorDashboardView.js', import.meta.url),
+  'utf8'
+);
+const adminSubtabBlock = adminDashboardSource.slice(
+  adminDashboardSource.indexOf('data-testid="admin-panel-container"'),
+  adminDashboardSource.indexOf('<AdminLocationsTab')
+);
+assert('7.18 H-50-QA-10: los filtros de sedes usan primitivas vg sin Bootstrap heredado',
+  adminLocationsFilterBlock.includes('vg-admin-locations-filters">')
+    && adminLocationsFilterBlock.includes('vg-admin-locations-filters__row')
+    && adminLocationsFilterBlock.includes('class="vg-input vg-admin-locations-filters__input"')
+    && adminLocationsFilterBlock.includes('class="vg-select"')
+    && !adminLocationsFilterBlock.includes('form-control')
+    && !adminLocationsFilterBlock.includes('form-select')
+    && !adminLocationsFilterBlock.includes('input-group')
+    && adminLocationsStyles.includes('.vg-admin-locations-filters__row'));
+assert('7.19 H-50-QA-10: la subbarra de Administración comparte el layout de subpestañas',
+  adminSubtabBlock.includes('vg-subtabs-card vg-admin-subtabs')
+    && adminSubtabBlock.includes('padding: 10px 16px')
+    && adminSubtabBlock.includes('class="vg-subtabs-bar"')
+    && !adminSubtabBlock.includes('card-body py-2 px-3'));
 
 // =========================================================================
 // RESUMEN FINAL

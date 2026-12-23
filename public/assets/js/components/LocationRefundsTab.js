@@ -19,6 +19,7 @@
  */
 
 import { api } from '../api.js';
+import { VgIcon } from './VgIcon.js';
 
 const STATUS_META = {
   PENDING_INSPECTION: {
@@ -76,6 +77,7 @@ const KEYPAD_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 export const LocationRefundsTab = {
   name: 'LocationRefundsTab',
+  components: { VgIcon },
   data() {
     return {
       loading: false,
@@ -120,7 +122,6 @@ export const LocationRefundsTab = {
         this.refunds = Array.isArray(data?.refunds) ? data.refunds : [];
       } catch (err) {
         this.error = err?.message || 'No se pudo cargar la bandeja de reintegros de la sede.';
-        this.refunds = [];
       } finally {
         this.loading = false;
       }
@@ -245,24 +246,23 @@ export const LocationRefundsTab = {
     <section class="vg-location-refunds-tab" data-testid="location-refunds-tab">
       <!-- Header card: pending envelopes summary -->
       <div
-        class="vg-card"
+        class="vg-card vg-subtab-header"
         style="border-radius: var(--radius-card, 8px); padding: 18px 22px; margin-bottom: 20px; background: var(--color-surface-card); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;"
       >
         <div>
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
-            <span style="font-size: 20px;">💶</span>
-            <h2 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 19px; font-weight: 700; color: var(--color-ink, var(--color-ink)); margin: 0;">
-              Reintegros de la sede
-            </h2>
-          </div>
-          <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate, var(--color-ink-slate)); margin: 0;">
+          <h2 class="vg-subtab-title" style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 19px; font-weight: 700; color: var(--color-ink, var(--color-ink)); margin: 0;">
+            <VgIcon name="coins" size="md" />
+            <span>Reintegros de la sede</span>
+          </h2>
+          <p class="vg-subtab-subtitle" style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate, var(--color-ink-slate)); margin: 0;">
             Sobres de efectivo depositados por el técnico y entregas pendientes de validar con el PIN de 4 dígitos del afectado.
           </p>
         </div>
 
-        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+        <div class="vg-subtab-actions" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
           <div
             data-testid="ready-for-pickup-counter"
+            class="vg-num"
             style="padding: 8px 14px; border-radius: var(--radius-card, 8px); border: 1px solid var(--color-success); background: var(--color-success-bg); font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 700; color: var(--color-success-text);"
           >
             Sobres en conserjería: {{ readyForPickupCount }}
@@ -274,7 +274,8 @@ export const LocationRefundsTab = {
             :disabled="loading"
             @click="loadRefunds"
           >
-            <span v-if="!loading">🔄 Actualizar</span>
+            <VgIcon name="refresh-cw" size="sm" />
+            <span v-if="!loading">Actualizar</span>
             <span v-else>Cargando...</span>
           </button>
         </div>
@@ -285,38 +286,73 @@ export const LocationRefundsTab = {
         v-if="successMessage"
         role="status"
         data-testid="refund-delivery-success"
-        style="background-color: var(--color-success-bg); border: 1px solid var(--color-success); color: var(--color-success-text); padding: 12px 18px; border-radius: var(--radius-card, 8px); margin-bottom: 20px; font-family: var(--font-body, Inter, sans-serif); font-size: 13.5px; font-weight: 600;"
+        class="vg-inline-note"
+        style="background-color: var(--color-success-bg); border: 1px solid var(--color-success); color: var(--color-success-text); padding: 12px 18px; border-radius: var(--radius-card, 8px); margin-bottom: 20px; font-family: var(--font-body, Inter, sans-serif); font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: var(--spacing-sm);"
       >
-        ✅ {{ successMessage }}
+        <VgIcon name="check-circle" size="sm" />
+        <span>{{ successMessage }}</span>
+      </div>
+
+      <!-- Refresh error banner (Q4): preserves loaded refunds with retry -->
+      <div
+        v-if="error && hasRefunds"
+        role="alert"
+        data-testid="location-refunds-inline-error"
+        class="vg-inline-note"
+        style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--radius-card, 8px); margin-bottom: var(--spacing-base); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-sm);"
+      >
+        <div style="display: flex; align-items: center; gap: var(--spacing-sm);">
+          <VgIcon name="alert-triangle" size="sm" />
+          <span>{{ error }}</span>
+        </div>
+        <button type="button" class="vg-btn vg-btn-secondary" @click="loadRefunds">
+          <VgIcon name="refresh-cw" size="sm" />
+          <span>Reintentar</span>
+        </button>
       </div>
 
       <!-- Loading / Error / Empty / List -->
-      <div v-if="loading && !hasRefunds" style="text-align: center; padding: 48px;">
-        <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 15px; color: var(--color-slate, var(--color-ink-slate));">
+      <div v-if="loading && !hasRefunds" class="vg-empty-state" role="status" data-testid="location-refunds-loading">
+        <div class="vg-empty-state__icon">
+          <VgIcon name="refresh-cw" size="md" />
+        </div>
+        <p class="vg-empty-state__desc">
           Cargando los reintegros del centro...
         </p>
       </div>
 
       <div
-        v-else-if="error"
-        style="background-color: var(--color-urgency-critical-bg); border: 1px solid var(--color-error); color: var(--color-error-text); padding: 16px; border-radius: var(--radius-card, 8px); margin-bottom: 24px; text-align: center;"
+        v-else-if="error && !hasRefunds"
+        role="alert"
+        data-testid="location-refunds-error"
+        class="vg-inline-note"
+        style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 16px; border-radius: var(--radius-card, 8px); margin-bottom: 24px; text-align: center;"
       >
+        <VgIcon name="alert-triangle" size="lg" />
         <p style="margin: 0 0 10px 0;">{{ error }}</p>
-        <button type="button" class="vg-btn vg-btn-secondary" @click="loadRefunds">Reintentar</button>
+        <button type="button" class="vg-btn vg-btn-secondary" @click="loadRefunds">
+          <VgIcon name="refresh-cw" size="sm" />
+          <span>Reintentar</span>
+        </button>
       </div>
 
       <div
         v-else-if="!hasRefunds"
-        style="text-align: center; padding: 48px; background-color: var(--color-surface-card); border: 1px dashed var(--color-hairline, var(--color-hairline)); border-radius: var(--radius-card, 8px);"
+        class="vg-empty-state"
+        data-testid="location-refunds-empty-state"
       >
-        <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted, var(--color-ink-muted)); margin: 0;">
+        <div class="vg-empty-state__icon">
+          <VgIcon name="coins" size="md" />
+        </div>
+        <p class="vg-empty-state__title">Sin reintegros pendientes</p>
+        <p class="vg-empty-state__desc">
           No constan reclamaciones de reintegro asociadas a las máquinas de este centro.
         </p>
       </div>
 
       <div v-else class="vg-card" style="border-radius: var(--radius-card, 8px); overflow: hidden; background: var(--color-surface-card);">
-        <div style="overflow-x: auto;">
-          <table style="width: 100%; border-collapse: collapse; font-family: var(--font-body, Inter, sans-serif); font-size: 13px;">
+        <div class="vg-table-wrap">
+          <table class="vg-table" style="width: 100%; border-collapse: collapse; font-family: var(--font-body, Inter, sans-serif); font-size: 13px;">
             <thead>
               <tr style="background-color: var(--color-surface-card); border-bottom: 1px solid var(--color-hairline, var(--color-hairline)); text-align: left;">
                 <th style="padding: 12px 16px; font-weight: 600; color: var(--color-ink-secondary);">Expediente</th>
@@ -353,7 +389,7 @@ export const LocationRefundsTab = {
                   {{ refund.claimant_name_anon }}
                 </td>
 
-                <td style="padding: 12px 16px; text-align: right; font-weight: 700; color: var(--color-ink-slate);">
+                <td class="vg-num" style="padding: 12px 16px; text-align: right; font-weight: 700; color: var(--color-ink-slate);">
                   {{ formatAmount(refund.claimed_amount) }}
                 </td>
 
@@ -403,7 +439,7 @@ export const LocationRefundsTab = {
       <!-- PIN keypad modal (RF-REF-06) -->
       <div
         v-if="selectedRefund"
-        class="vg-modal-overlay"
+        class="vg-modal-overlay vg-modal-backdrop"
         data-testid="refund-pin-modal"
         role="dialog"
         aria-modal="true"
@@ -490,10 +526,11 @@ export const LocationRefundsTab = {
               type="button"
               data-testid="pin-key-backspace"
               :disabled="isDelivering || pin.length === 0"
-              style="min-height: 48px; font-size: 14px; font-weight: 700; color: var(--color-slate, var(--color-ink-slate)); background: var(--color-canvas); border: 1px solid var(--color-hairline, var(--color-hairline)); border-radius: var(--radius-interactive, 4px); cursor: pointer;"
+              style="min-height: 48px; font-size: 14px; font-weight: 700; color: var(--color-slate, var(--color-ink-slate)); background: var(--color-canvas); border: 1px solid var(--color-hairline, var(--color-hairline)); border-radius: var(--radius-interactive, 4px); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;"
               @click="removePinDigit"
             >
-              ⌫ Borrar
+              <VgIcon name="x" size="sm" />
+              <span>Borrar</span>
             </button>
             <button
               type="button"

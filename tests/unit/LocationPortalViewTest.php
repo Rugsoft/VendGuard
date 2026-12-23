@@ -59,18 +59,23 @@ if (!$cardExists || !$portalExists) {
 
 $cardContent = (string) file_get_contents($machineCardPath);
 $portalContent = (string) file_get_contents($portalViewPath);
+$stylesContent = (string) file_get_contents($baseDir . '/public/assets/css/styles.css');
+$tokensContent = (string) file_get_contents($baseDir . '/public/assets/css/design-tokens.css');
+$navbarContent = (string) file_get_contents($baseDir . '/public/assets/js/components/AppNavbar.js');
 
 // =====================================================================
 // GRUPO 2: Contratos de MachineCard.js (RNF-06 / RF-02)
 // =====================================================================
 echo "\n--- Grupo 2: Tarjetas de Máquina y Prevención de Duplicados ---\n";
 
-$assert("2.1 Aplica radio de contenedor de 8px para tarjetas (--radius-card)",
-    strpos($cardContent, "var(--radius-card, 8px)") !== false
+$assert("2.1 Aplica radio de tarjeta de 12px (--radius-card) en .vg-machine-card",
+    strpos($cardContent, 'vg-machine-card') !== false &&
+    preg_match('/\.vg-machine-card\s*\{[^}]*border-radius:\s*var\(--radius-card\)/s', $stylesContent) === 1
 );
 
-$assert("2.2 Aplica radio de 4px en botones interactivos (--radius-interactive)",
-    strpos($cardContent, "var(--radius-interactive, 4px)") !== false
+$assert("2.2 Aplica radio interactivo de 8px (--radius-interactive) en botones .vg-btn",
+    strpos($cardContent, 'vg-btn') !== false &&
+    preg_match('/\.vg-btn\s*\{[^}]*border-radius:\s*var\(--radius-interactive\)/s', $tokensContent) === 1
 );
 
 // Módulo 10 (T-COM-14): el botón genérico de comentarios se sustituye por la insignia
@@ -119,10 +124,17 @@ $assert("3.4 Renderiza el grid responsivo de tarjetas MachineCard",
     strpos($portalContent, "<MachineCard") !== false
 );
 
-$assert("3.5 Dispone de enlaces de ayuda a la guía rápida por rol (A4) en login y cabecera de sede",
+$assert("3.5 Mantiene el enlace de guía en login y el enlace único de barra superior (sin duplicado en cabecera)",
     strpos($portalContent, 'guia_rapida_por_rol_a4.html#guia-sede') !== false &&
-    strpos($portalContent, 'btn-role-guide-location') !== false &&
-    strpos($portalContent, 'link-role-guide-login-sede') !== false
+    strpos($portalContent, 'link-role-guide-login-sede') !== false &&
+    strpos($portalContent, 'btn-role-guide-location') === false &&
+    strpos($navbarContent, 'navbar-btn-role-guide') !== false &&
+    strpos($navbarContent, 'guia_rapida_por_rol_a4.html#guia-sede') !== false
+);
+
+$assert("3.6 Registra VgIcon en LocationPortalView y MachineCard (iconografía SVG lineal)",
+    strpos($portalContent, '<VgIcon') !== false &&
+    strpos($cardContent, '<VgIcon') !== false
 );
 
 // =====================================================================

@@ -147,6 +147,115 @@ assert('startShift() deja el contador del día al día', startVm.todaySummary.ef
 api.post = originalPost;
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 2 bis. Contador diario en vivo (RF-07.1)
+// ─────────────────────────────────────────────────────────────────────────────
+const originalDateNow = Date.now;
+let fakeNow = 1760000000000;
+Date.now = () => fakeNow;
+try {
+  const liveVm = buildVm();
+  liveVm.applyShiftResponse({ status: 'ON_SHIFT', today_summary: todaySummary }, 'OFF_SHIFT');
+  assert(
+    'El contador en vivo parte del acumulado del servidor',
+    liveVm.todayEffectiveFormatted === '03h 30m' && liveVm.todayMealBreakFormatted === '00h 30m',
+    `${liveVm.todayEffectiveFormatted} · ${liveVm.todayMealBreakFormatted}`
+  );
+
+  fakeNow += 65 * 1000;
+  liveVm.tickShiftClock();
+  assert(
+    'El contador en vivo suma los minutos trabajados sin nueva petición',
+    liveVm.todayEffectiveFormatted === '03h 31m',
+    liveVm.todayEffectiveFormatted
+  );
+  assert(
+    'En turno la pausa de comida permanece congelada',
+    liveVm.todayMealBreakFormatted === '00h 30m',
+    liveVm.todayMealBreakFormatted
+  );
+
+  liveVm.applyShiftResponse({ status: 'MEAL_BREAK', today_summary: todaySummary }, 'ON_SHIFT');
+  fakeNow += 120 * 1000;
+  liveVm.tickShiftClock();
+  assert(
+    'En pausa de comida el tiempo efectivo se congela',
+    liveVm.todayEffectiveFormatted === '03h 30m',
+    liveVm.todayEffectiveFormatted
+  );
+  assert(
+    'En pausa de comida el contador de comida avanza en vivo',
+    liveVm.todayMealBreakFormatted === '00h 32m',
+    liveVm.todayMealBreakFormatted
+  );
+
+  liveVm.applyShiftResponse({ status: 'OFF_SHIFT', today_summary: todaySummary }, 'OFF_SHIFT');
+  fakeNow += 120 * 1000;
+  liveVm.tickShiftClock();
+  assert(
+    'Fuera de turno el contador no avanza',
+    liveVm.todayEffectiveFormatted === '03h 30m' && liveVm.todayMealBreakFormatted === '00h 30m',
+    `${liveVm.todayEffectiveFormatted} · ${liveVm.todayMealBreakFormatted}`
+  );
+} finally {
+  Date.now = originalDateNow;
+}
+
+const originalSetTimeout = globalThis.setTimeout;
+const originalClearTimeout = globalThis.clearTimeout;
+let timeoutCallback = null;
+let timeoutMs = null;
+let clearedTimer = null;
+globalThis.setTimeout = (callback, ms) => {
+  timeoutCallback = callback;
+  timeoutMs = ms;
+  return 777;
+};
+globalThis.clearTimeout = (id) => {
+  clearedTimer = id;
+};
+Date.now = () => 1760000000000;
+try {
+  const timerVm = buildVm();
+  timerVm.applyShiftResponse({ status: 'ON_SHIFT', today_summary: todaySummary }, 'OFF_SHIFT');
+  assert(
+    'El contador programa una actualización al cambiar el minuto, sin intervalo de un segundo',
+    typeof timeoutCallback === 'function' && timeoutMs === 60000
+      && !viewSource.includes('setInterval(() => this.tickShiftClock()'),
+    `callback=${typeof timeoutCallback} ms=${timeoutMs}`
+  );
+
+  Date.now = () => 1760000060000;
+  timeoutCallback();
+  assert(
+    'Al cambiar el minuto el reloj actualiza el contador y reprograma el siguiente',
+    timerVm.todayEffectiveFormatted === '03h 31m'
+      && typeof timeoutCallback === 'function' && timeoutMs === 60000,
+    `${timerVm.todayEffectiveFormatted} · ms=${timeoutMs}`
+  );
+
+  const offsetVm = buildVm();
+  offsetVm.applyShiftResponse(
+    {
+      status: 'ON_SHIFT',
+      today_summary: { ...todaySummary, effective_seconds: 12630, effective_formatted: '03h 30m' }
+    },
+    'OFF_SHIFT'
+  );
+  assert(
+    'El reloj espera solo hasta el próximo minuto visible (30 s si el acumulado va a mitad de minuto)',
+    timeoutMs === 30000,
+    `ms=${timeoutMs}`
+  );
+
+  timerVm.stopShiftClock();
+  assert('stopShiftClock limpia el temporizador del turno', clearedTimer === 777);
+} finally {
+  Date.now = originalDateNow;
+  globalThis.setTimeout = originalSetTimeout;
+  globalThis.clearTimeout = originalClearTimeout;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // 3. Autoconsulta de solo lectura (RF-07.2, RF-08.1)
 // ─────────────────────────────────────────────────────────────────────────────
 const originalMyHours = api.technicianShift.getMyHours;
@@ -206,12 +315,18 @@ assert('formatShiftDate() respeta el día natural', hoursVm.formatShiftDate('202
 // ─────────────────────────────────────────────────────────────────────────────
 assert('El contador del día vive en la barra de turno', viewSource.includes('data-testid="shift-today-summary"'));
 assert(
-  'El contador usa today_summary.effective_formatted y meal_break_formatted',
-  viewSource.includes('todaySummary.effective_formatted') && viewSource.includes('todaySummary.meal_break_formatted')
+  'El contador usa el resumen vivo (todayEffectiveFormatted y todayMealBreakFormatted)',
+  viewSource.includes('todayEffectiveFormatted') &&
+    viewSource.includes('todayMealBreakFormatted') &&
+    viewSource.includes('liveTodaySummary')
 );
 assert(
-  'El botón «⏱️ Mis Horas» existe con su gancho de prueba',
-  viewSource.includes('data-testid="btn-open-my-hours"') && viewSource.includes('⏱️ Mis Horas')
+  'mounted y beforeUnmount arrancan y limpian el reloj del turno',
+  viewSource.includes('this.startShiftClock()') && viewSource.includes('this.stopShiftClock()')
+);
+assert(
+  'El botón «Mis Horas» existe con su gancho de prueba',
+  viewSource.includes('data-testid="btn-open-my-hours"') && viewSource.includes('Mis Horas')
 );
 assert(
   'El modal es de solo lectura: no contiene acciones de ajuste ni cierre',

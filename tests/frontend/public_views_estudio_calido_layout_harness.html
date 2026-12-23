@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>VendGuard · sonda de layout M49 · Vistas Públicas «Estudio Cálido»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/css/design-tokens.css">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100%; scrollbar-width: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    body { background: var(--color-canvas); font-family: var(--font-body); color: var(--color-ink); }
+    #app { min-width: 0; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import * as Vue from '/assets/js/vendor/vue.esm-browser.prod.js';
+    window.Vue = Vue;
+    window.__harnessReady = false;
+    window.__harnessState = {};
+    window.__requests = [];
+    window.__harnessFlags = { failTrackReload: false };
+
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const params = new URLSearchParams(window.location.search);
+    const delayMs = Math.max(0, Number(params.get('delay') || 0));
+
+    try {
+      localStorage.removeItem('vendguard_session');
+    } catch (error) {
+      // El almacenamiento puede no estar disponible en modo privado.
+    }
+
+    const location = {
+      id: 1,
+      site_code: 'SEDE-BCN-01',
+      name: 'Hospital del Mar - Edificio Central',
+      contact_phone: '600111222',
+      has_physical_reception: true
+    };
+
+    const perishableMachine = {
+      id: 1,
+      code: 'VEND-0101',
+      model: 'Sanden Vendo G-Drink',
+      machine_type: 'PERISHABLE_FOOD',
+      floor_wing: 'Planta Baja - Urgencias',
+      is_perishable: true
+    };
+
+    const hotDrinksMachine = {
+      id: 2,
+      code: 'VEND-0102',
+      model: 'Bianchi Gaia Espresso',
+      machine_type: 'HOT_DRINKS',
+      floor_wing: 'Planta 1 - Sala Médica',
+      is_perishable: false
+    };
+
+    const scanFixtures = {
+      'VEND-PERISH': {
+        status_mode: 'CAN_REPORT',
+        machine: perishableMachine,
+        location,
+        active_incident: null
+      },
+      'VEND-ACTIVE': {
+        status_mode: 'ACTIVE_INCIDENT',
+        machine: hotDrinksMachine,
+        location,
+        active_incident: {
+          ticket_code: 'INC-2026-0042',
+          category: 'PAYMENT_SYSTEM',
+          public_status: 'IN_PROGRESS',
+          status_label: 'Técnico interviniendo en la máquina',
+          reported_at: '2026-12-20 08:15:00'
+        }
+      },
+      'VEND-WARRANTY': {
+        status_mode: 'UNDER_WARRANTY',
+        machine: hotDrinksMachine,
+        location,
+        resolved_incident: {
+          resolved_at: '2026-12-20 10:00:00'
+        }
+      },
+      'VEND-QUARANTINE': {
+        status_mode: 'SANITARY_QUARANTINE',
+        machine: { ...perishableMachine, id: 3, code: 'VEND-0103' },
+        location,
+        alert: {
+          title: 'MÁQUINA FUERA DE SERVICIO POR CONTROL HIGIÉNICO-SANITARIO',
+          message: 'Por imperativo del Artículo II de la Constitución (Seguridad Alimentaria), queda prohibida la adquisición y consumo de productos de esta unidad.',
+          severity: 'CRITICAL_DANGER'
+        },
+        active_incident: {
+          ticket_code: 'INC-2026-0091',
+          status_label: 'Intervención técnica prioritaria en curso'
+        }
+      },
+      'VEND-PAUSE': {
+        status_mode: 'SEASONAL_PAUSE',
+        machine: { ...perishableMachine, id: 4, code: 'VEND-0105' },
+        location,
+        alert: {
+          title: 'DISPOSITIVO EN PAUSA ESTACIONAL PROGRAMADA',
+          message: 'Esta máquina se encuentra vacía de productos perecederos por periodo vacacional. Reanudará el servicio tras revisión sanitaria previa.',
+          severity: 'INFO'
+        }
+      },
+      'VEND-INACTIVE': {
+        status_mode: 'INACTIVE',
+        code: 'VEND-0106',
+        model: 'Fas Fast 1050',
+        machine_type_label: 'Snacks',
+        floor_wing: 'Planta 2 - Cafetería',
+        location: {
+          name: location.name,
+          contact_phone: location.contact_phone
+        },
+        message: 'Esta máquina de vending se encuentra temporalmente retirada o fuera de servicio. No es posible registrar nuevas incidencias sobre este dispositivo.'
+      }
+    };
+
+    const makeTracking = (status, extras = {}) => ({
+      claimed_amount: 2.5,
+      product_attempted: 'Café con leche',
+      compensation_method: 'TRANSFERENCIA_BANCARIA',
+      status,
+      status_label: status,
+      status_description: 'Seguimiento público de la solicitud de devolución.',
+      pickup_pin: null,
+      can_rectify_data: false,
+      machine_code: 'VEND-0101',
+      location_name: location.name,
+      created_at: '2026-12-20T10:15:00+01:00',
+      updated_at: '2026-12-20T11:45:00+01:00',
+      ...extras
+    });
+
+    const trackingFixtures = {
+      'token-pin': makeTracking('DEPOSITED_AT_RECEPTION', {
+        status_label: 'Efectivo en conserjería, listo para entrega',
+        status_description: 'Tu dinero está depositado en la conserjería del centro. Presenta tu PIN de cuatro cifras para recogerlo.',
+        pickup_pin: '4821',
+        compensation_method: 'EN_MANO_SEDE'
+      }),
+      'token-rectify': makeTracking('PENDING_CONTACT', {
+        status_label: 'Pendiente de contacto para completar datos',
+        status_description: 'Necesitamos corregir tu móvil de Bizum para continuar con la devolución.',
+        can_rectify_data: true,
+        compensation_method: 'BIZUM'
+      }),
+      'token-rejected': makeTracking('REJECTED', {
+        claimed_amount: 3.2,
+        status_label: 'Solicitud desestimada',
+        status_description: 'La solicitud no cumple los requisitos del servicio. Puedes consultar en conserjería.',
+        machine_code: 'VEND-0102',
+        created_at: '2026-12-18T09:00:00+01:00',
+        updated_at: '2026-12-19T16:30:00+01:00'
+      }),
+      'token-pending': makeTracking('PENDING_INSPECTION', {
+        status_label: 'Pendiente de inspección técnica',
+        status_description: 'El equipo técnico revisará la incidencia asociada a esta solicitud.'
+      }),
+      'token-approval': makeTracking('REQUIRES_COORDINATOR_APPROVAL', {
+        status_label: 'Requiere aprobación de Coordinación',
+        status_description: 'El importe supera el umbral de aprobación automática.'
+      }),
+      'token-paid': makeTracking('PAID_DIGITAL', {
+        status_label: 'Pagado por transferencia',
+        status_description: 'La transferencia se ha emitido correctamente.'
+      }),
+      'token-inhand': makeTracking('REFUNDED_IN_HAND', {
+        status_label: 'Entregado en mano',
+        status_description: 'La devolución se entregó en la conserjería del centro.',
+        compensation_method: 'EN_MANO_SEDE'
+      }),
+      'token-pending-payment': makeTracking('VERIFIED_PENDING_PAYMENT', {
+        status_label: 'Verificado, pendiente de pago',
+        status_description: 'Ya tenemos tus datos. Coordinación tramitará el pago en las próximas horas.'
+      })
+    };
+
+    const rectifiedState = {};
+    let reportCounter = 0;
+    let delayApplied = false;
+
+    const jsonResponse = (payload, status = 200) => new Response(JSON.stringify(payload), {
+      status,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+
+    const errorResponse = (status, code, message, details = null) => jsonResponse({
+      success: false,
+      error: details === null ? { code, message } : { code, message, details }
+    }, status);
+
+    window.__harnessRequests = window.__requests;
+
+    window.fetch = async (input, init = {}) => {
+      const rawUrl = typeof input === 'string' ? input : input.url;
+      const parsed = new URL(rawUrl, window.location.origin);
+      const method = String(init.method || 'GET').toUpperCase();
+      let body = null;
+      if (typeof init.body === 'string') {
+        try {
+          body = JSON.parse(init.body);
+        } catch (error) {
+          body = null;
+        }
+      }
+
+      window.__requests.push({
+        url: parsed.pathname + parsed.search,
+        path: parsed.pathname,
+        method,
+        body
+      });
+
+      if (delayMs > 0 && !delayApplied) {
+        delayApplied = true;
+        await wait(delayMs);
+      }
+
+      if (parsed.pathname.startsWith('/api/qr/scan/') && method === 'GET') {
+        const code = decodeURIComponent(parsed.pathname.slice('/api/qr/scan/'.length)).toUpperCase();
+        if (code === 'VEND-ERROR') {
+          return errorResponse(503, 'SERVICE_UNAVAILABLE', 'No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.');
+        }
+        if (code === 'VEND-NOTFOUND') {
+          return errorResponse(
+            404,
+            'MACHINE_NOT_FOUND_OR_INACTIVE',
+            'Máquina no identificada o temporalmente fuera de servicio. Si necesitas asistencia, contacta con el servicio técnico.',
+            { location: { site_code: 'SEDE-BCN-01', contact_phone: '600111222' } }
+          );
+        }
+        const fixture = scanFixtures[code] || scanFixtures['VEND-PERISH'];
+        return jsonResponse({ success: true, data: fixture });
+      }
+
+      if (parsed.pathname === '/api/qr/report' && method === 'POST') {
+        reportCounter += 1;
+        const methodClaim = body?.compensation_method || 'EN_MANO_SEDE';
+        const hasRefund = body?.refund_requested === true;
+        return jsonResponse({
+          success: true,
+          data: {
+            ticket_code: `INC-2026-01${String(reportCounter).padStart(2, '0')}`,
+            status: 'REGISTERED',
+            urgency: 'HIGH',
+            merged: false,
+            message: 'Incidencia registrada con éxito. Nuestro equipo técnico se ocupará de resolver la avería lo antes posible.',
+            refund: hasRefund ? {
+              claimed_amount: Number(body?.claimed_amount ?? 2.5),
+              compensation_method: methodClaim,
+              pickup_pin: methodClaim === 'EN_MANO_SEDE' ? '4821' : null,
+              tracking_url: '/?track=token-pin'
+            } : null
+          }
+        });
+      }
+
+      if (parsed.pathname === '/api/public/refunds/track' && method === 'GET') {
+        const token = parsed.searchParams.get('token') || '';
+        if (token === 'token-error') {
+          return errorResponse(404, 'REFUND_NOT_FOUND', 'No hemos encontrado ninguna solicitud con este enlace.');
+        }
+        if (token === 'token-error-transient') {
+          return errorResponse(503, 'SERVICE_UNAVAILABLE', 'El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos.');
+        }
+        if (window.__harnessFlags.failTrackReload === true) {
+          return errorResponse(503, 'SERVICE_UNAVAILABLE', 'No hemos podido actualizar el seguimiento. Conservamos los datos que ya ves.');
+        }
+        if (token === 'token-rectify' && rectifiedState[token] === true) {
+          return jsonResponse({
+            success: true,
+            data: makeTracking('VERIFIED_PENDING_PAYMENT', {
+              status_label: 'Verificado, pendiente de pago',
+              status_description: 'Ya tenemos tus datos. Coordinación tramitará el pago en las próximas horas.',
+              compensation_method: 'BIZUM'
+            })
+          });
+        }
+        const fixture = trackingFixtures[token];
+        if (!fixture) {
+          return errorResponse(404, 'REFUND_NOT_FOUND', 'No hemos encontrado ninguna solicitud con este enlace.');
+        }
+        return jsonResponse({ success: true, data: fixture });
+      }
+
+      if (parsed.pathname === '/api/public/refunds/track' && method === 'PATCH') {
+        const token = parsed.searchParams.get('token') || '';
+        rectifiedState[token] = true;
+        return jsonResponse({ success: true, data: { status: 'VERIFIED_PENDING_PAYMENT' } });
+      }
+
+      return errorResponse(404, 'NOT_FOUND', 'Recurso no encontrado en el arnés M49.');
+    };
+
+    window.__harnessState = {
+      initialized: false,
+      error: null
+    };
+
+    try {
+      await import('/assets/js/app.js');
+      const deadline = Date.now() + 12000;
+      while (Date.now() < deadline && document.querySelector('.vg-public-shell') === null) {
+        await wait(50);
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      window.__harnessState = {
+        initialized: document.querySelector('.vg-public-shell') !== null,
+        shell: document.querySelector('.vg-public-shell')?.className || null,
+        error: null
+      };
+    } catch (error) {
+      console.error('VendGuard harness M49:', error?.message || error);
+      window.__harnessState = {
+        initialized: false,
+        error: error?.message || String(error)
+      };
+    }
+
+    window.__harnessReady = true;
+  </script>
+</body>
+</html>

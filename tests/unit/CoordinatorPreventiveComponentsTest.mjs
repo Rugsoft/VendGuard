@@ -24,6 +24,7 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import fs from 'fs';
 import { api } from '../../public/assets/js/api.js';
 import { CoordinatorPreventiveDashboard } from '../../public/assets/js/components/CoordinatorPreventiveDashboard.js';
 import { CoordinatorPreventiveOrdersTab } from '../../public/assets/js/components/CoordinatorPreventiveOrdersTab.js';
@@ -386,11 +387,11 @@ assert('2.29 hasAssignedTechnician distingue la orden con técnico vivo de la pe
   && ordersTab.hasAssignedTechnician({ assigned_technician_id: null, technician: { name: null } }) === false);
 
 assert('2.30 La fila rotula «Reasignar» con técnico vivo y «Asignar» sin él',
-  CoordinatorPreventiveOrdersTab.template.includes("hasAssignedTechnician(order) ? '🔁 Reasignar' : '👤 Asignar'")
+  CoordinatorPreventiveOrdersTab.template.includes("hasAssignedTechnician(order) ? 'Reasignar' : 'Asignar'")
   && CoordinatorPreventiveOrdersTab.template.includes(':title="hasAssignedTechnician(order) ?'));
 
 assert('2.31 El modal adapta su título, su entradilla y su confirmación',
-  CoordinatorPreventiveOrdersTab.template.includes("'🔁 Reasignar Orden Preventiva' : '👤 Asignar Orden Preventiva'")
+  CoordinatorPreventiveOrdersTab.template.includes("'Reasignar Orden Preventiva' : 'Asignar Orden Preventiva'")
   && CoordinatorPreventiveOrdersTab.template.includes("'Reasignación' : 'Asignación'")
   && CoordinatorPreventiveOrdersTab.template.includes("'Confirmar Reasignación' : 'Confirmar Asignación'"));
 
@@ -520,6 +521,65 @@ const jumpViewInstance = {
 jumpViewInstance.openIncidentDetailFromPreventive(3661);
 assert('4.9 El salto abre el modal de detalle de incidencias con el ticket vinculado',
   jumpViewInstance.selectedDetailIncident?.id === 3661 && jumpViewInstance.showDetailModal === true);
+
+// =========================================================================
+// BLOQUE 5: Paridad «Estudio Cálido» T-M45-06 (Preventivo)
+// =========================================================================
+console.log('\n--- BLOQUE 5: Paridad Estudio Cálido T-M45-06 (Preventivo) ---');
+
+const EMOJI_RE = /\p{Extended_Pictographic}|★|✕|✓|✗|✘/u;
+const HEX_RE = /#[0-9a-fA-F]{3,8}\b/;
+const readComponent = (file) => fs.readFileSync(new URL(`../../public/assets/js/components/${file}`, import.meta.url), 'utf8');
+const dashboardSource = readComponent('CoordinatorPreventiveDashboard.js');
+const ordersSource = readComponent('CoordinatorPreventiveOrdersTab.js');
+const dashboardTemplate = CoordinatorPreventiveDashboard.template;
+const ordersTemplate = CoordinatorPreventiveOrdersTab.template;
+
+assert('5.1 CoordinatorPreventiveDashboard registra VgIcon y queda sin emojis ni hex',
+  CoordinatorPreventiveDashboard.components?.VgIcon?.name === 'VgIcon'
+  && dashboardTemplate.includes('vg-subtab-header')
+  && dashboardTemplate.includes('<VgIcon name="shield-check"')
+  && dashboardTemplate.includes('<VgIcon name="zap"')
+  && dashboardTemplate.includes('<VgIcon name="settings"')
+  && dashboardTemplate.includes('<VgIcon name="refresh-cw"')
+  && !EMOJI_RE.test(dashboardSource)
+  && !HEX_RE.test(dashboardSource),
+  `emojis=${(dashboardSource.match(/\p{Extended_Pictographic}/gu) || []).join(',')} hex=${(dashboardSource.match(/#[0-9a-fA-F]{3,8}\b/g) || []).slice(0, 5).join(',')}`);
+
+assert('5.2 CoordinatorPreventiveDashboard conserva botones .vg-btn y texto limpio en title',
+  (dashboardTemplate.match(/<button\b[^>]*>/g) || []).every((tag) => /class="vg-btn/.test(tag))
+  && dashboardTemplate.includes('title="Actualizar datos"')
+  && !dashboardTemplate.includes('🔄'));
+
+assert('5.3 CoordinatorPreventiveOrdersTab registra VgIcon y consume vgIcon de PreventiveLabels',
+  CoordinatorPreventiveOrdersTab.components?.VgIcon?.name === 'VgIcon'
+  && ordersTemplate.includes('getStatusBadge(order.status).vgIcon')
+  && ordersTemplate.includes('getResultBadge(order.result).vgIcon')
+  && !/\.icon\b/.test(ordersTemplate)
+  && CoordinatorPreventiveOrdersTab.methods.getStatusBadge.call({}, 'COMPLETED').vgIcon === 'check-circle'
+  && CoordinatorPreventiveOrdersTab.methods.getResultBadge.call({}, 'CONFORME')?.vgIcon === 'check-circle');
+
+assert('5.4 CoordinatorPreventiveOrdersTab usa primitivas .vg-table-wrap/.vg-table/.vg-empty-state y queda sin emojis ni hex',
+  ordersTemplate.includes('vg-table-wrap')
+  && ordersTemplate.includes('vg-table')
+  && ordersTemplate.includes('vg-empty-state')
+  && !EMOJI_RE.test(ordersSource)
+  && !HEX_RE.test(ordersSource),
+  `emojis=${(ordersSource.match(/\p{Extended_Pictographic}/gu) || []).join(',')} hex=${(ordersSource.match(/#[0-9a-fA-F]{3,8}\b/g) || []).slice(0, 5).join(',')}`);
+
+assert('5.5 CoordinatorPreventiveOrdersTab elimina opciones de estado con emojis y conserva testids',
+  ordersTemplate.includes('>Todos los estados</option>')
+  && ordersTemplate.includes('data-testid="orders-empty"')
+  && ordersTemplate.includes('data-testid="orders-table"')
+  && (ordersTemplate.match(/<button\b[^>]*>/g) || []).every((tag) => /class="vg-btn/.test(tag)));
+
+const stylesSource = fs.readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
+assert('5.6 CoordinatorPreventiveOrdersTab compacta la tabla y fija acciones con pista de scroll',
+  ordersTemplate.includes('vg-preventive-orders-table')
+  && ordersTemplate.includes('orders-scroll-hint')
+  && stylesSource.includes('.vg-preventive-orders-table th')
+  && stylesSource.includes('.vg-table-scroll-hint')
+  && /@media \(max-width: 1350px\)[\s\S]*?\.vg-preventive-orders-table td:last-child[\s\S]*?position:\s*sticky/.test(stylesSource));
 
 console.log('\n======================================================================');
 if (failures === 0) {

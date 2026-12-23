@@ -23,9 +23,10 @@ repomix-output.xml
 .atl/
 .cloud-attachments/
 
-# Subidas dinámicas de usuarios (conservando directorio)
+# Subidas dinámicas de usuarios (conservando directorio y su blindaje)
 public/uploads/*
 !public/uploads/.gitkeep
+!public/uploads/.htaccess
 
 # Material TLS efímero y contrato de entorno del motor de certificación en Docker (T-HYBRID-12)
 deploy/local/postgres/tls/certs/

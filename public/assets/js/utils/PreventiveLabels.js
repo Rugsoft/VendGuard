@@ -51,19 +51,19 @@ export const MACHINE_SANITARY_STATUSES = Object.freeze({
 });
 
 const STATUS_BADGES = Object.freeze({
-  PENDING_ASSIGNMENT: { label: 'Pendiente Asignación', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '⏳' },
-  SCHEDULED: { label: 'Programada', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '📅' },
-  IN_INSPECTION: { label: 'En Inspección', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '🔍' },
-  COMPLETED: { label: 'Completada', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '✅' },
-  EXPIRED: { label: 'Vencida', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', icon: '🔴' },
-  CANCELLED: { label: 'Cancelada', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '✕' }
+  PENDING_ASSIGNMENT: { label: 'Pendiente Asignación', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '⏳', vgIcon: 'clock' },
+  SCHEDULED: { label: 'Programada', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '📅', vgIcon: 'calendar' },
+  IN_INSPECTION: { label: 'En Inspección', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '🔍', vgIcon: 'search' },
+  COMPLETED: { label: 'Completada', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '✅', vgIcon: 'check-circle' },
+  EXPIRED: { label: 'Vencida', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', icon: '🔴', vgIcon: 'alert-triangle' },
+  CANCELLED: { label: 'Cancelada', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '✕', vgIcon: 'x' }
 });
 
 const RESULT_BADGES = Object.freeze({
-  CONFORME: { label: 'Conforme', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)' },
-  CONFORME_CON_OBSERVACIONES: { label: 'Con Obs.', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)' },
-  NO_CONFORME: { label: 'No Conforme', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)' },
-  NO_EVALUABLE_POR_CAUSA_EXTERNA: { label: 'No Evaluable', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)' }
+  CONFORME: { label: 'Conforme', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', vgIcon: 'check-circle' },
+  CONFORME_CON_OBSERVACIONES: { label: 'Con Obs.', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', vgIcon: 'alert-triangle' },
+  NO_CONFORME: { label: 'No Conforme', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', vgIcon: 'ban' },
+  NO_EVALUABLE_POR_CAUSA_EXTERNA: { label: 'No Evaluable', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', vgIcon: 'info' }
 });
 
 const ORDER_TYPE_LABELS = Object.freeze({
@@ -74,71 +74,71 @@ const ORDER_TYPE_LABELS = Object.freeze({
 });
 
 const ITEM_STATUS_BADGES = Object.freeze({
-  PASS: { label: 'Conforme', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '✅' },
-  WARN: { label: 'Con observaciones', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '⚠️' },
-  FAIL: { label: 'No conforme', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', icon: '⛔' },
-  NOT_APPLICABLE: { label: 'No aplicable', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '—' }
+  PASS: { label: 'Conforme', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '✅', vgIcon: 'check-circle' },
+  WARN: { label: 'Con observaciones', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '⚠️', vgIcon: 'alert-triangle' },
+  FAIL: { label: 'No conforme', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', icon: '⛔', vgIcon: 'ban' },
+  NOT_APPLICABLE: { label: 'No aplicable', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '—', vgIcon: null }
 });
 
 const SANITARY_STATUS_BADGES = Object.freeze({
-  OK: { label: 'Operativa y vigente', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '🟢' },
-  ATTENTION_REQUIRED: { label: 'Requiere atención', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '🟡' },
-  EXPIRED: { label: 'Inspección vencida', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', icon: '🔴' },
-  QUARANTINE: { label: 'Cuarentena sanitaria', bg: 'var(--color-error-bg)', color: 'var(--color-error)', icon: '🚫' },
-  SEASONAL_PAUSE: { label: 'Pausa estacional', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '🌙' }
+  OK: { label: 'Operativa y vigente', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '🟢', vgIcon: 'check-circle' },
+  ATTENTION_REQUIRED: { label: 'Requiere atención', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '🟡', vgIcon: 'alert-triangle' },
+  EXPIRED: { label: 'Inspección vencida', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', icon: '🔴', vgIcon: 'alert-triangle' },
+  QUARANTINE: { label: 'Cuarentena sanitaria', bg: 'var(--color-error-bg)', color: 'var(--color-error)', icon: '🚫', vgIcon: 'ban' },
+  SEASONAL_PAUSE: { label: 'Pausa estacional', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '🌙', vgIcon: 'pause-circle' }
 });
 
 /** Etapas de desgaste, espejo de `WearAlertStage` (Módulo 40, D4). */
 const WEAR_STAGE_BADGES = Object.freeze({
-  OK: { label: 'Sin alerta', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '✅' },
-  WARNING_90: { label: 'Aviso al 90 %', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '🟡' },
-  CRITICAL_100: { label: 'Crítico al 100 %', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', icon: '🔴' },
-  CALENDAR_DUE: { label: 'Vencimiento por calendario', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '📅' },
-  DEFERRED_WAIT_100: { label: 'Diferido hasta el 100 %', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '⏳' },
-  DEFERRED_MANUAL_ONLY: { label: 'Diferido a gestión manual', bg: 'var(--color-error-bg)', color: 'var(--color-error)', icon: '🛑' },
-  NO_CYCLE_SOURCE: { label: 'Sin fuente de ciclos', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '❓' }
+  OK: { label: 'Sin alerta', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '✅', vgIcon: 'check-circle' },
+  WARNING_90: { label: 'Aviso al 90 %', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '🟡', vgIcon: 'alert-triangle' },
+  CRITICAL_100: { label: 'Crítico al 100 %', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', icon: '🔴', vgIcon: 'alert-triangle' },
+  CALENDAR_DUE: { label: 'Vencimiento por calendario', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '📅', vgIcon: 'calendar' },
+  DEFERRED_WAIT_100: { label: 'Diferido hasta el 100 %', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '⏳', vgIcon: 'clock' },
+  DEFERRED_MANUAL_ONLY: { label: 'Diferido a gestión manual', bg: 'var(--color-error-bg)', color: 'var(--color-error)', icon: '🛑', vgIcon: 'ban' },
+  NO_CYCLE_SOURCE: { label: 'Sin fuente de ciclos', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '❓', vgIcon: 'info' }
 });
 
 /** Dictámenes de los ítems `USAGE_WEAR`, espejo de `UsageWearItemOutcome`. */
 const WEAR_ITEM_OUTCOME_BADGES = Object.freeze({
-  PENDING: { label: 'Pendiente', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '⏳' },
-  SERVICED_OR_REPLACED: { label: 'Intervenido o sustituido', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '✅' },
-  DEFERRED: { label: 'Diferido', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '🕒' },
-  RESOLVED_EXTERNALLY: { label: 'Resuelto externamente', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '📊' }
+  PENDING: { label: 'Pendiente', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '⏳', vgIcon: 'clock' },
+  SERVICED_OR_REPLACED: { label: 'Intervenido o sustituido', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '✅', vgIcon: 'check-circle' },
+  DEFERRED: { label: 'Diferido', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '🕒', vgIcon: 'clock' },
+  RESOLVED_EXTERNALLY: { label: 'Resuelto externamente', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '📊', vgIcon: 'bar-chart' }
 });
 
 /** Puertas de entrada de una lectura, espejo de `UsageReadingSource`. */
 const USAGE_READING_SOURCE_BADGES = Object.freeze({
-  DEX_AUDIT: { label: 'Volcado .dex', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '📄' },
-  MANUAL_RESTOCKER: { label: 'Lectura manual del Reponedor', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '📦' },
-  MANUAL_TECHNICIAN: { label: 'Lectura manual del Técnico', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '🔧' },
-  MANUAL_COORDINATOR: { label: 'Lectura manual de Coordinación', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '📊' },
-  RESTOCK_ESTIMATED: { label: 'Estimación por reposición M34', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '🧮' }
+  DEX_AUDIT: { label: 'Volcado .dex', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '📄', vgIcon: 'file-text' },
+  MANUAL_RESTOCKER: { label: 'Lectura manual del Reponedor', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '📦', vgIcon: 'package' },
+  MANUAL_TECHNICIAN: { label: 'Lectura manual del Técnico', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '🔧', vgIcon: 'wrench' },
+  MANUAL_COORDINATOR: { label: 'Lectura manual de Coordinación', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '📊', vgIcon: 'bar-chart' },
+  RESTOCK_ESTIMATED: { label: 'Estimación por reposición M34', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '🧮', vgIcon: 'bar-chart' }
 });
 
 /** Origen del último reseteo, espejo de `WearResetSource`. */
 const WEAR_RESET_SOURCE_BADGES = Object.freeze({
-  USAGE_WEAR_ORDER: { label: 'Cierre de orden USAGE_WEAR', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '🛠️' },
-  COORDINATOR_MANUAL_RESET: { label: 'Reseteo manual de Coordinación', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '📊' },
-  INITIAL_BASELINE: { label: 'Línea base inicial', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '🏁' }
+  USAGE_WEAR_ORDER: { label: 'Cierre de orden USAGE_WEAR', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '🛠️', vgIcon: 'wrench' },
+  COORDINATOR_MANUAL_RESET: { label: 'Reseteo manual de Coordinación', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '📊', vgIcon: 'bar-chart' },
+  INITIAL_BASELINE: { label: 'Línea base inicial', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '🏁', vgIcon: 'check-circle' }
 });
 
 const VALIDITY_BADGES = Object.freeze({
-  VIGENTE: { label: 'Vigente', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '🟢' },
-  PROXIMA_A_VENCER: { label: 'Próxima a vencer', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '🟡' },
-  VENCIDA: { label: 'Vencida', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', icon: '🔴' },
-  CUARENTENA: { label: 'Cuarentena sanitaria', bg: 'var(--color-error-bg)', color: 'var(--color-error)', icon: '🚫' },
-  PAUSA_ESTACIONAL: { label: 'Pausa estacional', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '🌙' },
-  CERRADA: { label: 'Inspección cerrada', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '🔒' }
+  VIGENTE: { label: 'Vigente', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', icon: '🟢', vgIcon: 'check-circle' },
+  PROXIMA_A_VENCER: { label: 'Próxima a vencer', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', icon: '🟡', vgIcon: 'alert-triangle' },
+  VENCIDA: { label: 'Vencida', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', icon: '🔴', vgIcon: 'alert-triangle' },
+  CUARENTENA: { label: 'Cuarentena sanitaria', bg: 'var(--color-error-bg)', color: 'var(--color-error)', icon: '🚫', vgIcon: 'ban' },
+  PAUSA_ESTACIONAL: { label: 'Pausa estacional', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '🌙', vgIcon: 'pause-circle' },
+  CERRADA: { label: 'Inspección cerrada', bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', icon: '🔒', vgIcon: 'lock' }
 });
 
 const CERTIFICATE_STATUS_BADGES = Object.freeze({
-  VALID: { label: 'Vigente', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)' },
-  SUSPENDED: { label: 'Suspendido cautelarmente', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)' },
-  REVOKED: { label: 'Revocado', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)' }
+  VALID: { label: 'Vigente', bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', vgIcon: 'check-circle' },
+  SUSPENDED: { label: 'Suspendido cautelarmente', bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', vgIcon: 'alert-triangle' },
+  REVOKED: { label: 'Revocado', bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', vgIcon: 'ban' }
 });
 
-const FALLBACK_BADGE = Object.freeze({ label: 'Desconocido', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '•' });
+const FALLBACK_BADGE = Object.freeze({ label: 'Desconocido', bg: 'var(--color-neutral-bg)', color: 'var(--color-ink-muted)', icon: '•', vgIcon: null });
 
 /**
  * Resolves a badge descriptor for any of the module maps, falling back to the code

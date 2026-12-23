@@ -177,7 +177,7 @@ assert('2.3 El filo de la tarjeta es el crítico del sistema de diseño (manda s
 
 assert('2.4 Una máquina operativa no tiene riesgo térmico ni filo crítico',
   buildCardInstance({ ...quarantineMachine, sanitary_status: 'OK', active_incident: null }).isSanitaryQuarantine === false
-    && buildCardInstance({ ...quarantineMachine, sanitary_status: 'OK', active_incident: null }).cardBorderColor === 'var(--color-hairline, #c8cfda)',
+    && buildCardInstance({ ...quarantineMachine, sanitary_status: 'OK', active_incident: null }).cardBorderColor === 'var(--color-hairline)',
   'una máquina sana enciende el aviso');
 
 assert('2.5 Una máquina sin campo sanitario (contrato antiguo) no se marca en cuarentena',
@@ -223,6 +223,35 @@ assert('2.11 El aviso no introduce ni un solo color hexadecimal nuevo (trinquete
   !/#[0-9a-fA-F]{3,8}\b/.test(quarantineBannerBlock),
   'el aviso hardcodea colores en lugar de consumir tokens');
 
+assert('2.12 Q5: la píldora Operativa se suprime bajo cuarentena',
+  cardTemplate.includes('v-else-if="!isSanitaryQuarantine"')
+    && cardTemplate.includes('Operativa · Sin averías reportadas'),
+  'bajo cuarentena sin avería no debe aparecer la píldora verde de operativa');
+
+assert('2.13 Q5: cuarentena con incidencia activa muestra bloque secundario compacto',
+  cardTemplate.includes("'vg-machine-secondary-compact': isSanitaryQuarantine && hasActiveIncident")
+    && cardTemplate.indexOf('machine-card-sanitary-quarantine-banner') < cardTemplate.indexOf('vg-machine-secondary-compact'),
+  'el bloque secundario compacto debe ir debajo de la alerta sanitaria');
+
+assert('2.14 Q5: perecedera sana usa icono VG neutro y no chip rojo de alarma',
+  quarantinedCard.typeInfo.vgIcon === 'snowflake'
+    && cardTemplate.includes('<VgIcon :name="typeInfo.vgIcon"')
+    && !/#fee2e2|#dc2626|#fca5a5/.test(cardTemplate),
+  'la etiqueta de tipo no debe pintar en rojo una máquina perecedera sana');
+
+assert('2.15 cardBorderColor devuelve un token determinista por estado',
+  buildCardInstance({ id: 302, code: 'VEND-0302', is_blocked_no_access: true, active_incident: null }).cardBorderColor === 'var(--color-urgency-critical)'
+    && buildCardInstance({ id: 303, code: 'VEND-0303', active_incident: { id: 603, ticket_code: 'INC-603', status: 'IN_PROGRESS', urgency: 'CRITICAL' } }).cardBorderColor === 'var(--color-urgency-critical)'
+    && buildCardInstance({ id: 304, code: 'VEND-0304', active_incident: { id: 604, ticket_code: 'INC-604', status: 'IN_PROGRESS', urgency: 'HIGH' } }).cardBorderColor === 'var(--color-info-border)'
+    && buildCardInstance({ id: 305, code: 'VEND-0305', active_incident: { id: 605, ticket_code: 'INC-605', status: 'RESOLVED' } }).cardBorderColor === 'var(--color-success-border)',
+  'los estados de bloqueo, urgencia crítica, avería ordinaria y garantía deben usar sus tokens');
+
+assert('2.16 MachineCard declara 0 hex y 0 emojis y registra VgIcon',
+  !/#[0-9a-fA-F]{3,8}\b/.test(cardSource)
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(cardSource)
+    && Boolean(MachineCard.components?.VgIcon),
+  'MachineCard debe quedar limpio y con iconografía VgIcon');
+
 // ─── Grupo 3: El escaneo QR público ──────────────────────────────────────────
 console.log('\n--- Grupo 3: QrSanitaryQuarantineModal.js y el canal ciudadano (RF-06.1) ---');
 
@@ -257,6 +286,24 @@ assert('3.5 El distintivo del modal consume tokens (cero hex nuevos)',
     qrModalTemplate.indexOf('Alert Title')
   )),
   'el distintivo hardcodea colores');
+
+assert('3.6 El modal declara 0 hex y 0 emojis, registra VgIcon y usa sus 4 iconos',
+  !/#[0-9a-fA-F]{3,8}\b/.test(qrModalSource)
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(qrModalSource)
+    && Boolean(QrSanitaryQuarantineModal.components?.VgIcon)
+    && qrModalTemplate.includes('<VgIcon name="ban"')
+    && qrModalTemplate.includes('<VgIcon name="thermometer"')
+    && qrModalTemplate.includes('<VgIcon name="alert-triangle"')
+    && qrModalTemplate.includes('<VgIcon name="map-pin"'),
+  'el modal de cuarentena debe quedar limpio y con iconografía VgIcon');
+
+assert('3.7 El modal usa radio --radius-badge y salida secundaria K3',
+  qrModalTemplate.includes('var(--radius-badge)')
+    && !qrModalTemplate.includes('border-radius: 20px')
+    && qrModalTemplate.includes('vg-btn vg-btn-lg vg-btn-secondary w-100')
+    && qrModalTemplate.includes('Ir a la portada de VendGuard')
+    && qrModalTemplate.includes('@click="handleGoHome"'),
+  'la salida del modal debe ser secundaria con el texto K3');
 
 console.log('\n--- Grupo 4: Contrato de la API y del portal de sede ---');
 

@@ -230,21 +230,22 @@ assert('2.14 Section placeholders for T-IDM-09/10/11 are scaffolded in order',
 // ---------------------------------------------------------------------
 console.log('\n--- Group 3: Docker design tokens ---');
 
-assert('3.1 Hairline borders use --color-hairline with the #c8cfda fallback',
-  template.includes('var(--color-hairline, #c8cfda)'));
-assert('3.2 Canvas background uses --color-canvas with the #f9fafb fallback',
-  template.includes('var(--color-canvas, #f9fafb)'));
+assert('3.1 Hairline borders use --color-hairline without a hex fallback',
+  template.includes('var(--color-hairline)') && !template.includes('#c8cfda'));
+assert('3.2 Canvas background uses --color-canvas without a hex fallback',
+  template.includes('var(--color-canvas)') && !template.includes('#f9fafb'));
 assert('3.3 Card surfaces use the 8px --radius-card token',
   template.includes('var(--radius-card, 8px)'));
 assert('3.4 Typography uses the --font-display (DM Sans) and --font-body (Inter) tokens',
   template.includes("var(--font-display, 'DM Sans'") && template.includes('var(--font-body, Inter'));
 assert('3.5 Modal elevation uses the --shadow-modal token', template.includes('var(--shadow-modal'));
-assert('3.6 Error feedback uses the semantic error tokens',
-  template.includes('var(--color-error, #ff5757)') && template.includes('var(--color-error-bg, #fddfdf)'));
+assert('3.6 Error feedback uses the semantic error tokens without hex fallbacks',
+  template.includes('var(--color-error)') && template.includes('var(--color-error-bg)') &&
+  !template.includes('#ff5757') && !template.includes('#fddfdf'));
 assert('3.7 Actions reuse the shared vg-btn button classes',
   template.includes('vg-btn vg-btn-primary') && template.includes('vg-btn vg-btn-secondary'));
-assert('3.8 The design system still wires the electric-blue voltage in CSS',
-  css.includes('--color-primary: #2560ff') || css.includes('--color-primary:#2560ff'));
+assert('3.8 The design system wires the Estudio Cálido slate-blue primary in CSS',
+  css.includes('--color-primary: #3e5673') || css.includes('--color-primary:#3e5673'));
 
 // ---------------------------------------------------------------------
 // GROUP 4: Close lifecycle (close event, Escape key, backdrop click)
@@ -863,8 +864,8 @@ assert('12.4 Log lives in its own bounded scroll container (case limit 8)',
 
 assert('12.5 Internal notes are visually separated from public comments (RF-05.2)',
   template.includes('data-testid="comment-internal-chip"') &&
-  template.includes('🔒 Nota interna de taller') &&
-  template.includes("comment.is_internal ? 'var(--color-warning-bg, #fef8e7)'") &&
+  template.includes('Nota interna de taller') &&
+  template.includes("comment.is_internal ? 'var(--color-warning-bg)'") &&
   template.includes('{{ comment.author_label }}'));
 
 assert('12.6 Empty log falls back to an explicit notice',
@@ -1160,7 +1161,7 @@ assert('16.3 Reactive counter measures real characters with a 10-character thres
   computed(createInstance({ detail: assignFixture, reassignReason: '' }), 'isReassignReasonValid') === true);
 
 assert('16.4 Panel copy, filtered selector, counter and guarded confirmation are wired',
-  template.includes("isReassign ? '🔁 Reasignar Técnico' : '👷 Asignar Técnico'") &&
+  template.includes("isReassign ? 'Reasignar Técnico' : 'Asignar Técnico'") &&
   template.includes("isReassign ? 'Nuevo técnico responsable' : 'Técnico de ruta activo'") &&
   template.includes('v-for="technician in reassignableTechnicians"') &&
   template.includes('data-testid="assign-reason"') &&
@@ -1439,10 +1440,11 @@ assert('19.2 Human readings: elapsed wait, discounted minutes and both contractu
     recalculated: computed(sitePauseInstance, 'recalculatedSlaTargetLabel')
   }));
 
-assert('19.3 Header: the ⏸️ SLA Pausado chip hangs from the server flag (RF-03.2)',
+assert('19.3 Header: the SLA Pausado chip hangs from the server flag (RF-03.2)',
   template.includes('data-testid="incident-detail-sla-paused-chip"') &&
   template.includes('v-if="isSlaPaused"') &&
-  template.includes('⏸️ SLA Pausado'));
+  template.includes('SLA Pausado') &&
+  template.includes('<VgIcon name="pause-circle"'));
 
 assert('19.4 SLA monitor: frozen badge, frozen clock and the recalculated date travel together',
   template.includes('data-testid="sla-paused-badge"') &&
@@ -1457,8 +1459,8 @@ assert('19.5 Pause block: the site wait branch coexists with the spare-parts bra
   template.includes('data-testid="pause-reason-text"') &&
   template.includes('data-testid="pause-since"') &&
   template.includes('data-testid="pause-sla-recalculated"') &&
-  template.includes('🧰 Pausa técnica por repuestos') &&
-  template.includes('⏸️ Pausa por espera de sede (SLA pausado)'));
+  template.includes('Pausa técnica por repuestos') &&
+  template.includes('Pausa por espera de sede (SLA pausado)'));
 
 const prolongedPauseInstance = createInstance({
   detail: {
@@ -1786,7 +1788,8 @@ const custodyTemplate = CoordinatorIncidentDetailModal.template;
 
 assert('22.1 La sección de custodia se renderiza siempre con su anclaje',
   custodyTemplate.includes('data-testid="incident-custody-chain-section"') &&
-  custodyTemplate.includes('🔄 Cadena de Custodia y Reasignaciones'));
+  custodyTemplate.includes('Cadena de Custodia y Reasignaciones') &&
+  custodyTemplate.includes('<VgIcon name="refresh-cw"'));
 
 assert('22.2 Estado vacío, KPIs y línea de tiempo están cableados',
   custodyTemplate.includes('data-testid="custody-empty-state"') &&
@@ -1847,6 +1850,171 @@ assert('22.5 Una colisión 409 conserva el borrador y recarga la ficha sin perde
   collisionInstance.reassignReason === 'Motivo válido para reintentar tras la colisión concurrente.' &&
   collisionInstance.assignErrorMessage.includes('cambió') &&
   collisionInstance.isSubmittingAssign === false);
+
+// ---------------------------------------------------------------------
+// Group 23 · T-M45-07: Paridad Estudio Cálido
+// ---------------------------------------------------------------------
+console.log('\n--- Group 23: T-M45-07 · Tokens, VgIcon y botones .vg-btn ---');
+
+const detailSource = fs.readFileSync(new URL('../../public/assets/js/components/CoordinatorIncidentDetailModal.js', import.meta.url), 'utf8');
+const detailButtons = template.match(/<button[\s\S]*?>/g) || [];
+const emojiPattern = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
+
+assert('23.1 El modal registra VgIcon y lo usa en la plantilla',
+  CoordinatorIncidentDetailModal.components?.VgIcon !== undefined && template.includes('<VgIcon'));
+assert('23.2 El modal queda sin literales hex ni emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(detailSource) && !emojiPattern.test(template));
+assert('23.3 Todos los botones del modal usan variantes .vg-btn',
+  detailButtons.length > 0 && detailButtons.every((button) => button.includes('vg-btn')));
+assert('23.4 El monitor de SLA usa tokens sin fallbacks hex',
+  CoordinatorIncidentDetailModal.computed.slaMonitorStyle.call({ sla: { is_breached: true } }).backgroundColor === 'var(--color-error-bg)' &&
+  CoordinatorIncidentDetailModal.computed.slaMonitorStyle.call({ sla: { is_breached: false } }).backgroundColor === 'var(--color-success-bg)');
+assert('23.5 El enlace de reintegro y las acciones no conservan glifos decorativos',
+  !template.includes('↗') && !template.includes('▶️') && template.includes('<VgIcon name="play"'));
+
+// ---------------------------------------------------------------------
+// Group 24 · H-50-QA-03: foco inicial, trampa de Tab y retorno al disparador
+// ---------------------------------------------------------------------
+console.log('\n--- Group 24: H-50-QA-03 · Gestión del foco del diálogo ---');
+
+const originalDocument = globalThis.document;
+const originalWindow = globalThis.window;
+
+function makeFocusable(label) {
+  return {
+    label,
+    hidden: false,
+    isConnected: true,
+    focused: false,
+    getClientRects: () => [{ width: 10, height: 10 }],
+    focus() {
+      mockDocument.activeElement = this;
+    }
+  };
+}
+
+const focusFirst = makeFocusable('first');
+const focusLast = makeFocusable('last');
+const focusHidden = Object.assign(makeFocusable('hidden'), { hidden: true });
+const mockDialog = {
+  focused: false,
+  focus() {
+    this.focused = true;
+    mockDocument.activeElement = mockDialog;
+  },
+  contains(element) {
+    return element === mockDialog
+      || element === focusFirst
+      || element === focusLast
+      || element === focusHidden;
+  },
+  querySelectorAll: () => [focusFirst, focusLast, focusHidden]
+};
+const trigger = {
+  isConnected: true,
+  focused: false,
+  focus() {
+    this.focused = true;
+    mockDocument.activeElement = this;
+  }
+};
+const mockDocument = {
+  activeElement: trigger,
+  body: { style: { overflow: '' } },
+  querySelector: (selector) => (selector === '[data-testid="incident-detail-modal"]' ? mockDialog : null)
+};
+const windowListeners = [];
+const mockWindow = {
+  addEventListener: (type, handler) => { windowListeners.push({ type, handler }); },
+  removeEventListener: (type, handler) => {
+    const index = windowListeners.findIndex((entry) => entry.type === type && entry.handler === handler);
+    if (index !== -1) windowListeners.splice(index, 1);
+  }
+};
+globalThis.document = mockDocument;
+globalThis.window = mockWindow;
+
+const focusInstance = createInstance({ isOpen: true, previousFocus: null });
+focusInstance.fetchDetail = async () => {};
+focusInstance.$nextTick = (callback) => callback();
+focusInstance.$refs = { incidentDetailModal: mockDialog };
+mockDocument.activeElement = trigger;
+CoordinatorIncidentDetailModal.methods.handleOpenState.call(focusInstance, true);
+assert('24.1 Al abrir guarda el disparador y mueve el foco al diálogo (H-50-QA-03)',
+  focusInstance.previousFocus === trigger
+  && mockDocument.activeElement === mockDialog
+  && mockDialog.focused === true);
+assert('24.2 El modal registra el ref del diálogo y el listener de teclado',
+  template.includes('ref="incidentDetailModal"')
+  && windowListeners.some((entry) => entry.type === 'keydown'));
+
+let prevented = false;
+mockDocument.activeElement = focusLast;
+CoordinatorIncidentDetailModal.methods.handleKeyDown.call(focusInstance, {
+  key: 'Tab',
+  shiftKey: false,
+  preventDefault: () => { prevented = true; }
+});
+assert('24.3 Tab desde el último control vuelve al primero sin escapar del diálogo',
+  mockDocument.activeElement === focusFirst && prevented === true);
+
+prevented = false;
+mockDocument.activeElement = focusFirst;
+CoordinatorIncidentDetailModal.methods.handleKeyDown.call(focusInstance, {
+  key: 'Tab',
+  shiftKey: true,
+  preventDefault: () => { prevented = true; }
+});
+assert('24.4 Shift+Tab desde el primer control salta al último',
+  mockDocument.activeElement === focusLast && prevented === true);
+
+mockDocument.activeElement = focusFirst;
+CoordinatorIncidentDetailModal.methods.handleKeyDown.call(focusInstance, {
+  key: 'Tab',
+  shiftKey: false,
+  preventDefault: () => {}
+});
+assert('24.5 Tab en un control intermedio permite el recorrido normal',
+  mockDocument.activeElement === focusFirst);
+
+mockDocument.activeElement = trigger;
+let focusRestoredTick = 0;
+focusInstance.$nextTick = (callback) => { focusRestoredTick++; callback(); };
+CoordinatorIncidentDetailModal.methods.handleOpenState.call(focusInstance, false);
+assert('24.6 Al cerrar devuelve el foco al disparador y limpia el estado',
+  mockDocument.activeElement === trigger
+  && trigger.focused === true
+  && focusInstance.previousFocus === null
+  && mockDocument.body.style.overflow === ''
+  && !windowListeners.some((entry) => entry.type === 'keydown')
+  && focusRestoredTick >= 1);
+
+let backdropTabPrevented = false;
+mockDocument.activeElement = trigger;
+CoordinatorIncidentDetailModal.methods.handleKeyDown.call(
+  createInstance({ isOpen: true, commentThreadOpen: true }),
+  { key: 'Tab', shiftKey: false, preventDefault: () => { backdropTabPrevented = true; } }
+);
+assert('24.7 Con el hilo de conversación abierto encima no intercepta Tab',
+  backdropTabPrevented === false);
+
+globalThis.document = originalDocument;
+globalThis.window = originalWindow;
+if (originalDocument === undefined) delete globalThis.document;
+if (originalWindow === undefined) delete globalThis.window;
+
+assert('25.1 H-50-QA-09: el textarea de comentario expone nombre accesible',
+  /data-testid="comment-input"[\s\S]{0,160}?aria-label="Escribir comentario o nota técnica"/.test(template));
+
+const commentInputBlock = template.slice(
+  template.indexOf('data-testid="comment-input"') - 320,
+  template.indexOf('data-testid="comment-input"') + 520
+);
+assert('25.2 H-50-QA-10: los campos del modal delegan el borde en las primitivas vg sin hairline-soft inline',
+  commentInputBlock.includes('class="vg-textarea"')
+    && !commentInputBlock.includes('--color-hairline-soft')
+    && !commentInputBlock.includes('border-radius: var(--radius-interactive, 4px)')
+    && !/<textarea[\s\S]{0,420}?border:\s*1px solid var\(--color-hairline-soft\);/.test(template));
 
 // Summary
 console.log('\n======================================================================');

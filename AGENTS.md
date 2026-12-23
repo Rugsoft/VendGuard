@@ -73,11 +73,11 @@ El proyecto adopta una arquitectura **API-First desacoplada** orientada a Clean 
   * Persistencia unificada con PDO nativo (`pdo_pgsql`), operando en producción vía agrupador transaccional Supavisor (puerto 6543) bajo TLS `verify-full`, y en certificación/desarrollo contra el motor PostgreSQL local sin dependencias externas.
 * **Frontend Web:** **Vue.js 3 (Composition API)**.
   * Interfaz reactiva basada en componentes, gestión de estado limpia y consumo de la API REST mediante `fetch()`.
-  * **Sistema de Diseño Visual:** Guiado estrictamente por [`docs/design.md`](file:///C:/Users/Friki/.gemini/antigravity/scratch/gestor-incidencias-vending/docs/design.md) (basado en el sistema Docker):
-    * **Paleta:** Azul eléctrico principal (`#2560ff`), fondo canvas blanco/off-white (`#f9fafb`), texto slate (`#2c333f`) y bordes hairline (`#c8cfda`).
-    * **Tipografía:** DM Sans / Geist para titulares de visualización (24–48px) e Inter para cuerpo, botones y navegación (12–20px).
-    * **Bordes conservadores ("herramienta técnica, no juguete"):** 4px (`rounded.xs`) para botones, inputs y chips; 8px (`rounded.sm`) para tarjetas y paneles. Sin bordes píldora ni curvaturas excesivas.
-    * **Elevación:** Tarjetas con borde hairline en reposo; sombras sutiles únicamente en hover.
+  * **Sistema de Diseño Visual:** Guiado estrictamente por [`docs/design.md`](file:///C:/Users/Friki/.gemini/antigravity/scratch/gestor-incidencias-vending/docs/design.md) (sistema «Estudio Cálido», Módulo 44):
+    * **Paleta:** Azul pizarra profundo principal (`#3e5673`), lienzo cálido (`#f8f7f5`), barra lateral lino (`#f5f1ec`), tinta carbón (`#1f242d`), bordes hairline (`#e8e4de`) y alerta sanitaria Art. II en carmesí (`#8c2d27` sobre `#fceceb`, borde `#c95b54`).
+    * **Tipografía:** DM Sans para titulares de visualización (24–48px) e Inter para cuerpo, botones y navegación (12–20px), con `font-variant-numeric: tabular-nums` en cifras KPI, SLA y tickets.
+    * **Bordes:** 12px (`--radius-card`) para tarjetas y paneles; 8px (`--radius-interactive`) para botones, inputs y selectores; 6px (`--radius-badge`) para insignias. Sin bordes píldora ni curvaturas excesivas.
+    * **Elevación:** Tarjetas con borde hairline en reposo; sombras sutiles únicamente en hover (`--shadow-card` / `--shadow-card-hover`).
 * **Estrategia Móvil (Fase 2):**
   * **PWA (Progressive Web App):** Soporte *offline-first* básico, icono de inicio y manifest.
   * **Capacitor (Ionic):** Empaquetado directo del frontend Vue.js en app nativa Android/iOS sin reescribir lógica.

@@ -13,6 +13,7 @@ import { createApp } from './vendor/vue.esm-browser.prod.js';
 import { store, restoreSession } from './store.js';
 import { AppNavbar } from './components/AppNavbar.js';
 import { ConnectionStateBanner } from './components/ConnectionStateBanner.js';
+import { VgIcon } from './components/VgIcon.js';
 import { LocationPortalView } from './views/LocationPortalView.js';
 import { CoordinatorDashboardView } from './views/CoordinatorDashboardView.js?v=26';
 import { TechnicianRouteView } from './views/TechnicianRouteView.js';
@@ -26,6 +27,7 @@ export const App = {
   components: {
     AppNavbar,
     ConnectionStateBanner,
+    VgIcon,
     LocationPortalView,
     CoordinatorDashboardView,
     TechnicianRouteView,
@@ -61,6 +63,22 @@ export const App = {
     isAuthenticated() {
       return store.isAuthenticated;
     },
+    /** Solo la sesión interna de Coordinación usa la cáscara única sin barras apiladas. */
+    isCoordinatorAuthenticated() {
+      return Boolean(store.isCoordinator && store.state.user !== null);
+    },
+    /** Sesión de Sede autenticada: oculta la barra demo y consolida la cáscara (M46, Q1). */
+    isSiteAuthenticated() {
+      return Boolean(store.isSiteSession && store.state.location !== null);
+    },
+    /** Sesión de Técnico autenticada: oculta la barra demo y consolida la cáscara (M47, Q1). */
+    isTechnicianAuthenticated() {
+      return Boolean(store.state.user && store.state.user.role === 'TECHNICIAN' && store.state.token);
+    },
+    /** Sesión de Reponedor autenticada: oculta la barra demo y consolida la cáscara (M48, D1). */
+    isRestockerAuthenticated() {
+      return Boolean(store.state.user && store.state.user.role === 'RESTOCKER' && store.state.token);
+    },
     chatToken() {
       return store.state.chatToken;
     },
@@ -69,6 +87,12 @@ export const App = {
     }
   },
   watch: {
+    // H-47-UI-02: al iniciar sesión en cualquier perfil se pliega la guía demo.
+    isAuthenticated(authenticated) {
+      if (authenticated) {
+        this.showCredentialsGuide = false;
+      }
+    },
     chatToken: {
       immediate: true,
       handler(token) {
@@ -154,6 +178,12 @@ export const App = {
         this.currentView = 'restocker';
       }
     }
+    // H-47-UI-02: la guía de credenciales demo es ayuda de acceso, no parte de
+    // la cáscara autenticada. Una sesión restaurada (Técnico, Sede o Reponedor)
+    // nace con la guía plegada y el usuario puede abrirla con el botón.
+    if (store.isAuthenticated) {
+      this.showCredentialsGuide = false;
+    }
   },
   mounted() {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -194,6 +224,7 @@ export const App = {
         store.clearSession();
       }
 
+      this.showCredentialsGuide = false;
       this.currentView = view;
     },
 
@@ -221,13 +252,14 @@ export const App = {
     handleLogout() {
       unmountChatWidget();
       store.clearSession();
+      this.showCredentialsGuide = false;
     },
     dismissFlash() {
       store.state.flashMessage = null;
     }
   },
   template: `
-    <div style="min-height: 100vh; display: flex; flex-direction: column; background-color: var(--color-canvas, #f9fafb);">
+    <div style="min-height: 100vh; display: flex; flex-direction: column; background-color: var(--color-canvas);">
       <!--
         Banner flotante global del estado de conexión (RF-04.3, RF-04.4, RNF-06; T-HYBRID-18).
         Se monta en la RAÍZ y sin guarda de vista a propósito: tiene que existir en las cinco
@@ -238,14 +270,35 @@ export const App = {
       -->
       <ConnectionStateBanner />
 
-      <!-- Global Top Navbar (Oculto en las vistas públicas QR y seguimiento) -->
-      <AppNavbar v-if="currentView !== 'qr' && currentView !== 'tracking'" @logout="handleLogout" @navigate-home="currentView = 'portal'" />
+      <!-- Global Top Navbar (Oculto en las vistas públicas QR y seguimiento y en la cáscara de Coordinación autenticada) -->
+      <AppNavbar v-if="currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated)" :current-view="currentView" :show-credentials-guide="showCredentialsGuide" @switch-view="switchView" @toggle-credentials="showCredentialsGuide = !showCredentialsGuide" @logout="handleLogout" @navigate-home="currentView = 'portal'" />
 
-      <!-- Profile Selector Bar (Oculto en las vistas públicas QR y seguimiento) -->
+      <!-- Collapsible Credentials Guide (bajo la barra superior consolidada, Q1) -->
       <div
-        v-if="currentView !== 'qr' && currentView !== 'tracking'"
+        v-if="showCredentialsGuide && currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated)"
+        id="profile-credentials-guide"
+        class="vg-profile-guide"
+        style="max-width: 1200px; margin: 8px auto 0 auto; background-color: var(--color-surface-1); border-radius: var(--radius-interactive); padding: 8px 12px; font-size: 12px; color: var(--color-slate); display: flex; flex-wrap: wrap; gap: 16px; align-items: center;"
+      >
+        <div>
+          <strong style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="building" size="sm" /> Responsable Sede:</strong> Código <code>SEDE-BCN-01</code> o <code>SEDE-BCN-02</code>
+        </div>
+        <div>
+          <strong style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="bar-chart" size="sm" /> Coordinador:</strong> <code>coordinacion@vendguard.internal</code> / <code>Password123!</code>
+        </div>
+        <div>
+          <strong style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="user" size="sm" /> Técnico de Ruta:</strong> <code>jordi.ruta@vendguard.internal</code> / <code>Password123!</code>
+        </div>
+        <div>
+          <strong style="display: inline-flex; align-items: center; gap: 4px;"><VgIcon name="shopping-bag" size="sm" /> Reponedor:</strong> <code>lucia.repostaje@vendguard.internal</code> / <code>Password123!</code>
+        </div>
+      </div>
+
+      <!-- Profile Selector Bar (Oculto en las vistas públicas QR y seguimiento, en la cáscara de Coordinación autenticada, en el Portal de Sede autenticado y en la cáscara del Técnico autenticado) -->
+      <div
+        v-if="currentView !== 'qr' && currentView !== 'tracking' && !(currentView === 'coordinator' && isCoordinatorAuthenticated) && !(currentView === 'portal' && isSiteAuthenticated) && !(currentView === 'technician' && isTechnicianAuthenticated) && !(currentView === 'restocker' && isRestockerAuthenticated)"
         class="vg-profile-bar"
-        style="background-color: #ffffff; border-bottom: 1px solid var(--color-hairline, #c8cfda); padding: 8px 16px;"
+        style="background-color: var(--color-surface-card); border-bottom: 1px solid var(--color-hairline); padding: 8px 16px;"
       >
         <div class="vg-profile-bar__inner">
           <!-- Profile Tabs -->
@@ -262,47 +315,47 @@ export const App = {
               data-testid="profile-view-select"
               @change="switchView($event.target.value)"
             >
-              <option value="portal">🏢 1. Responsable Sede</option>
-              <option value="coordinator">📊 2. Coordinador</option>
-              <option value="technician">📱 3. Técnico Móvil</option>
-              <option value="restocker">📦 4. Reponedor</option>
+              <option value="portal">1. Responsable Sede</option>
+              <option value="coordinator">2. Coordinador</option>
+              <option value="technician">3. Técnico Móvil</option>
+              <option value="restocker">4. Reponedor</option>
             </select>
             <div class="vg-profile-tabs__buttons">
               <button
                 type="button"
-                class="vg-btn"
+                class="vg-btn vg-profile-tab-btn"
                 :class="currentView === 'portal' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-                style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
                 @click="switchView('portal')"
               >
-                🏢 1. Responsable Sede
+                <VgIcon name="building" size="sm" />
+                1. Responsable Sede
               </button>
               <button
                 type="button"
-                class="vg-btn"
+                class="vg-btn vg-profile-tab-btn"
                 :class="currentView === 'coordinator' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-                style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
                 @click="switchView('coordinator')"
               >
-                📊 2. Coordinador
+                <VgIcon name="bar-chart" size="sm" />
+                2. Coordinador
               </button>
               <button
                 type="button"
-                class="vg-btn"
+                class="vg-btn vg-profile-tab-btn"
                 :class="currentView === 'technician' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-                style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
                 @click="switchView('technician')"
               >
-                📱 3. Técnico Móvil
+                <VgIcon name="user" size="sm" />
+                3. Técnico Móvil
               </button>
               <button
                 type="button"
-                class="vg-btn"
+                class="vg-btn vg-profile-tab-btn"
                 :class="currentView === 'restocker' ? 'vg-btn-primary' : 'vg-btn-secondary'"
-                style="height: 32px; font-size: 13px; padding: 0 12px; border-radius: var(--radius-interactive, 4px);"
                 @click="switchView('restocker')"
               >
-                📦 4. Reponedor
+                <VgIcon name="shopping-bag" size="sm" />
+                4. Reponedor
               </button>
             </div>
           </div>
@@ -311,8 +364,7 @@ export const App = {
           <div class="vg-profile-bar__credentials">
             <button
               type="button"
-              class="vg-btn vg-btn-secondary"
-              style="height: 28px; font-size: 11px; padding: 0 8px;"
+              class="vg-btn vg-btn-secondary vg-profile-bar__credentials-btn"
               data-testid="profile-credentials-toggle"
               :aria-expanded="showCredentialsGuide ? 'true' : 'false'"
               aria-controls="profile-credentials-guide"
@@ -320,27 +372,6 @@ export const App = {
             >
               {{ showCredentialsGuide ? 'Ocultar credenciales demo' : 'Ver credenciales demo' }}
             </button>
-          </div>
-        </div>
-
-        <!-- Collapsible Credentials Guide -->
-        <div
-          v-if="showCredentialsGuide"
-          id="profile-credentials-guide"
-          class="vg-profile-guide"
-          style="max-width: 1200px; margin: 8px auto 0 auto; background-color: #f1f5f9; border-radius: var(--radius-interactive, 4px); padding: 8px 12px; font-size: 12px; color: var(--color-slate, #2c333f); display: flex; flex-wrap: wrap; gap: 16px; align-items: center;"
-        >
-          <div>
-            <strong>🏢 Responsable Sede:</strong> Código <code>SEDE-BCN-01</code> o <code>SEDE-BCN-02</code>
-          </div>
-          <div>
-            <strong>📊 Coordinador:</strong> <code>coordinacion@vendguard.internal</code> / <code>Password123!</code>
-          </div>
-          <div>
-            <strong>📱 Técnico de Ruta:</strong> <code>jordi.ruta@vendguard.internal</code> / <code>Password123!</code>
-          </div>
-          <div>
-            <strong>📦 Reponedor:</strong> <code>lucia.repostaje@vendguard.internal</code> / <code>Password123!</code>
           </div>
         </div>
       </div>
@@ -352,19 +383,21 @@ export const App = {
       >
         <div
           :style="{
-            backgroundColor: flashMessage.type === 'error' ? '#fee2e2' : '#eaf8f1',
-            borderColor: flashMessage.type === 'error' ? '#ef4444' : '#38bd7d',
-            color: flashMessage.type === 'error' ? '#991b1b' : '#065f46'
+            backgroundColor: flashMessage.type === 'error' ? 'var(--color-error-bg)' : 'var(--color-success-bg)',
+            borderColor: flashMessage.type === 'error' ? 'var(--color-error-border)' : 'var(--color-success-border)',
+            color: flashMessage.type === 'error' ? 'var(--color-error-text)' : 'var(--color-success-text)'
           }"
-          style="border: 1px solid; border-radius: var(--radius-interactive, 4px); padding: 10px 14px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;"
+                    :role="flashMessage.type === 'error' ? 'alert' : 'status'"
+          style="border: 1px solid; border-radius: var(--radius-interactive); padding: 10px 14px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;"
         >
           <span>{{ flashMessage.text }}</span>
-          <button type="button" @click="dismissFlash" style="background: none; border: none; cursor: pointer; font-size: 14px;">✕</button>
+          <button type="button" class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close" @click="dismissFlash" aria-label="Cerrar aviso"></button>
+
         </div>
       </div>
 
       <!-- Main Content Area: Dynamic View -->
-      <main :style="{ flex: 1, padding: currentView === 'qr' || currentView === 'tracking' ? '0' : '16px 0' }">
+      <component :is="(currentView === 'qr' || currentView === 'tracking') ? 'div' : 'main'" :style="{ flex: 1, padding: currentView === 'qr' || currentView === 'tracking' ? '0' : '16px 0' }">
         <PublicRefundTrackingView
           v-if="currentView === 'tracking'"
           :token="trackingToken"
@@ -383,6 +416,11 @@ export const App = {
         />
         <CoordinatorDashboardView
           v-else-if="currentView === 'coordinator'"
+          :current-view="currentView"
+          :show-credentials-guide="showCredentialsGuide"
+          @switch-view="switchView"
+          @toggle-credentials="showCredentialsGuide = !showCredentialsGuide"
+          @logout="handleLogout"
         />
         <TechnicianRouteView
           v-else-if="currentView === 'technician'"
@@ -391,11 +429,11 @@ export const App = {
         <RestockerRouteView
           v-else-if="currentView === 'restocker'"
         />
-      </main>
+      </component>
 
       <!-- Footer (Oculto en las vistas públicas QR y seguimiento) -->
-      <footer v-if="currentView !== 'qr' && currentView !== 'tracking'" style="background-color: #ffffff; border-top: 1px solid var(--color-hairline, #c8cfda); padding: 12px 16px; text-align: center; font-size: 12px; color: var(--color-ink-muted, #6c7e9d);">
-        VendGuard MVP v1.0.0 · Sistema de Gestión de Incidencias de Vending · Dogma Vanilla & Docker Design System
+      <footer v-if="currentView !== 'qr' && currentView !== 'tracking'" :class="{ 'vg-app-footer--technician': currentView === 'technician', 'vg-app-footer--restocker': currentView === 'restocker' && isRestockerAuthenticated }" style="background-color: var(--color-surface-card); border-top: 1px solid var(--color-hairline); padding: 12px 16px; text-align: center; font-size: 12px; color: var(--color-ink-muted);">
+        VendGuard MVP v1.0.0 · Sistema de Gestión de Incidencias de Vending · Sistema de Diseño «Estudio Cálido»
       </footer>
     </div>
   `

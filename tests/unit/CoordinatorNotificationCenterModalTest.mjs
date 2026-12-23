@@ -233,9 +233,10 @@ assert('1.5 Declara los tres eventos del diálogo',
 assert('1.6 Publica una plantilla de render',
   typeof CoordinatorNotificationCenterModal.template === 'string'
     && CoordinatorNotificationCenterModal.template.length > 2000);
-assert('1.7 Importa el cliente HTTP compartido y ningún otro módulo',
+assert('1.7 Importa el cliente HTTP compartido y VgIcon como únicas dependencias',
   /^import \{ api \} from '\.\.\/api\.js';$/m.test(COMPONENT_SOURCE)
-    && (COMPONENT_SOURCE.match(/^import /gm) || []).length === 1);
+    && /^import \{ VgIcon \} from '\.\/VgIcon\.js';$/m.test(COMPONENT_SOURCE)
+    && (COMPONENT_SOURCE.match(/^import /gm) || []).length === 2);
 
 // ---------------------------------------------------------------------
 // GRUPO 2: Accesibilidad, cierre y ciclo de vida
@@ -397,15 +398,15 @@ assert('4.2 La URL inválida explica el motivo y marca aria-invalid',
   template.includes('data-testid="webhook-url-error"')
     && template.includes(':aria-invalid="webhookUrlError !== \'\''));
 assert('4.3 El botón de prueba de conexión y el de guardado se gatean con los computed',
-  template.includes('🔌 Probar conexión')
+  template.includes('Probar conexión')
     && template.includes('data-testid="btn-test-webhook"')
     && template.includes(':disabled="!canTestWebhook"')
     && template.includes('data-testid="btn-save-webhook"')
     && template.includes(':disabled="!canSaveWebhook"'));
 assert('4.4 El diagnóstico de la prueba se pinta con su resultado',
   template.includes('data-testid="webhook-test-result"')
-    && template.includes('✅ Conexión verificada en {{ testResult.durationMs }} ms')
-    && template.includes('⚠️ La prueba de conexión falló'));
+    && template.includes('Conexión verificada en {{ testResult.durationMs }} ms')
+    && template.includes('La prueba de conexión falló'));
 assert('4.5 La relación de técnicos de guardia incluye la advertencia de lista vacía',
   template.includes('data-testid="on-call-technicians"')
     && template.includes('data-testid="on-call-empty-state"')
@@ -862,7 +863,8 @@ assert('7.3 El panel alimenta su insignia con el evento del modal',
     && typeof CoordinatorDashboardView.methods.handleNotificationOutboxUpdated === 'function');
 assert('7.4 El botón y la insignia de alerta viven en la barra de pestañas',
   dashboardTemplate.includes('data-testid="open-notification-center"')
-    && dashboardTemplate.includes('🔔 Notificaciones')
+    &&   dashboardTemplate.includes('Notificaciones')
+    && !dashboardTemplate.includes('🔔 Notificaciones')
     && dashboardTemplate.includes('data-testid="notification-failure-badge"'));
 
 const dashboardView = {
@@ -898,6 +900,129 @@ dashboardView.handleNotificationOutboxUpdated({ in_queue_count: 0, failed_perman
 dashboardView.openNotificationCenter();
 assert('7.8 El botón de la barra abre el diálogo del centro',
   dashboardView.showNotificationModal === true);
+
+// ---------------------------------------------------------------------
+// GRUPO 8: Foco inicial, trampa de Tab y retorno al disparador
+// ---------------------------------------------------------------------
+console.log('\n--- Grupo 8: Gestión del foco del diálogo ---');
+
+const originalFocusDocument = globalThis.document;
+const originalFocusWindow = globalThis.window;
+
+function makeFocusable(label) {
+  return {
+    label,
+    hidden: false,
+    isConnected: true,
+    focused: false,
+    getClientRects: () => [{ width: 10, height: 10 }],
+    focus() {
+      this.focused = true;
+      mockFocusDocument.activeElement = this;
+    }
+  };
+}
+
+const focusFirst = makeFocusable('first');
+const focusLast = makeFocusable('last');
+const focusHidden = Object.assign(makeFocusable('hidden'), { hidden: true });
+const mockFocusDialog = {
+  focused: false,
+  focus() {
+    this.focused = true;
+    mockFocusDocument.activeElement = mockFocusDialog;
+  },
+  contains(element) {
+    return element === mockFocusDialog
+      || element === focusFirst
+      || element === focusLast
+      || element === focusHidden;
+  },
+  querySelectorAll: () => [focusFirst, focusLast, focusHidden]
+};
+const focusTrigger = {
+  isConnected: true,
+  focused: false,
+  focus() {
+    this.focused = true;
+    mockFocusDocument.activeElement = this;
+  }
+};
+const mockFocusDocument = {
+  activeElement: focusTrigger,
+  body: { style: { overflow: '' } },
+  querySelector: (selector) => (selector === '[data-testid="notification-center-dialog"]' ? mockFocusDialog : null)
+};
+const focusWindowListeners = [];
+const mockFocusWindow = {
+  addEventListener: (type, handler) => { focusWindowListeners.push({ type, handler }); },
+  removeEventListener: (type, handler) => {
+    const index = focusWindowListeners.findIndex((entry) => entry.type === type && entry.handler === handler);
+    if (index !== -1) focusWindowListeners.splice(index, 1);
+  }
+};
+globalThis.document = mockFocusDocument;
+globalThis.window = mockFocusWindow;
+
+const focusModal = createModal({ modelValue: true, previousFocus: null });
+focusModal.loadAll = () => {};
+focusModal.$nextTick = (callback) => callback();
+focusModal.$refs = { notificationCenterDialog: mockFocusDialog };
+mockFocusDocument.activeElement = focusTrigger;
+CoordinatorNotificationCenterModal.watch.modelValue.handler.call(focusModal, true);
+assert('8.1 Al abrir guarda el disparador y mueve el foco al diálogo',
+  focusModal.previousFocus === focusTrigger
+    && mockFocusDocument.activeElement === mockFocusDialog
+    && mockFocusDialog.focused === true
+    && mockFocusDocument.body.style.overflow === 'hidden');
+assert('8.2 El diálogo declara el ref, el testid y es enfocable',
+  template.includes('ref="notificationCenterDialog"')
+    && template.includes('data-testid="notification-center-dialog"')
+    && template.includes('tabindex="-1"'));
+
+let focusPrevented = false;
+mockFocusDocument.activeElement = focusLast;
+focusModal.handleKeyDown({ key: 'Tab', shiftKey: false, preventDefault: () => { focusPrevented = true; } });
+assert('8.3 Tab desde el último control vuelve al primero sin escapar del diálogo',
+  mockFocusDocument.activeElement === focusFirst && focusPrevented === true);
+
+focusPrevented = false;
+mockFocusDocument.activeElement = focusFirst;
+focusModal.handleKeyDown({ key: 'Tab', shiftKey: true, preventDefault: () => { focusPrevented = true; } });
+assert('8.4 Shift+Tab desde el primer control salta al último',
+  mockFocusDocument.activeElement === focusLast && focusPrevented === true);
+
+mockFocusDocument.activeElement = focusFirst;
+focusModal.handleKeyDown({ key: 'Tab', shiftKey: false, preventDefault: () => {} });
+assert('8.5 Tab en un control intermedio permite el recorrido normal',
+  mockFocusDocument.activeElement === focusFirst);
+
+let closedFocusPrevented = false;
+createModal({ modelValue: false }).handleKeyDown({ key: 'Tab', shiftKey: false, preventDefault: () => { closedFocusPrevented = true; } });
+assert('8.6 Con el centro cerrado, Tab no se intercepta', closedFocusPrevented === false);
+
+mockFocusDocument.activeElement = mockFocusDialog;
+let focusRestoredTick = 0;
+focusModal.$nextTick = (callback) => { focusRestoredTick++; callback(); };
+CoordinatorNotificationCenterModal.watch.modelValue.handler.call(focusModal, false);
+assert('8.7 Al cerrar devuelve el foco al disparador y limpia el estado',
+  mockFocusDocument.activeElement === focusTrigger
+    && focusTrigger.focused === true
+    && focusModal.previousFocus === null
+    && mockFocusDocument.body.style.overflow === ''
+    && focusRestoredTick >= 1);
+
+const unmountFocusTrigger = makeFocusable('unmount-trigger');
+const unmountFocusModal = createModal({ modelValue: true, previousFocus: unmountFocusTrigger });
+unmountFocusModal.$nextTick = (callback) => callback();
+CoordinatorNotificationCenterModal.beforeUnmount.call(unmountFocusModal);
+assert('8.8 Al desmontar con el centro abierto devuelve el foco al disparador',
+  mockFocusDocument.activeElement === unmountFocusTrigger && unmountFocusTrigger.focused === true);
+
+globalThis.document = originalFocusDocument;
+globalThis.window = originalFocusWindow;
+if (originalFocusDocument === undefined) delete globalThis.document;
+if (originalFocusWindow === undefined) delete globalThis.window;
 
 // ---------------------------------------------------------------------
 // Resumen

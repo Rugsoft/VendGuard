@@ -276,31 +276,32 @@ const internalBubble = IncidentCommentThreadModal.methods.bubbleStyle.call(
 );
 
 assert('2.1 El comentario público se pinta en gris neutro del sistema (RNF-04)',
-  publicBubble.backgroundColor === '#e5e7eb', `real: ${publicBubble.backgroundColor}`);
+  publicBubble.backgroundColor === 'var(--color-neutral-bg)', `real: ${publicBubble.backgroundColor}`);
 
 assert('2.2 El mensaje propio del usuario se pinta en azul suave',
-  ownBubble.backgroundColor === 'var(--color-primary-subtle, #e5f2fc)',
+  ownBubble.backgroundColor === 'var(--color-primary-subtle)',
   `real: ${ownBubble.backgroundColor}`);
 
 assert('2.3 La nota interna se pinta en ámbar de advertencia técnica',
-  internalBubble.backgroundColor === '#fef9c3' && internalBubble.border.includes('#fde047'),
+  internalBubble.backgroundColor === 'var(--color-warning-bg)' && internalBubble.border.includes('var(--color-warning-border)'),
   `real: ${internalBubble.backgroundColor} / ${internalBubble.border}`);
 
 assert('2.4 Los mensajes propios se alinean a la derecha y los ajenos a la izquierda',
   ownBubble.alignSelf === 'flex-end' && publicBubble.alignSelf === 'flex-start');
 
 assert('2.5 El bocadillo usa el radio de tarjeta y la tipografía de cuerpo del sistema',
-  publicBubble.borderRadius === 'var(--radius-card, 8px)'
-    && String(publicBubble.fontFamily).includes('Inter'));
+  publicBubble.borderRadius === 'var(--radius-card)'
+    && String(publicBubble.fontFamily).includes('var(--font-body)'));
 
-assert('2.6 La nota interna lleva candado SVG y etiqueta de confidencialidad (RF-02.4)',
-  template.includes(":data-testid=\"'incident-comment-lock-' + comment.id\"")
+assert('2.6 La nota interna lleva candado VgIcon y etiqueta de confidencialidad (RF-02.4)',
+  template.includes('<VgIcon name="lock"')
+    && template.includes(":data-testid=\"'incident-comment-lock-' + comment.id\"")
     && template.includes("v-if=\"comment.is_internal\"")
     && template.includes('Nota Interna de Taller (Confidencial)'));
 
 assert('2.7 El candado viaja identificado por mensaje para poder auditarlo',
   template.includes(":data-testid=\"'incident-comment-internal-' + comment.id\"")
-    && template.includes('aria-label="🔒 Nota Interna de Taller (Confidencial)"'));
+    && template.includes('aria-label="Nota Interna de Taller (Confidencial)"'));
 
 assert('2.8 Los mensajes se pintan en el orden cronológico que entrega el servidor',
   technicianModal.comments.map((comment) => comment.id).join(',') === '48,49,50');
@@ -311,7 +312,13 @@ assert('2.9 Cada mensaje muestra su autoría y su marca temporal formateada',
     && technicianModal.formatDateTime('') === '');
 
 assert('2.10 Un comentario público no arrastra el candado de confidencialidad',
-  IncidentCommentThreadModal.methods.bubbleStyle.call(technicianModal, makeComment(63)).backgroundColor === '#e5e7eb');
+  IncidentCommentThreadModal.methods.bubbleStyle.call(technicianModal, makeComment(63)).backgroundColor === 'var(--color-neutral-bg)');
+
+assert('2.11 El componente usa VgIcon y queda sin emojis ni hex',
+  IncidentCommentThreadModal.components?.VgIcon?.name === 'VgIcon'
+    && template.includes('<VgIcon name="lock"')
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(componentSource)
+    && !/#[0-9a-fA-F]{3,8}\b/.test(componentSource));
 
 // ─── Grupo 3: Carga de históricos previos (RF-01.3) ──────────────────────────
 console.log('\n--- Grupo 3: Carga de históricos previos (RF-01.3) ---');

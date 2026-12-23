@@ -26,6 +26,7 @@
 
 import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -49,7 +50,8 @@ const DISPOSAL_OPTIONS = [
 export const SanitarySpoilageLiftModal = {
   name: 'SanitarySpoilageLiftModal',
   components: {
-    ModalDialog
+    ModalDialog,
+    VgIcon
   },
   props: {
     modelValue: {
@@ -571,14 +573,14 @@ export const SanitarySpoilageLiftModal = {
           role="alert"
           style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px 12px; border-radius: var(--radius-interactive); font-family: var(--font-body); font-size: 13px; margin-bottom: 14px; line-height: 1.45;"
         >
-          ⛔ Sin conexión: la reapertura sanitaria y la emisión del acta oficial exigen conexión activa con la central (C3).
+          <VgIcon name="ban" size="sm" /> Sin conexión: la reapertura sanitaria y la emisión del acta oficial exigen conexión activa con la central (C3).
         </div>
 
         <!-- Resultado: el acta ya está emitida -->
         <div v-if="liftedResult" data-testid="spoilage-lift-success" style="display: flex; flex-direction: column; gap: 12px;">
           <div style="background-color: var(--color-success-bg); border: 1px solid var(--color-success); color: var(--color-success-text); padding: 14px; border-radius: var(--radius-card); font-family: var(--font-body); font-size: 13px; line-height: 1.5;">
             <div style="font-family: var(--font-display); font-size: 16px; font-weight: 600; margin-bottom: 6px;">
-              ✅ Cuarentena levantada y acta emitida
+              <VgIcon name="check-circle" size="sm" /> Cuarentena levantada y acta emitida
             </div>
             <div>
               Acta oficial: <strong>{{ liftedResult.spoilage_record?.record_code || '—' }}</strong>
@@ -597,7 +599,7 @@ export const SanitarySpoilageLiftModal = {
 
         <template v-else>
           <div v-if="isLoadingContext" role="status" style="font-family: var(--font-body); font-size: 13px; color: var(--color-ink-muted); padding: 12px 0;">
-            ⏳ Verificando el estado sanitario de la máquina...
+            <VgIcon name="clock" size="sm" /> Verificando el estado sanitario de la máquina...
           </div>
 
           <div
@@ -617,7 +619,7 @@ export const SanitarySpoilageLiftModal = {
             data-testid="spoilage-open-incident"
             style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); padding: 10px 12px; border-radius: var(--radius-interactive); font-family: var(--font-body); font-size: 13px; margin-bottom: 14px; line-height: 1.45;"
           >
-            ⚠️ La máquina conserva una avería correctiva abierta. Debe resolverse antes de certificar la reapertura sanitaria (C1).
+            <VgIcon name="alert-triangle" size="sm" /> La máquina conserva una avería correctiva abierta. Debe resolverse antes de certificar la reapertura sanitaria (C1).
           </div>
 
           <div
@@ -626,7 +628,7 @@ export const SanitarySpoilageLiftModal = {
             data-testid="spoilage-not-quarantine"
             style="background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); color: var(--color-info-text); padding: 10px 12px; border-radius: var(--radius-interactive); font-family: var(--font-body); font-size: 13px; margin-bottom: 14px; line-height: 1.45;"
           >
-            ℹ️ La máquina no está actualmente en cuarentena sanitaria, por lo que no procede emitir una nueva acta. Puedes consultar las actas anteriores en el historial.
+            <VgIcon name="info" size="sm" /> La máquina no está actualmente en cuarentena sanitaria, por lo que no procede emitir una nueva acta. Puedes consultar las actas anteriores en el historial.
           </div>
 
           <form v-if="machineContext" @submit.prevent="submit">
@@ -713,7 +715,7 @@ export const SanitarySpoilageLiftModal = {
                 v-else-if="restoredTemperature !== null && isRestoredValid"
                 style="margin-top: 8px; font-family: var(--font-body); font-size: 12px; color: var(--color-success-text);"
               >
-                ✅ Lectura conforme para la reapertura sanitaria.
+                <VgIcon name="check-circle" size="sm" /> Lectura conforme para la reapertura sanitaria.
               </div>
             </div>
 
@@ -870,7 +872,7 @@ export const SanitarySpoilageLiftModal = {
               data-testid="spoilage-error-msg"
               style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px 12px; border-radius: var(--radius-interactive); font-family: var(--font-body); font-size: 13px; margin-bottom: 14px; line-height: 1.45;"
             >
-              ⚠️ {{ errorMessage }}
+              <VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}
             </div>
           </form>
         </template>
@@ -879,7 +881,7 @@ export const SanitarySpoilageLiftModal = {
       <template #footer>
         <template v-if="liftedResult">
           <button v-if="liftedRecordId" type="button" class="vg-btn vg-btn-secondary" @click="emitOpenOfficialAct(liftedRecordId)">
-            📄 Ver Acta Oficial A4
+            <VgIcon name="file-text" size="sm" /> Ver Acta Oficial A4
           </button>
           <button type="button" class="vg-btn vg-btn-primary" @click="close">Cerrar</button>
         </template>

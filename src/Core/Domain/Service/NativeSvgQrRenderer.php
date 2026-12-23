@@ -52,12 +52,12 @@ class NativeSvgQrRenderer
             $badgeBg = '#fee2e2';
             $badgeBorder = '#fca5a5';
             $badgeText = '#991b1b';
-            $badgeLabel = '❄️ ALIMENTOS FRESCOS · ROTURA DE FRÍO CRÍTICA';
+            $badgeLabel = 'ALIMENTOS FRESCOS · ROTURA DE FRÍO CRÍTICA';
         } else {
             $badgeBg = '#f0fdf4';
             $badgeBorder = '#bbf7d0';
             $badgeText = '#166534';
-            $badgeLabel = '☕ BEBIDAS Y SNACKS · SERVICIO ESTÁNDAR';
+            $badgeLabel = 'BEBIDAS Y SNACKS · SERVICIO ESTÁNDAR';
         }
 
         // 5. Construcción del SVG
@@ -117,7 +117,7 @@ class NativeSvgQrRenderer
 
         // Sede y Ubicación
         $svg[] = '  <text x="200" y="174" text-anchor="middle" class="font-sans location-meta">' . $locationName . '</text>';
-        $svg[] = '  <text x="200" y="191" text-anchor="middle" class="font-sans location-meta">📍 ' . $floorWing . '</text>';
+        $svg[] = '  <text x="200" y="191" text-anchor="middle" class="font-sans location-meta">' . $floorWing . '</text>';
 
         // Marco y Renderizado Central del Código QR (Mínimo 40x40 mm garantizado)
         $svg[] = '  <!-- Código QR Vectorial Centralizado -->';
@@ -133,7 +133,7 @@ class NativeSvgQrRenderer
         // Bloque de Asistencia Telefónica
         $svg[] = '  <!-- Contacto de Asistencia Técnica Directa -->';
         $svg[] = '  <rect x="24" y="496" width="352" height="66" rx="10" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5" />';
-        $svg[] = '  <text x="200" y="520" text-anchor="middle" class="font-sans phone-label">📞 Asistencia Técnica y Atención Telefónica</text>';
+        $svg[] = '  <text x="200" y="520" text-anchor="middle" class="font-sans phone-label">Asistencia Técnica y Atención Telefónica</text>';
         $svg[] = '  <text x="200" y="546" text-anchor="middle" class="font-sans phone-number">' . $supportPhone . '</text>';
 
         // Pie de Página (host resuelto dinámicamente; sin dominios embebidos — Enmienda 1 §1.2)

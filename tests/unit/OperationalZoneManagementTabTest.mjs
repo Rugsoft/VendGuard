@@ -303,6 +303,8 @@ assert('1.13 La consola ofrece la lectura inversa por técnico con sus zonas col
     && template.includes('data-testid="technician-without-zone"')
     && template.includes('technician-zone-primary')
     && template.includes('zone.color_hex'));
+assert('1.14 El buscador de zonas deja sitio al placeholder completo',
+  template.includes('flex: 1 1 280px; max-width: 420px; min-width: 0;'));
 
 // =========================================================================
 // BLOQUE 2: Normalización del lote de códigos postales
@@ -319,7 +321,7 @@ assert('2.3 El parser rechaza tokens que no tienen cinco dígitos',
 assert('2.4 Un lote válido no reporta códigos inválidos',
   invalidPostalCodes('08005,08006').length === 0);
 assert('2.5 El alta arranca con el azul de voltaje del sistema de diseño',
-  DEFAULT_ZONE_COLOR === '#2560ff');
+  DEFAULT_ZONE_COLOR === '#3e5673');
 
 // =========================================================================
 // BLOQUE 3: Catálogo, contadores y filtros reactivos

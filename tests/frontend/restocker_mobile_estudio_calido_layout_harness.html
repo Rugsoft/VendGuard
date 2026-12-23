@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>VendGuard · sonda de layout M48 · Reponedor «Estudio Cálido»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/css/design-tokens.css">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100%; scrollbar-width: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    body { background: var(--color-canvas); font-family: var(--font-body); color: var(--color-slate); }
+    #app { min-width: 0; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import * as Vue from '/assets/js/vendor/vue.esm-browser.prod.js';
+    window.Vue = Vue;
+    window.__harnessReady = false;
+    window.__harnessState = {};
+    window.__requests = [];
+
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    try {
+      localStorage.removeItem('vendguard_session');
+    } catch (error) {
+      // El almacenamiento puede no estar disponible en modo privado.
+    }
+
+    const restocker = {
+      id: 12,
+      name: 'Lucía Gómez',
+      email: 'lucia.repostaje@vendguard.internal',
+      role: 'RESTOCKER',
+      operator_code: 'REP-01',
+      phone: '+34 600 010 010'
+    };
+
+    const zones = {
+      primary_zone: {
+        id: 1,
+        code: 'ZONA-BCN-NORTE',
+        name: 'Barcelona Litoral y Norte',
+        role_in_zone: 'PRIMARY'
+      },
+      backup_zones: [
+        { id: 2, code: 'ZONA-BCN-CENTRO', name: 'Barcelona Distrito Centro', role_in_zone: 'BACKUP' }
+      ]
+    };
+
+    const makeMachine = (id, code, type, locationId, locationName, address, extras = {}) => ({
+      id,
+      code,
+      model: 'Jofemar Vision',
+      machine_type: type,
+      location_id: locationId,
+      location_name: locationName,
+      address,
+      site_code: `SEDE-0${locationId}`,
+      zone_id: 1,
+      zone_code: 'ZONA-BCN-NORTE',
+      zone_name: 'Barcelona Litoral y Norte',
+      sanitary_status: 'OK',
+      has_physical_reception: true,
+      has_prior_cash_collection: false,
+      can_restock: true,
+      pending_reception_refunds: [],
+      pending_reception_refunds_count: 0,
+      active_slots_count: 4,
+      stockout_slots_count: 1,
+      low_stock_slots_count: 1,
+      ok_slots_count: 2,
+      inactive_product_slots_count: 0,
+      expired_slots_count: 0,
+      expiring_soon_slots_count: 0,
+      total_capacity: 40,
+      total_estimated_qty: 24,
+      fill_rate_percent: 60,
+      ...extras
+    });
+
+    const machines = [
+      makeMachine(7, 'VEND-0701', 'PERISHABLE_FOOD', 1, 'Hospital del Mar', 'Passeig Marítim 25, Barcelona', {
+        has_fefo_alert: true,
+        has_expired_cold_batch: true,
+        expired_slots_count: 1
+      }),
+      makeMachine(8, 'VEND-0702', 'COLD_DRINKS', 1, 'Hospital del Mar', 'Passeig Marítim 25, Barcelona'),
+      makeMachine(9, 'VEND-0703', 'COLD_DRINKS', 2, 'Oficinas Centro', 'Carrer de Balmes 120, Barcelona', {
+        active_l1_incident: { id: 501, ticket_code: 'INC-2026-0501' }
+      }),
+      makeMachine(10, 'VEND-0704', 'SNACKS', 3, 'Residencial Norte', 'Avinguda Meridiana 300, Barcelona')
+    ];
+
+    const machineById = (id) => machines.find((machine) => Number(machine.id) === Number(id)) || machines[0];
+
+    const routeMachine = (id, extras = {}) => {
+      const machine = machineById(id);
+      return {
+        machine_id: machine.id,
+        machine_code: machine.code,
+        machine_model: machine.model,
+        machine_type: machine.machine_type,
+        schedule_id: 12,
+        triggers: ['SCHEDULED'],
+        has_fefo_alert: false,
+        has_expired_cold_batch: false,
+        empty_slots_count: 0,
+        active_l1_incident: null,
+        is_temporary_reassignment: false,
+        earliest_fefo_expiration_date: null,
+        preferred_time_window: 'MORNING',
+        status: 'PENDING',
+        ...extras
+      };
+    };
+
+    const routePlan = {
+      origin: {
+        source: 'BASE_CENTRAL',
+        address: 'Base Central · Barcelona',
+        latitude: 41.385064,
+        longitude: 2.1734035
+      },
+      summary: {
+        pending_stops_count: 3,
+        pending_machines_count: 4,
+        completed_machines_count: 1,
+        skipped_machines_count: 0,
+        blocked_machines_count: 0,
+        fefo_alerts_count: 1,
+        total_distance_km: 6.4,
+        unmapped_stops_count: 0
+      },
+      full_route_navigation_url: 'https://www.google.com/maps/dir/?api=1&origin=41.385064,2.1734035&destination=41.412345,2.156789&travelmode=driving',
+      waypoints_truncated: false,
+      stops: [
+        {
+          stop_order: 1,
+          location_id: 1,
+          location_name: 'Hospital del Mar',
+          address: 'Passeig Marítim 25, Barcelona',
+          sla_tier: 'CRITICAL_INFRASTRUCTURE_24_7',
+          priority_block: 'FEFO_SANITARY',
+          has_valid_coordinates: true,
+          latitude: 41.3851,
+          longitude: 2.1734,
+          distance_km: 1.2,
+          navigation_url: 'https://www.google.com/maps/dir/?api=1&destination=41.3851,2.1734&travelmode=driving',
+          earliest_fefo_expiration_date: '2026-12-15',
+          preferred_time_window: 'MORNING',
+          machines: [
+            routeMachine(7, {
+              triggers: ['FEFO_ALERT', 'SCHEDULED'],
+              has_fefo_alert: true,
+              has_expired_cold_batch: true,
+              empty_slots_count: 1,
+              earliest_fefo_expiration_date: '2026-12-15'
+            }),
+            routeMachine(8, { triggers: ['SCHEDULED'] })
+          ]
+        },
+        {
+          stop_order: 2,
+          location_id: 2,
+          location_name: 'Oficinas Centro',
+          address: 'Carrer de Balmes 120, Barcelona',
+          sla_tier: 'STANDARD',
+          priority_block: 'DEMAND_L1_STOCKOUT',
+          has_valid_coordinates: true,
+          latitude: 41.3952,
+          longitude: 2.1612,
+          distance_km: 2.1,
+          navigation_url: 'https://www.google.com/maps/dir/?api=1&destination=41.3952,2.1612&travelmode=driving',
+          earliest_fefo_expiration_date: null,
+          preferred_time_window: 'MORNING',
+          machines: [
+            routeMachine(9, {
+              triggers: ['L1_INCIDENT', 'EMPTY_SLOT', 'INCOMING_REASSIGNMENT', 'SCHEDULED'],
+              active_l1_incident: { id: 501, ticket_code: 'INC-2026-0501' },
+              empty_slots_count: 1,
+              is_temporary_reassignment: true
+            })
+          ]
+        },
+        {
+          stop_order: 3,
+          location_id: 3,
+          location_name: 'Residencial Norte',
+          address: 'Avinguda Meridiana 300, Barcelona',
+          sla_tier: 'STANDARD',
+          priority_block: 'SCHEDULED_CADENCE',
+          has_valid_coordinates: true,
+          latitude: 41.4123,
+          longitude: 2.1568,
+          distance_km: 3.1,
+          navigation_url: 'https://www.google.com/maps/dir/?api=1&destination=41.4123,2.1568&travelmode=driving',
+          earliest_fefo_expiration_date: null,
+          preferred_time_window: 'AFTERNOON',
+          machines: [routeMachine(10, { triggers: ['SCHEDULED'] })]
+        }
+      ],
+      completed_stops: [
+        { stop_order: 0, machine_id: 2, machine_code: 'VEND-0602', location_id: 1, location_name: 'Hospital del Mar', visit_status: 'COMPLETED' }
+      ],
+      skipped_stops: [],
+      blocked_stops: []
+    };
+
+    const activeLoadingOrder = {
+      order: {
+        id: 501,
+        order_code: 'PLO-2026-0501',
+        status: 'DISPATCHED',
+        status_label: 'Despachada',
+        demand_mode_label: 'Solo alertas',
+        safety_buffer_pct: 10,
+        cold_chamber_exit_temp_celsius: 3.5,
+        restocker_name: 'Lucía Gómez',
+        reconciled_at: null,
+        reconciliation_notes: null
+      },
+      items: [
+        {
+          product_id: 1,
+          product_sku: 'SAND-MIXTO-01',
+          product_name: 'Sándwich mixto',
+          requires_cold_chain: true,
+          reason_label: 'Rotura de stock',
+          requested_qty: 5,
+          dispatched_qty: 5,
+          batch_code: 'LOTE-2026-24',
+          expiration_date: '2026-12-24',
+          is_active: true
+        },
+        {
+          product_id: 2,
+          product_sku: 'AGUA-50-01',
+          product_name: 'Agua mineral 50 cl',
+          requires_cold_chain: false,
+          reason_label: 'Bajo umbral',
+          requested_qty: 3,
+          dispatched_qty: 3,
+          batch_code: 'SIN-LOTE',
+          expiration_date: null,
+          is_active: true
+        }
+      ]
+    };
+
+    const vanProductStocks = [
+      {
+        id: 1,
+        product_id: 1,
+        product_sku: 'SAND-MIXTO-01',
+        product_name: 'Sándwich mixto',
+        batch_code: 'LOTE-OLD-01',
+        expiration_date: '2026-12-15',
+        quantity_available: 2,
+        expiry_status: 'EXPIRED',
+        expiry_status_label: 'Lote caducado',
+        requires_cold_chain: true
+      },
+      {
+        id: 2,
+        product_id: 2,
+        product_sku: 'AGUA-50-01',
+        product_name: 'Agua mineral 50 cl',
+        batch_code: 'LOTE-AGUA-01',
+        expiration_date: '2027-01-10',
+        quantity_available: 12,
+        expiry_status: 'OK',
+        expiry_status_label: 'Vigente',
+        requires_cold_chain: false
+      }
+    ];
+
+    const vanStockKpis = {
+      total_lots: 2,
+      total_units: 14,
+      usable_units: 12,
+      expired_lots: 1,
+      expiring_soon_lots: 0
+    };
+
+    const recentVisits = [
+      {
+        id: 31,
+        visit_code: 'MRV-2026-0031',
+        machine_id: 7,
+        machine_code: 'VEND-0701',
+        location_name: 'Hospital del Mar',
+        status: 'COMPLETED',
+        status_label: 'Completada',
+        completed_at: '2026-12-20T09:15:00+00:00',
+        cabin_temp_celsius: 3.8,
+        units_added: 12,
+        units_withdrawn: 2,
+        cash_collection_pending: true
+      },
+      {
+        id: 32,
+        visit_code: 'MRV-2026-0002',
+        machine_id: 8,
+        machine_code: 'VEND-0701',
+        location_name: 'Badalona Centre Mèdic Can Ruti',
+        status: 'ABORTED_THERMAL_BREACH',
+        status_label: 'Abortada por rotura de cadena de frío',
+        completed_at: '2026-12-18T09:15:00+00:00',
+        cabin_temp_celsius: 7.5,
+        units_added: 0,
+        units_withdrawn: 4,
+        cash_collection_pending: false
+      }
+    ];
+
+    const recentCashCollections = [
+      {
+        id: 901,
+        collection_code: 'MCC-2026-0901',
+        restock_visit_id: null,
+        machine_id: 7,
+        machine_code: 'VEND-0701',
+        bag_seal_code: 'BAG-CCV11-0001',
+        sales_counter_reading: 120,
+        change_tubes_loaded_eur: 10,
+        is_counter_reset: false,
+        counter_reset_notes: null,
+        reception_cash_delivered_eur: 2.5,
+        receptionist_name: 'Conserje Recepción',
+        linked_refund_request_id: null,
+        has_reception_receipt: true,
+        status: 'SEALED_IN_ROUTE',
+        status_label: 'Precintada en ruta',
+        collected_at: '2026-12-20T09:00:00+00:00',
+        created_at: '2026-12-20T09:00:00+00:00'
+      }
+    ];
+
+    const cashRouteSummary = {
+      total_collections_count: 1,
+      total_change_tubes_loaded_eur: 10,
+      total_reception_cash_delivered_eur: 2.5,
+      pending_vault_bags_count: 1,
+      last_collected_at: '2026-12-20T09:00:00+00:00'
+    };
+
+    const l1Incidents = [
+      {
+        id: 501,
+        ticket_code: 'INC-2026-0501',
+        status: 'ASSIGNED',
+        level1_issue_type: 'STOCKOUT_EMPTY_SLOT',
+        machine_id: 9,
+        machine_code: 'VEND-0703',
+        location_name: 'Oficinas Centro',
+        description: 'El carril 21 de sándwiches está vacío y la sede pide reposición inmediata antes del cierre de urgencias.'
+      }
+    ];
+
+    const siteCoincidence = {
+      1: [
+        {
+          user_id: 7,
+          name: 'Marta Técnica Ruta BCN',
+          operator_code: 'OP-02',
+          role: 'TECHNICIAN',
+          shift_status: 'ON_SHIFT',
+          activity_summary: '1 avería SAT activa en esta sede',
+          phone: '+34 600 222 333'
+        }
+      ]
+    };
+
+    const batchRecallPending = {
+      machines: [
+        {
+          id: 601,
+          machine_id: 7,
+          campaign_id: 1,
+          campaign: {
+            recall_code: 'RET-2026-01',
+            batch_code: 'LOTE-OLD-01',
+            product_name_snapshot: 'Sándwich mixto'
+          },
+          estimated_affected_units: 2,
+          quarantine_applied_by_recall: true,
+          status: 'PENDING'
+        }
+      ],
+      van_targets: [
+        {
+          id: 602,
+          campaign_id: 1,
+          campaign: {
+            recall_code: 'RET-2026-01',
+            batch_code: 'LOTE-OLD-01',
+            product_name_snapshot: 'Sándwich mixto'
+          },
+          detected_qty: 1,
+          status: 'PENDING'
+        }
+      ],
+      total: 2
+    };
+
+    const requestedShift = new URLSearchParams(window.location.search).get('shift');
+    const initialShiftStatus = ['OFF_SHIFT', 'MEAL_BREAK'].includes(requestedShift) ? requestedShift : 'ON_SHIFT';
+    const shiftStatus = {
+      status: initialShiftStatus,
+      active_shift_id: initialShiftStatus === 'OFF_SHIFT' ? null : 45,
+      today_summary: {
+        effective_seconds: initialShiftStatus === 'OFF_SHIFT' ? 0 : 5400,
+        effective_formatted: initialShiftStatus === 'OFF_SHIFT' ? '00h 00m' : '01h 30m',
+        meal_break_seconds: 0,
+        meal_break_formatted: '00h 00m'
+      }
+    };
+
+    const myHours = {
+      month: '2026-12',
+      from_date: '2026-12-01',
+      to_date: '2026-12-31',
+      summary: {
+        gross_formatted: '10h 00m',
+        meal_break_formatted: '01h 00m',
+        effective_formatted: '09h 00m'
+      },
+      sessions: [
+        {
+          id: 1,
+          shift_date: '2026-12-20',
+          started_at: '2026-12-20T07:00:00+00:00',
+          closed_at: null,
+          is_open: true,
+          effective_formatted: '01h 30m',
+          gross_formatted: '01h 30m',
+          meal_break_formatted: '00h 00m'
+        }
+      ]
+    };
+
+    const planogramFor = (machineId) => {
+      const machine = machineById(machineId);
+      return {
+        data: {
+          machine: {
+            id: machine.id,
+            code: machine.code,
+            model: machine.model,
+            machine_type: machine.machine_type,
+            location_name: machine.location_name,
+            zone_name: machine.zone_name,
+            sanitary_status: 'OK'
+          },
+          summary: {
+            active_slots_count: 3,
+            stockout_slots_count: 1,
+            low_stock_slots_count: 1,
+            ok_slots_count: 1,
+            inactive_product_slots_count: 0,
+            total_capacity: 32,
+            total_estimated_qty: 6,
+            fill_rate_percent: 18.75
+          },
+          slots: [
+            {
+              id: 201,
+              slot_code: '21',
+              product_id: 1,
+              product_sku: 'SAND-MIXTO-01',
+              product_name: 'Sándwich mixto',
+              product_category: 'PERISHABLE_FOOD',
+              product_unit_type: 'UNIT',
+              requires_cold_chain: true,
+              product_is_active: true,
+              sale_price_eur: 2.4,
+              max_capacity: 10,
+              current_estimated_qty: 2,
+              min_threshold: 3,
+              restock_needed_qty: 8,
+              stock_status: 'LOW_STOCK',
+              stock_status_label: 'Bajo umbral',
+              is_active: true,
+              fill_rate_percent: 20,
+              slot_expiry_status: 'EXPIRED',
+              current_batch_code: 'LOTE-VIEJO',
+              current_expiration_date: '2026-12-15',
+              fefo_withdrawal_required: true,
+              available_van_batches: [
+                { product_id: 1, batch_code: 'LOTE-OLD-01', expiration_date: '2026-12-15', quantity_available: 2 },
+                { product_id: 1, batch_code: 'LOTE-2026-24', expiration_date: '2026-12-24', quantity_available: 5 }
+              ],
+              fefo_recommended_batch_code: 'LOTE-2026-24'
+            },
+            {
+              id: 202,
+              slot_code: '22',
+              product_id: 2,
+              product_sku: 'SNACK-PATATAS',
+              product_name: 'Patatas saladas',
+              product_category: 'SNACK',
+              product_unit_type: 'UNIT',
+              requires_cold_chain: false,
+              product_is_active: true,
+              sale_price_eur: 1.2,
+              max_capacity: 12,
+              current_estimated_qty: 4,
+              min_threshold: 3,
+              restock_needed_qty: 8,
+              stock_status: 'OK',
+              stock_status_label: 'Correcto',
+              is_active: true,
+              fill_rate_percent: 33.33,
+              slot_expiry_status: 'OK',
+              current_batch_code: 'LOTE-PAT-01',
+              current_expiration_date: '2027-02-01',
+              fefo_withdrawal_required: false,
+              available_van_batches: [
+                { product_id: 2, batch_code: 'LOTE-PAT-01', expiration_date: '2027-02-01', quantity_available: 6 }
+              ],
+              fefo_recommended_batch_code: 'LOTE-PAT-01'
+            },
+            {
+              id: 203,
+              slot_code: '23',
+              product_id: 3,
+              product_sku: 'AGUA-50-01',
+              product_name: 'Agua mineral 50 cl',
+              product_category: 'COLD_DRINKS',
+              product_unit_type: 'UNIT',
+              requires_cold_chain: true,
+              product_is_active: true,
+              sale_price_eur: 1.1,
+              max_capacity: 10,
+              current_estimated_qty: 0,
+              min_threshold: 2,
+              restock_needed_qty: 10,
+              stock_status: 'STOCKOUT',
+              stock_status_label: 'Agotado',
+              is_active: true,
+              fill_rate_percent: 0,
+              slot_expiry_status: 'OK',
+              current_batch_code: null,
+              current_expiration_date: null,
+              fefo_withdrawal_required: false,
+              available_van_batches: [
+                { product_id: 3, batch_code: 'LOTE-AGUA-01', expiration_date: '2027-01-10', quantity_available: 12 }
+              ],
+              fefo_recommended_batch_code: 'LOTE-AGUA-01'
+            }
+          ]
+        }
+      };
+    };
+
+    const bootstrap = () => ({
+      data: {
+        restocker,
+        zones,
+        shift: shiftStatus,
+        service_date: '2026-12-21',
+        route_plan: routePlan,
+        machines,
+        route_stops: [
+          { machine_id: 7, stop_order: 1, status: 'PENDING' },
+          { machine_id: 8, stop_order: 1, status: 'PENDING' },
+          { machine_id: 9, stop_order: 2, status: 'PENDING' },
+          { machine_id: 10, stop_order: 3, status: 'PENDING' }
+        ],
+        assigned_l1_incidents: l1Incidents,
+        l1_taxonomy_catalog: [],
+        site_coincidence: siteCoincidence,
+        active_loading_order: activeLoadingOrder,
+        last_reconciled_order: null,
+        van_product_stocks: vanProductStocks,
+        van_stock_kpis: vanStockKpis,
+        has_expired_van_lots: true,
+        recent_visits: recentVisits,
+        pending_reception_refunds: [],
+        recent_cash_collections: recentCashCollections,
+        cash_route_summary: cashRouteSummary
+      }
+    });
+
+    const jsonResponse = (payload) => new Response(JSON.stringify(payload), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+
+    window.fetch = async (input, init = {}) => {
+      const rawUrl = typeof input === 'string' ? input : input.url;
+      const parsed = new URL(rawUrl, window.location.origin);
+      const method = String(init.method || 'GET').toUpperCase();
+      let body = null;
+      if (typeof init.body === 'string') {
+        try { body = JSON.parse(init.body); } catch (error) { body = null; }
+      }
+      window.__requests.push({
+        url: parsed.pathname + parsed.search,
+        path: parsed.pathname,
+        method,
+        body
+      });
+
+      if (parsed.pathname === '/api/auth/login' && method === 'POST') {
+        return jsonResponse({
+          success: true,
+          data: { token: 'auth_token_harness_m48', user: restocker, chat_token: null }
+        });
+      }
+
+      if (parsed.pathname === '/api/restocker/my-route') {
+        return jsonResponse({ success: true, data: bootstrap().data });
+      }
+
+      if (parsed.pathname === '/api/technician/shift/status') {
+        return jsonResponse({ success: true, data: shiftStatus });
+      }
+
+      if (parsed.pathname === '/api/technician/shift/my-hours') {
+        return jsonResponse({ success: true, data: myHours });
+      }
+
+      if (parsed.pathname === '/api/restocker/batch-recalls/pending') {
+        return jsonResponse({ success: true, data: batchRecallPending });
+      }
+
+      if (parsed.pathname === '/api/restocker/van-stocks') {
+        return jsonResponse({
+          success: true,
+          data: { stocks: vanProductStocks, kpis: vanStockKpis, has_expired_lots: true }
+        });
+      }
+
+      const planogramMatch = parsed.pathname.match(/^\/api\/restocker\/machines\/(\d+)\/planogram$/);
+      if (planogramMatch !== null) {
+        return jsonResponse({ success: true, ...planogramFor(Number(planogramMatch[1])) });
+      }
+
+      const dexMatch = parsed.pathname.match(/^\/api\/restocker\/machines\/(\d+)\/dex-audits$/);
+      if (dexMatch !== null) {
+        return jsonResponse({ success: true, data: { audits: [] } });
+      }
+
+      return jsonResponse({ success: true, data: {} });
+    };
+
+    window.__harnessState = { initialized: false, error: null };
+
+    try {
+      await import('/assets/js/app.js');
+      const deadline = Date.now() + 10000;
+      while (Date.now() < deadline && document.querySelector('[data-testid="restocker-login"]') === null) {
+        await wait(50);
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      window.__harnessState = {
+        initialized: document.querySelector('[data-testid="restocker-login"]') !== null,
+        error: null,
+        url: window.location.search
+      };
+    } catch (error) {
+      console.error('VendGuard harness M48:', error?.message || error);
+      window.__harnessState = {
+        initialized: false,
+        error: error?.message || String(error)
+      };
+    }
+
+    window.__harnessReady = true;
+  </script>
+</body>
+</html>

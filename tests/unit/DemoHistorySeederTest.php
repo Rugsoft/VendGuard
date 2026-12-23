@@ -77,11 +77,13 @@ $markFromToday = static function (array $fixture, int $minutesAfterReport): int 
 $seedSql = (string)file_get_contents($projectRoot . '/database/supabase_seeds.sql');
 $initSql = (string)file_get_contents($projectRoot . '/database/supabase_init.sql');
 
-/** Parque maestro de las semillas del motor nuevo: código => tipo de máquina. */
+/** Parque maestro de las semillas del motor nuevo: código => tipo de máquina y modelo. */
 $masterFleet = [];
-if (preg_match_all("/'(VEND-\d{4})'\s*,\s*'[^']*'\s*,\s*'([A-Z_]+)'/", $seedSql, $fleetMatches, PREG_SET_ORDER)) {
+$masterFleetModels = [];
+if (preg_match_all("/'(VEND-\d{4})'\s*,\s*'([A-Za-z][^']*)'\s*,\s*'(PERISHABLE_FOOD|HOT_DRINKS|COLD_DRINKS|SNACKS|COMBO)'/", $seedSql, $fleetMatches, PREG_SET_ORDER)) {
     foreach ($fleetMatches as $match) {
-        $masterFleet[$match[1]] = $match[2];
+        $masterFleet[$match[1]] = $match[3];
+        $masterFleetModels[$match[1]] = $match[2];
     }
 }
 
@@ -105,6 +107,32 @@ $assert(
     '1. Las fuentes de verdad del despliegue se leen (13 máquinas maestras y 8 usuarios)',
     count($masterFleet) === 13 && count($masterStaff) === 8,
     'máquinas: ' . count($masterFleet) . ' · usuarios: ' . count($masterStaff)
+);
+
+$seedRunnerSource = (string)file_get_contents($projectRoot . '/src/Infrastructure/Database/SeedRunner.php');
+$runnerFleet = [];
+if (preg_match_all("/'code'\s*=>\s*'(VEND-\d{4})',\s*'model'\s*=>\s*'([^']*)',\s*'machine_type'\s*=>\s*'([A-Z_]+)'/", $seedRunnerSource, $runnerMatches, PREG_SET_ORDER)) {
+    foreach ($runnerMatches as $match) {
+        $runnerFleet[$match[1]] = ['model' => $match[2], 'type' => $match[3]];
+    }
+}
+
+$freshFoodCodes = ['VEND-0101', 'VEND-0301', 'VEND-0701'];
+$freshFoodOk = true;
+foreach ($freshFoodCodes as $freshFoodCode) {
+    $freshFoodOk = $freshFoodOk
+        && ($masterFleet[$freshFoodCode] ?? '') === 'PERISHABLE_FOOD'
+        && ($masterFleetModels[$freshFoodCode] ?? '') === 'FAS Perla Fast Cold';
+}
+$fleetParityOk = count($runnerFleet) === count($masterFleet);
+foreach (array_keys($masterFleet) as $fleetCode) {
+    $fleetParityOk = $fleetParityOk
+        && ($runnerFleet[$fleetCode] ?? null) === ['model' => $masterFleetModels[$fleetCode], 'type' => $masterFleet[$fleetCode]];
+}
+$assert(
+    '1.b H-50-QA-11: las máquinas de alimentos frescos usan FAS Perla Fast Cold y SQL/SeedRunner convergen',
+    $freshFoodOk && $fleetParityOk,
+    'modelos SQL: ' . json_encode(array_intersect_key($masterFleetModels, array_flip($freshFoodCodes)))
 );
 
 // ─────────────────────────────────────────────────────────────────────────────

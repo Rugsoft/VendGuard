@@ -57,6 +57,8 @@ const navbar = read('public/assets/js/components/AppNavbar.js');
 const app = read('public/assets/js/app.js');
 const technicianRoute = read('public/assets/js/views/TechnicianRouteView.js');
 const restockerRoute = read('public/assets/js/components/RestockerRouteView.js');
+const qrReportView = read('public/assets/js/views/QrReportView.js');
+const refundTrackingView = read('public/assets/js/views/PublicRefundTrackingView.js');
 const serviceWorker = read('public/sw.js');
 
 console.log('======================================================================');
@@ -181,6 +183,76 @@ assert(
   '1.12 The service-worker cache is versioned after the layout change',
   cacheVersion >= 36,
   `cache version detected: ${cacheVersion}`
+);
+
+assert(
+  '1.17 The site profile selector keeps its natural width on desktop and tablet',
+  /width:\s*auto/.test(declarations(css, '.vg-navbar__profile-select'))
+    && /flex:\s*0 1 auto/.test(declarations(css, '.vg-navbar__profile-select'))
+    && /max-width:\s*220px/.test(declarations(css, '.vg-navbar__profile-select'))
+    && /flex-wrap:\s*nowrap/.test(declarations(css, '.vg-navbar__site-controls')),
+  declarations(css, '.vg-navbar__profile-select')
+);
+
+assert(
+  '1.18 The mobile site profile selector reaches a 44px touch target and stays in one row',
+  /\.vg-navbar--site-session\s+\.vg-navbar__site-controls\s*\{[^}]*flex:\s*1 1 0[^}]*flex-wrap:\s*nowrap/.test(css)
+    && /\.vg-navbar--site-session\s+\.vg-navbar__profile-select\s*\{[^}]*height:\s*44px[^}]*min-height:\s*44px/.test(css),
+  'mobile navbar selector rules missing'
+);
+
+assert(
+  '1.19 Certificate modals use responsive classes and a screen-only stacked global table',
+  css.includes('.vg-cert-modal__body')
+    && css.includes('.vg-cert-table--global')
+    && /@media screen and \(max-width: 640px\)\s*\{[\s\S]*?\.vg-cert-table--global thead\s*\{[^}]*display:\s*none/.test(css)
+    && /\.vg-cert-table--global td\s*\{[^}]*grid-template-columns:\s*104px minmax\(0, 1fr\)/.test(css)
+    && /\.vg-cert-table--items th:last-child\s*\{[^}]*width:\s*96px/.test(css),
+  'responsive certificate CSS rules missing'
+);
+
+assert(
+  '1.20 Tablet tabs tighten gap, padding and font so all four fit without horizontal scroll',
+  /@media \(min-width: 641px\) and \(max-width: 880px\)\s*\{[\s\S]*?\.vg-location-portal-tabs\s*\{[^}]*gap:\s*4px;[\s\S]*?\.vg-location-portal-tabs\s+\.vg-btn-tab\s*\{[^}]*padding:\s*8px;[^}]*font-size:\s*13px;/.test(css),
+  'tablet tabs media query missing'
+);
+
+assert(
+  '1.21 Mobile site navbar gives the profile selector full-label width with compact gaps and 14px text',
+  /\.vg-navbar--site-session\s+\.vg-navbar__actions\s*\{[^}]*gap:\s*8px 4px;/.test(css)
+    && /\.vg-navbar--site-session\s+\.vg-navbar__site-controls\s*\{[^}]*gap:\s*4px;/.test(css)
+    && /\.vg-navbar--site-session\s+\.vg-navbar__profile-select\s*\{[^}]*padding:\s*0 4px;[^}]*font-size:\s*14px;/.test(css)
+    && /\.vg-navbar--site-session\s+\.vg-navbar__action-btn\s*\{[^}]*padding:\s*0 4px;/.test(css),
+  'mobile profile selector density rules missing'
+);
+
+assert(
+  '1.22 The four profile buttons use the shared .vg-profile-tab-btn class without inline geometry',
+  (app.match(/vg-profile-tab-btn/g) || []).length === 4
+    && !app.includes('height: 32px; font-size: 13px; padding: 0 12px;')
+    && /height:\s*32px/.test(declarations(css, '.vg-profile-tab-btn'))
+    && /font-size:\s*13px/.test(declarations(css, '.vg-profile-tab-btn'))
+    && /display:\s*inline-flex/.test(declarations(css, '.vg-profile-tab-btn'))
+    && /border-radius:\s*var\(--radius-interactive\)/.test(declarations(css, '.vg-profile-tab-btn')),
+  'profile tab buttons or .vg-profile-tab-btn declarations missing'
+);
+
+assert(
+  '1.23 The shell renders a single <main>: dynamic container is div on public views and main elsewhere',
+  app.includes(`:is="(currentView === 'qr' || currentView === 'tracking') ? 'div' : 'main'"`)
+    && !app.includes('<main')
+    && !app.includes('</main>')
+    && qrReportView.includes('<main class="vg-public-main">')
+    && refundTrackingView.includes('<main class="vg-public-main">'),
+  'dynamic main container or public view landmarks missing'
+);
+
+assert(
+  '1.24 The flash toast exposes a live role and uses the shared .vg-btn-close control',
+  app.includes(`:role="flashMessage.type === 'error' ? 'alert' : 'status'"`)
+    && /class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close"/.test(app)
+    && app.includes('@click="dismissFlash"'),
+  'flash toast role or close control missing'
 );
 
 console.log(`\n${assertions - failures}/${assertions} assertions passed.`);

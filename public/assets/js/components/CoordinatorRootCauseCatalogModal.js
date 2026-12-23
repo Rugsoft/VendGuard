@@ -25,6 +25,7 @@
 import { api } from '../api.js';
 import { INCIDENT_CATEGORIES } from '../utils/IncidentStatusPermissions.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 const CODE_PATTERN = /^[A-Z0-9-]{3,32}$/;
 const ROOT_CAUSE_NAME_MAX = 120;
@@ -84,7 +85,8 @@ function cleanText(value) {
 export const CoordinatorRootCauseCatalogModal = {
   name: 'CoordinatorRootCauseCatalogModal',
   components: {
-    ModalDialog
+    ModalDialog,
+    VgIcon
   },
   props: {
     modelValue: {
@@ -547,7 +549,7 @@ export const CoordinatorRootCauseCatalogModal = {
           role="alert"
           data-testid="catalog-error"
         >
-          <span>⚠️ {{ errorMessage }}</span>
+          <span><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
           <button
             type="button"
             class="vg-btn vg-btn-icon vg-btn-ghost"
@@ -562,7 +564,7 @@ export const CoordinatorRootCauseCatalogModal = {
           role="status"
           data-testid="catalog-success"
         >
-          <span>✅ {{ successMessage }}</span>
+          <span><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</span>
           <button
             type="button"
             class="vg-btn vg-btn-icon vg-btn-ghost"
@@ -588,7 +590,7 @@ export const CoordinatorRootCauseCatalogModal = {
             :disabled="isBusy"
             @click="showCreateForm = !showCreateForm"
           >
-            {{ showCreateForm ? '✖️ Cancelar alta' : '➕ Nueva causa raíz' }}
+            <VgIcon :name="showCreateForm ? 'x' : 'plus'" size="sm" /> {{ showCreateForm ? 'Cancelar alta' : 'Nueva causa raíz' }}
           </button>
         </div>
 
@@ -705,8 +707,8 @@ export const CoordinatorRootCauseCatalogModal = {
               data-testid="catalog-create-root-cause-submit"
               :disabled="isSaving"
             >
-              <span v-if="isSaving">⏳ Guardando…</span>
-              <span v-else>💾 Crear causa y solución inicial</span>
+              <span v-if="isSaving"><VgIcon name="clock" size="sm" /> Guardando…</span>
+              <span v-else><VgIcon name="check" size="sm" /> Crear causa y solución inicial</span>
             </button>
           </div>
         </form>
@@ -716,7 +718,7 @@ export const CoordinatorRootCauseCatalogModal = {
         </div>
 
         <div v-else-if="items.length === 0" class="vg-taxonomy-empty" data-testid="catalog-empty">
-          <span class="vg-taxonomy-empty__icon" aria-hidden="true">🗂️</span>
+          <span class="vg-taxonomy-empty__icon" aria-hidden="true"><VgIcon name="clipboard" size="lg" /></span>
           <strong>El catálogo está vacío.</strong>
           <span>Cree la primera causa raíz con su solución predeterminada inicial.</span>
         </div>
@@ -754,13 +756,13 @@ export const CoordinatorRootCauseCatalogModal = {
                 :disabled="isBusy"
                 @click="saveRootCause(cause)"
               >
-                <span v-if="cause._saving">⏳ Guardando…</span>
-                <span v-else>💾 Guardar causa</span>
+                <span v-if="cause._saving"><VgIcon name="clock" size="sm" /> Guardando…</span>
+                <span v-else><VgIcon name="check" size="sm" /> Guardar causa</span>
               </button>
             </header>
 
             <div class="vg-taxonomy-catalog__fields">
-              <label class="vg-taxonomy-field" :for="'catalog-cause-name-' + cause.id">
+              <label class="vg-taxonomy-field vg-taxonomy-field--wide" :for="'catalog-cause-name-' + cause.id">
                 <span class="vg-taxonomy-field__label">Nombre vigente</span>
                 <input
                   :id="'catalog-cause-name-' + cause.id"
@@ -771,7 +773,7 @@ export const CoordinatorRootCauseCatalogModal = {
                 />
               </label>
 
-              <label class="vg-taxonomy-field" :for="'catalog-cause-description-' + cause.id">
+              <label class="vg-taxonomy-field vg-taxonomy-field--wide" :for="'catalog-cause-description-' + cause.id">
                 <span class="vg-taxonomy-field__label">Descripción técnica</span>
                 <textarea
                   :id="'catalog-cause-description-' + cause.id"
@@ -847,7 +849,7 @@ export const CoordinatorRootCauseCatalogModal = {
                   :disabled="isBusy"
                   @click="toggleNewSolutionForm(cause)"
                 >
-                  {{ cause._showNewSolution ? '✖️ Cancelar solución' : '➕ Añadir solución' }}
+                  <VgIcon :name="cause._showNewSolution ? 'x' : 'plus'" size="sm" /> {{ cause._showNewSolution ? 'Cancelar solución' : 'Añadir solución' }}
                 </button>
               </div>
 
@@ -892,7 +894,7 @@ export const CoordinatorRootCauseCatalogModal = {
                     :disabled="isBusy"
                     @click="setDefaultSolution(cause, solution)"
                   >
-                    ⭐ Predeterminada
+                    <VgIcon name="star" size="sm" /> Predeterminada
                   </button>
 
                   <button
@@ -903,7 +905,7 @@ export const CoordinatorRootCauseCatalogModal = {
                     :disabled="isBusy"
                     @click="toggleSolutionActive(cause, solution)"
                   >
-                    {{ solution.is_active ? '⏸️ Desactivar' : '▶️ Reactivar' }}
+                    <VgIcon :name="solution.is_active ? 'pause-circle' : 'play'" size="sm" /> {{ solution.is_active ? 'Desactivar' : 'Reactivar' }}
                   </button>
 
                   <button
@@ -913,7 +915,7 @@ export const CoordinatorRootCauseCatalogModal = {
                     :disabled="isBusy"
                     @click="saveSolutionName(cause, solution)"
                   >
-                    💾 Guardar nombre
+                    <VgIcon name="check" size="sm" /> Guardar nombre
                   </button>
                 </div>
               </div>
@@ -967,7 +969,7 @@ export const CoordinatorRootCauseCatalogModal = {
                   :disabled="isBusy"
                   @click="addSolution(cause)"
                 >
-                  💾 Añadir solución
+                  <VgIcon name="check" size="sm" /> Añadir solución
                 </button>
               </div>
             </section>

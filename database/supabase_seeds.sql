@@ -185,16 +185,16 @@ WHERE NOT EXISTS (SELECT 1 FROM route_settings);
 INSERT INTO machines (
     location_id, code, model, machine_type, floor_wing, notes, sanitary_status, next_sanitary_inspection_due
 ) VALUES
-    ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-01'), 'VEND-0101', 'Sanden Vendo G-Drink', 'PERISHABLE_FOOD', 'Planta Baja - Urgencias', 'Máquina de sándwiches y lácteos frescos', 'OK', CURRENT_DATE + 15),
+    ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-01'), 'VEND-0101', 'FAS Perla Fast Cold', 'PERISHABLE_FOOD', 'Planta Baja - Urgencias', 'Máquina de sándwiches y lácteos frescos', 'OK', CURRENT_DATE + 15),
     ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-01'), 'VEND-0102', 'Bianchi Gaia Espresso', 'HOT_DRINKS', 'Planta 1 - Sala Médica', 'Café en grano y bebidas calientes', 'OK', CURRENT_DATE + 30),
     ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-02'), 'VEND-0201', 'Necta Samba Combo', 'COMBO', 'Planta 4 - Office Este', 'Snacks y refrescos variados', 'OK', CURRENT_DATE + 15),
-    ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-03'), 'VEND-0301', 'Sanden Vendo G-Drink', 'PERISHABLE_FOOD', 'Edificio Principal - Hall Consultas', 'Comida fresca y ensaladas preparadas', 'OK', CURRENT_DATE + 15),
+    ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-03'), 'VEND-0301', 'FAS Perla Fast Cold', 'PERISHABLE_FOOD', 'Edificio Principal - Hall Consultas', 'Comida fresca y ensaladas preparadas', 'OK', CURRENT_DATE + 15),
     ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-03'), 'VEND-0302', 'Bianchi Gaia Espresso', 'HOT_DRINKS', 'Planta 2 - Sala Descanso Personal', 'Café de especialidad e infusiones', 'OK', CURRENT_DATE + 30),
     ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-04'), 'VEND-0401', 'Necta Samba Combo', 'COMBO', 'Edifici Est - Planta Baixa Lobby', 'Bebidas isotónicas y aperitivos saludables', 'OK', CURRENT_DATE + 15),
     ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-05'), 'VEND-0501', 'Fas Fast 900', 'SNACKS', 'Edifici Nexus I - Entrada Estudiants', 'Aperitivos, frutos secos y barritas energéticas', 'OK', CURRENT_DATE + 30),
     ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-05'), 'VEND-0502', 'Fas Perla', 'HOT_DRINKS', 'Edifici Nexus I - Sala Professorat', 'Café largo, cortado y chocolate', 'OK', CURRENT_DATE + 30),
     ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-06'), 'VEND-0601', 'Azkoyen Palma+', 'COLD_DRINKS', 'Coworking Principal - Zona Cafeteria', 'Aguas minerales, zumos y refrescos en lata/botella', 'OK', CURRENT_DATE + 30),
-    ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-07'), 'VEND-0701', 'Sanden Vendo G-Drink', 'PERISHABLE_FOOD', 'Planta 0 - Accés Visitants', 'Sandwiches envasados y yogures refrigerados', 'OK', CURRENT_DATE + 15),
+    ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-07'), 'VEND-0701', 'FAS Perla Fast Cold', 'PERISHABLE_FOOD', 'Planta 0 - Accés Visitants', 'Sandwiches envasados y yogures refrigerados', 'OK', CURRENT_DATE + 15),
     ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-08'), 'VEND-0801', 'Necta Samba Combo', 'COMBO', 'Atri Central - Planta Baixa', 'Bebidas frías y aperitivos mixtos', 'OK', CURRENT_DATE + 15),
     ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-09'), 'VEND-0901', 'Azkoyen Palma+', 'COLD_DRINKS', 'Pavelló 1 - Porta Nord', 'Bebidas frías de alta rotación para ferias', 'OK', CURRENT_DATE + 30),
     ((SELECT id FROM locations WHERE site_code = 'SEDE-BCN-10'), 'VEND-1001', 'Bianchi Gaia Espresso', 'HOT_DRINKS', 'Planta 1 - Mòdul B Corporatiu', 'Servicio de café continuo para oficinas', 'OK', CURRENT_DATE + 30)

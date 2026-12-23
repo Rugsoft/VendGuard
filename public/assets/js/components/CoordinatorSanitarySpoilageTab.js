@@ -25,6 +25,7 @@ import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
 import { SanitarySpoilageLiftModal } from './SanitarySpoilageLiftModal.js';
 import { SanitarySpoilageOfficialActModal } from './SanitarySpoilageOfficialActModal.js';
+import { VgIcon } from './VgIcon.js';
 
 const ORIGIN_OPTIONS = [
   { value: 'BIOLOGICAL_CLOCK_4H', label: 'Reloj biológico > 4 h (Avería)' },
@@ -111,7 +112,8 @@ export const CoordinatorSanitarySpoilageTab = {
   components: {
     ModalDialog,
     SanitarySpoilageLiftModal,
-    SanitarySpoilageOfficialActModal
+    SanitarySpoilageOfficialActModal,
+    VgIcon
   },
   data() {
     return {
@@ -589,7 +591,7 @@ export const CoordinatorSanitarySpoilageTab = {
 
       <header class="vg-spoilage-tab__header">
         <div>
-          <h3 class="vg-spoilage-tab__title">☣️ Actas de Merma y Cuarentena Sanitaria</h3>
+          <h3 class="vg-spoilage-tab__title"><VgIcon name="alert-triangle" /> Actas de Merma y Cuarentena Sanitaria</h3>
           <p class="vg-spoilage-tab__subtitle">
             Trazabilidad APPCC del producto perecedero destruido. El Acta Oficial A4 excluye importes,
             datos personales y notas internas de taller (Art. V.4).
@@ -603,7 +605,7 @@ export const CoordinatorSanitarySpoilageTab = {
             @click="loadPanel"
             data-testid="spoilage-refresh"
           >
-            🔄 Actualizar
+            <VgIcon name="refresh-cw" size="sm" /> Actualizar
           </button>
           <button
             type="button"
@@ -612,7 +614,7 @@ export const CoordinatorSanitarySpoilageTab = {
             @click="exportCsv"
             data-testid="spoilage-export-csv"
           >
-            📥 Exportar CSV APPCC
+            <VgIcon name="download" size="sm" /> Exportar CSV APPCC
           </button>
         </div>
       </header>
@@ -660,7 +662,7 @@ export const CoordinatorSanitarySpoilageTab = {
         </article>
       </div>
 
-      <section class="vg-spoilage-panel" data-testid="spoilage-quarantine-list">
+      <section class="vg-spoilage-panel vg-spoilage-panel--quarantine" data-testid="spoilage-quarantine-list">
         <header class="vg-spoilage-panel__header">
           <div>
             <h4 class="vg-spoilage-panel__title">Máquinas activas en cuarentena</h4>
@@ -713,7 +715,7 @@ export const CoordinatorSanitarySpoilageTab = {
                 class="vg-chip vg-chip-warning"
                 :data-testid="'spoilage-open-incident-' + machine.machine_code"
               >
-                🔒 Bloqueada por avería abierta {{ machine.open_incident_code || '' }}
+                <VgIcon name="lock" size="sm" /> Bloqueada por avería abierta {{ machine.open_incident_code || '' }}
               </span>
               <span v-else class="vg-spoilage-muted">
                 Sin avería abierta: procede el acta de merma y el levantamiento.
@@ -727,14 +729,14 @@ export const CoordinatorSanitarySpoilageTab = {
                 @click="openLiftModal(machine)"
                 :data-testid="'spoilage-lift-' + machine.machine_code"
               >
-                ☣️ Emitir Acta y Levantar Cuarentena
+                <VgIcon name="alert-triangle" size="sm" /> Emitir Acta y Levantar Cuarentena
               </button>
             </div>
           </article>
         </div>
       </section>
 
-      <section class="vg-spoilage-panel">
+      <section class="vg-spoilage-panel vg-spoilage-panel--records">
         <header class="vg-spoilage-panel__header">
           <div>
             <h4 class="vg-spoilage-panel__title">Registro histórico de actas</h4>
@@ -801,7 +803,7 @@ export const CoordinatorSanitarySpoilageTab = {
 
         <div class="vg-action-group vg-spoilage-filter-actions">
           <button type="button" class="vg-btn vg-btn-primary" :disabled="isLoading" @click="applyFilters" data-testid="spoilage-apply-filters">
-            🔎 Filtrar
+            <VgIcon name="search" size="sm" /> Filtrar
           </button>
           <button type="button" class="vg-btn vg-btn-secondary" :disabled="isLoading" @click="resetFilters" data-testid="spoilage-reset-filters">
             Limpiar filtros
@@ -811,6 +813,7 @@ export const CoordinatorSanitarySpoilageTab = {
         <p v-if="isLoading" class="vg-spoilage-empty" data-testid="spoilage-loading">Cargando el libro registro APPCC…</p>
 
         <div v-else class="vg-spoilage-table-wrap">
+          <p class="vg-table-scroll-hint" data-testid="spoilage-scroll-hint">Desliza horizontalmente para ver más columnas →</p>
           <table class="vg-spoilage-table" data-testid="spoilage-records-table">
             <thead>
               <tr>
@@ -824,16 +827,16 @@ export const CoordinatorSanitarySpoilageTab = {
                 <th>Destrucción</th>
                 <th>Técnico</th>
                 <th>Merma estimada</th>
-                <th>Acciones</th>
+                <th class="vg-spoilage-table__actions">Acciones</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="record in records" :key="record.id" :data-testid="'spoilage-record-' + record.record_code">
                 <td>
-                  <strong>{{ record.record_code }}</strong>
+                  <strong class="vg-spoilage-code">{{ record.record_code }}</strong>
                   <span class="vg-spoilage-muted">{{ record.certificate_code }}</span>
                 </td>
-                <td>{{ formatDateTime(record.created_at) }}</td>
+                <td class="vg-spoilage-date">{{ formatDateTime(record.created_at) }}</td>
                 <td>
                   <strong>{{ record.machine_code }}</strong>
                   <span class="vg-spoilage-muted">{{ record.machine_model }} · {{ record.location_name }}</span>
@@ -859,7 +862,7 @@ export const CoordinatorSanitarySpoilageTab = {
                       @click="openOfficialAct(record)"
                       :data-testid="'spoilage-act-' + record.record_code"
                     >
-                      📄 Acta A4
+                      <VgIcon name="file-text" size="sm" /> Acta A4
                     </button>
                     <button
                       v-if="recordCanAdjust(record)"
@@ -869,7 +872,7 @@ export const CoordinatorSanitarySpoilageTab = {
                       @click="openAdjustModal(record)"
                       :data-testid="'spoilage-adjust-' + record.record_code"
                     >
-                      💶 Ajustar coste
+                      <VgIcon name="coins" size="sm" /> Ajustar coste
                     </button>
                   </div>
                 </td>
@@ -956,7 +959,7 @@ export const CoordinatorSanitarySpoilageTab = {
             @click="submitAdjustment"
             data-testid="spoilage-adjust-submit"
           >
-            💾 Guardar ajuste auditado
+            <VgIcon name="check" size="sm" /> Guardar ajuste auditado
           </button>
         </template>
       </ModalDialog>

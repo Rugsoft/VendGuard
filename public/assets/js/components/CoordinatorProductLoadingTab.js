@@ -35,6 +35,7 @@
 import { api } from '../api.js';
 import { formatDateTime } from '../utils/DateTimeFormat.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 import { CoordinatorRestockRoutePlannerSubTab } from './CoordinatorRestockRoutePlannerSubTab.js';
 import { CoordinatorDexAuditsSubTab } from './CoordinatorDexAuditsSubTab.js';
 
@@ -98,7 +99,7 @@ const blankStockForm = () => ({
 
 export const CoordinatorProductLoadingTab = {
   name: 'CoordinatorProductLoadingTab',
-  components: { ModalDialog, CoordinatorRestockRoutePlannerSubTab, CoordinatorDexAuditsSubTab },
+  components: { ModalDialog, CoordinatorRestockRoutePlannerSubTab, CoordinatorDexAuditsSubTab, VgIcon },
   emits: ['open-incident-detail'],
   data() {
     return {
@@ -252,8 +253,8 @@ export const CoordinatorProductLoadingTab = {
     proposalRecipientWarning() {
       const restocker = this.proposal?.restocker;
       if (!restocker) return '';
-      if (restocker.is_active === false) return '⚠️ Destinatario inactivo';
-      if (restocker.is_currently_absent === true) return '⚠️ Destinatario actualmente ausente';
+      if (restocker.is_active === false) return 'Destinatario inactivo';
+      if (restocker.is_currently_absent === true) return 'Destinatario actualmente ausente';
       return '';
     },
     dispatchHasColdLine() {
@@ -371,8 +372,8 @@ export const CoordinatorProductLoadingTab = {
     /** Aviso de operario ausente/inactivo sin cancelar nada en silencio (C2). */
     restockerWarning(order) {
       if (!order) return '';
-      if (order.restocker_is_active === false) return '⚠️ Destinatario inactivo';
-      if (order.restocker_currently_absent === true) return '⚠️ Destinatario actualmente ausente';
+      if (order.restocker_is_active === false) return 'Destinatario inactivo';
+      if (order.restocker_currently_absent === true) return 'Destinatario actualmente ausente';
       return '';
     },
 
@@ -471,6 +472,12 @@ export const CoordinatorProductLoadingTab = {
         default:
           return 'vg-badge vg-badge-neutral';
       }
+    },
+
+    visitStatusShortLabel(visit) {
+      if (visit?.status === 'COMPLETED') return 'Completada';
+      if (visit?.status === 'ABORTED_THERMAL_BREACH') return 'Abortada';
+      return visit?.status_label || visit?.status || '—';
     },
 
     visitTicketHref(visit) {
@@ -1195,83 +1202,95 @@ export const CoordinatorProductLoadingTab = {
   },
   template: `
     <div class="vg-product-loading" data-testid="coordinator-product-loading-tab">
-      <div class="vg-action-group" style="margin-bottom: 16px; flex-wrap: wrap; justify-content: space-between;">
+      <div class="vg-action-group vg-loading-header" style="margin-bottom: 16px; flex-wrap: wrap; justify-content: space-between;">
         <div>
           <h2 style="margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading-lg); color: var(--color-ink-slate);">
-            🚚 Carga, Visitas y Arqueo de Caja
+            <VgIcon name="truck" /> Carga, Visitas y Arqueo de Caja
           </h2>
-          <p style="margin: 4px 0 0; font-size: var(--font-size-caption); color: var(--color-ink-muted);">
+          <p class="vg-loading-subtitle" style="margin: 4px 0 0; font-size: var(--font-size-caption); color: var(--color-ink-muted);">
             Trazabilidad por lote, control FEFO y custodia del efectivo con arqueo ciego.
           </p>
         </div>
-        <div class="vg-action-group" style="gap: 6px;">
+        <div class="vg-action-group vg-subtabs-scroll" role="tablist" aria-label="Submódulos de cargas y rutas" style="gap: 6px;">
           <button
             type="button"
             class="vg-btn"
+            role="tab"
+            :aria-selected="activeSection === 'orders'"
             :class="activeSection === 'orders' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             data-testid="product-loading-orders-section-button"
             @click="activeSection = 'orders'"
           >
-            🚚 Órdenes de Carga
+            <VgIcon name="truck" size="sm" /> Órdenes de Carga
           </button>
           <button
             type="button"
             class="vg-btn"
+            role="tab"
+            :aria-selected="activeSection === 'stock'"
             :class="activeSection === 'stock' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             data-testid="product-loading-stock-section-button"
             @click="activeSection = 'stock'"
           >
-            🚐 Stock por Lote
+            <VgIcon name="package" size="sm" /> Stock por Lote
           </button>
           <button
             type="button"
             class="vg-btn"
+            role="tab"
+            :aria-selected="activeSection === 'visits'"
             :class="activeSection === 'visits' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             data-testid="product-loading-visits-section-button"
             @click="activeSection = 'visits'"
           >
-            📋 Visitas In Situ y FEFO
+            <VgIcon name="clipboard" size="sm" /> Visitas In Situ y FEFO
           </button>
           <button
             type="button"
             class="vg-btn"
+            role="tab"
+            :aria-selected="activeSection === 'cash'"
             :class="activeSection === 'cash' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             data-testid="product-loading-cash-section-button"
             @click="activeSection = 'cash'"
           >
-            🪙 Recaudación y Arqueo
+            <VgIcon name="coins" size="sm" /> Recaudación y Arqueo
           </button>
           <button
             type="button"
             class="vg-btn"
+            role="tab"
+            :aria-selected="activeSection === 'route-planner'"
             :class="activeSection === 'route-planner' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             data-testid="product-loading-route-planner-section-button"
             @click="activeSection = 'route-planner'"
           >
-            🗺️ Ruta del día y Agendas
+            <VgIcon name="map" size="sm" /> Ruta del día y Agendas
           </button>
           <button
             type="button"
             class="vg-btn"
+            role="tab"
+            :aria-selected="activeSection === 'dex'"
             :class="activeSection === 'dex' ? 'vg-btn-primary' : 'vg-btn-secondary'"
             data-testid="product-loading-dex-section-button"
             @click="activeSection = 'dex'"
           >
-            📄 Auditorías .dex
+            <VgIcon name="file-text" size="sm" /> Auditorías .dex
           </button>
         </div>
       </div>
 
       <div v-if="orderSuccess" class="vg-alert vg-alert-success" role="status" data-testid="product-loading-success" style="margin-bottom: 14px;">
-        ✅ {{ orderSuccess }}
+        <VgIcon name="check-circle" size="sm" /> {{ orderSuccess }}
       </div>
       <div v-if="orderError" class="vg-alert vg-alert-error" role="alert" style="margin-bottom: 14px;">
-        ⚠️ {{ orderError }}
+        <VgIcon name="alert-triangle" size="sm" /> {{ orderError }}
       </div>
 
       <!-- Sub-vista 1: órdenes de carga -->
       <section v-if="activeSection === 'orders'" data-testid="product-loading-orders-section">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px;">
+        <div class="vg-loading-kpis" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px;">
           <div class="vg-card" style="padding: 14px;">
             <div class="vg-label">En picking</div>
             <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-warning-text);">{{ orderKpis.pending_picking_count }}</div>
@@ -1290,7 +1309,7 @@ export const CoordinatorProductLoadingTab = {
           </div>
         </div>
 
-        <div class="vg-card" style="padding: 14px; margin-bottom: 16px;">
+        <div class="vg-card vg-loading-filters" style="padding: 14px; margin-bottom: 16px;">
           <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
             <div>
               <label class="vg-label" for="loading-filter-status">Estado</label>
@@ -1307,14 +1326,14 @@ export const CoordinatorProductLoadingTab = {
               </select>
             </div>
             <button type="button" class="vg-btn vg-btn-secondary" data-testid="product-loading-refresh" @click="loadOrders">
-              {{ isLoadingOrders ? 'Cargando…' : '↻ Actualizar' }}
+              <VgIcon v-if="!isLoadingOrders" name="refresh-cw" size="sm" /> {{ isLoadingOrders ? 'Cargando…' : 'Actualizar' }}
             </button>
             <div class="vg-action-group ms-auto" style="gap: 6px;">
               <button type="button" class="vg-btn vg-btn-secondary" data-testid="product-loading-open-batch" @click="openBatchModal">
-                📦 Emisión masiva
+                <VgIcon name="package" size="sm" /> Emisión masiva
               </button>
               <button type="button" class="vg-btn vg-btn-primary" data-testid="product-loading-open-proposal" @click="openProposalModal">
-                ✨ Nueva propuesta
+                <VgIcon name="star" size="sm" /> Nueva propuesta
               </button>
             </div>
           </div>
@@ -1355,7 +1374,7 @@ export const CoordinatorProductLoadingTab = {
                     <button v-if="orderActions(order).dispatch" type="button" class="vg-btn vg-btn-primary" :data-testid="'product-loading-dispatch-' + order.id" @click="openDispatchModal(order.id)">Despachar</button>
                     <button v-if="orderActions(order).reconcile" type="button" class="vg-btn vg-btn-primary" :data-testid="'product-loading-reconcile-' + order.id" @click="openReconcileModal(order.id)">Liquidar</button>
                     <button v-if="orderActions(order).cancel" type="button" class="vg-btn vg-btn-ghost-danger" :data-testid="'product-loading-cancel-' + order.id" @click="openCancelModal(order)">Cancelar</button>
-                    <button type="button" class="vg-btn vg-btn-secondary" :data-testid="'product-loading-print-' + order.id" @click="openPickingSheet(order.id)">🖨️ A4</button>
+                    <button type="button" class="vg-btn vg-btn-secondary" :data-testid="'product-loading-print-' + order.id" @click="openPickingSheet(order.id)"><VgIcon name="printer" size="sm" /> A4</button>
                   </div>
                 </td>
               </tr>
@@ -1371,8 +1390,8 @@ export const CoordinatorProductLoadingTab = {
 
       <!-- Sub-vista 2: stock por lote -->
       <section v-else-if="activeSection === 'stock'" data-testid="product-loading-stock-section">
-        <div v-if="stockSuccess" class="vg-alert vg-alert-success" role="status" style="margin-bottom: 14px;">✅ {{ stockSuccess }}</div>
-        <div v-if="stockError" class="vg-alert vg-alert-error" role="alert" style="margin-bottom: 14px;">⚠️ {{ stockError }}</div>
+        <div v-if="stockSuccess" class="vg-alert vg-alert-success" role="status" style="margin-bottom: 14px;"><VgIcon name="check-circle" size="sm" /> {{ stockSuccess }}</div>
+        <div v-if="stockError" class="vg-alert vg-alert-error" role="alert" style="margin-bottom: 14px;"><VgIcon name="alert-triangle" size="sm" /> {{ stockError }}</div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px;">
           <div class="vg-card" style="padding: 14px;">
@@ -1384,16 +1403,16 @@ export const CoordinatorProductLoadingTab = {
             <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm);">{{ stockKpis.total_units }}</div>
           </div>
           <div class="vg-card" style="padding: 14px;">
-            <div class="vg-label">🔴 Caducados</div>
+            <div class="vg-label"><VgIcon name="alert-triangle" size="sm" /> Caducados</div>
             <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-error-text);">{{ stockKpis.expired_lots }}</div>
           </div>
           <div class="vg-card" style="padding: 14px;">
-            <div class="vg-label">🟡 Próximos ≤ 48 h</div>
+            <div class="vg-label"><VgIcon name="clock" size="sm" /> Próximos ≤ 48 h</div>
             <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-warning-text);">{{ stockKpis.expiring_soon_lots }}</div>
           </div>
         </div>
 
-        <div class="vg-card" style="padding: 14px; margin-bottom: 16px;">
+        <div class="vg-card vg-loading-filters" style="padding: 14px; margin-bottom: 16px;">
           <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
             <div>
               <label class="vg-label" for="stock-filter-restocker">Reponedor</label>
@@ -1417,9 +1436,9 @@ export const CoordinatorProductLoadingTab = {
               <label class="vg-label" for="stock-filter-expiry">Caducidad</label>
               <select id="stock-filter-expiry" v-model="stockFilters.expiry_status" class="vg-input" @change="loadVanStocks">
                 <option value="">Todas</option>
-                <option value="EXPIRED">🔴 Caducados</option>
-                <option value="EXPIRING_SOON">🟡 Próximos ≤ 48 h</option>
-                <option value="OK">🟢 Vigentes</option>
+                <option value="EXPIRED">Caducados</option>
+                <option value="EXPIRING_SOON">Próximos ≤ 48 h</option>
+                <option value="OK">Vigentes</option>
               </select>
             </div>
             <div>
@@ -1427,7 +1446,7 @@ export const CoordinatorProductLoadingTab = {
               <input id="stock-filter-search" v-model="stockFilters.search" class="vg-input" placeholder="SKU, producto o lote" />
             </div>
             <button type="button" class="vg-btn vg-btn-primary ms-auto" data-testid="product-loading-open-stock-adjust" @click="openStockAdjustModal()">
-              ✏️ Ajustar lote
+              <VgIcon name="wrench" size="sm" /> Ajustar lote
             </button>
           </div>
         </div>
@@ -1454,7 +1473,7 @@ export const CoordinatorProductLoadingTab = {
                 </td>
                 <td style="font-family: monospace;">{{ stock.batch_code }}</td>
                 <td>{{ stock.expiration_date || '—' }}</td>
-                <td><span :class="expiryTone(stock.expiry_status)">{{ stock.expiry_status_icon }} {{ stock.expiry_status_label }}</span></td>
+                <td><span :class="expiryTone(stock.expiry_status)">{{ stock.expiry_status_label }}</span></td>
                 <td>{{ stock.quantity_available }} <span style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">{{ stock.product_unit_type }}</span></td>
                 <td>
                   <button type="button" class="vg-btn vg-btn-secondary" :data-testid="'product-loading-stock-adjust-' + stock.id" @click="openStockAdjustModal(stock)">Ajustar</button>
@@ -1473,33 +1492,33 @@ export const CoordinatorProductLoadingTab = {
       <!-- Sub-vista 3: visitas de reposición in situ y control FEFO -->
       <section v-else-if="activeSection === 'visits'" data-testid="product-loading-visits-section">
         <div v-if="visitError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-visits-error" style="margin-bottom: 14px;">
-          ⚠️ {{ visitError }}
+          <VgIcon name="alert-triangle" size="sm" /> {{ visitError }}
         </div>
 
         <div data-testid="product-loading-visits-kpis" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px;">
           <div class="vg-card" style="padding: 14px;">
-            <div class="vg-label">✅ Visitas completadas</div>
+            <div class="vg-label"><VgIcon name="check-circle" size="sm" /> Visitas completadas</div>
             <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-success-text);">{{ visitKpis.completed_visits_count }}</div>
           </div>
           <div class="vg-card" style="padding: 14px;">
-            <div class="vg-label">🌡️ Abortos térmicos</div>
+            <div class="vg-label"><VgIcon name="thermometer" size="sm" /> Abortos térmicos</div>
             <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-error-text);">{{ visitKpis.aborted_thermal_visits_count }}</div>
           </div>
           <div class="vg-card" style="padding: 14px;">
-            <div class="vg-label">📦 Unidades abastecidas</div>
+            <div class="vg-label"><VgIcon name="package" size="sm" /> Unidades abastecidas</div>
             <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-primary);">{{ visitKpis.total_units_added }}</div>
           </div>
           <div class="vg-card" style="padding: 14px;">
-            <div class="vg-label">♻️ Unidades retiradas</div>
+            <div class="vg-label"><VgIcon name="refresh-cw" size="sm" /> Unidades retiradas</div>
             <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-warning-text);">{{ visitKpis.total_units_withdrawn }}</div>
           </div>
           <div class="vg-card" style="padding: 14px;">
-            <div class="vg-label">💶 Merma comercial</div>
+            <div class="vg-label"><VgIcon name="coins" size="sm" /> Merma comercial</div>
             <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-error-text);">{{ formatCurrency(visitKpis.total_commercial_spoilage_loss_eur) }}</div>
           </div>
         </div>
 
-        <div class="vg-card" style="padding: 14px; margin-bottom: 16px;">
+        <div class="vg-card vg-loading-filters" style="padding: 14px; margin-bottom: 16px;">
           <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
             <div>
               <label class="vg-label" for="visit-filter-restocker">Reponedor</label>
@@ -1528,7 +1547,7 @@ export const CoordinatorProductLoadingTab = {
               <input id="visit-filter-date-to" v-model="visitFilters.date_to" class="vg-input" type="date" data-testid="product-loading-visit-filter-date-to" @change="loadVisits" />
             </div>
             <button type="button" class="vg-btn vg-btn-secondary ms-auto" data-testid="product-loading-visits-refresh" @click="loadVisits">
-              {{ isLoadingVisits ? 'Cargando…' : '↻ Actualizar' }}
+              <VgIcon v-if="!isLoadingVisits" name="refresh-cw" size="sm" /> {{ isLoadingVisits ? 'Cargando…' : 'Actualizar' }}
             </button>
           </div>
         </div>
@@ -1558,13 +1577,13 @@ export const CoordinatorProductLoadingTab = {
                   <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">{{ visit.location_name }}</div>
                 </td>
                 <td>{{ visit.restocker_name }}</td>
-                <td><span :class="visitStatusTone(visit.status)">{{ visit.status_icon }} {{ visit.status_label }}</span></td>
+                <td><span :class="[visitStatusTone(visit.status), 'vg-visit-status-badge']" :title="visit.status_label">{{ visitStatusShortLabel(visit) }}</span></td>
                 <td>{{ visit.cabin_temp_celsius === null || visit.cabin_temp_celsius === undefined ? '—' : visit.cabin_temp_celsius + ' °C' }}</td>
                 <td>{{ visit.units_added }}</td>
                 <td>{{ visit.units_withdrawn }}</td>
                 <td>{{ formatCurrency(visit.commercial_spoilage_loss_eur) }}</td>
                 <td>
-                  <a v-if="visit.triggered_ticket_code" :href="visitTicketHref(visit)" :data-testid="'product-loading-visit-ticket-' + visit.id" @click.prevent="openVisitTicket(visit)">🎫 {{ visit.triggered_ticket_code }}</a>
+                  <a v-if="visit.triggered_ticket_code" :href="visitTicketHref(visit)" :data-testid="'product-loading-visit-ticket-' + visit.id" @click.prevent="openVisitTicket(visit)"><VgIcon name="file-text" size="sm" /> {{ visit.triggered_ticket_code }}</a>
                   <span v-else style="color: var(--color-ink-muted);">—</span>
                 </td>
                 <td>{{ formatDateTime(visit.completed_at || visit.started_at) }}</td>
@@ -1584,8 +1603,8 @@ export const CoordinatorProductLoadingTab = {
 
       <!-- Sub-vista 4: recaudación, cambio y arqueo de caja -->
       <section v-else-if="activeSection === 'cash'" data-testid="product-loading-cash-section">
-        <div v-if="cashSuccess" class="vg-alert vg-alert-success" role="status" data-testid="product-loading-cash-success" style="margin-bottom: 14px;">✅ {{ cashSuccess }}</div>
-        <div v-if="cashError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-cash-error" style="margin-bottom: 14px;">⚠️ {{ cashError }}</div>
+        <div v-if="cashSuccess" class="vg-alert vg-alert-success" role="status" data-testid="product-loading-cash-success" style="margin-bottom: 14px;"><VgIcon name="check-circle" size="sm" /> {{ cashSuccess }}</div>
+        <div v-if="cashError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-cash-error" style="margin-bottom: 14px;"><VgIcon name="alert-triangle" size="sm" /> {{ cashError }}</div>
 
         <div data-testid="product-loading-cash-kpis" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px;">
           <div class="vg-card" style="padding: 14px;">
@@ -1614,7 +1633,7 @@ export const CoordinatorProductLoadingTab = {
           </div>
         </div>
 
-        <div class="vg-card" style="padding: 14px; margin-bottom: 16px;">
+        <div class="vg-card vg-loading-filters" style="padding: 14px; margin-bottom: 16px;">
           <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
             <div>
               <label class="vg-label" for="cash-filter-restocker">Reponedor</label>
@@ -1647,10 +1666,10 @@ export const CoordinatorProductLoadingTab = {
             </div>
             <div class="vg-action-group ms-auto" style="gap: 6px;">
               <button type="button" class="vg-btn vg-btn-secondary" data-testid="product-loading-cash-refresh" @click="loadCashCollections">
-                {{ isLoadingCash ? 'Cargando…' : '↻ Actualizar' }}
+                <VgIcon v-if="!isLoadingCash" name="refresh-cw" size="sm" /> {{ isLoadingCash ? 'Cargando…' : 'Actualizar' }}
               </button>
               <button type="button" class="vg-btn vg-btn-primary" data-testid="product-loading-cash-export" @click="exportCashCollectionsCsv">
-                📥 Exportar CSV
+                <VgIcon name="download" size="sm" /> Exportar CSV
               </button>
             </div>
           </div>
@@ -1689,16 +1708,16 @@ export const CoordinatorProductLoadingTab = {
                 <td>
                   <div class="vg-action-group" style="gap: 4px; flex-wrap: wrap;">
                     <button type="button" class="vg-btn vg-btn-secondary" :data-testid="'product-loading-cash-detail-' + collection.id" @click="openCashDetailModal(collection)">
-                      {{ collection.is_terminal ? 'Ver' : '🔍 Arquear' }}
+                      <VgIcon v-if="!collection.is_terminal" name="search" size="sm" /> {{ collection.is_terminal ? 'Ver' : 'Arquear' }}
                     </button>
                     <button v-if="collection.status === 'SEALED_IN_ROUTE'" type="button" class="vg-btn vg-btn-primary" :data-testid="'product-loading-cash-deliver-' + collection.id" @click="deliverCashCollection(collection)">
-                      📥 Recibir
+                      <VgIcon name="download" size="sm" /> Recibir
                     </button>
                     <button v-if="Number(collection.reception_cash_delivered_eur) > 0" type="button" class="vg-btn vg-btn-secondary" :data-testid="'product-loading-cash-receipt-' + collection.id" @click="openCashReceiptModal(collection)">
-                      🖨️ Recibo
+                      <VgIcon name="printer" size="sm" /> Recibo
                     </button>
                     <button v-if="collection.restock_visit_id" type="button" class="vg-btn vg-btn-secondary" :data-testid="'product-loading-cash-visit-' + collection.id" @click="openCashVisit(collection)">
-                      📋 Visita
+                      <VgIcon name="clipboard" size="sm" /> Visita
                     </button>
                   </div>
                 </td>
@@ -1729,7 +1748,7 @@ export const CoordinatorProductLoadingTab = {
           Cargando expediente…
         </div>
         <div v-else-if="visitDetailError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-visit-detail-error">
-          ⚠️ {{ visitDetailError }}
+          <VgIcon name="alert-triangle" size="sm" /> {{ visitDetailError }}
         </div>
         <div v-else-if="visitDetailVisit" data-testid="product-loading-visit-detail-modal">
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px;">
@@ -1745,7 +1764,7 @@ export const CoordinatorProductLoadingTab = {
             <div class="vg-card" style="padding: 12px;">
               <div class="vg-label">Estado</div>
               <div><span :class="visitStatusTone(visitDetailVisit.status)">{{ visitDetailVisit.status_label }}</span></div>
-              <div v-if="visitDetailVisit.is_thermal_abort" class="vg-badge vg-badge-danger" style="margin-top: 6px;">🌡️ Aborto térmico</div>
+              <div v-if="visitDetailVisit.is_thermal_abort" class="vg-badge vg-badge-danger" style="margin-top: 6px;"><VgIcon name="thermometer" size="sm" /> Aborto térmico</div>
             </div>
             <div class="vg-card" style="padding: 12px;">
               <div class="vg-label">Temperatura de cabina</div>
@@ -1767,25 +1786,25 @@ export const CoordinatorProductLoadingTab = {
             </div>
             <div class="vg-card" style="padding: 12px;">
               <div class="vg-label">Ticket SAT</div>
-              <a v-if="visitDetailVisit.triggered_ticket_code" :href="visitTicketHref(visitDetailVisit)" data-testid="product-loading-visit-detail-ticket" @click.prevent="openVisitTicket(visitDetailVisit)">🎫 {{ visitDetailVisit.triggered_ticket_code }}</a>
+              <a v-if="visitDetailVisit.triggered_ticket_code" :href="visitTicketHref(visitDetailVisit)" data-testid="product-loading-visit-detail-ticket" @click.prevent="openVisitTicket(visitDetailVisit)"><VgIcon name="file-text" size="sm" /> {{ visitDetailVisit.triggered_ticket_code }}</a>
               <span v-else style="color: var(--color-ink-muted);">Sin ticket</span>
             </div>
           </div>
 
           <div v-if="visitDetailVisit.internal_notes" class="vg-alert vg-alert-info" data-testid="product-loading-visit-detail-notes" style="margin-bottom: 16px;">
-            📝 {{ visitDetailVisit.internal_notes }}
+            <VgIcon name="wrench" size="sm" /> {{ visitDetailVisit.internal_notes }}
           </div>
 
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px;">
             <div class="vg-card" style="padding: 14px;" data-testid="product-loading-visit-detail-hygiene">
-              <h4 style="margin: 0 0 10px; font-family: var(--font-display);">🧼 Checklist higiénico</h4>
+              <h4 style="margin: 0 0 10px; font-family: var(--font-display);"><VgIcon name="shield-check" size="sm" /> Checklist higiénico</h4>
               <div v-if="visitHygieneItems.length === 0" style="color: var(--color-ink-muted);">Sin checklist registrado.</div>
               <ul v-else style="margin: 0; padding-left: 18px;">
                 <li v-for="entry in visitHygieneItems" :key="entry.key">{{ entry.label }}: <strong>{{ visitHygieneValue(entry.value) }}</strong></li>
               </ul>
             </div>
             <div class="vg-card" style="padding: 14px;" data-testid="product-loading-visit-detail-photo">
-              <h4 style="margin: 0 0 10px; font-family: var(--font-display);">📷 Evidencia fotográfica</h4>
+              <h4 style="margin: 0 0 10px; font-family: var(--font-display);"><VgIcon name="eye" size="sm" /> Evidencia fotográfica</h4>
               <a v-if="visitDetailVisit.photo_evidence_url" :href="visitDetailVisit.photo_evidence_url" target="_blank" rel="noopener" data-testid="product-loading-visit-detail-photo-link">Abrir evidencia</a>
               <div v-else style="color: var(--color-ink-muted);">Sin foto adjunta.</div>
             </div>
@@ -1840,7 +1859,7 @@ export const CoordinatorProductLoadingTab = {
           Cargando expediente de recaudación…
         </div>
         <div v-else-if="cashDetailError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-cash-detail-error">
-          ⚠️ {{ cashDetailError }}
+          <VgIcon name="alert-triangle" size="sm" /> {{ cashDetailError }}
         </div>
         <div v-else-if="cashDetailCollection" data-testid="product-loading-cash-detail-modal">
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px;">
@@ -1876,7 +1895,7 @@ export const CoordinatorProductLoadingTab = {
                 <strong>{{ formatCurrency(cashDetailCollection.sales_counter_reading) }}</strong>
               </div>
               <div v-if="cashDetailCollection.is_counter_reset" class="vg-alert vg-alert-warning" role="status" style="margin-top: 10px; margin-bottom: 0;">
-                🔄 Reseteo declarado: {{ cashDetailCollection.counter_reset_notes }}
+                <VgIcon name="refresh-cw" size="sm" /> Reseteo declarado: {{ cashDetailCollection.counter_reset_notes }}
               </div>
             </div>
 
@@ -1914,7 +1933,7 @@ export const CoordinatorProductLoadingTab = {
               </div>
             </div>
             <div v-if="cashDetailCollection.discrepancy_justification" class="vg-alert vg-alert-info" style="margin-top: 12px; margin-bottom: 0;">
-              📝 {{ cashDetailCollection.discrepancy_justification }}
+              <VgIcon name="wrench" size="sm" /> {{ cashDetailCollection.discrepancy_justification }}
             </div>
           </div>
 
@@ -1936,7 +1955,7 @@ export const CoordinatorProductLoadingTab = {
 
             <div v-if="cashRequiresJustification" style="margin-top: 12px;">
               <div class="vg-alert vg-alert-warning" role="status" style="margin-bottom: 10px;">
-                ⚠️ El descuadre supera ±1,00 €: la justificación es obligatoria (20–1.000 caracteres reales y 3 bloques alfanuméricos).
+                <VgIcon name="alert-triangle" size="sm" /> El descuadre supera ±1,00 €: la justificación es obligatoria (20–1.000 caracteres reales y 3 bloques alfanuméricos).
               </div>
               <label class="vg-label" for="cash-discrepancy-justification">Justificación del descuadre</label>
               <textarea id="cash-discrepancy-justification" v-model="cashReconcileForm.discrepancy_justification" class="vg-input" rows="3" maxlength="1000" data-testid="product-loading-cash-justification"></textarea>
@@ -1946,23 +1965,23 @@ export const CoordinatorProductLoadingTab = {
             </div>
 
             <div v-if="cashReconcileError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-cash-reconcile-error" style="margin-top: 12px; margin-bottom: 0;">
-              ⚠️ {{ cashReconcileError }}
+              <VgIcon name="alert-triangle" size="sm" /> {{ cashReconcileError }}
             </div>
           </div>
         </div>
         <template #footer>
           <button type="button" class="vg-btn vg-btn-secondary" data-testid="product-loading-cash-detail-close" @click="showCashDetailModal = false">Cerrar</button>
           <button v-if="cashDetailCanDeliver" type="button" class="vg-btn vg-btn-primary" data-testid="product-loading-cash-detail-deliver" @click="deliverCashCollection(cashDetailCollection)">
-            📥 Recibir en cámara
+            <VgIcon name="download" size="sm" /> Recibir en cámara
           </button>
           <button v-if="cashDetailCollection && Number(cashDetailCollection.reception_cash_delivered_eur) > 0" type="button" class="vg-btn vg-btn-secondary" data-testid="product-loading-cash-detail-receipt" @click="openCashReceiptModal(cashDetailCollection)">
-            🖨️ Recibo conserjería
+            <VgIcon name="printer" size="sm" /> Recibo conserjería
           </button>
           <button v-if="cashDetailCollection?.restock_visit_id" type="button" class="vg-btn vg-btn-secondary" data-testid="product-loading-cash-detail-visit" @click="openCashVisit(cashDetailCollection)">
-            📋 Ver visita
+            <VgIcon name="clipboard" size="sm" /> Ver visita
           </button>
           <button v-if="cashDetailCanReconcile" type="button" class="vg-btn vg-btn-primary" :disabled="isReconcilingCash" data-testid="product-loading-cash-submit-reconcile" @click="submitCashReconciliation">
-            {{ isReconcilingCash ? 'Sellando…' : '🔐 Sellar arqueo' }}
+            <VgIcon v-if="!isReconcilingCash" name="lock" size="sm" /> {{ isReconcilingCash ? 'Sellando…' : 'Sellar arqueo' }}
           </button>
         </template>
       </ModalDialog>
@@ -1973,7 +1992,7 @@ export const CoordinatorProductLoadingTab = {
           Cargando recibo…
         </div>
         <div v-else-if="cashReceiptError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-cash-receipt-error">
-          ⚠️ {{ cashReceiptError }}
+          <VgIcon name="alert-triangle" size="sm" /> {{ cashReceiptError }}
         </div>
         <div v-else-if="cashReceipt" data-testid="product-loading-cash-receipt-modal">
           <div class="vg-card" style="padding: 16px;">
@@ -1996,7 +2015,7 @@ export const CoordinatorProductLoadingTab = {
 
       <!-- Propuesta individual -->
       <ModalDialog v-model="showProposalModal" title="Propuesta de carga matutina" subtitle="Solo máquinas operativas de las zonas cubiertas hoy (QA 1)." size="xl">
-        <div v-if="proposalError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-proposal-error" style="margin-bottom: 12px;">⚠️ {{ proposalError }}</div>
+        <div v-if="proposalError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-proposal-error" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ proposalError }}</div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
           <div>
             <label class="vg-label" for="proposal-restocker">Reponedor</label>
@@ -2056,7 +2075,7 @@ export const CoordinatorProductLoadingTab = {
                 <tr v-for="item in proposalItems" :key="item.product_id">
                   <td>
                     <strong>{{ item.product_sku }}</strong>
-                    <span v-if="item.requires_cold_chain" style="margin-left: 6px;" title="Cadena de frío">❄️</span>
+                    <span v-if="item.requires_cold_chain" style="margin-left: 6px;" title="Cadena de frío"><VgIcon name="snowflake" size="sm" /></span>
                     <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">{{ item.product_name }}</div>
                   </td>
                   <td>{{ item.reason_label }}</td>
@@ -2084,7 +2103,7 @@ export const CoordinatorProductLoadingTab = {
 
       <!-- Emisión masiva -->
       <ModalDialog v-model="showBatchModal" title="Emisión masiva de órdenes" subtitle="Se omiten ausencias, órdenes activas y reponedores sin demanda (C2)." size="md">
-        <div v-if="batchError" class="vg-alert vg-alert-error" role="alert" style="margin-bottom: 12px;">⚠️ {{ batchError }}</div>
+        <div v-if="batchError" class="vg-alert vg-alert-error" role="alert" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ batchError }}</div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div>
             <label class="vg-label" for="batch-mode">Modo de demanda</label>
@@ -2123,7 +2142,7 @@ export const CoordinatorProductLoadingTab = {
 
       <!-- Detalle -->
       <ModalDialog v-model="showDetailModal" :title="selectedOrder ? selectedOrder.order_code : 'Detalle de la orden'" subtitle="Historial y líneas sin borrado físico (Art. III.1)." size="xl">
-        <div v-if="detailError" class="vg-alert vg-alert-error" role="alert" style="margin-bottom: 12px;">⚠️ {{ detailError }}</div>
+        <div v-if="detailError" class="vg-alert vg-alert-error" role="alert" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ detailError }}</div>
         <div v-if="isLoadingDetail" style="padding: 20px; color: var(--color-ink-muted);">Cargando detalle…</div>
         <div v-else-if="selectedOrder">
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px;">
@@ -2166,13 +2185,13 @@ export const CoordinatorProductLoadingTab = {
         </div>
         <template #footer>
           <button type="button" class="vg-btn vg-btn-secondary" @click="showDetailModal = false">Cerrar</button>
-          <button v-if="selectedOrder" type="button" class="vg-btn vg-btn-primary" @click="openPickingSheet(selectedOrder.id)">🖨️ Hoja de Picking A4</button>
+          <button v-if="selectedOrder" type="button" class="vg-btn vg-btn-primary" @click="openPickingSheet(selectedOrder.id)"><VgIcon name="printer" size="sm" /> Hoja de Picking A4</button>
         </template>
       </ModalDialog>
 
       <!-- Edición en preparación -->
       <ModalDialog v-model="showEditModal" :title="selectedOrder ? 'Editar ' + selectedOrder.order_code : 'Editar orden'" subtitle="Retirar una línea aplica baja lógica; nunca se borra la fila (C1)." size="xl">
-        <div v-if="editError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-edit-error" style="margin-bottom: 12px;">⚠️ {{ editError }}</div>
+        <div v-if="editError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-edit-error" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ editError }}</div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
           <div>
             <label class="vg-label" for="edit-mode">Modo de demanda</label>
@@ -2202,7 +2221,7 @@ export const CoordinatorProductLoadingTab = {
             <tr v-for="(item, index) in editItems" :key="item.product_id">
               <td>
                 <strong>{{ item.product_sku }}</strong>
-                <span v-if="item.requires_cold_chain" style="margin-left: 6px;">❄️</span>
+                <span v-if="item.requires_cold_chain" style="margin-left: 6px;"><VgIcon name="snowflake" size="sm" /></span>
                 <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">{{ item.product_name }}</div>
               </td>
               <td>{{ item.reason }}</td>
@@ -2225,9 +2244,9 @@ export const CoordinatorProductLoadingTab = {
 
       <!-- Despacho -->
       <ModalDialog v-model="showDispatchModal" :title="'Despachar ' + (selectedOrder?.order_code || 'orden')" subtitle="Salida de cámara entre -5,0 °C y 4,0 °C con lote y caducidad (Art. II)." size="xl">
-        <div v-if="dispatchError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-dispatch-error" style="margin-bottom: 12px;">⚠️ {{ dispatchError }}</div>
+        <div v-if="dispatchError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-dispatch-error" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ dispatchError }}</div>
         <div v-if="dispatchHasColdLine" class="vg-alert vg-alert-warning" style="margin-bottom: 12px;">
-          ❄️ Hay líneas refrigeradas con cantidad despachada: la temperatura y el lote son obligatorios.
+          <VgIcon name="snowflake" size="sm" /> Hay líneas refrigeradas con cantidad despachada: la temperatura y el lote son obligatorios.
         </div>
         <div style="max-width: 260px; margin-bottom: 12px;">
           <label class="vg-label" for="dispatch-temperature">Temperatura de salida de cámara (°C)</label>
@@ -2248,7 +2267,7 @@ export const CoordinatorProductLoadingTab = {
               <tr v-for="item in dispatchForm.items" :key="item.product_id">
                 <td>
                   <strong>{{ item.product_sku }}</strong>
-                  <span v-if="item.requires_cold_chain" style="margin-left: 6px;">❄️</span>
+                  <span v-if="item.requires_cold_chain" style="margin-left: 6px;"><VgIcon name="snowflake" size="sm" /></span>
                   <div style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">{{ item.product_name }}</div>
                 </td>
                 <td>{{ item.requested_qty }}</td>
@@ -2278,7 +2297,7 @@ export const CoordinatorProductLoadingTab = {
 
       <!-- Liquidación -->
       <ModalDialog v-model="showReconcileModal" :title="'Liquidar ' + (selectedOrder?.order_code || 'orden')" subtitle="Saldo del lote − abastecidas − mermas = retorno esperado (D3, QA 4)." size="xl">
-        <div v-if="reconcileError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-reconcile-error" style="margin-bottom: 12px;">⚠️ {{ reconcileError }}</div>
+        <div v-if="reconcileError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-reconcile-error" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ reconcileError }}</div>
         <div style="overflow-x: auto;">
           <table class="vg-table" data-testid="product-loading-reconcile-table">
             <thead>
@@ -2303,7 +2322,7 @@ export const CoordinatorProductLoadingTab = {
                     class="vg-badge vg-badge-danger"
                     data-testid="product-loading-recalled-in-route"
                     style="margin-top: 4px;"
-                  >🚨 {{ item.recalled_in_route_qty }} retiradas por recall</span>
+                  ><VgIcon name="alert-triangle" size="sm" /> {{ item.recalled_in_route_qty }} retiradas por recall</span>
                 </td>
                 <td>{{ item.batch_code }}</td>
                 <td>{{ item.van_stock_before_reconcile }}</td>
@@ -2339,7 +2358,7 @@ export const CoordinatorProductLoadingTab = {
 
       <!-- Cancelación -->
       <ModalDialog v-model="showCancelModal" :title="'Cancelar ' + cancelOrderCode" subtitle="La justificación queda auditada; no se altera el stock (Art. V.1)." size="md">
-        <div v-if="cancelError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-cancel-error" style="margin-bottom: 12px;">⚠️ {{ cancelError }}</div>
+        <div v-if="cancelError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-cancel-error" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ cancelError }}</div>
         <label class="vg-label" for="cancel-reason">Motivo de cancelación (≥ 20 caracteres reales)</label>
         <textarea id="cancel-reason" v-model="cancelReason" class="vg-input" rows="3" maxlength="1000"></textarea>
         <div style="margin-top: 4px; font-size: var(--font-size-caption); color: var(--color-ink-muted);">
@@ -2355,7 +2374,7 @@ export const CoordinatorProductLoadingTab = {
 
       <!-- Hoja de Picking A4 -->
       <ModalDialog v-model="showPickingModal" title="Hoja de Picking A4" subtitle="Dos secciones de almacén, sin importes económicos (Art. V.4)." size="xl">
-        <div v-if="pickingError" class="vg-alert vg-alert-error" role="alert" style="margin-bottom: 12px;">⚠️ {{ pickingError }}</div>
+        <div v-if="pickingError" class="vg-alert vg-alert-error" role="alert" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ pickingError }}</div>
         <div v-if="isLoadingPicking" style="padding: 20px; color: var(--color-ink-muted);">Cargando hoja…</div>
         <div v-else-if="pickingSheet" class="vg-picking-sheet" data-testid="product-loading-picking-sheet">
           <header class="vg-picking-sheet__header">
@@ -2392,7 +2411,7 @@ export const CoordinatorProductLoadingTab = {
 
           <section data-testid="picking-cold-section" style="margin-top: 14px;">
             <h4 style="margin: 0 0 6px; font-size: var(--font-size-body-md); color: var(--color-ink-slate);">
-              ❄️ Sección 1: Cámara Frigorífica (Cadena de Frío · Salida ≤ 4,0 °C · Art. II)
+              <VgIcon name="snowflake" size="sm" /> Sección 1: Cámara Frigorífica (Cadena de Frío · Salida ≤ 4,0 °C · Art. II)
             </h4>
             <div class="vg-picking-sheet__notes" style="margin-bottom: 8px;">
               <span class="vg-picking-sheet__label">Temperatura de salida de cámara</span>
@@ -2433,7 +2452,7 @@ export const CoordinatorProductLoadingTab = {
 
           <section data-testid="picking-general-section" style="margin-top: 18px;">
             <h4 style="margin: 0 0 6px; font-size: var(--font-size-body-md); color: var(--color-ink-slate);">
-              📦 Sección 2: Almacén General y Consumibles
+              <VgIcon name="package" size="sm" /> Sección 2: Almacén General y Consumibles
             </h4>
             <table class="vg-picking-sheet__table">
               <thead>
@@ -2481,13 +2500,13 @@ export const CoordinatorProductLoadingTab = {
         </div>
         <template #footer>
           <button type="button" class="vg-btn vg-btn-secondary" @click="showPickingModal = false">Cerrar</button>
-          <button type="button" class="vg-btn vg-btn-primary" :disabled="!pickingSheet" data-testid="product-loading-print-sheet" @click="printPickingSheet">🖨️ Imprimir A4</button>
+          <button type="button" class="vg-btn vg-btn-primary" :disabled="!pickingSheet" data-testid="product-loading-print-sheet" @click="printPickingSheet"><VgIcon name="printer" size="sm" /> Imprimir A4</button>
         </template>
       </ModalDialog>
 
       <!-- Ajuste de lote -->
       <ModalDialog v-model="showStockAdjustModal" title="Ajuste auditado de lote en furgoneta" subtitle="El saldo anterior y el nuevo quedan en auditoría; nunca se borra la fila (Art. III.1)." size="md">
-        <div v-if="stockFormError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-stock-error" style="margin-bottom: 12px;">⚠️ {{ stockFormError }}</div>
+        <div v-if="stockFormError" class="vg-alert vg-alert-error" role="alert" data-testid="product-loading-stock-error" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ stockFormError }}</div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div>
             <label class="vg-label" for="stock-restocker">Reponedor</label>

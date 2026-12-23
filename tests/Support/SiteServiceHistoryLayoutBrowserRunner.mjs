@@ -647,10 +647,9 @@ try {
     };
   })()`);
   const mobileTabButtons = mobileHeader.buttons ?? [];
-  const mobileTabWidths = mobileTabButtons.map((button) => button.width);
   const mobileTabRows = new Set(mobileTabButtons.map((button) => Math.round(button.top)));
   assert(
-    '1.4 A 360 px la cabecera apila identidad y acciones, y las pestañas forman una rejilla 2×2',
+    '1.4 A 360 px la cabecera apila identidad y acciones, y las pestañas forman una fila única desplazable (M46)',
     mobileHeader.complete === true
       && mobileHeader.header.display === 'flex'
       && mobileHeader.header.direction === 'column'
@@ -658,20 +657,16 @@ try {
       && mobileHeader.badge.lines === 1
       && mobileHeader.actions.top >= mobileHeader.identity.bottom - 0.5
       && Math.abs(mobileHeader.identity.width - mobileHeader.actions.width) <= 1
-      && mobileHeader.actions.display === 'grid'
-      && mobileHeader.actions.columns === 2
-      && mobileHeader.tabs.display === 'grid'
-      && mobileHeader.tabs.columns === 2
+      && mobileHeader.actions.display === 'flex'
+      && mobileHeader.actions.columns === 1
+      && mobileHeader.tabs.display === 'flex'
+      && mobileHeader.tabs.columns === 1
       && mobileHeader.tabs.left >= 0
       && mobileHeader.tabs.right <= 360
-      && mobileHeader.tabs.scrollWidth <= mobileHeader.tabs.clientWidth + 1
+      && mobileHeader.tabs.scrollWidth > mobileHeader.tabs.clientWidth + 1
       && mobileTabButtons.length === 4
-      && mobileTabRows.size === 2
-      && mobileTabWidths.length > 0
-      && Math.max(...mobileTabWidths) - Math.min(...mobileTabWidths) <= 1
+      && mobileTabRows.size === 1
       && mobileTabButtons.every((button) => button.height >= 44
-        && button.left >= 0
-        && button.right <= 360.5
         && button.scrollWidth <= button.clientWidth + 1),
     formatDetails(mobileHeader)
   );

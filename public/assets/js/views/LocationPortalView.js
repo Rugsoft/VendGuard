@@ -1,10 +1,14 @@
 /**
  * VendGuard - LocationPortalView (LocationPortalView.js)
- * 
+ *
  * Portal for Location Responsible (RF-01, RF-02, RNF-02, T-34).
+ * «Estudio Cálido» edition (M46, T-M46-03): zero hex literals, zero emojis,
+ * line icons via VgIcon, editorial State A, single site header, underlined
+ * section tabs, non-destructive refresh error banner and actionable empty state.
+ *
  * Allows the informant/concierge to:
- * 1. Log in swiftly using site code (e.g. 'SEDE-BCN-01') without passwords.
- * 2. View all machines installed in their building laid out in 8px card grid.
+ * 1. Log in swiftly using site code (e.g. 'SEDE-BCN-01') and centre access code.
+ * 2. View all machines installed in their building laid out in a card grid.
  * 3. Clearly differentiate between operational machines and those with active incidents.
  * 4. Filter by status (All, Active Incidents, Operational).
  * 5. Trigger report, comment or reopen workflows.
@@ -17,6 +21,7 @@
 
 import { api } from '../api.js';
 import { store } from '../store.js';
+import { VgIcon } from '../components/VgIcon.js';
 import { MachineCard } from '../components/MachineCard.js';
 import { IncidentCommentThreadModal } from '../components/IncidentCommentThreadModal.js';
 import { IncidentReportModal } from '../components/IncidentReportModal.js';
@@ -34,6 +39,7 @@ import { PAUSE_REASON_CATEGORIES } from '../components/PendingInfoPauseModal.js'
 export const LocationPortalView = {
   name: 'LocationPortalView',
   components: {
+    VgIcon,
     MachineCard,
     IncidentCommentThreadModal,
     IncidentReportModal,
@@ -213,12 +219,14 @@ export const LocationPortalView = {
       const code = this.siteCodeInput.trim().toUpperCase();
       if (!code) {
         this.loginError = 'Por favor, introduzca un código de sede válido (ej: SEDE-BCN-01).';
+        this.focusLoginError();
         return;
       }
 
       const accessCode = this.accessCodeInput.trim();
       if (!accessCode) {
         this.loginError = 'Introduzca la clave de centro entregada por el servicio técnico.';
+        this.focusLoginError();
         return;
       }
 
@@ -235,9 +243,26 @@ export const LocationPortalView = {
         await this.loadPendingSurveys();
       } catch (err) {
         this.loginError = err.message || 'Código o clave no reconocidos. Contacte con el servicio técnico.';
+        this.focusLoginError();
       } finally {
         this.isLoggingIn = false;
         store.setLoading(false);
+      }
+    },
+
+    /** Lleva el foco al mensaje de error para que el lector de pantalla y el teclado lo alcancen. */
+    focusLoginError() {
+      const focusAlert = () => {
+        const alert = this.$refs && this.$refs.siteLoginError;
+        if (alert && typeof alert.focus === 'function') {
+          alert.focus();
+        }
+      };
+
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(focusAlert);
+      } else {
+        focusAlert();
       }
     },
 
@@ -442,22 +467,23 @@ export const LocationPortalView = {
   template: `
     <div class="vg-location-portal" style="max-width: 1200px; margin: 0 auto; padding: 24px 16px;">
       <!-- ================================================================= -->
-      <!-- STATE A: UNAUTHENTICATED SITE LOGIN FORM                          -->
+      <!-- STATE A: UNAUTHENTICATED SITE LOGIN FORM (editorial card)         -->
       <!-- ================================================================= -->
       <div
         v-if="!isAuthenticated"
-        style="max-width: 440px; margin: 40px auto; background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px); padding: 32px 24px; box-shadow: var(--shadow-card, 0 1px 3px rgba(0, 0, 0, 0.04));"
+        class="vg-card vg-location-portal-login"
+        style="max-width: 440px; margin: 40px auto; padding: 32px 24px;"
       >
         <div style="text-align: center; margin-bottom: 24px;">
           <div
-            style="width: 48px; height: 48px; border-radius: var(--radius-interactive, 4px); background-color: var(--color-primary, #2560ff); display: inline-flex; align-items: center; justify-content: center; color: #ffffff; font-size: 24px; font-weight: 700; margin-bottom: 12px; font-family: var(--font-display, 'DM Sans', sans-serif);"
+            style="width: 48px; height: 48px; border-radius: var(--radius-interactive); background-color: var(--color-primary); display: inline-flex; align-items: center; justify-content: center; color: var(--color-surface-card); font-size: 24px; font-weight: 700; margin-bottom: 12px; font-family: var(--font-display);"
           >
             V
           </div>
-          <h2 style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 22px; font-weight: 700; color: var(--color-ink, #000000); margin: 0;">
+          <h1 style="font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--color-ink); margin: 0;">
             Portal del Responsable
-          </h2>
-          <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted, #6c7e9d); margin-top: 6px;">
+          </h1>
+          <p style="font-family: var(--font-body); font-size: 14px; color: var(--color-ink-muted); margin-top: 6px;">
             Introduce el código de tu sede y la clave de centro entregada por el servicio técnico.
           </p>
           <div style="margin-top: 10px;">
@@ -465,13 +491,13 @@ export const LocationPortalView = {
               href="/docs/guia_rapida_por_rol_a4.html#guia-sede"
               target="_blank"
               rel="noopener"
-              class="vg-btn vg-btn-secondary"
-              style="height: 28px; font-size: 12px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; border-radius: var(--radius-interactive, 4px);"
+              class="vg-btn vg-btn-secondary vg-btn-sm"
               title="Abrir guía rápida del Responsable de Sede (A4 imprimible)"
               aria-label="Guía rápida del Responsable de Sede"
               data-testid="link-role-guide-login-sede"
             >
-              <span>📖 Guía rápida de sede</span>
+              <VgIcon name="book-open" size="sm" />
+              <span>Guía rápida de sede</span>
             </a>
           </div>
         </div>
@@ -479,10 +505,7 @@ export const LocationPortalView = {
         <form @submit.prevent="handleSiteLogin">
           <!-- Site Code Input -->
           <div style="margin-bottom: 16px;">
-            <label
-              for="site-code-input"
-              style="display: block; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-slate, #2c333f); margin-bottom: 6px;"
-            >
+            <label for="site-code-input" class="vg-label">
               Código de Sede / Edificio
             </label>
             <input
@@ -492,7 +515,7 @@ export const LocationPortalView = {
               class="vg-input"
               placeholder="Ej: SEDE-BCN-01"
               autocapitalize="characters"
-              style="text-transform: uppercase; font-family: monospace; font-size: 15px; font-weight: 600; letter-spacing: 0.05em; border-radius: var(--radius-interactive, 4px);"
+              style="text-transform: uppercase; font-family: monospace; font-weight: 600; letter-spacing: 0.05em; font-variant-numeric: tabular-nums;"
               :disabled="isLoggingIn"
               required
             />
@@ -500,10 +523,7 @@ export const LocationPortalView = {
 
           <!-- Access Code Input (S-4: centre credential handed over in person) -->
           <div style="margin-bottom: 16px;">
-            <label
-              for="access-code-input"
-              style="display: block; font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 6px;"
-            >
+            <label for="access-code-input" class="vg-label">
               Clave de Centro
             </label>
             <input
@@ -514,7 +534,7 @@ export const LocationPortalView = {
               placeholder="Ej: K7M4P-2QX9R"
               autocapitalize="characters"
               autocomplete="off"
-              style="text-transform: uppercase; font-family: monospace; font-size: 15px; font-weight: 600; letter-spacing: 0.05em; border-radius: var(--radius-interactive, 4px);"
+              style="text-transform: uppercase; font-family: monospace; font-weight: 600; letter-spacing: 0.05em; font-variant-numeric: tabular-nums;"
               :disabled="isLoggingIn"
               required
             />
@@ -523,7 +543,9 @@ export const LocationPortalView = {
           <!-- Error Alert -->
           <div
             v-if="loginError"
-            style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 10px 12px; border-radius: var(--radius-interactive, 4px); font-size: 13px; margin-bottom: 16px; font-family: var(--font-body, Inter, sans-serif);"
+            ref="siteLoginError"
+            tabindex="-1"
+            style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px 12px; border-radius: var(--radius-interactive); font-size: 13px; margin-bottom: 16px; font-family: var(--font-body);"
             role="alert"
           >
             {{ loginError }}
@@ -532,8 +554,8 @@ export const LocationPortalView = {
           <!-- Submit Button -->
           <button
             type="submit"
-            class="vg-btn vg-btn-primary"
-            style="width: 100%; height: 40px; font-size: 15px; border-radius: var(--radius-interactive, 4px);"
+            class="vg-btn vg-btn-primary vg-btn-lg"
+            style="width: 100%;"
             :disabled="isLoggingIn"
           >
             <span v-if="!isLoggingIn">Acceder a mi sede</span>
@@ -541,7 +563,7 @@ export const LocationPortalView = {
           </button>
         </form>
 
-        <div style="text-align: center; margin-top: 20px; font-size: 12px; color: var(--color-ink-muted, #6c7e9d); font-family: var(--font-body, Inter, sans-serif);">
+        <div style="text-align: center; margin-top: 20px; font-size: 12px; color: var(--color-ink-muted); font-family: var(--font-body);">
           El código de centro aparece en la etiqueta frontal de cualquiera de las máquinas de vending. La clave de centro se entrega en mano: si no la tiene, solicítela al servicio técnico.
         </div>
       </div>
@@ -550,25 +572,26 @@ export const LocationPortalView = {
       <!-- STATE B: AUTHENTICATED LOCATION DASHBOARD                         -->
       <!-- ================================================================= -->
       <div v-else>
-        <!-- Location Header Banner (8px card radius) -->
+        <!-- Single editorial Location Header -->
         <div
           class="vg-card vg-location-portal-header"
-          style="border-radius: var(--radius-card, 8px); margin-bottom: 24px; padding: 20px 24px;"
+          style="margin-bottom: 24px; padding: 20px 24px;"
         >
           <div class="vg-location-portal-header__identity">
             <div class="vg-location-portal-header__title">
               <span
-                class="vg-location-portal-header__badge"
-                style="background-color: var(--color-primary, #2560ff); color: #ffffff; font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: var(--radius-interactive, 4px);"
+                class="vg-location-portal-header__badge vg-num"
+                style="background-color: var(--color-primary); color: var(--color-surface-card); font-family: var(--font-body); font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: var(--radius-badge);"
               >
                 {{ location.site_code }}
               </span>
-              <h2 class="vg-location-portal-header__name" style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 20px; font-weight: 700; color: var(--color-ink, #000000); margin: 0;">
+              <h1 class="vg-location-portal-header__name" style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-ink); margin: 0;">
                 {{ location.name }}
-              </h2>
+              </h1>
             </div>
-            <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate, #2c333f); margin: 0;">
-              📍 {{ location.address }} · Contacto: {{ location.contact_name || 'No especificado' }}
+            <p style="display: flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: 13px; color: var(--color-slate); margin: 0;">
+              <VgIcon name="map-pin" size="sm" />
+              <span>{{ location.address }} · Contacto: {{ location.contact_name || 'No especificado' }}</span>
             </p>
             <!-- Contrato de la propia sede (Módulo 30, RF-07.3): nunca datos de otras sedes. -->
             <div v-if="locationSlaLabel" class="vg-sla-contract-row" data-testid="location-portal-sla-tier" style="margin-top: 6px;">
@@ -577,128 +600,83 @@ export const LocationPortalView = {
           </div>
 
           <div class="vg-location-portal-header__actions">
-            <a
-              href="/docs/guia_rapida_por_rol_a4.html#guia-sede"
-              target="_blank"
-              rel="noopener"
-              class="vg-btn vg-btn-secondary vg-location-portal-header__action"
-              title="Guía rápida del Responsable de Sede (A4 imprimible): reportar averías, seguimiento y reaperturas"
-              aria-label="Abrir guía rápida de sede en formato A4"
-              data-testid="btn-role-guide-location"
-            >
-              <span>📖 Guía rápida</span>
-            </a>
-
             <button
               type="button"
               class="vg-btn vg-btn-secondary vg-location-portal-header__action"
               :disabled="isLoadingMachines"
               @click="loadMachines"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="23 4 23 10 17 10"></polyline>
-                <polyline points="1 20 1 14 7 14"></polyline>
-                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-              </svg>
+              <VgIcon name="refresh-cw" size="sm" />
               Actualizar estado
             </button>
           </div>
         </div>
 
-        <!-- Portal Section Tabs: Machines vs Sanitary (RF-PREV-06, RF-PREV-07) -->
+        <!-- Portal Section Tabs: 4 underlined tabs (RF-PREV-06, RF-PREV-07) -->
         <div class="vg-location-portal-tabs">
           <button
             type="button"
-            class="vg-btn"
-            :style="{
-              backgroundColor: activePortalTab === 'machines' ? 'var(--color-primary, #2560ff)' : '#ffffff',
-              color: activePortalTab === 'machines' ? '#ffffff' : 'var(--color-slate, #2c333f)',
-              border: '1px solid ' + (activePortalTab === 'machines' ? 'var(--color-primary, #2560ff)' : 'var(--color-hairline, #c8cfda)'),
-              borderRadius: 'var(--radius-interactive, 4px)',
-              fontSize: '13px',
-              fontWeight: '600',
-              height: '36px',
-              padding: '0 16px'
-            }"
+            class="vg-btn vg-btn-tab"
+            :class="{ 'vg-btn-tab-active': activePortalTab === 'machines' }"
             @click="setPortalTab('machines')"
           >
-            📋 Máquinas e Incidencias
+            <VgIcon name="clipboard" size="sm" />
+            Máquinas e Incidencias
           </button>
           <button
             type="button"
-            class="vg-btn"
-            :style="{
-              backgroundColor: activePortalTab === 'sanitary' ? 'var(--color-primary, #2560ff)' : '#ffffff',
-              color: activePortalTab === 'sanitary' ? '#ffffff' : 'var(--color-slate, #2c333f)',
-              border: '1px solid ' + (activePortalTab === 'sanitary' ? 'var(--color-primary, #2560ff)' : 'var(--color-hairline, #c8cfda)'),
-              borderRadius: 'var(--radius-interactive, 4px)',
-              fontSize: '13px',
-              fontWeight: '600',
-              height: '36px',
-              padding: '0 16px'
-            }"
+            class="vg-btn vg-btn-tab"
+            :class="{ 'vg-btn-tab-active': activePortalTab === 'sanitary' }"
             @click="setPortalTab('sanitary')"
           >
-            🛡️ Control Higiénico y Certificados
+            <VgIcon name="shield-check" size="sm" />
+            Control Higiénico y Certificados
           </button>
           <button
             type="button"
-            class="vg-btn"
-            :style="{
-              backgroundColor: activePortalTab === 'refunds' ? 'var(--color-primary, #2560ff)' : '#ffffff',
-              color: activePortalTab === 'refunds' ? '#ffffff' : 'var(--color-slate, #2c333f)',
-              border: '1px solid ' + (activePortalTab === 'refunds' ? 'var(--color-primary, #2560ff)' : 'var(--color-hairline, #c8cfda)'),
-              borderRadius: 'var(--radius-interactive, 4px)',
-              fontSize: '13px',
-              fontWeight: '600',
-              height: '36px',
-              padding: '0 16px'
-            }"
+            class="vg-btn vg-btn-tab"
+            :class="{ 'vg-btn-tab-active': activePortalTab === 'refunds' }"
             @click="setPortalTab('refunds')"
           >
-            💶 Reintegros
+            <VgIcon name="coins" size="sm" />
+            Reintegros
           </button>
           <button
             type="button"
-            class="vg-btn"
+            class="vg-btn vg-btn-tab"
             data-testid="location-portal-tab-history"
-            :style="{
-              backgroundColor: activePortalTab === 'history' ? 'var(--color-primary)' : 'var(--color-surface-card)',
-              color: activePortalTab === 'history' ? 'var(--color-surface-card)' : 'var(--color-slate)',
-              border: '1px solid ' + (activePortalTab === 'history' ? 'var(--color-primary)' : 'var(--color-hairline)'),
-              borderRadius: 'var(--radius-interactive, 4px)',
-              fontSize: '13px',
-              fontWeight: '600',
-              height: '36px',
-              padding: '0 16px'
-            }"
+            :class="{ 'vg-btn-tab-active': activePortalTab === 'history' }"
             @click="setPortalTab('history')"
           >
-            🏛️ Histórico y Albaranes
+            <VgIcon name="clock" size="sm" />
+            Histórico y Albaranes
           </button>
         </div>
 
         <!-- TAB 1: Machines & Incidents View -->
         <div v-if="activePortalTab === 'machines'">
+          <!-- M50 · T-M50-07: encabezado de sección accesible que cierra el salto h1 → h3 de MachineCard. -->
+          <h2 class="sr-only">Máquinas e Incidencias</h2>
           <!-- Aviso persistente de valoraciones pendientes (RF-05.2, R3) -->
           <div
             v-if="surveyNotice"
             class="vg-portal-survey-notice"
             data-testid="location-portal-survey-notice"
-            style="background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); border-radius: var(--radius-card, 8px); padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;"
+            style="background-color: var(--color-info-bg); border: 1px solid var(--color-info-border); border-radius: var(--radius-card); padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;"
           >
-            <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-slate); margin: 0;">
-              ⭐ {{ surveyNotice }}
+            <p style="display: flex; align-items: center; gap: 6px; font-family: var(--font-body); font-size: 13px; color: var(--color-info-text); margin: 0;">
+              <VgIcon name="star" size="sm" />
+              <span>{{ surveyNotice }}</span>
             </p>
             <button
               type="button"
-              class="vg-btn vg-btn-secondary"
-              style="height: 32px; padding: 0 12px; font-size: 13px; border-radius: var(--radius-interactive, 4px);"
+              class="vg-btn vg-btn-secondary vg-btn-sm"
               @click="openSurveyModal"
             >
               Valorar servicio
             </button>
           </div>
+
           <!-- Global Amber Banner when at least one machine is in PENDING_INFO (RF-05.1, RF-05.2, RNF-04) -->
           <div
             v-if="pendingInfoMachines.length > 0"
@@ -708,7 +686,7 @@ export const LocationPortalView = {
               background: amberTokens.bg,
               border: '1px solid ' + amberTokens.border,
               padding: '12px 16px',
-              borderRadius: 'var(--radius-card, 8px)',
+              borderRadius: 'var(--radius-card)',
               marginBottom: '20px',
               display: 'flex',
               flexDirection: 'column',
@@ -719,19 +697,23 @@ export const LocationPortalView = {
               <div>
                 <div
                   :style="{
-                    fontFamily: 'var(--font-display, \\'DM Sans\\', sans-serif)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontFamily: 'var(--font-display)',
                     fontSize: '14px',
                     fontWeight: '700',
                     color: amberTokens.color
                   }"
                 >
-                  ⏸️ Intervención en Pausa: El servicio técnico requiere acceso o información
+                  <VgIcon name="pause-circle" size="sm" />
+                  <span>Intervención en Pausa: El servicio técnico requiere acceso o información</span>
                 </div>
                 <div
                   :style="{
-                    fontFamily: 'var(--font-body, Inter, sans-serif)',
+                    fontFamily: 'var(--font-body)',
                     fontSize: '13px',
-                    color: 'var(--color-warning-text, ' + amberTokens.color + ')',
+                    color: amberTokens.color,
                     marginTop: '2px'
                   }"
                 >
@@ -743,100 +725,115 @@ export const LocationPortalView = {
               </div>
               <button
                 type="button"
-                class="vg-btn vg-btn-primary"
+                class="vg-btn vg-btn-primary vg-btn-sm"
                 data-testid="location-portal-pending-info-action-btn"
-                style="height: 36px; padding: 0 14px; font-size: 13px; font-weight: 600; border-radius: var(--radius-interactive, 4px); white-space: nowrap;"
                 @click="onOpenComments(firstPendingInfoMachine)"
               >
-                💬 Aportar información / Responder al técnico
+                <VgIcon name="message-square" size="sm" />
+                Aportar información / Responder al técnico
               </button>
             </div>
           </div>
 
           <!-- Filter Tabs & Stats -->
           <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px;">
-            <!-- Tabs -->
-            <div style="display: flex; gap: 6px; background-color: #f3f4f6; padding: 4px; border-radius: var(--radius-interactive, 4px);">
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; background-color: var(--color-surface-1); padding: 4px; border-radius: var(--radius-interactive);">
               <button
                 type="button"
-                class="vg-btn"
-                :style="{
-                  backgroundColor: activeFilter === 'all' ? '#ffffff' : 'transparent',
-                  color: activeFilter === 'all' ? 'var(--color-primary, #2560ff)' : 'var(--color-slate, #2c333f)',
-                  boxShadow: activeFilter === 'all' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none',
-                  height: '32px',
-                  fontSize: '13px',
-                  padding: '0 12px',
-                  borderRadius: 'var(--radius-interactive, 4px)'
-                }"
+                class="vg-btn vg-btn-sm"
+                :class="activeFilter === 'all' ? 'vg-btn-primary' : 'vg-btn-secondary'"
                 @click="setFilter('all')"
               >
                 Todas ({{ totalCount }})
               </button>
               <button
                 type="button"
-                class="vg-btn"
-                :style="{
-                  backgroundColor: activeFilter === 'incident' ? '#ffffff' : 'transparent',
-                  color: activeFilter === 'incident' ? '#b91c1c' : 'var(--color-slate, #2c333f)',
-                  boxShadow: activeFilter === 'incident' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none',
-                  height: '32px',
-                  fontSize: '13px',
-                  padding: '0 12px',
-                  borderRadius: 'var(--radius-interactive, 4px)'
-                }"
+                class="vg-btn vg-btn-sm"
+                :class="activeFilter === 'incident' ? 'vg-btn-primary' : 'vg-btn-secondary'"
                 @click="setFilter('incident')"
               >
                 Con Avería ({{ incidentCount }})
               </button>
               <button
                 type="button"
-                class="vg-btn"
-                :style="{
-                  backgroundColor: activeFilter === 'operational' ? '#ffffff' : 'transparent',
-                  color: activeFilter === 'operational' ? '#15803d' : 'var(--color-slate, #2c333f)',
-                  boxShadow: activeFilter === 'operational' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none',
-                  height: '32px',
-                  fontSize: '13px',
-                  padding: '0 12px',
-                  borderRadius: 'var(--radius-interactive, 4px)'
-                }"
+                class="vg-btn vg-btn-sm"
+                :class="activeFilter === 'operational' ? 'vg-btn-primary' : 'vg-btn-secondary'"
                 @click="setFilter('operational')"
               >
                 Operativas ({{ operationalCount }})
               </button>
             </div>
 
-            <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; color: var(--color-ink-muted, #6c7e9d);">
+            <div style="font-family: var(--font-body); font-size: 13px; color: var(--color-ink-muted);">
               Mostrando {{ filteredMachines.length }} de {{ totalCount }} máquinas
             </div>
           </div>
 
-          <!-- Machines Grid (8px cards) -->
+          <!-- Q4 / E1: non-destructive inline refresh error (keeps loaded park and filters) -->
+          <div
+            v-if="machinesError && machines.length > 0"
+            class="vg-portal-inline-error"
+            data-testid="location-portal-inline-error"
+            role="alert"
+            style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 12px 16px; border-radius: var(--radius-card); margin-bottom: 20px;"
+          >
+            <p style="display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-body); font-size: 13px; color: var(--color-error-text);">
+              <VgIcon name="alert-triangle" size="sm" />
+              <span>{{ machinesError }}</span>
+            </p>
+            <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" @click="loadMachines">
+              Reintentar
+            </button>
+          </div>
+
+          <!-- Machines content states -->
           <div v-if="isLoadingMachines && machines.length === 0" style="text-align: center; padding: 48px;">
-            <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 15px; color: var(--color-slate, #2c333f);">
+            <p style="font-family: var(--font-body); font-size: 15px; color: var(--color-slate);">
               Cargando el parque de máquinas del centro...
             </p>
           </div>
 
           <div
-            v-else-if="machinesError"
-            style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 16px; border-radius: var(--radius-card, 8px); margin-bottom: 24px; text-align: center;"
+            v-else-if="machinesError && machines.length === 0"
+            role="alert"
+            style="background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 16px; border-radius: var(--radius-card); margin-bottom: 24px; text-align: center;"
           >
-            <p style="margin: 0 0 10px 0;">{{ machinesError }}</p>
-            <button type="button" class="vg-btn vg-btn-secondary" @click="loadMachines">Reintentar</button>
+            <p style="display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 10px 0;">
+              <VgIcon name="alert-triangle" size="sm" />
+              <span>{{ machinesError }}</span>
+            </p>
+            <button type="button" class="vg-btn vg-btn-secondary" @click="loadMachines">
+              Reintentar
+            </button>
           </div>
 
           <div
             v-else-if="filteredMachines.length === 0"
-            style="text-align: center; padding: 48px; background-color: #ffffff; border: 1px dashed var(--color-hairline, #c8cfda); border-radius: var(--radius-card, 8px);"
+            class="vg-empty-state"
+            data-testid="location-portal-empty-state"
           >
-            <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 14px; color: var(--color-ink-muted, #6c7e9d); margin: 0;">
-              No se han encontrado máquinas con el filtro seleccionado.
+            <span class="vg-empty-state__icon" aria-hidden="true">
+              <VgIcon name="search" size="md" />
+            </span>
+            <p class="vg-empty-state__title">
+              {{ totalCount > 0 ? 'Filtro sin resultados' : 'Parque vacío' }}
             </p>
+            <p class="vg-empty-state__desc">
+              {{ totalCount > 0 ? 'No se han encontrado máquinas con el filtro seleccionado.' : 'Esta sede todavía no tiene máquinas registradas.' }}
+            </p>
+            <div v-if="totalCount > 0" class="vg-empty-state__action">
+              <button
+                type="button"
+                class="vg-btn vg-btn-secondary"
+                data-testid="btn-clear-machines-filter"
+                @click="setFilter('all')"
+              >
+                Ver todas
+              </button>
+            </div>
           </div>
 
-          <!-- Responsive Card Grid with 8px border radius cards -->
+          <!-- Responsive Card Grid with token-based 12px radius cards -->
           <div
             v-else
             class="vg-machine-grid"

@@ -122,7 +122,7 @@ assert('La edición conserva el rol persistido', adminVm.editForm.role === 'REST
 assert('La edición publica el código de operador inmutable', adminVm.editForm.operator_code === 'REP-09');
 assert('El rol se pinta bloqueado en la edición (C1)', adminSource.includes('data-testid="staff-role-locked"'));
 assert('El formulario de alta tiene el campo de código de operador', adminSource.includes('data-testid="staff-operator-code"'));
-assert('El filtro de plantilla ofrece Reponedores', adminSource.includes('value="RESTOCKER"') && adminSource.includes('📦 Reponedores de Ruta'));
+assert('El filtro de plantilla ofrece Reponedores', adminSource.includes('value="RESTOCKER"') && adminSource.includes('Reponedores de Ruta'));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 2. Zonas: cuadrante de carga, cobertura y titularidad (RF-02.4, RF-03.2)

@@ -76,6 +76,7 @@ final class PdoRestockRoutePlannerGateway implements RestockRoutePlannerGatewayI
             "SELECT
                 m.id,
                 m.code AS machine_code,
+                m.model AS machine_model,
                 m.machine_type,
                 m.location_id,
                 m.sanitary_status,
@@ -109,6 +110,7 @@ final class PdoRestockRoutePlannerGateway implements RestockRoutePlannerGatewayI
         return [
             'id' => (int)$row['id'],
             'machine_code' => (string)$row['machine_code'],
+            'machine_model' => isset($row['machine_model']) ? (string)$row['machine_model'] : null,
             'machine_type' => (string)$row['machine_type'],
             'location_id' => (int)$row['location_id'],
             'location_name' => (string)$row['location_name'],

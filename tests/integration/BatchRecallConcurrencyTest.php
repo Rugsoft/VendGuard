@@ -286,30 +286,36 @@ try {
             $pdo->commit();
             $lockOpen = false;
 
+            $exitCodes = [];
             $finishDeadline = microtime(true) + 20.0;
-            while (microtime(true) < $finishDeadline) {
+            while (true) {
                 $allFinished = true;
-                foreach ($processes as $process) {
-                    if (proc_get_status($process)['running']) {
-                        $allFinished = false;
-                        break;
+                foreach ($processes as $slot => $process) {
+                    if (array_key_exists($slot, $exitCodes)) {
+                        continue;
                     }
+                    $status = proc_get_status($process);
+                    if ($status['running']) {
+                        $allFinished = false;
+                        continue;
+                    }
+                    // proc_get_status only returns the real exit code the first time
+                    // it observes a finished process; capture it here and never reread it.
+                    $exitCodes[$slot] = (int)$status['exitcode'];
                 }
-                if ($allFinished) {
+                if ($allFinished || microtime(true) >= $finishDeadline) {
                     break;
                 }
                 usleep(20_000);
             }
 
-            $exitCodes = [];
             $results = [];
             $outputs = [];
             foreach ($processes as $slot => $process) {
-                $status = proc_get_status($process);
-                if ($status['running']) {
+                if (!array_key_exists($slot, $exitCodes)) {
                     proc_terminate($process);
+                    $exitCodes[$slot] = -1;
                 }
-                $exitCodes[$slot] = $status['running'] ? -1 : (int)$status['exitcode'];
                 proc_close($process);
                 unset($processes[$slot]);
 

@@ -33,6 +33,8 @@ import { SatisfactionSurveyModal } from '../../public/assets/js/components/Satis
 import { LocationPortalView } from '../../public/assets/js/views/LocationPortalView.js';
 
 const stylesSource = readFileSync(new URL('../../public/assets/css/styles.css', import.meta.url), 'utf8');
+const portalSource = readFileSync(new URL('../../public/assets/js/views/LocationPortalView.js', import.meta.url), 'utf8');
+const machineCardSource = readFileSync(new URL('../../public/assets/js/components/MachineCard.js', import.meta.url), 'utf8');
 
 let assertions = 0;
 let failures = 0;
@@ -177,12 +179,33 @@ const wrongKeyInstance = {
 await wrongKeyInstance.handleSiteLogin();
 assert('1.8 A rejected credential pair leaves the portal unauthenticated with an error', store.isSiteSession === false && wrongKeyInstance.loginError !== '');
 
+// H-50-QA-11: failed login moves focus to the error alert
+let loginErrorFocusCalls = 0;
+const wrongKeyFocusInstance = {
+  siteCodeInput: 'SEDE-BCN-01',
+  accessCodeInput: 'XXXXX-XXXXX',
+  loginError: '',
+  isLoggingIn: false,
+  loadMachines: async () => {},
+  $refs: { siteLoginError: { focus: () => { loginErrorFocusCalls += 1; } } },
+  $nextTick: (callback) => { callback(); return Promise.resolve(); },
+  ...LocationPortalView.methods
+};
+await wrongKeyFocusInstance.handleSiteLogin();
+assert('1.9 H-50-QA-11 failed site login focuses the error alert',
+  loginErrorFocusCalls === 1 && wrongKeyFocusInstance.loginError !== '',
+  `focus calls: ${loginErrorFocusCalls}`);
+assert('1.10 H-50-QA-11 error alert is a programmatic focus target',
+  /<div\b[^>]*v-if="loginError"[^>]*ref="siteLoginError"[^>]*tabindex="-1"[^>]*role="alert"/s.test(LocationPortalView.template));
+
 // ---------------------------------------------------------------------
 // TEST GROUP 2: MachineCard Rendering & 8px Card Radius
 // ---------------------------------------------------------------------
 console.log('\n--- Group 2: MachineCard 8px Container Radius and Styles (RNF-06) ---');
 
-assert('2.1 MachineCard template defines 8px card border radius', MachineCard.template.includes("borderRadius: 'var(--radius-card, 8px)'"));
+assert('2.1 MachineCard uses .vg-machine-card with the 12px card radius token',
+  MachineCard.template.includes('vg-machine-card')
+    && /\.vg-machine-card\s*\{[^}]*border-radius:\s*var\(--radius-card\)/s.test(stylesSource));
 assert('2.2 MachineCard uses .vg-card container class', MachineCard.template.includes('class="vg-card vg-machine-card"'));
 
 // Helper to evaluate MachineCard computed properties
@@ -213,13 +236,13 @@ assert('2.5 Perishable food machine identified', opCard.typeInfo.isPerishable ==
 const activeCard = evalMachine(mockMachines[1]);
 assert('2.6 Active incident machine: hasActiveIncident is true', activeCard.hasActiveIncident === true);
 assert('2.7 Active incident machine: isUnderWarranty is false', activeCard.isUnderWarranty === false);
-assert('2.8 Active incident machine card border is reddish (#fca5a5)', activeCard.cardBorderColor === '#fca5a5');
+assert('2.8 Active incident machine card border uses the info token', activeCard.cardBorderColor === 'var(--color-info-border)');
 
 // 2.9: Machine under warranty (<48h)
 const warrantyCard = evalMachine(mockMachines[2]);
 assert('2.9 Machine under warranty: hasActiveIncident is true', warrantyCard.hasActiveIncident === true);
 assert('2.10 Machine under warranty: isUnderWarranty is true', warrantyCard.isUnderWarranty === true);
-assert('2.11 Warranty machine card border is greenish (#86efac)', warrantyCard.cardBorderColor === '#86efac');
+assert('2.11 Warranty machine card border uses the success token', warrantyCard.cardBorderColor === 'var(--color-success-border)');
 
 // ---------------------------------------------------------------------
 // TEST GROUP 3: Strict Prevention of Duplicates in UI (RF-02)
@@ -294,7 +317,7 @@ console.log('\n--- Group 5: Refunds Desk Tab Integration (RF-REF-06) ---');
 
 assert('5.1 Portal registers the LocationRefundsTab component', Boolean(LocationPortalView.components.LocationRefundsTab));
 assert('5.2 Portal exposes the "Reintegros" section tab',
-  LocationPortalView.template.includes("setPortalTab('refunds')") && LocationPortalView.template.includes('💶 Reintegros'));
+  LocationPortalView.template.includes("setPortalTab('refunds')") && LocationPortalView.template.includes('Reintegros'));
 assert('5.3 The refunds section renders the anonymized refunds component',
   LocationPortalView.template.includes("activePortalTab === 'refunds'") && LocationPortalView.template.includes('<LocationRefundsTab'));
 
@@ -302,11 +325,12 @@ const tabState = { activePortalTab: 'machines' };
 LocationPortalView.methods.setPortalTab.call(tabState, 'refunds');
 assert('5.4 setPortalTab("refunds") activates the refunds section', tabState.activePortalTab === 'refunds');
 
-assert('5.5 The portal tab bar is a single-line scroll strip',
+assert('5.5 The portal tab bar is a single-line scroll strip with clean labels',
   LocationPortalView.template.includes('class="vg-location-portal-tabs"')
-    && LocationPortalView.template.includes('📋 Máquinas e Incidencias')
-    && LocationPortalView.template.includes('🛡️ Control Higiénico y Certificados')
-    && LocationPortalView.template.includes('💶 Reintegros')
+    && LocationPortalView.template.includes('Máquinas e Incidencias')
+    && LocationPortalView.template.includes('Control Higiénico y Certificados')
+    && LocationPortalView.template.includes('Reintegros')
+    && LocationPortalView.template.includes('Histórico y Albaranes')
     && /\.vg-location-portal-tabs\s*\{[^}]*overflow-x:\s*auto/s.test(stylesSource));
 assert('5.6 Portal tab buttons keep their intrinsic width and one-line labels',
   /\.vg-location-portal-tabs \.vg-btn\s*\{[^}]*flex:\s*0 0 auto[^}]*white-space:\s*nowrap/s.test(stylesSource));
@@ -549,6 +573,162 @@ assert('8.26 Pending loads never open the survey automatically',
     && !LocationPortalView.methods.loadPendingSurveys.toString().includes('showSurveyModal = true'));
 assert('8.27 Mounting the portal does not pass an auto-open option',
   !LocationPortalView.mounted.toString().includes('autoOpen'));
+
+// ---------------------------------------------------------------------
+// TEST GROUP 9: «Estudio Cálido» editorial site portal & cards (T-M46-03)
+// ---------------------------------------------------------------------
+console.log('\n--- Group 9: Estudio Cálido migration (T-M46-03) ---');
+
+const hexLiteral = /#[0-9a-fA-F]{3,8}\b/;
+const emojiLiteral = /\p{Extended_Pictographic}|★|✕|✓|✗|✘/u;
+const portalTemplate = LocationPortalView.template;
+const cardTemplate = MachineCard.template;
+
+assert('9.1 LocationPortalView has zero hex colors and zero emojis',
+  !hexLiteral.test(portalSource) && !emojiLiteral.test(portalSource));
+assert('9.2 MachineCard has zero hex colors and zero emojis',
+  !hexLiteral.test(machineCardSource) && !emojiLiteral.test(machineCardSource));
+assert('9.3 Both components register VgIcon and render line icons',
+  Boolean(LocationPortalView.components.VgIcon)
+    && Boolean(MachineCard.components.VgIcon)
+    && portalTemplate.includes('<VgIcon')
+    && cardTemplate.includes('<VgIcon'));
+
+assert('9.4 State A login keeps the guide link with VgIcon book-open',
+  portalTemplate.includes('data-testid="link-role-guide-login-sede"')
+    && portalTemplate.includes('<VgIcon name="book-open"')
+    && portalTemplate.includes('guia_rapida_por_rol_a4.html#guia-sede'));
+
+assert('9.5 Single header drops btn-role-guide-location and keeps iconized status action',
+  !portalTemplate.includes('btn-role-guide-location')
+    && portalTemplate.includes('data-testid="location-portal-sla-tier"')
+    && portalTemplate.includes('<VgIcon name="map-pin"')
+    && portalTemplate.includes('<VgIcon name="refresh-cw"')
+    && portalTemplate.includes('Actualizar estado'));
+
+assert('9.6 Four section tabs use vg-btn-tab with active class and VgIcon',
+  portalTemplate.includes('class="vg-btn vg-btn-tab"')
+    && portalTemplate.includes("'vg-btn-tab-active': activePortalTab === 'machines'")
+    && portalTemplate.includes("'vg-btn-tab-active': activePortalTab === 'sanitary'")
+    && portalTemplate.includes("'vg-btn-tab-active': activePortalTab === 'refunds'")
+    && portalTemplate.includes("'vg-btn-tab-active': activePortalTab === 'history'")
+    && portalTemplate.includes('<VgIcon name="clipboard"')
+    && portalTemplate.includes('<VgIcon name="shield-check"')
+    && portalTemplate.includes('<VgIcon name="coins"')
+    && portalTemplate.includes('<VgIcon name="clock"'));
+
+assert('9.7 Q4/E1 refresh error is inline with loaded machines and full only when the park is empty',
+  /v-if="machinesError && machines\.length > 0"/.test(portalTemplate)
+    && /v-else-if="machinesError && machines\.length === 0"/.test(portalTemplate)
+    && portalTemplate.includes('data-testid="location-portal-inline-error"')
+    && portalTemplate.includes('role="alert"')
+    && /data-testid="location-portal-inline-error"[\s\S]{0,900}@click="loadMachines"/.test(portalTemplate));
+
+assert('9.8 Q8 empty state uses .vg-empty-state and offers clear filter only when machines exist',
+  /class="vg-empty-state"/.test(portalTemplate)
+    && /v-if="totalCount > 0"[\s\S]{0,500}data-testid="btn-clear-machines-filter"/.test(portalTemplate)
+    && /data-testid="btn-clear-machines-filter"[^>]*@click="setFilter\('all'\)"/.test(portalTemplate));
+
+const filterState = { activeFilter: 'incident' };
+LocationPortalView.methods.setFilter.call(filterState, 'all');
+assert('9.9 Clear machines filter returns to all machines', filterState.activeFilter === 'all');
+
+const previousGetMachines = api.locations.getMachines;
+let failedRequests = 0;
+api.locations.getMachines = async () => {
+  failedRequests++;
+  throw new Error('Sin conexión con la sede');
+};
+setSiteSession(
+  { id: 1, site_code: 'SEDE-BCN-01', name: 'Hospital del Mar - Edificio Central', address: 'Passeig Marítim 25, Barcelona' },
+  'site_token_bcn_test'
+);
+const inlineErrorState = {
+  location: store.state.location,
+  machines: mockMachines.slice(),
+  activeFilter: 'incident',
+  isLoadingMachines: false,
+  machinesError: ''
+};
+for (const [name, fn] of Object.entries(LocationPortalView.methods)) {
+  if (typeof fn === 'function') {
+    inlineErrorState[name] = fn.bind(inlineErrorState);
+  }
+}
+await inlineErrorState.loadMachines();
+assert('9.10 Q4/E1 failed refresh keeps loaded machines and active filter with inline error',
+  failedRequests === 1
+    && inlineErrorState.machines.length === mockMachines.length
+    && inlineErrorState.activeFilter === 'incident'
+    && inlineErrorState.machinesError === 'Sin conexión con la sede'
+    && inlineErrorState.isLoadingMachines === false,
+  `requests=${failedRequests}, machines=${inlineErrorState.machines.length}, error=${inlineErrorState.machinesError}`);
+api.locations.getMachines = previousGetMachines;
+clearSession();
+
+function buildContractCard(machine) {
+  const instance = { machine };
+  for (const key of ['activeIncident', 'hasActiveIncident', 'isUnderWarranty', 'isPendingInfo', 'isCriticalUrgencyActive', 'isSanitaryQuarantine', 'isBlockedNoAccess', 'typeInfo', 'cardBorderColor', 'accentClass']) {
+    if (MachineCard.computed[key]) {
+      Object.defineProperty(instance, key, { get: () => MachineCard.computed[key].call(instance) });
+    }
+  }
+  return instance;
+}
+
+assert('9.11 MachineCard cardBorderColor is deterministic and token-only per state',
+  buildContractCard(mockMachines[0]).cardBorderColor === 'var(--color-hairline)'
+    && buildContractCard(mockMachines[1]).cardBorderColor === 'var(--color-info-border)'
+    && buildContractCard({ id: 90, code: 'VEND-0090', active_incident: { id: 900, status: 'IN_PROGRESS', urgency: 'CRITICAL' } }).cardBorderColor === 'var(--color-urgency-critical)'
+    && buildContractCard({ id: 91, code: 'VEND-0091', active_incident: { id: 901, status: 'PENDING_INFO' } }).cardBorderColor === 'var(--color-warning-text)'
+    && buildContractCard(mockMachines[2]).cardBorderColor === 'var(--color-success-border)'
+    && buildContractCard({ id: 92, code: 'VEND-0092', is_blocked_no_access: true, active_incident: null }).cardBorderColor === 'var(--color-urgency-critical)'
+    && buildContractCard({ id: 93, code: 'VEND-0093', sanitary_status: 'QUARANTINE', active_incident: null }).cardBorderColor === 'var(--color-urgency-critical)');
+
+assert('9.12 MachineCard binds its lateral accent class by state',
+  buildContractCard(mockMachines[0]).accentClass === ''
+    && buildContractCard(mockMachines[1]).accentClass === 'vg-machine-card--accent-info'
+    && buildContractCard({ id: 94, code: 'VEND-0094', active_incident: { id: 902, status: 'IN_PROGRESS', urgency: 'CRITICAL' } }).accentClass === 'vg-machine-card--accent-critical'
+    && buildContractCard({ id: 95, code: 'VEND-0095', active_incident: { id: 903, status: 'PENDING_INFO' } }).accentClass === 'vg-machine-card--accent-warning'
+    && buildContractCard(mockMachines[2]).accentClass === 'vg-machine-card--accent-success'
+    && buildContractCard({ id: 96, code: 'VEND-0096', sanitary_status: 'QUARANTINE', active_incident: null }).accentClass === 'vg-machine-card--accent-critical');
+
+assert('9.13 MachineCard typeInfo maps to VG icon names and neutral fallback',
+  opCard.typeInfo.vgIcon === 'snowflake'
+    && buildContractCard({ id: 97, code: 'VEND-0097', machine_type: 'HOT_DRINKS' }).typeInfo.vgIcon === 'coffee'
+    && buildContractCard({ id: 98, code: 'VEND-0098', machine_type: 'UNKNOWN' }).typeInfo.vgIcon === 'layout-grid'
+    && machineCardSource.includes('MACHINE_TYPE_VG_ICONS'));
+
+assert('9.14 MachineCard template uses VgIcon markers and preserves contract testids',
+  cardTemplate.includes('<VgIcon :name="typeInfo.vgIcon"')
+    && cardTemplate.includes('<VgIcon name="map-pin"')
+    && cardTemplate.includes('<VgIcon name="thermometer"')
+    && cardTemplate.includes('<VgIcon name="pause-circle"')
+    && cardTemplate.includes('<VgIcon name="message-square"')
+    && cardTemplate.includes('<VgIcon name="building"')
+    && cardTemplate.includes('<VgIcon name="ban"')
+    && cardTemplate.includes('<VgIcon name="file-text"')
+    && cardTemplate.includes('<VgIcon name="rotate-ccw"')
+    && cardTemplate.includes('v-else-if="!isSanitaryQuarantine"')
+    && cardTemplate.includes('machine-card-sanitary-quarantine-banner')
+    && cardTemplate.includes('machine-card-pending-info-banner')
+    && cardTemplate.includes('machine-card-blocked-banner')
+    && cardTemplate.includes('machine-card-opportunistic-notice')
+    && cardTemplate.includes('btn-machine-previous-sheet')
+    && cardTemplate.includes('machine-card-comments-badge')
+    && cardTemplate.includes('machine-card-comments-count'));
+
+assert('9.15 LocationPortalView promueve el login y el nombre de sede a <h1> (M50, RF-02.4)',
+  /<h1 style="font-family: var\(--font-display\); font-size: 22px; font-weight: 700; color: var\(--color-ink\); margin: 0;">\s*Portal del Responsable\s*<\/h1>/.test(LocationPortalView.template) &&
+  LocationPortalView.template.includes('<h1 class="vg-location-portal-header__name" style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-ink); margin: 0;">') &&
+  !LocationPortalView.template.includes('<h2 style="font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--color-ink); margin: 0;">') &&
+  !LocationPortalView.template.includes('<h2 class="vg-location-portal-header__name"'));
+
+assert('9.16 MachineCard usa <h3> para el código de máquina y elimina el salto h2 → h4 (M50, RF-02.4)',
+  cardTemplate.includes('<h3') &&
+  cardTemplate.includes('</h3>') &&
+  !cardTemplate.includes('<h4') &&
+  !cardTemplate.includes('</h4>'));
 
 // Summary
 console.log('\n======================================================================');

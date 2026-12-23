@@ -67,14 +67,19 @@ $cssContent = (string) file_get_contents($printCssPath);
 // =====================================================================
 echo "\n--- Grupo 2: Integración en CoordinatorDashboardView ---\n";
 
-$assert("2.1 Dispone de botón '🏷️ Imprimir QR' en cada fila de máquina",
-    strpos($dashboardContent, '🏷️ Imprimir QR') !== false &&
-    strpos($dashboardContent, 'openQrLabelModal') !== false
+$assert("2.1 Dispone de botón 'Imprimir etiqueta QR' sin emoji, con icono SVG y data-testid btn-print-qr",
+    strpos($dashboardContent, 'data-testid="btn-print-qr"') !== false &&
+    strpos($dashboardContent, '<VgIcon name="qr-code"') !== false &&
+    strpos($dashboardContent, 'aria-label="Imprimir etiqueta QR"') !== false &&
+    strpos($dashboardContent, 'openQrLabelModal') !== false &&
+    strpos($dashboardContent, '🏷️ Imprimir QR') === false
 );
 
-$assert("2.2 Dispone de botón '📄 Etiquetas de Sede (A4)' en la barra de herramientas",
-    strpos($dashboardContent, '📄 Etiquetas de Sede (A4)') !== false &&
-    strpos($dashboardContent, 'openQrBatchPrint') !== false
+$assert("2.2 Dispone de botón 'Etiquetas de Sede (A4)' sin emoji y con data-testid btn-batch-print",
+    strpos($dashboardContent, 'Etiquetas de Sede (A4)') !== false &&
+    strpos($dashboardContent, 'data-testid="btn-batch-print"') !== false &&
+    strpos($dashboardContent, 'openQrBatchPrint') !== false &&
+    strpos($dashboardContent, '📄 Etiquetas de Sede (A4)') === false
 );
 
 $assert("2.3 Template renderiza componentes QrLabelModal y QrBatchPrintView",
@@ -113,6 +118,20 @@ $assert("3.5 qr-print.css aplica @media print con break-inside: avoid y tamaño 
     strpos($cssContent, '@media print') !== false &&
     strpos($cssContent, 'size: A4 portrait') !== false &&
     strpos($cssContent, 'break-inside: avoid') !== false
+);
+
+$assert("3.6 QrBatchPrintView usa VgIcon y no conserva emojis",
+    strpos($batchContent, '<VgIcon name="file-text"') !== false &&
+    strpos($batchContent, '<VgIcon name="printer"') !== false &&
+    preg_match('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE0F}]|★|✕|✓|✗|✘/u', $batchContent) === 0
+);
+
+$assert("3.7 QrLabelModal registra VgIcon, elimina emojis y hex salvo white en el popup (T-M45-06)",
+    strpos($modalContent, '<VgIcon name="printer"') !== false &&
+    strpos($modalContent, '<VgIcon name="download"') !== false &&
+    strpos($modalContent, 'background-color: white;') !== false &&
+    preg_match('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE0F}]|★|✕|✓|✗|✘/u', $modalContent) === 0 &&
+    preg_match('/#[0-9a-fA-F]{3,8}\b/', $modalContent) === 0
 );
 
 // =====================================================================

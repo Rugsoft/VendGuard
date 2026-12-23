@@ -15,6 +15,7 @@
 
 import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 const EMPTY_CREATE_FORM = Object.freeze({
   technician_id: '',
@@ -36,7 +37,8 @@ export const CoordinatorAbsencesTab = {
   name: 'CoordinatorAbsencesTab',
 
   components: {
-    ModalDialog
+    ModalDialog,
+    VgIcon
   },
 
   data() {
@@ -315,9 +317,9 @@ export const CoordinatorAbsencesTab = {
       <!-- Encabezado y acciones -->
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
         <div>
-          <h3 style="font-family: var(--font-display); font-size: var(--font-size-title-md); font-weight: 700; color: var(--color-ink); margin: 0;">
+          <h2 style="font-family: var(--font-display); font-size: var(--font-size-title-md); font-weight: 700; color: var(--color-ink); margin: 0;">
             Gestión de Ausencias y Turnos
-          </h3>
+          </h2>
           <p style="font-size: var(--font-size-body-sm); color: var(--color-ink-muted); margin: 4px 0 0 0;">
             Planificación de bajas médicas, vacaciones y permisos con promoción automática del suplente en el recomendador.
           </p>
@@ -329,7 +331,7 @@ export const CoordinatorAbsencesTab = {
           data-testid="btn-create-absence"
           @click="openCreateModal"
         >
-          <span>➕</span>
+          <VgIcon name="plus" size="sm" />
           <span>Nueva Ausencia</span>
         </button>
       </div>
@@ -367,8 +369,8 @@ export const CoordinatorAbsencesTab = {
             @change="loadAbsences"
           >
             <option value="all">Todos</option>
-            <option value="TECHNICIAN">🧑‍🔧 Técnicos SAT</option>
-            <option value="RESTOCKER">📦 Reponedores</option>
+            <option value="TECHNICIAN">Técnicos SAT</option>
+            <option value="RESTOCKER">Reponedores</option>
           </select>
         </div>
 
@@ -395,7 +397,7 @@ export const CoordinatorAbsencesTab = {
           class="vg-btn vg-btn-secondary"
           @click="loadAbsences"
         >
-          🔄 Refrescar
+          <VgIcon name="refresh-cw" size="sm" /> Refrescar
         </button>
       </div>
 
@@ -425,7 +427,7 @@ export const CoordinatorAbsencesTab = {
           <tbody>
             <tr v-if="isLoading">
               <td colspan="8" style="padding: 24px; text-align: center; color: var(--color-ink-muted);">
-                ⏳ Cargando ausencias...
+                <VgIcon name="clock" size="sm" /> Cargando ausencias...
               </td>
             </tr>
             <tr v-else-if="absences.length === 0">
@@ -725,7 +727,7 @@ export const CoordinatorAbsencesTab = {
                 class="vg-badge"
                 style="background-color: var(--color-surface-2); color: var(--color-primary-dark); padding: 2px 6px; border-radius: var(--radius-interactive); font-weight: 700; font-size: 11px;"
               >
-                ⭐ {{ inc.suggested_technician.name }} · {{ inc.suggested_technician.total_score }} pts
+                <VgIcon name="star" size="sm" /> {{ inc.suggested_technician.name }} · {{ inc.suggested_technician.total_score }} pts
               </span>
               <span v-else style="color: var(--color-ink-muted); font-size: 11px;">
                 Sin recomendación disponible

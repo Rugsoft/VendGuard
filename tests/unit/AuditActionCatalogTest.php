@@ -877,6 +877,23 @@ $assert(
     && str_contains($catalogueSource, 'export function getAuditActionGroups')
 );
 
+$tonesUseTokens = false;
+if (preg_match('/TONES = Object\.freeze\(\{(.*?)\n\}\);/s', $catalogueSource, $tonesBlock)) {
+    $tonesUseTokens = !str_contains($tonesBlock[1], '#')
+        && preg_match_all('/var\(--color-[a-z0-9-]+\)/', $tonesBlock[1]) === 21;
+}
+$assert(
+    '5.3 La paleta TONES consume exclusivamente tokens var(--color-*) sin hex',
+    $tonesUseTokens,
+    'TONES conserva literales hex o valores ajenos a los tokens'
+);
+
+$assert(
+    '5.4 El catálogo de auditoría no contiene emojis ni flechas pictográficas',
+    preg_match('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE0F}]|★|✕|✓|✗|✘|↔/u', $catalogueSource) === 0,
+    'El catálogo conserva emojis o el comentario pictográfico de L357'
+);
+
 echo "\n" . str_repeat('=', 90) . "\n";
 echo " Total Aserciones: {$assertions}\n";
 

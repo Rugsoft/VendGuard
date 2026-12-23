@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { api, ApiError } from '../../public/assets/js/api.js';
 import { RestockerRouteView } from '../../public/assets/js/components/RestockerRouteView.js';
 import { RestockerRouteMapModal } from '../../public/assets/js/components/RestockerRouteMapModal.js';
+import { VgIcon } from '../../public/assets/js/components/VgIcon.js';
 import {
   RestockRouteOverrideOfflineQueue,
   RESTOCK_ROUTE_OVERRIDE_PENDING,
@@ -576,6 +577,14 @@ async function run() {
   assert('5.2 El marcador y el origen se proyectan en el canvas', Number.isFinite(mapVm.markerFor(mapVm.stops[0]).x) && Number.isFinite(mapVm.originPoint().x));
   assert('5.3 La navegación por parada y la ruta completa son enlaces', mapVm.stopNavigationUrl(mapVm.stops[0]).includes('google.com/maps') && mapVm.fullRouteUrl.includes('google.com/maps'));
   assert('5.4 El color del marcador entra por tokens', mapVm.stopColor(mapVm.stops[0]).includes('var(--color-'));
+  assert(
+    '5.4b H-48-UI-08: el mapa formatea las distancias en es-ES y coincide con la tarjeta',
+    mapVm.formatDistance(6.4) === '6,4 km'
+      && mapVm.formatDistance(14.45) === '14,5 km'
+      && mapVm.formatDistance(27.7) === '27,7 km'
+      && mapVm.formatDistance(null) === 'Sin GPS'
+      && mapVm.distanceLabel === '6,4 km'
+  );
 
   const requestPaths = [];
   const originalRequest = api.request;
@@ -595,13 +604,17 @@ async function run() {
   assert('5.6 La vista no contiene hexadecimales literales', !/#[0-9a-fA-F]{3,8}\b/.test(viewSource));
   assert('5.7 El mapa no contiene hexadecimales literales', !/#[0-9a-fA-F]{3,8}\b/.test(mapSource));
   assert(
+    '5.7b H-48-UI-08: el mapa no usa toFixed(1) para distancias',
+    !mapSource.includes('toFixed(1)') && mapSource.includes("Intl.NumberFormat('es-ES'")
+  );
+  assert(
     '5.8 La vista declara bloques, badges, acordeones y el diálogo accesible',
     viewSource.includes('restocker-route-block')
       && viewSource.includes('restocker-route-stop-coincidence')
       && viewSource.includes('qty=0')
       && viewSource.includes('Sin GPS')
       && viewSource.includes('<details')
-      && viewSource.includes('⏭️ Omitir parada hoy')
+      && viewSource.includes('Omitir parada hoy')
       && viewSource.includes('data-testid="route-skip-fefo-warning"')
       && viewSource.includes('role="dialog"')
       && viewSource.includes('aria-modal="true"')
@@ -612,7 +625,7 @@ async function run() {
   );
   assert('5.9 El mapa reutiliza Mercator y MapZoomPan', mapSource.includes("from '../utils/Mercator.js'") && mapSource.includes("from '../utils/MapZoomPan.js'"));
   assert('5.10 El Service Worker precachea los módulos y sube la versión', swSource.includes('/assets/js/components/RestockerRouteMapModal.js') && swSource.includes('/assets/js/utils/RestockRouteOverrideOfflineQueue.js') && /vendguard-app-shell-v(\d+)/.exec(swSource)?.[1] >= 27);
-  assert('5.11 La vista mantiene el ancho móvil y no fija anchos de escritorio', viewSource.includes('max-width: 480px') && !/min-width:\s*(?:[4-9]\d\d|\d{4,})px/.test(viewSource));
+  assert('5.11 La vista mantiene el shell móvil .vg-restock-shell y no fija anchos de escritorio', viewSource.includes('vg-restock-shell') && !/min-width:\s*(?:[4-9]\d\d|\d{4,})px/.test(viewSource));
   assert('5.12 La vista registra el modal de mapa', RestockerRouteView.components?.RestockerRouteMapModal === RestockerRouteMapModal);
 
   assert(
@@ -621,6 +634,34 @@ async function run() {
       && mapSource.includes('ref="routeMapCloseButton"')
       && mapSource.includes('ref="routeMapDialog"')
       && mapSource.includes('tabindex="-1"')
+  );
+
+  assert(
+    '5.13b El mapa sustituye los 3 emojis UI por VgIcon y conserva la atribución legal OSM',
+    RestockerRouteMapModal.components?.VgIcon === VgIcon
+      && mapSource.includes('<VgIcon name="map" size="sm" />')
+      && mapSource.includes('<VgIcon name="navigation" size="sm" />')
+      && !/🗺|🚗|🧭/.test(mapSource)
+      && !/\p{Extended_Pictographic}/u.test(mapSource.replace(/©/g, ''))
+      && mapSource.includes('© <a href="https://www.openstreetmap.org/copyright"'),
+    'El mapa debe usar VgIcon y conservar la atribución legal © OpenStreetMap.'
+  );
+  assert(
+    '5.13c El mapa alinea marcadores y leyenda con los tokens --color-chart-*',
+    mapVm.stopColor(mapVm.stops[0]) === 'var(--color-chart-crimson)'
+      && mapVm.stopColor({ machines: [{ active_l1_incident: { id: 7 } }] }) === 'var(--color-chart-ochre)'
+      && mapVm.stopColor({ machines: [{ is_temporary_reassignment: true }] }) === 'var(--color-chart-slate)'
+      && mapVm.stopColor({ machines: [{ has_fefo_alert: false }] }) === 'var(--color-chart-sage)'
+      && ['crimson', 'ochre', 'slate', 'sage'].every((tone) => mapSource.includes(`var(--color-chart-${tone})`))
+  );
+  assert(
+    '5.13d El mapa usa la hoja móvil 92dvh con cierre inmediato (consulta)',
+    mapSource.includes('vg-restock-modal-backdrop')
+      && mapSource.includes('vg-restock-modal-sheet')
+      && mapSource.includes('vg-restock-z-base')
+      && !mapSource.includes('route-map-backdrop')
+      && !mapSource.includes('94vh')
+      && !/#[0-9a-fA-F]{3,8}\b/.test(mapSource)
   );
 
   let mapCloseFocused = false;

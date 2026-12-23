@@ -29,12 +29,13 @@
 import { api } from '../api.js';
 import { computeTileWindow, buildMapTiles, projectToWindow } from '../utils/Mercator.js';
 import { mapZoomPanState, MapZoomPanMethods } from '../utils/MapZoomPan.js';
+import { VgIcon } from './VgIcon.js';
 
 const MARKER_COLORS = {
-  critical: '#e02424',
-  ordinary: '#2560ff',
-  preventive: '#38bd7d',
-  unassigned: '#f8b60f'
+  critical: 'var(--color-chart-crimson)',
+  ordinary: 'var(--color-chart-slate)',
+  preventive: 'var(--color-chart-sage)',
+  unassigned: 'var(--color-chart-ochre)'
 };
 
 /**
@@ -89,6 +90,7 @@ export {
 
 export const CoordinatorTerritorialMapTab = {
   name: 'CoordinatorTerritorialMapTab',
+  components: { VgIcon },
   props: {
     /**
      * Currently signed-in coordinator, used to authorize the assignment flow (RF-MAP-09).
@@ -98,7 +100,7 @@ export const CoordinatorTerritorialMapTab = {
       default: null
     }
   },
-  emits: ['assign-incidents'],
+  emits: ['assign-incidents', 'open-preventive'],
   data() {
     return {
       sites: [],
@@ -576,7 +578,19 @@ export const CoordinatorTerritorialMapTab = {
      * Marks unassigned sites so they can start the assignment flow (RF-MAP-09).
      */
     isUnassignedSite(site) {
-      return Boolean(site.has_unassigned);
+      // H-47-UI-01: `has_unassigned` also covers preventive orders, but the
+      // assignment modal works on incidents. A preventive-only site must not
+      // open an empty incident assignment dialog.
+      return Number(site.total_incidents || 0) > 0 && Boolean(site.has_unassigned);
+    },
+    /**
+     * Site whose only active work is preventive. Preventive orders keep their
+     * own assignment flow in the preventive tab (RF-PREV-02), so the map offers
+     * a direct link there instead of the incident assignment dialog.
+     */
+    isPreventiveOnlySite(site) {
+      return Number(site.total_incidents || 0) === 0
+        && Number(site.total_preventives || 0) > 0;
     },
 
     /**
@@ -613,6 +627,11 @@ export const CoordinatorTerritorialMapTab = {
       }
       this.$emit('assign-incidents', { locationId: site.location_id, siteCode: site.site_code });
     },
+    /** Opens the preventive orders tab for a preventive-only site. */
+    handlePreventiveClick(site) {
+      this.focusOnSite(site);
+      this.$emit('open-preventive', { locationId: site.location_id, siteCode: site.site_code });
+    },
     /**
      * Centers the site marker on the canvas and zooms in up to x2 the fitted scale
      * (contracts 7.1). Uses the raw window projection: the cropped band coordinates of
@@ -626,27 +645,27 @@ export const CoordinatorTerritorialMapTab = {
   template: `
   <div class="territorial-map-tab">
     <div class="d-flex justify-content-between align-items-center mb-2">
-      <h5 class="fw-bold mb-0">🗺️ Mapa Territorial de Averías</h5>
+      <h2 class="fw-bold mb-0" style="display: inline-flex; align-items: center; gap: 6px; font-family: inherit; font-size: 0.83em; font-weight: 700; letter-spacing: normal; color: inherit;"><VgIcon name="map" size="md" /> Mapa Territorial de Averías</h2>
       <button type="button" class="vg-btn vg-btn-sm vg-btn-primary-outline" data-testid="btn-refresh-territorial" @click="loadTerritorialData()" :disabled="isLoading">
         <span v-if="isLoading" class="spinner-border spinner-border-sm me-1" role="status"></span>
-        🔄 Actualizar
+        <VgIcon name="refresh-cw" size="sm" /> Actualizar
       </button>
     </div>
 
     <div v-if="errorMessage" class="alert alert-danger py-2 small" role="alert">
-      ⚠️ {{ errorMessage }}
+      <span><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
     </div>
 
     <!-- Reactive triage filters (RF-MAP-09) -->
     <div class="territorial-filters">
-      <label class="small fw-bold" for="territorial-technician-filter">Técnico asignado</label>
-      <select id="territorial-technician-filter" v-model="filters.technician_id" class="form-select form-select-sm" data-testid="filter-territorial-technician">
+      <label class="vg-territorial-filter-label" for="territorial-technician-filter">Técnico asignado</label>
+      <select id="territorial-technician-filter" v-model="filters.technician_id" class="vg-select vg-territorial-select" data-testid="filter-territorial-technician">
         <option value="">Todos los técnicos</option>
         <option v-for="tech in technicians" :key="tech.id" :value="tech.id">{{ tech.name }}</option>
       </select>
       <!-- Filtro por zona operativa (Módulo 17, RF-01 / RF-06.1): colorea y acota los centros -->
-      <label class="small fw-bold ms-2" for="territorial-zone-filter">Zona operativa</label>
-      <select id="territorial-zone-filter" v-model="filters.zone_id" class="form-select form-select-sm" data-testid="filter-territorial-zone">
+      <label class="vg-territorial-filter-label" for="territorial-zone-filter">Zona operativa</label>
+      <select id="territorial-zone-filter" v-model="filters.zone_id" class="vg-select vg-territorial-select" data-testid="filter-territorial-zone">
         <option value="">Todas las zonas</option>
         <option v-for="zone in zoneFilterOptions" :key="zone.id" :value="zone.id">
           {{ zone.name }} ({{ zone.sitesCount }})
@@ -662,13 +681,13 @@ export const CoordinatorTerritorialMapTab = {
         <i class="route-dot" :style="{ background: selectedZone.color_hex }"></i>
         {{ selectedZone.name }}
       </span>
-      <div class="form-check form-check-inline ms-2">
+      <div class="form-check form-check-inline territorial-filter-check">
         <input class="form-check-input" type="checkbox" id="territorial-critical-only" v-model="filters.is_critical_only" data-testid="filter-territorial-critical" />
-        <label class="form-check-label small" for="territorial-critical-only">Solo cadena de frío (críticas)</label>
+        <label class="form-check-label" for="territorial-critical-only">Solo cadena de frío (críticas)</label>
       </div>
-      <div class="form-check form-check-inline">
+      <div class="form-check form-check-inline territorial-filter-check">
         <input class="form-check-input" type="checkbox" id="territorial-unassigned-only" v-model="filters.unassigned_only" data-testid="filter-territorial-unassigned" />
-        <label class="form-check-label small" for="territorial-unassigned-only">Solo sin asignar</label>
+        <label class="form-check-label" for="territorial-unassigned-only">Solo sin asignar</label>
       </div>
     </div>
 
@@ -757,10 +776,10 @@ export const CoordinatorTerritorialMapTab = {
               <circle :r="markerRadius" :fill="siteColor(site)" class="territorial-marker-circle" />
               <circle v-if="isUnassignedSite(site)" :r="markerRadius * 1.5" class="territorial-marker-unassigned-ring" />
               <text :y="-(markerRadius + 1.9)" text-anchor="middle" class="territorial-marker-badge">{{ sitePendingCount(site) }}</text>
-              <text v-if="site.is_multi_technician" :y="markerRadius + 3.4" text-anchor="middle" class="territorial-marker-multi-badge">👥</text>
+              <text v-if="site.is_multi_technician" :y="markerRadius + 3.4" text-anchor="middle" class="territorial-marker-multi-badge">MT</text>
             </g>
             </svg>
-            <div class="territorial-map-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+            <div class="territorial-map-attribution">(c) <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
             <div class="territorial-map-controls">
               <button type="button" class="vg-btn vg-btn-icon vg-btn-secondary territorial-map-btn" data-testid="btn-zoom-in" :disabled="view.scale >= zoomMaxScale" @click="zoomIn" aria-label="Acercar el mapa">+</button>
               <button type="button" class="vg-btn vg-btn-icon vg-btn-secondary territorial-map-btn" data-testid="btn-zoom-out" :disabled="view.scale <= zoomMinScale" @click="zoomOut" aria-label="Alejar el mapa">−</button>
@@ -768,10 +787,10 @@ export const CoordinatorTerritorialMapTab = {
             </div>
           </div>
           <div class="territorial-map-legend small">
-            <span><i class="route-dot" style="background:#e02424"></i> Crítica (perecederos)</span>
-            <span><i class="route-dot" style="background:#2560ff"></i> Ordinaria</span>
-            <span><i class="route-dot" style="background:#38bd7d"></i> Preventiva</span>
-            <span><i class="route-dot" style="background:#f8b60f"></i> Sin asignar</span>
+            <span><i class="route-dot" style="background: var(--color-chart-crimson)"></i> Crítica (perecederos)</span>
+            <span><i class="route-dot" style="background: var(--color-chart-slate)"></i> Ordinaria</span>
+            <span><i class="route-dot" style="background: var(--color-chart-sage)"></i> Preventiva</span>
+            <span><i class="route-dot" style="background: var(--color-chart-ochre)"></i> Sin asignar</span>
             <span v-if="selectedZone" data-testid="territorial-zone-legend">
               <i class="route-dot" :style="{ background: selectedZone.color_hex }"></i> {{ selectedZone.name }}
             </span>
@@ -793,14 +812,25 @@ export const CoordinatorTerritorialMapTab = {
               <strong>{{ site.name }}</strong>
               <small class="text-muted d-block">{{ site.address }}</small>
               <small class="d-block" style="color: var(--color-ink-muted);" data-testid="territorial-site-zone">
-                🗺️ {{ siteZoneName(site) }}
+                <VgIcon name="map-pin" size="sm" /> {{ siteZoneName(site) }}
               </small>
               <small class="d-block" :class="{ 'text-danger fw-bold': site.is_multi_technician }">
-                <template v-if="site.is_multi_technician">👥 {{ technicianNames(site) }}</template>
+                <template v-if="site.is_multi_technician"><VgIcon name="users" size="sm" /> {{ technicianNames(site) }}</template>
                 <template v-else-if="site.assigned_technicians && site.assigned_technicians.length > 0">{{ technicianNames(site) }}</template>
+                <template v-else-if="isPreventiveOnlySite(site)">Preventivo sin asignar</template>
                 <template v-else>Sin asignar</template>
               </small>
             </span>
+            <button
+              v-if="isPreventiveOnlySite(site)"
+              type="button"
+              class="vg-btn vg-btn-sm vg-btn-secondary"
+              data-testid="btn-open-preventive-site"
+              title="Abrir las órdenes preventivas de esta sede"
+              @click="handlePreventiveClick(site)"
+            >
+              <VgIcon name="clipboard" size="sm" /> Ver preventivo
+            </button>
             <button
               v-if="isUnassignedSite(site) || isConsolidableSite(site)"
               type="button"

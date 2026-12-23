@@ -1,23 +1,29 @@
 /**
  * VendGuard - TechnicianReinspectionModal (TechnicianReinspectionModal.js)
- * 
+ *
  * Modal táctil móvil Vue 3 ESM para la Reinspección y Verificación de Levantamiento de Cuarentena (RF-PREV-04, RF-PREV-08).
- * 
+ *
  * Características:
- * 1. Mobile-first para smartphone con targets táctiles >= 44px (RNF-01).
+ * 1. Hoja móvil accesible (ModalDialog mobile-sheet, 92dvh, pie pegado) con protección de borrador sucio.
  * 2. Comprobación térmica estricta [-5.0 °C, +25.0 °C] exigiendo <= 4.0 °C en perecederos para levantar cuarentena (Art. II).
  * 3. Alerta en tiempo real si la lectura térmica sigue fuera de rango (> 4.0 °C), bloqueando el levantamiento de cuarentena.
  * 4. Verificación de reparación correctiva y notas justificativas obligatorias.
  * 5. Invocación de POST /api/technician/preventive/orders/{id}/reinspect y emisión oficial de nuevo certificado.
- * 
+ *
  * Dogma Vanilla: Cero dependencias externas (Vue 3 ESM puro).
  * Dualismo Lingüístico: Código en inglés, interfaz y mensajes en español.
  */
 
 import { api } from '../api.js';
+import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 export const TechnicianReinspectionModal = {
   name: 'TechnicianReinspectionModal',
+  components: {
+    ModalDialog,
+    VgIcon
+  },
   props: {
     modelValue: {
       type: Boolean,
@@ -75,6 +81,19 @@ export const TechnicianReinspectionModal = {
         return false;
       }
       return true;
+    },
+    isDirty() {
+      if (this.reinspectionResult) {
+        return false;
+      }
+      return String(this.temperatureInput ?? '').trim() !== ''
+        || String(this.reinspectionNotes ?? '').trim() !== '';
+    },
+    modalSubtitle() {
+      const orderCode = this.order?.order_code || '';
+      const machineCode = this.order?.machine?.code || (this.order?.machine_id ? '#' + this.order.machine_id : '');
+      if (!orderCode && !machineCode) return '';
+      return machineCode ? `${orderCode} · Máquina ${machineCode}` : orderCode;
     }
   },
   watch: {
@@ -92,6 +111,12 @@ export const TechnicianReinspectionModal = {
     close() {
       this.$emit('update:modelValue', false);
       this.$emit('close');
+    },
+
+    handleVisibilityChange(value) {
+      if (value === false) {
+        this.close();
+      }
     },
 
     /**
@@ -148,75 +173,55 @@ export const TechnicianReinspectionModal = {
     }
   },
   template: `
-    <div
-      v-if="modelValue"
-      style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); display: flex; align-items: flex-end; justify-content: center; z-index: 1060; padding: 0;"
-      data-testid="modal-technician-reinspection"
+    <ModalDialog
+      :model-value="modelValue"
+      :mobile-sheet="true"
+      :close-on-backdrop="!isDirty"
+      :close-on-escape="!isDirty"
+      :show-close-button="!isDirty"
+      title="Reinspección Sanitaria (Levantamiento de Cuarentena)"
+      :subtitle="modalSubtitle"
+      size="md"
+      @update:model-value="handleVisibilityChange"
     >
-      <div style="background: #ffffff; width: 100%; max-width: 500px; max-height: 90vh; border-top-left-radius: 16px; border-top-right-radius: 16px; box-shadow: 0 -4px 20px rgba(0,0,0,0.2); display: flex; flex-direction: column; overflow: hidden; animation: vg-slide-up 0.25s ease;">
-        
-        <!-- Cabecera -->
-        <div style="padding: 14px 18px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
-          <div>
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 18px;">🔄</span>
-              <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #1e293b;">
-                Reinspección Sanitaria (Levantamiento de Cuarentena)
-              </h3>
-            </div>
-            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
-              {{ order?.order_code }} · Máquina <strong>{{ order?.machine?.code || ('#' + order?.machine_id) }}</strong>
-            </div>
-          </div>
-          <button
-            type="button"
-            @click="close"
-            style="min-width: 44px; min-height: 44px; background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b; display: flex; align-items: center; justify-content: center;"
-            aria-label="Cerrar modal"
-          >
-            ✕
-          </button>
-        </div>
-
+      <div data-testid="modal-technician-reinspection" style="display: flex; flex-direction: column; gap: 14px;">
         <!-- Pantalla de Éxito tras levantar cuarentena -->
-        <div v-if="reinspectionResult" style="padding: 24px 18px; overflow-y: auto; text-align: center; display: flex; flex-direction: column; gap: 14px;">
-          <div style="font-size: 48px;">✅</div>
-          <h3 style="margin: 0; font-size: 18px; color: #15803d;">
+        <div v-if="reinspectionResult" style="text-align: center; display: flex; flex-direction: column; gap: 14px;">
+          <div style="display: flex; justify-content: center; color: var(--color-success-text);">
+            <VgIcon name="check-circle" size="lg" />
+          </div>
+          <h3 style="margin: 0; font-family: var(--font-display); font-size: 18px; color: var(--color-success-text);">
             ¡Cuarentena Levantada con Éxito!
           </h3>
-          <p style="margin: 0; font-size: 13px; color: #166534;">
+          <p style="margin: 0; font-size: 13px; color: var(--color-success-text);">
             La máquina ha superado la comprobación de régimen térmico y recupera el estado sanitario <strong>OK</strong>.
             <span v-if="reinspectionResult.certificate?.certificate_code">
               Certificado emitido: <strong>{{ reinspectionResult.certificate.certificate_code }}</strong>.
             </span>
           </p>
-          <button
-            type="button"
-            class="vg-btn"
-            style="width: 100%; min-height: 48px; background: #2560ff; color: #ffffff; font-weight: 700; font-size: 15px; border-radius: 6px; border: none; cursor: pointer; margin-top: 10px;"
-            @click="close"
-          >
-            Aceptar y Continuar Ruta
-          </button>
         </div>
 
         <!-- Formulario de Reinspección -->
-        <div v-else style="padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px;">
-          <div style="background: #f8fafc; border-left: 4px solid #2560ff; padding: 10px 12px; font-size: 12px; color: #334155; border-radius: 2px;">
-            ℹ️ <strong>Condición de Desbloqueo (Art. II / Art. V.1):</strong> Debe verificarse que la temperatura está estabilizada a ≤ 4.0 °C tras la reparación del grupo de frío antes de reanudar la dispensación.
+        <div v-else style="display: flex; flex-direction: column; gap: 14px;">
+          <div style="display: flex; align-items: flex-start; gap: 8px; background: var(--color-info-bg); border-left: 4px solid var(--color-primary); padding: 10px 12px; font-size: 12px; color: var(--color-info-text); border-radius: var(--radius-interactive);">
+            <VgIcon name="info" size="sm" />
+            <span><strong>Condición de Desbloqueo (Art. II / Art. V.1):</strong> Debe verificarse que la temperatura está estabilizada a ≤ 4.0 °C tras la reparación del grupo de frío antes de reanudar la dispensación.</span>
           </div>
 
-          <div v-if="errorMessage" style="background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 10px 14px; border-radius: 6px; font-size: 13px;" data-testid="reinspect-error-msg">
-            ⚠️ {{ errorMessage }}
+          <div v-if="errorMessage" role="alert" style="display: flex; align-items: flex-start; gap: 8px; background: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 10px 14px; border-radius: var(--radius-interactive); font-size: 13px;" data-testid="reinspect-error-msg">
+            <VgIcon name="alert-triangle" size="sm" />
+            <span>{{ errorMessage }}</span>
           </div>
 
           <!-- Medición Térmica de Verificación -->
-          <div style="background: #ffffff; border: 2px solid #e2e8f0; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px;">
-            <label style="font-size: 13px; font-weight: 700; color: #1e293b;">
-              🌡️ Temperatura de Comprobación Oficial (°C) *
+          <div style="background: var(--color-surface-card); border: 2px solid var(--color-hairline); border-radius: var(--radius-card); padding: 14px; display: flex; flex-direction: column; gap: 10px;">
+            <label for="reinspect-temperature-input" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--color-ink);">
+              <VgIcon name="thermometer" size="sm" />
+              Temperatura de Comprobación Oficial (°C) *
             </label>
             <div style="display: flex; gap: 10px; align-items: center;">
               <input
+                id="reinspect-temperature-input"
                 type="number"
                 step="0.1"
                 min="-5.0"
@@ -225,52 +230,66 @@ export const TechnicianReinspectionModal = {
                 v-model="temperatureInput"
                 placeholder="Ej: 3.2"
                 class="vg-input"
-                style="flex: 1; height: 48px; font-size: 20px; font-weight: 800; text-align: center; border-radius: 6px; border: 2px solid #cbd5e1;"
-                :style="{ borderColor: (numericTemperature !== null && !isThermalCompliant) ? '#ef4444' : '#cbd5e1' }"
+                style="flex: 1; min-height: 48px; font-size: 20px; font-weight: 800; text-align: center; border-radius: var(--radius-interactive); border: 2px solid var(--color-hairline); touch-action: manipulation;"
+                :style="{ borderColor: (numericTemperature !== null && !isThermalCompliant) ? 'var(--color-error)' : 'var(--color-hairline)' }"
                 data-testid="input-reinspect-temp"
               />
-              <span style="font-size: 18px; font-weight: 700; color: #475569;">°C</span>
+              <span style="font-size: 18px; font-weight: 700; color: var(--color-slate);">°C</span>
             </div>
 
             <!-- Alerta si temperatura no es conforme -->
             <div
               v-if="numericTemperature !== null && isPerishable && numericTemperature > 4.0"
-              style="background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 8px 10px; border-radius: 4px; font-size: 12px;"
+              role="alert"
+              style="display: flex; align-items: flex-start; gap: 6px; background: var(--color-error-bg); border: 1px solid var(--color-error-border); color: var(--color-error-text); padding: 8px 10px; border-radius: var(--radius-interactive); font-size: 12px;"
               data-testid="reinspect-temp-alert"
             >
-              ⚠️ La temperatura ({{ numericTemperature }} °C) excede los 4.0 °C. No se puede levantar la cuarentena.
+              <VgIcon name="alert-triangle" size="sm" />
+              <span>La temperatura ({{ numericTemperature }} °C) excede los 4.0 °C. No se puede levantar la cuarentena.</span>
             </div>
 
             <div
               v-else-if="numericTemperature !== null && isThermalCompliant"
-              style="background: #f0fdf4; border: 1px solid #86efac; color: #166534; padding: 8px 10px; border-radius: 4px; font-size: 12px;"
+              style="display: flex; align-items: flex-start; gap: 6px; background: var(--color-success-bg); border: 1px solid var(--color-success-border); color: var(--color-success-text); padding: 8px 10px; border-radius: var(--radius-interactive); font-size: 12px;"
             >
-              ✅ Temperatura conforme (≤ 4.0 °C). Régimen frigorífico apto para reanudar servicio.
+              <VgIcon name="check-circle" size="sm" />
+              <span>Temperatura conforme (≤ 4.0 °C). Régimen frigorífico apto para reanudar servicio.</span>
             </div>
           </div>
 
           <!-- Justificación documental -->
           <div style="display: flex; flex-direction: column; gap: 6px;">
-            <label style="font-size: 13px; font-weight: 600; color: #334155;">
+            <label for="reinspect-notes-input" style="font-size: 13px; font-weight: 600; color: var(--color-slate);">
               Comprobación Técnica Realizada *
             </label>
             <textarea
+              id="reinspect-notes-input"
               v-model="reinspectionNotes"
               rows="3"
               class="vg-input"
-              style="padding: 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px;"
+              style="min-height: 44px; padding: 10px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline); font-size: 16px; touch-action: manipulation;"
               placeholder="Describa la prueba de estabilidad térmica efectuada tras resolver el correctivo..."
               data-testid="input-reinspect-notes"
             ></textarea>
           </div>
         </div>
+      </div>
 
-        <!-- Botones de Acción Móviles -->
-        <div v-if="!reinspectionResult" style="padding: 12px 18px; border-top: 1px solid #e2e8f0; background: #f8fafc; display: flex; gap: 10px;">
+      <template #footer>
+        <button
+          v-if="reinspectionResult"
+          type="button"
+          class="vg-btn vg-btn-primary vg-btn-lg"
+          style="width: 100%; min-height: 48px; font-weight: 700; font-size: 15px;"
+          @click="close"
+        >
+          Aceptar y Continuar Ruta
+        </button>
+        <template v-else>
           <button
             type="button"
-            class="vg-btn"
-            style="min-height: 48px; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 0 16px; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer;"
+            class="vg-btn vg-btn-secondary"
+            style="min-height: 48px; padding: 0 16px; font-weight: 600; font-size: 14px;"
             @click="close"
           >
             Cancelar
@@ -278,19 +297,21 @@ export const TechnicianReinspectionModal = {
 
           <button
             type="button"
-            class="vg-btn"
-            style="flex: 1; min-height: 48px; background: #16a34a; color: #ffffff; border: none; border-radius: 6px; font-weight: 700; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;"
+            class="vg-btn vg-btn-primary"
+            style="flex: 1; min-height: 48px; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 6px;"
             :disabled="isSubmitting || !canSubmit || !isThermalCompliant"
             :style="{ opacity: (canSubmit && isThermalCompliant) ? 1 : 0.6, cursor: (canSubmit && isThermalCompliant) ? 'pointer' : 'not-allowed' }"
             @click="submitReinspection"
             data-testid="btn-submit-reinspection"
           >
-            <span v-if="isSubmitting">⏳ Validando reinspección...</span>
-            <span v-else>🏁 Levantar Cuarentena y Certificar</span>
+            <VgIcon v-if="isSubmitting" name="clock" size="sm" />
+            <VgIcon v-else name="shield-check" size="sm" />
+            <span v-if="isSubmitting">Validando reinspección...</span>
+            <span v-else>Levantar Cuarentena y Certificar</span>
           </button>
-        </div>
-      </div>
-    </div>
+        </template>
+      </template>
+    </ModalDialog>
   `
 };
 export default TechnicianReinspectionModal;

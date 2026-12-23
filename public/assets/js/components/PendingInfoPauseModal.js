@@ -13,32 +13,42 @@
  */
 
 import { api, ApiError } from '../api.js';
+import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 export const PAUSE_REASON_CATEGORIES = Object.freeze([
   {
     value: 'BUILDING_CLOSED_NO_ACCESS',
     label: 'Edificio cerrado / Sin acceso a instalaciones',
-    icon: '🏢'
+    icon: '',
+    vgIcon: 'building'
   },
   {
     value: 'MACHINE_LOCATION_NOT_FOUND',
     label: 'Máquina no localizada en la planta indicada',
-    icon: '📍'
+    icon: '',
+    vgIcon: 'map-pin'
   },
   {
     value: 'EXTERNAL_POWER_CUT',
     label: 'Corte eléctrico o de suministro ajeno a la máquina',
-    icon: '⚡'
+    icon: '',
+    vgIcon: 'zap'
   },
   {
     value: 'PENDING_SITE_AUTHORIZATION',
     label: 'Pendiente de autorización o contacto de sede',
-    icon: '🔑'
+    icon: '',
+    vgIcon: 'key'
   }
 ]);
 
 export const PendingInfoPauseModal = {
   name: 'PendingInfoPauseModal',
+  components: {
+    ModalDialog,
+    VgIcon
+  },
   props: {
     isOpen: {
       type: Boolean,
@@ -95,9 +105,6 @@ export const PendingInfoPauseModal = {
       handler(val) {
         if (val) {
           this.resetForm();
-          this.attachListeners();
-        } else {
-          this.detachListeners();
         }
       }
     }
@@ -155,6 +162,11 @@ export const PendingInfoPauseModal = {
         this.requestClose();
       }
     },
+    handleVisibilityChange(value) {
+      if (value === false) {
+        this.requestClose();
+      }
+    },
     async submitPause() {
       if (!this.canSubmit) return;
 
@@ -189,155 +201,132 @@ export const PendingInfoPauseModal = {
     }
   },
   template: `
-    <div
-      v-if="isOpen"
-      class="vg-modal-backdrop pending-info-pause-backdrop"
-      style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: flex; align-items: center; justify-content: center; z-index: 1050; padding: 16px; backdrop-filter: blur(2px);"
-      @click="handleBackdropClick"
-      role="presentation"
+    <ModalDialog
+      :model-value="isOpen"
+      :mobile-sheet="true"
+      :close-on-backdrop="!isDirty"
+      :close-on-escape="!isDirty"
+      :show-close-button="!isDirty"
+      title="Pausar por Falta de Acceso / Sede"
+      :subtitle="'Avería ' + ticketCode + ' · Máquina ' + machineCode + ' (Congela SLA)'"
+      size="md"
+      @update:model-value="handleVisibilityChange"
     >
       <div
-        class="vg-modal-dialog pending-info-pause-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pause-modal-title"
-        style="background: var(--color-surface-card); border-radius: var(--radius-card); width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-modal); border: 1px solid var(--color-hairline); display: flex; flex-direction: column;"
-        @click.stop
+        data-testid="pending-info-pause-modal"
+        style="display: flex; flex-direction: column; gap: 16px; width: 100%; box-sizing: border-box;"
       >
-        <!-- Cabecera Informativa Ámbar -->
-        <div style="background: var(--color-warning-bg); border-bottom: 1px solid var(--color-warning); padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border-top-left-radius: var(--radius-card); border-top-right-radius: var(--radius-card);">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 20px;">⏸️</span>
-            <div>
-              <h3 id="pause-modal-title" style="margin: 0; font-size: 16px; font-weight: 700; color: var(--color-warning-text); font-family: var(--font-display, 'DM Sans', sans-serif);">
-                Pausar por Falta de Acceso / Sede
-              </h3>
-              <p style="margin: 2px 0 0 0; font-size: 12px; color: var(--color-warning-text); font-family: var(--font-body, 'Inter', sans-serif);">
-                Avería {{ ticketCode }} · Máquina {{ machineCode }} (Congela SLA)
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            class="vg-modal-close-btn"
-            style="background: transparent; border: none; font-size: 20px; color: var(--color-warning-text); cursor: pointer; min-height: 44px; min-width: 44px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-interactive);"
-            aria-label="Cerrar modal"
-            @click="requestClose"
-          >
-            ×
-          </button>
+        <!-- Error alert -->
+        <div
+          v-if="errorMessage"
+          style="background: var(--color-error-bg); border: 1px solid var(--color-error); color: var(--color-error-text); padding: 10px 14px; border-radius: var(--radius-interactive); font-size: 13px; display: flex; align-items: flex-start; gap: 8px;"
+          role="alert"
+        >
+          <VgIcon name="alert-triangle" size="sm" />
+          <span>{{ errorMessage }}</span>
         </div>
 
-        <!-- Cuerpo del Formulario -->
-        <div style="padding: 20px; display: flex; flex-direction: column; gap: 16px;">
-          <!-- Error alert -->
-          <div
-            v-if="errorMessage"
-            style="background: var(--color-error-bg); border: 1px solid var(--color-error); color: var(--color-error-text); padding: 10px 14px; border-radius: var(--radius-interactive); font-size: 13px;"
-            role="alert"
-          >
-            ⚠️ {{ errorMessage }}
+        <!-- Selector de 4 causas tipificadas -->
+        <div>
+          <label style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 8px;">
+            Causa de bloqueo justificada <span style="color: var(--color-error);">*</span>
+          </label>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <button
+              v-for="category in reasonCategories"
+              :key="category.value"
+              type="button"
+              :class="['vg-cause-btn', { 'selected': selectedCategory === category.value }]"
+              :style="{
+                minHeight: '44px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '10px 14px',
+                borderRadius: 'var(--radius-interactive)',
+                border: selectedCategory === category.value ? '2px solid var(--color-primary)' : '1px solid var(--color-hairline)',
+                background: selectedCategory === category.value ? 'var(--color-primary-subtle)' : 'var(--color-surface-card)',
+                color: selectedCategory === category.value ? 'var(--color-primary-dark)' : 'var(--color-slate)',
+                cursor: 'pointer',
+                fontSize: '13px',
+                textAlign: 'left',
+                fontWeight: selectedCategory === category.value ? '600' : '400',
+                boxSizing: 'border-box'
+              }"
+              @click="selectCategory(category.value)"
+            >
+              <VgIcon :name="category.vgIcon" size="sm" />
+              <span>{{ category.label }}</span>
+            </button>
           </div>
+        </div>
 
-          <!-- Selector de 4 causas tipificadas -->
-          <div>
-            <label style="display: block; font-size: 13px; font-weight: 600; color: var(--color-slate); margin-bottom: 8px;">
-              Causa de bloqueo justificada <span style="color: var(--color-error);">*</span>
+        <!-- Textarea de justificación obligatoria >= 20 chars -->
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+            <label for="pause-reason-text" style="font-size: 13px; font-weight: 600; color: var(--color-slate);">
+              Detalle explicativo (Mínimo 20 caracteres) <span style="color: var(--color-error);">*</span>
             </label>
-            <div style="display: flex; flex-direction: column; gap: 8px;">
-              <button
-                v-for="cat in reasonCategories"
-                :key="cat.value"
-                type="button"
-                :class="['vg-cause-btn', { 'selected': selectedCategory === cat.value }]"
-                :style="{
-                  minHeight: '44px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '10px 14px',
-                  borderRadius: 'var(--radius-interactive)',
-                  border: selectedCategory === cat.value ? '2px solid var(--color-primary)' : '1px solid var(--color-hairline)',
-                  background: selectedCategory === cat.value ? 'var(--color-primary-subtle)' : 'var(--color-surface-card)',
-                  color: selectedCategory === cat.value ? 'var(--color-primary-dark)' : 'var(--color-slate)',
-                  cursor: 'pointer',
-                  fontSize: '13px',
-                  textAlign: 'left',
-                  fontWeight: selectedCategory === cat.value ? '600' : '400',
-                  boxSizing: 'border-box'
-                }"
-                @click="selectCategory(cat.value)"
-              >
-                <span style="font-size: 16px;">{{ cat.icon }}</span>
-                <span>{{ cat.label }}</span>
-              </button>
-            </div>
+            <!-- Contador dinámico de caracteres -->
+            <span
+              :style="{
+                fontSize: '12px',
+                fontWeight: '600',
+                color: isValidLength ? 'var(--color-success-text)' : 'var(--color-error-text)'
+              }"
+            >
+              <template v-if="!isValidLength">
+                Faltan {{ remainingChars }} caracteres
+              </template>
+              <template v-else>
+                <span style="display: inline-flex; align-items: center; gap: 4px;">
+                  <VgIcon name="check" size="sm" /> {{ trimmedReasonLength }} caracteres
+                </span>
+              </template>
+            </span>
           </div>
 
-          <!-- Textarea de justificación obligatoria >= 20 chars -->
-          <div>
-            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
-              <label for="pause-reason-text" style="font-size: 13px; font-weight: 600; color: var(--color-slate);">
-                Detalle explicativo (Mínimo 20 caracteres) <span style="color: var(--color-error);">*</span>
-              </label>
-              <!-- Contador dinámico de caracteres -->
-              <span
-                :style="{
-                  fontSize: '12px',
-                  fontWeight: '600',
-                  color: isValidLength ? 'var(--color-success-text)' : 'var(--color-error-text)'
-                }"
-              >
-                <template v-if="!isValidLength">
-                  Faltan {{ remainingChars }} caracteres
-                </template>
-                <template v-else>
-                  ✓ {{ trimmedReasonLength }} caracteres
-                </template>
-              </span>
-            </div>
-
-            <textarea
-              id="pause-reason-text"
-              v-model="reasonText"
-              rows="4"
-              maxlength="500"
-              placeholder="Describa el motivo exacto del impedimento (ej. Edificio cerrado por festivo local, conserje sin llave, corte de suministro ajeno...)"
-              style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline); font-size: 13px; font-family: var(--font-body, 'Inter', sans-serif); color: var(--color-slate); resize: vertical; outline: none;"
-              :style="{ borderColor: isDirty && !isValidLength ? 'var(--color-warning)' : (isValidLength ? 'var(--color-success)' : 'var(--color-hairline)') }"
-            ></textarea>
-          </div>
-        </div>
-
-        <!-- Pie de acciones (Botones táctiles >= 44px) -->
-        <div style="padding: 14px 20px; background: var(--color-canvas); border-top: 1px solid var(--color-hairline); display: flex; justify-content: flex-end; gap: 10px; border-bottom-left-radius: var(--radius-card); border-bottom-right-radius: var(--radius-card);">
-          <button
-            type="button"
-            class="vg-btn vg-btn-secondary"
-            style="min-height: 44px; min-width: 90px; padding: 0 16px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline); background: var(--color-surface-card); color: var(--color-slate); font-size: 13px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
-            @click="requestClose"
-            :disabled="isSubmitting"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            class="vg-btn vg-btn-primary"
-            style="min-height: 44px; min-width: 140px; padding: 0 18px; border-radius: var(--radius-interactive); border: none; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;"
-            :style="{
-              background: canSubmit ? 'var(--color-primary)' : 'var(--color-hairline-soft)',
-              color: 'var(--color-surface-card)',
-              cursor: canSubmit ? 'pointer' : 'not-allowed'
-            }"
-            :disabled="!canSubmit"
-            @click="submitPause"
-          >
-            <span v-if="isSubmitting">Pausando...</span>
-            <span v-else>Confirmar Pausa</span>
-          </button>
+          <textarea
+            id="pause-reason-text"
+            v-model="reasonText"
+            rows="4"
+            maxlength="500"
+            placeholder="Describa el motivo exacto del impedimento (ej. Edificio cerrado por festivo local, conserje sin llave, corte de suministro ajeno...)"
+            style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline); font-size: 13px; font-family: var(--font-body, 'Inter', sans-serif); color: var(--color-slate); resize: vertical; outline: none;"
+            :style="{ borderColor: isDirty && !isValidLength ? 'var(--color-warning)' : (isValidLength ? 'var(--color-success)' : 'var(--color-hairline)') }"
+          ></textarea>
         </div>
       </div>
-    </div>
+
+      <!-- Pie de acciones (Botones táctiles >= 44px) -->
+      <template #footer>
+        <button
+          type="button"
+          class="vg-btn vg-btn-secondary"
+          style="min-height: 44px; min-width: 90px; padding: 0 16px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline); background: var(--color-surface-card); color: var(--color-slate); font-size: 13px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;"
+          @click="requestClose"
+          :disabled="isSubmitting"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="vg-btn vg-btn-primary"
+          style="min-height: 44px; min-width: 140px; padding: 0 18px; border-radius: var(--radius-interactive); border: none; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;"
+          :style="{
+            background: canSubmit ? 'var(--color-primary)' : 'var(--color-hairline-soft)',
+            color: 'var(--color-surface-card)',
+            cursor: canSubmit ? 'pointer' : 'not-allowed'
+          }"
+          :disabled="!canSubmit"
+          @click="submitPause"
+        >
+          <VgIcon name="pause-circle" size="sm" />
+          <span v-if="isSubmitting">Pausando...</span>
+          <span v-else>Confirmar Pausa</span>
+        </button>
+      </template>
+    </ModalDialog>
   `
 };
 

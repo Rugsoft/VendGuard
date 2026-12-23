@@ -10,7 +10,7 @@
  * 4. Modal de alta y edición con selector dinámico de modelos de máquina compatibles.
  * 5. Visualización del coste de referencia oficial y desglose por componentes.
  * 6. Cumplimiento de directrices visuales Docker (docs/design.md):
- *    - Azul eléctrico (#2560ff) como color primario interactivo.
+ *    - Azul eléctrico (var(--color-primary)) como color primario interactivo.
  *    - Radio conservador de 4px en botones, inputs y distintivos (badges).
  *    - Radio de 8px en tarjetas, contenedores de tabla y modales.
  * 
@@ -19,9 +19,11 @@
  */
 
 import { api } from '../api.js';
+import { VgIcon } from './VgIcon.js';
 
 export const CoordinatorSparePartsTab = {
   name: 'CoordinatorSparePartsTab',
+  components: { VgIcon },
   emits: ['part-saved', 'status-toggled', 'open-analytics'],
   data() {
     return {
@@ -370,19 +372,19 @@ export const CoordinatorSparePartsTab = {
     getCategoryBadgeStyle(category) {
       switch (category) {
         case 'HYDRAULIC':
-          return 'background-color: #e5f2fc; color: #003db5; border: 1px solid #c8cfda;';
+          return 'background-color: var(--color-info-bg); color: var(--color-info-text); border: 1px solid var(--color-hairline);';
         case 'THERMAL':
-          return 'background-color: #fef3c7; color: #92400e; border: 1px solid #fcd34d;';
+          return 'background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border);';
         case 'ELECTRONIC':
-          return 'background-color: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe;';
+          return 'background-color: var(--color-pastel-lavender-bg); color: var(--color-pastel-lavender-text); border: 1px solid var(--color-pastel-lavender-border);';
         case 'MECHANICAL':
-          return 'background-color: #f3f4f6; color: #1f2937; border: 1px solid #d1d5db;';
+          return 'background-color: var(--color-neutral-bg); color: var(--color-ink); border: 1px solid var(--color-neutral-border);';
         case 'PAYMENT_SYSTEM':
-          return 'background-color: #d1fae5; color: #065f46; border: 1px solid #a7f3d0;';
+          return 'background-color: var(--color-success-bg); color: var(--color-success-text); border: 1px solid var(--color-success-border);';
         case 'CONSUMABLE':
-          return 'background-color: #fce7f3; color: #831843; border: 1px solid #fbcfe8;';
+          return 'background-color: var(--color-pastel-lavender-bg); color: var(--color-pastel-lavender-text); border: 1px solid var(--color-pastel-lavender-border);';
         default:
-          return 'background-color: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb;';
+          return 'background-color: var(--color-neutral-bg); color: var(--color-ink-secondary); border: 1px solid var(--color-hairline-soft);';
       }
     }
   },
@@ -391,9 +393,10 @@ export const CoordinatorSparePartsTab = {
       <!-- Notificaciones de éxito y error -->
       <div
         v-if="errorMessage"
-        style="background-color: #fddfdf; border: 1px solid #ff5757; color: #991b1b; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; display: flex; align-items: center; justify-content: space-between;"
+        class="vg-inline-note"
+        style="background-color: var(--color-error-bg); border: 1px solid var(--color-error); color: var(--color-error-text); padding: 12px 16px; border-radius: var(--radius-card); margin-bottom: 16px; font-size: 14px; display: flex; align-items: center; justify-content: space-between;"
       >
-        <span>⚠️ {{ errorMessage }}</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
         <button
           type="button"
           class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-danger"
@@ -404,9 +407,10 @@ export const CoordinatorSparePartsTab = {
 
       <div
         v-if="successMessage"
-        style="background-color: #ecfdf5; border: 1px solid #38bd7d; color: #065f46; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; display: flex; align-items: center; justify-content: space-between;"
+        class="vg-inline-note"
+        style="background-color: var(--color-success-bg); border: 1px solid var(--color-success-text); color: var(--color-success-text); padding: 12px 16px; border-radius: var(--radius-card); margin-bottom: 16px; font-size: 14px; display: flex; align-items: center; justify-content: space-between;"
       >
-        <span>✅ {{ successMessage }}</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</span>
         <button
           type="button"
           class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-success"
@@ -416,38 +420,38 @@ export const CoordinatorSparePartsTab = {
       </div>
 
       <!-- Tarjetas métricas KPI de catálogo (Docs/design.md) -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px;">
-        <div style="background-color: #ffffff; border: 1px solid #c8cfda; border-radius: 8px; padding: 16px 20px;">
-          <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: #6c7e9d; margin-bottom: 4px;">Total Catalogados</div>
-          <div style="font-size: 26px; font-weight: 700; color: #2c333f;" data-testid="kpi-total-parts">{{ metrics.total }}</div>
-          <div style="font-size: 12px; color: #6c7e9d; margin-top: 4px;">Referencias técnicas maestras</div>
+      <div class="vg-spare-parts-kpis" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px;">
+        <div style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px;">
+          <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--color-ink-muted); margin-bottom: 4px;">Total Catalogados</div>
+          <div style="font-size: 26px; font-weight: 700; color: var(--color-ink);" data-testid="kpi-total-parts">{{ metrics.total }}</div>
+          <div class="vg-spare-parts-kpi-hint" style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">Referencias técnicas maestras</div>
         </div>
 
-        <div style="background-color: #ffffff; border: 1px solid #c8cfda; border-radius: 8px; padding: 16px 20px;">
-          <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: #38bd7d; margin-bottom: 4px;">Activos para Campo</div>
-          <div style="font-size: 26px; font-weight: 700; color: #38bd7d;" data-testid="kpi-active-parts">{{ metrics.active }}</div>
-          <div style="font-size: 12px; color: #6c7e9d; margin-top: 4px;">Disponibles para técnicos</div>
+        <div style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px;">
+          <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--color-success-text); margin-bottom: 4px;">Activos para Campo</div>
+          <div style="font-size: 26px; font-weight: 700; color: var(--color-success-text);" data-testid="kpi-active-parts">{{ metrics.active }}</div>
+          <div class="vg-spare-parts-kpi-hint" style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">Disponibles para técnicos</div>
         </div>
 
-        <div style="background-color: #ffffff; border: 1px solid #c8cfda; border-radius: 8px; padding: 16px 20px;">
-          <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: #ff5757; margin-bottom: 4px;">Bajas Lógicas</div>
-          <div style="font-size: 26px; font-weight: 700; color: #ff5757;" data-testid="kpi-inactive-parts">{{ metrics.inactive }}</div>
-          <div style="font-size: 12px; color: #6c7e9d; margin-top: 4px;">Desactivados temporalmente</div>
+        <div style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px;">
+          <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--color-error); margin-bottom: 4px;">Bajas Lógicas</div>
+          <div style="font-size: 26px; font-weight: 700; color: var(--color-error);" data-testid="kpi-inactive-parts">{{ metrics.inactive }}</div>
+          <div class="vg-spare-parts-kpi-hint" style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">Desactivados temporalmente</div>
         </div>
 
-        <div style="background-color: #ffffff; border: 1px solid #c8cfda; border-radius: 8px; padding: 16px 20px;">
-          <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: #2560ff; margin-bottom: 4px;">Coste Medio Ref.</div>
-          <div style="font-size: 26px; font-weight: 700; color: #2560ff;" data-testid="kpi-average-cost">{{ formatPrice(metrics.averageCost) }}</div>
-          <div style="font-size: 12px; color: #6c7e9d; margin-top: 4px;">Valor medio por repuesto</div>
+        <div style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px;">
+          <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--color-primary); margin-bottom: 4px;">Coste Medio Ref.</div>
+          <div style="font-size: 26px; font-weight: 700; color: var(--color-primary);" data-testid="kpi-average-cost">{{ formatPrice(metrics.averageCost) }}</div>
+          <div class="vg-spare-parts-kpi-hint" style="font-size: 12px; color: var(--color-ink-muted); margin-top: 4px;">Valor medio por repuesto</div>
         </div>
       </div>
 
       <!-- Barra de herramientas: Acciones y Filtros -->
-      <div style="background-color: #ffffff; border: 1px solid #c8cfda; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px;">
+      <div class="vg-spare-parts-toolbar" style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 16px 20px; margin-bottom: 20px;">
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px;">
           <div>
-            <h2 style="margin: 0; font-size: 18px; font-weight: 600; color: #2c333f;">Catálogo Maestro de Repuestos</h2>
-            <p style="margin: 2px 0 0 0; font-size: 13px; color: #6c7e9d;">Control de referencias técnicas oficiales, compatibilidad por modelo y costes congelables.</p>
+            <h2 style="margin: 0; font-size: 18px; font-weight: 600; color: var(--color-ink);">Catálogo Maestro de Repuestos</h2>
+            <p class="vg-spare-parts-subtitle" style="margin: 2px 0 0 0; font-size: 13px; color: var(--color-ink-muted);">Control de referencias técnicas oficiales, compatibilidad por modelo y costes congelables.</p>
           </div>
 
           <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -458,7 +462,7 @@ export const CoordinatorSparePartsTab = {
               data-testid="btn-open-analytics"
               title="Ir al panel analítico de consumos y averías crónicas"
             >
-              📊 Analítica de Consumos
+              <VgIcon name="bar-chart" size="sm" /> Analítica de Consumos
             </button>
 
             <button
@@ -467,21 +471,22 @@ export const CoordinatorSparePartsTab = {
               @click="openCreateModal"
               data-testid="btn-open-create-part"
             >
-              ➕ Alta de Repuesto
+              <VgIcon name="plus" size="sm" /> Alta de Repuesto
             </button>
           </div>
         </div>
 
         <!-- Controles de filtrado reactivo -->
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid #c8cfda;">
+        <div class="vg-spare-parts-filters" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--color-hairline);">
           <!-- Buscador en tiempo real -->
           <div style="flex: 1 1 240px; min-width: 220px;">
             <input
               v-model="searchQuery"
               type="text"
               class="vg-input"
-              placeholder="Buscar por código (ej: VALV-SOL-01), denominación o fabricante..."
-              style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid #c8cfda; border-radius: 4px; box-sizing: border-box;"
+              placeholder="Buscar código, nombre o fabricante..."
+              aria-label="Buscar repuesto por código, denominación o fabricante"
+              style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border-radius: var(--radius-interactive); box-sizing: border-box;"
               data-testid="spare-parts-search-input"
             />
           </div>
@@ -490,9 +495,10 @@ export const CoordinatorSparePartsTab = {
           <div style="flex: 0 1 190px;">
             <select
               v-model="categoryFilter"
-              class="vg-input"
-              style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid #c8cfda; border-radius: 4px; background-color: #ffffff; box-sizing: border-box;"
+              class="vg-select"
+              style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border-radius: var(--radius-interactive); background-color: var(--color-surface-card); box-sizing: border-box;"
               data-testid="spare-parts-category-filter"
+              aria-label="Filtrar repuestos por categoría"
             >
               <option value="ALL">Todas las Categorías</option>
               <option v-for="cat in categoryOptions" :key="cat.value" :value="cat.value">
@@ -505,9 +511,10 @@ export const CoordinatorSparePartsTab = {
           <div style="flex: 0 1 190px;">
             <select
               v-model="modelFilter"
-              class="vg-input"
-              style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid #c8cfda; border-radius: 4px; background-color: #ffffff; box-sizing: border-box;"
+              class="vg-select"
+              style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border-radius: var(--radius-interactive); background-color: var(--color-surface-card); box-sizing: border-box;"
               data-testid="spare-parts-model-filter"
+              aria-label="Filtrar repuestos por modelo compatible"
             >
               <option value="ALL">Todos los Modelos</option>
               <option v-for="m in models" :key="m" :value="m">
@@ -551,21 +558,21 @@ export const CoordinatorSparePartsTab = {
       </div>
 
       <!-- Tabla de Repuestos -->
-      <div style="background-color: #ffffff; border: 1px solid #c8cfda; border-radius: 8px; overflow: hidden;">
-        <div v-if="isLoading" style="padding: 40px; text-align: center; color: #6c7e9d; font-size: 14px;">
-          ⏳ Cargando catálogo maestro de repuestos...
+      <div style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); overflow: hidden;">
+        <div v-if="isLoading" style="padding: 40px; text-align: center; color: var(--color-ink-muted); font-size: 14px;">
+          <VgIcon name="clock" size="sm" /> Cargando catálogo maestro de repuestos...
         </div>
 
-        <div v-else-if="filteredParts.length === 0" style="padding: 48px 24px; text-align: center;" data-testid="empty-catalog-message">
-          <div style="font-size: 32px; margin-bottom: 8px;">📦</div>
-          <div style="font-size: 16px; font-weight: 600; color: #2c333f; margin-bottom: 4px;">No se encontraron repuestos</div>
-          <div style="font-size: 13px; color: #6c7e9d;">No hay piezas que coincidan con los filtros aplicados o el término de búsqueda.</div>
+        <div v-else-if="filteredParts.length === 0" class="vg-empty-state" style="padding: 48px 24px; text-align: center;" data-testid="empty-catalog-message">
+          <div style="margin-bottom: 8px; color: var(--color-ink-muted);"><VgIcon name="package" size="lg" /></div>
+          <div style="font-size: 16px; font-weight: 600; color: var(--color-ink); margin-bottom: 4px;">No se encontraron repuestos</div>
+          <div style="font-size: 13px; color: var(--color-ink-muted);">No hay piezas que coincidan con los filtros aplicados o el término de búsqueda.</div>
         </div>
 
-        <div v-else style="overflow-x: auto;">
-          <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+        <div v-else class="vg-table-wrap">
+          <table class="vg-table vg-spare-parts-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
             <thead>
-              <tr style="background-color: #f9fafb; border-bottom: 1px solid #c8cfda; color: #6c7e9d; font-weight: 600; font-size: 12px; text-transform: uppercase;">
+              <tr style="background-color: var(--color-canvas); border-bottom: 1px solid var(--color-hairline); color: var(--color-ink-muted); font-weight: 600; font-size: 12px; text-transform: uppercase;">
                 <th style="padding: 12px 16px;">Código</th>
                 <th style="padding: 12px 16px;">Denominación y Fabricante</th>
                 <th style="padding: 12px 16px;">Categoría</th>
@@ -580,23 +587,23 @@ export const CoordinatorSparePartsTab = {
                 v-for="part in filteredParts"
                 :key="part.id"
                 :data-testid="'part-row-' + part.id"
-                style="border-bottom: 1px solid #c8cfda; transition: background-color 0.15s ease;"
-                :style="{ backgroundColor: !part.is_active ? '#f9fafb' : '#ffffff', opacity: !part.is_active ? 0.75 : 1 }"
+                style="border-bottom: 1px solid var(--color-hairline); transition: background-color 0.15s ease;"
+                :style="{ backgroundColor: !part.is_active ? 'var(--color-canvas)' : 'var(--color-surface-card)', opacity: !part.is_active ? 0.75 : 1 }"
               >
                 <!-- Código de pieza -->
                 <td style="padding: 12px 16px; white-space: nowrap;">
-                  <span style="display: inline-block; font-family: monospace; font-weight: 700; color: #2560ff; background-color: #e5f2fc; padding: 2px 6px; border-radius: 4px; border: 1px solid #c8cfda;">
+                  <span style="display: inline-block; font-family: monospace; font-weight: 700; color: var(--color-primary); background-color: var(--color-info-bg); padding: 2px 6px; border-radius: var(--radius-interactive); border: 1px solid var(--color-hairline);">
                     {{ part.part_code }}
                   </span>
                 </td>
 
                 <!-- Denominación y Fabricante -->
                 <td style="padding: 12px 16px;">
-                  <div style="font-weight: 600; color: #2c333f;">{{ part.name }}</div>
-                  <div style="font-size: 12px; color: #6c7e9d; margin-top: 2px;">
-                    🏭 {{ part.manufacturer || 'Fabricante genérico' }}
-                    <span v-if="part.notes" style="margin-left: 8px; font-style: italic;" :title="part.notes">
-                      📝 {{ part.notes.length > 35 ? part.notes.substring(0, 35) + '...' : part.notes }}
+                  <div style="font-weight: 600; color: var(--color-ink);">{{ part.name }}</div>
+                  <div style="font-size: 12px; color: var(--color-ink-muted); margin-top: 2px;">
+                    <VgIcon name="building" size="sm" /> {{ part.manufacturer || 'Fabricante genérico' }}
+                    <span v-if="part.notes" class="vg-spare-parts-notes" :title="part.notes">
+                      <VgIcon name="file-text" size="sm" /> {{ part.notes }}
                     </span>
                   </div>
                 </td>
@@ -605,7 +612,7 @@ export const CoordinatorSparePartsTab = {
                 <td style="padding: 12px 16px; white-space: nowrap;">
                   <span
                     :style="getCategoryBadgeStyle(part.category)"
-                    style="display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;"
+                    style="display: inline-block; padding: 3px 8px; border-radius: var(--radius-interactive); font-size: 11px; font-weight: 600;"
                   >
                     {{ getCategoryLabel(part.category) }}
                   </span>
@@ -613,7 +620,7 @@ export const CoordinatorSparePartsTab = {
 
                 <!-- Coste de referencia -->
                 <td style="padding: 12px 16px; white-space: nowrap;">
-                  <span style="font-weight: 700; color: #2c333f; font-size: 14px;">
+                  <span style="font-weight: 700; color: var(--color-ink); font-size: 14px;">
                     {{ formatPrice(part.reference_cost) }}
                   </span>
                 </td>
@@ -624,12 +631,12 @@ export const CoordinatorSparePartsTab = {
                     <span
                       v-for="model in (part.compatible_models || [])"
                       :key="model"
-                      style="display: inline-block; background-color: #f3f4f6; color: #2c333f; border: 1px solid #d1d5db; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 500;"
+                      style="display: inline-block; background-color: var(--color-neutral-bg); color: var(--color-ink); border: 1px solid var(--color-neutral-border); padding: 1px 6px; border-radius: var(--radius-interactive); font-size: 11px; font-weight: 500;"
                     >
                       {{ model }}
                     </span>
-                    <span v-if="!part.compatible_models || part.compatible_models.length === 0" style="color: #ff5757; font-size: 11px; font-weight: 600;">
-                      ⚠️ Sin modelos asignados
+                    <span v-if="!part.compatible_models || part.compatible_models.length === 0" style="color: var(--color-error); font-size: 11px; font-weight: 600;">
+                      <VgIcon name="alert-triangle" size="sm" /> Sin modelos asignados
                     </span>
                   </div>
                 </td>
@@ -638,13 +645,13 @@ export const CoordinatorSparePartsTab = {
                 <td style="padding: 12px 16px; text-align: center; white-space: nowrap;">
                   <span
                     v-if="part.is_active"
-                    style="display: inline-block; background-color: #ecfdf5; color: #065f46; border: 1px solid #38bd7d; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;"
+                    style="display: inline-block; background-color: var(--color-success-bg); color: var(--color-success-text); border: 1px solid var(--color-success-text); padding: 3px 8px; border-radius: var(--radius-interactive); font-size: 11px; font-weight: 700;"
                   >
                     ACTIVO
                   </span>
                   <span
                     v-else
-                    style="display: inline-block; background-color: #f3f4f6; color: #6c7e9d; border: 1px solid #c8cfda; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;"
+                    style="display: inline-block; background-color: var(--color-neutral-bg); color: var(--color-ink-muted); border: 1px solid var(--color-hairline); padding: 3px 8px; border-radius: var(--radius-interactive); font-size: 11px; font-weight: 700;"
                   >
                     INACTIVO
                   </span>
@@ -661,7 +668,7 @@ export const CoordinatorSparePartsTab = {
                       :data-testid="'btn-edit-part-' + part.id"
                       title="Editar especificaciones y compatibilidad"
                     >
-                      ✏️ Editar
+                      <VgIcon name="pencil" size="sm" /> Editar
                     </button>
 
                     <button
@@ -672,7 +679,8 @@ export const CoordinatorSparePartsTab = {
                       :data-testid="'btn-toggle-status-' + part.id"
                       :title="part.is_active ? 'Desactivar repuesto (baja lógica)' : 'Reactivar repuesto en el catálogo'"
                     >
-                      {{ part.is_active ? '🚫 Desactivar' : '✅ Reactivar' }}
+                      <VgIcon :name="part.is_active ? 'ban' : 'check-circle'" size="sm" />
+                      {{ part.is_active ? 'Desactivar' : 'Reactivar' }}
                     </button>
                   </div>
                 </td>
@@ -689,12 +697,13 @@ export const CoordinatorSparePartsTab = {
         data-testid="spare-part-modal"
       >
         <div
-          style="background-color: #ffffff; border-radius: 8px; width: 100%; max-width: 650px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); overflow: hidden;"
+          style="background-color: var(--color-surface-card); border-radius: var(--radius-card); width: 100%; max-width: 650px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); overflow: hidden;"
         >
           <!-- Encabezado del Modal -->
-          <div style="padding: 16px 20px; border-bottom: 1px solid #c8cfda; display: flex; align-items: center; justify-content: space-between; background-color: #f9fafb;">
-            <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #2c333f;">
-              {{ isEditing ? '✏️ Editar Repuesto: ' + formData.part_code : '➕ Alta de Nuevo Repuesto en Catálogo' }}
+          <div style="padding: 16px 20px; border-bottom: 1px solid var(--color-hairline); display: flex; align-items: center; justify-content: space-between; background-color: var(--color-canvas);">
+            <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--color-ink);">
+              <VgIcon :name="isEditing ? 'pencil' : 'plus'" size="sm" />
+              {{ isEditing ? 'Editar Repuesto: ' + formData.part_code : 'Alta de Nuevo Repuesto en Catálogo' }}
             </h3>
             <button
               type="button"
@@ -710,39 +719,39 @@ export const CoordinatorSparePartsTab = {
             <!-- Error dentro del modal -->
             <div
               v-if="modalError"
-              style="background-color: #fddfdf; border: 1px solid #ff5757; color: #991b1b; padding: 10px 14px; border-radius: 4px; margin-bottom: 16px; font-size: 13px;"
+              style="background-color: var(--color-error-bg); border: 1px solid var(--color-error); color: var(--color-error-text); padding: 10px 14px; border-radius: var(--radius-interactive); margin-bottom: 16px; font-size: 13px;"
               data-testid="modal-error-message"
             >
-              ⚠️ {{ modalError }}
+              <VgIcon name="alert-triangle" size="sm" /> {{ modalError }}
             </div>
 
             <form @submit.prevent="savePart" style="display: flex; flex-direction: column; gap: 14px;">
               <!-- Fila 1: Código y Categoría -->
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
                 <div>
-                  <label style="display: block; font-size: 12px; font-weight: 600; color: #2c333f; margin-bottom: 4px;">
+                  <label style="display: block; font-size: 12px; font-weight: 600; color: var(--color-ink); margin-bottom: 4px;">
                     Código de Repuesto *
                   </label>
                   <input
                     v-model="formData.part_code"
                     type="text"
                     placeholder="Ej: VALV-SOL-01"
-                    style="width: 100%; height: 36px; font-size: 13px; font-family: monospace; font-weight: 700; text-transform: uppercase; padding: 0 10px; border: 1px solid #c8cfda; border-radius: 4px; box-sizing: border-box;"
+                    style="width: 100%; height: 36px; font-size: 13px; font-family: monospace; font-weight: 700; text-transform: uppercase; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); box-sizing: border-box;"
                     data-testid="modal-input-part-code"
                     :disabled="isEditing"
                   />
-                  <div style="font-size: 11px; color: #6c7e9d; margin-top: 2px;">
+                  <div style="font-size: 11px; color: var(--color-ink-muted); margin-top: 2px;">
                     {{ isEditing ? 'El código es inmutable para preservar trazabilidad.' : 'Alfanumérico único para identificación técnica.' }}
                   </div>
                 </div>
 
                 <div>
-                  <label style="display: block; font-size: 12px; font-weight: 600; color: #2c333f; margin-bottom: 4px;">
+                  <label style="display: block; font-size: 12px; font-weight: 600; color: var(--color-ink); margin-bottom: 4px;">
                     Categoría Técnica *
                   </label>
                   <select
                     v-model="formData.category"
-                    style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid #c8cfda; border-radius: 4px; background-color: #ffffff; box-sizing: border-box;"
+                    style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); background-color: var(--color-surface-card); box-sizing: border-box;"
                     data-testid="modal-select-category"
                   >
                     <option v-for="cat in categoryOptions" :key="cat.value" :value="cat.value">
@@ -754,14 +763,14 @@ export const CoordinatorSparePartsTab = {
 
               <!-- Fila 2: Denominación técnica -->
               <div>
-                <label style="display: block; font-size: 12px; font-weight: 600; color: #2c333f; margin-bottom: 4px;">
+                <label style="display: block; font-size: 12px; font-weight: 600; color: var(--color-ink); margin-bottom: 4px;">
                   Denominación Técnica Oficial *
                 </label>
                 <input
                   v-model="formData.name"
                   type="text"
                   placeholder="Ej: Electroválvula 24V 2 Vías con Bobina"
-                  style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid #c8cfda; border-radius: 4px; box-sizing: border-box;"
+                  style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); box-sizing: border-box;"
                   data-testid="modal-input-name"
                 />
               </div>
@@ -769,20 +778,20 @@ export const CoordinatorSparePartsTab = {
               <!-- Fila 3: Fabricante y Coste de Referencia -->
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
                 <div>
-                  <label style="display: block; font-size: 12px; font-weight: 600; color: #2c333f; margin-bottom: 4px;">
+                  <label style="display: block; font-size: 12px; font-weight: 600; color: var(--color-ink); margin-bottom: 4px;">
                     Fabricante / Proveedor *
                   </label>
                   <input
                     v-model="formData.manufacturer"
                     type="text"
                     placeholder="Ej: Ceme / Parker"
-                    style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid #c8cfda; border-radius: 4px; box-sizing: border-box;"
+                    style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); box-sizing: border-box;"
                     data-testid="modal-input-manufacturer"
                   />
                 </div>
 
                 <div>
-                  <label style="display: block; font-size: 12px; font-weight: 600; color: #2c333f; margin-bottom: 4px;">
+                  <label style="display: block; font-size: 12px; font-weight: 600; color: var(--color-ink); margin-bottom: 4px;">
                     Coste de Referencia (€) *
                   </label>
                   <input
@@ -791,10 +800,10 @@ export const CoordinatorSparePartsTab = {
                     step="0.01"
                     min="0"
                     placeholder="0.00"
-                    style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid #c8cfda; border-radius: 4px; box-sizing: border-box;"
+                    style="width: 100%; height: 36px; font-size: 13px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); box-sizing: border-box;"
                     data-testid="modal-input-reference-cost"
                   />
-                  <div style="font-size: 11px; color: #6c7e9d; margin-top: 2px;">
+                  <div style="font-size: 11px; color: var(--color-ink-muted); margin-top: 2px;">
                     Se congelará de forma inmutable al resolver incidencias.
                   </div>
                 </div>
@@ -802,11 +811,11 @@ export const CoordinatorSparePartsTab = {
 
               <!-- Fila 4: Modelos Compatibles (Selector Dinámico) -->
               <div>
-                <label style="display: block; font-size: 12px; font-weight: 600; color: #2c333f; margin-bottom: 4px;">
+                <label style="display: block; font-size: 12px; font-weight: 600; color: var(--color-ink); margin-bottom: 4px;">
                   Modelos de Máquinas Compatibles * (mínimo 1)
                 </label>
-                <div style="border: 1px solid #c8cfda; border-radius: 4px; padding: 10px; background-color: #f9fafb; margin-bottom: 8px;">
-                  <div style="font-size: 11px; color: #6c7e9d; margin-bottom: 6px;">
+                <div style="border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); padding: 10px; background-color: var(--color-canvas); margin-bottom: 8px;">
+                  <div style="font-size: 11px; color: var(--color-ink-muted); margin-bottom: 6px;">
                     Seleccione los modelos del parque compatibles con esta referencia técnica:
                   </div>
 
@@ -821,7 +830,7 @@ export const CoordinatorSparePartsTab = {
                       @click="toggleModelSelection(model)"
                       :data-testid="'model-chip-' + model"
                     >
-                      <span v-if="formData.compatible_models.includes(model)">✓ </span>
+                      <VgIcon v-if="formData.compatible_models.includes(model)" name="check" size="sm" />
                       {{ model }}
                     </button>
                   </div>
@@ -832,7 +841,7 @@ export const CoordinatorSparePartsTab = {
                       v-model="customModelInput"
                       type="text"
                       placeholder="Añadir otro modelo no listado..."
-                      style="flex: 1 1 auto; height: 32px; font-size: 12px; padding: 0 8px; border: 1px solid #c8cfda; border-radius: 4px; box-sizing: border-box;"
+                      style="flex: 1 1 auto; height: 32px; font-size: 12px; padding: 0 8px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); box-sizing: border-box;"
                       @keyup.enter.prevent="addCustomModel"
                       data-testid="modal-input-custom-model"
                     />
@@ -852,7 +861,7 @@ export const CoordinatorSparePartsTab = {
                   <span
                     v-for="model in formData.compatible_models"
                     :key="model"
-                    style="display: inline-flex; align-items: center; gap: 4px; background-color: #2560ff; color: #ffffff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;"
+                    style="display: inline-flex; align-items: center; gap: 4px; background-color: var(--color-primary); color: var(--color-surface-card); padding: 2px 8px; border-radius: var(--radius-interactive); font-size: 11px; font-weight: 600;"
                   >
                     {{ model }}
                     <span
@@ -866,14 +875,14 @@ export const CoordinatorSparePartsTab = {
 
               <!-- Fila 5: Notas técnicas -->
               <div>
-                <label style="display: block; font-size: 12px; font-weight: 600; color: #2c333f; margin-bottom: 4px;">
+                <label style="display: block; font-size: 12px; font-weight: 600; color: var(--color-ink); margin-bottom: 4px;">
                   Notas Técnicas y Observaciones
                 </label>
                 <textarea
                   v-model="formData.notes"
                   rows="2"
                   placeholder="Observaciones de instalación, tolerancias o números de serie alternativos..."
-                  style="width: 100%; font-size: 13px; padding: 8px 10px; border: 1px solid #c8cfda; border-radius: 4px; box-sizing: border-box; resize: vertical;"
+                  style="width: 100%; font-size: 13px; padding: 8px 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-interactive); box-sizing: border-box; resize: vertical;"
                   data-testid="modal-input-notes"
                 ></textarea>
               </div>
@@ -881,7 +890,7 @@ export const CoordinatorSparePartsTab = {
           </div>
 
           <!-- Pie del Modal -->
-          <div style="padding: 14px 20px; border-top: 1px solid #c8cfda; background-color: #f9fafb; display: flex; align-items: center; justify-content: flex-end; gap: 10px;">
+          <div style="padding: 14px 20px; border-top: 1px solid var(--color-hairline); background-color: var(--color-canvas); display: flex; align-items: center; justify-content: flex-end; gap: 10px;">
             <button
               type="button"
               class="vg-btn vg-btn-secondary"
@@ -898,7 +907,7 @@ export const CoordinatorSparePartsTab = {
               :disabled="modalLoading"
               data-testid="modal-btn-save"
             >
-              <span v-if="modalLoading">⏳ Guardando...</span>
+              <span v-if="modalLoading" style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="clock" size="sm" /> Guardando...</span>
               <span v-else>{{ isEditing ? 'Guardar Cambios' : 'Registrar Repuesto' }}</span>
             </button>
           </div>

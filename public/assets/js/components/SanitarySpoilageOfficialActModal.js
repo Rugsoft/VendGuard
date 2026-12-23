@@ -20,6 +20,7 @@
 
 import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 const PRINT_STYLE_ID = 'vg-spoilage-official-act-print-styles';
 const EMPTY_BATCH_CODES = 'SIN_STOCK_AFECTADO';
@@ -57,7 +58,7 @@ const PRINT_STYLES = `
 }
 .vg-spoilage-act-sheet__meta {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
   gap: 8px;
   border: 1px solid var(--color-hairline);
   border-radius: 4px;
@@ -70,6 +71,7 @@ const PRINT_STYLES = `
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-ink-muted);
+  overflow-wrap: break-word;
 }
 .vg-spoilage-act-sheet__meta-value {
   font-size: 12px;
@@ -186,7 +188,8 @@ const PRINT_STYLES = `
 export const SanitarySpoilageOfficialActModal = {
   name: 'SanitarySpoilageOfficialActModal',
   components: {
-    ModalDialog
+    ModalDialog,
+    VgIcon
   },
   props: {
     modelValue: {
@@ -260,17 +263,22 @@ export const SanitarySpoilageOfficialActModal = {
     },
     photoUrl() {
       return String(this.documentData?.evidence_photo_url || '').trim();
+    },
+    loadKey() {
+      if (!this.modelValue) {
+        return '';
+      }
+      const id = this.recordId === null || this.recordId === undefined ? '' : String(this.recordId);
+      return `${id}|${this.act ? 'act' : ''}`;
     }
   },
   watch: {
-    modelValue(open) {
-      if (open) {
-        this.load();
-      }
-    },
-    recordId() {
-      if (this.modelValue) {
-        this.load();
+    loadKey: {
+      immediate: true,
+      handler(key) {
+        if (key !== '') {
+          this.load();
+        }
       }
     }
   },
@@ -371,12 +379,12 @@ export const SanitarySpoilageOfficialActModal = {
       <div class="vg-spoilage-act-no-print" style="display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px;">
         <button type="button" class="vg-btn vg-btn-secondary" @click="close">Cerrar</button>
         <button type="button" class="vg-btn vg-btn-primary" :disabled="isLoading || !documentData" @click="print">
-          🖨️ Imprimir Acta A4
+          <VgIcon name="printer" size="sm" /> Imprimir Acta A4
         </button>
       </div>
 
       <div v-if="isLoading" role="status" style="font-family: var(--font-body); font-size: 13px; color: var(--color-ink-muted); padding: 12px 0;">
-        ⏳ Cargando el acta oficial...
+        <VgIcon name="clock" size="sm" /> Cargando el acta oficial...
       </div>
 
       <div

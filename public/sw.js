@@ -22,7 +22,7 @@
 'use strict';
 
 /** Nombre de caché versionado (contratos §2.2). Subirlo es lo que invalida el shell. */
-const CACHE_NAME = 'vendguard-app-shell-v40';
+const CACHE_NAME = 'vendguard-app-shell-v50';
 
 /** Prefijo de la superficie HTTP que jamás entra en caché (Art. V.4). */
 const API_PATH_PREFIX = '/api/';
@@ -59,6 +59,7 @@ const APP_SHELL_ASSETS = [
   '/assets/js/vendor/chart.umd.min.js',
   // Utilidades
   '/assets/js/utils/AuditActionLabels.js',
+  '/assets/js/utils/ChartTheme.js',
   '/assets/js/utils/DateTimeFormat.js',
   '/assets/js/utils/DexAuditOfflineQueue.js',
   '/assets/js/utils/EvaDtsClientPreview.js',
@@ -73,6 +74,7 @@ const APP_SHELL_ASSETS = [
   '/assets/js/utils/UsageWearOfflineQueue.js',
   '/assets/js/utils/RestockVisitOfflineQueue.js',
   '/assets/js/utils/RestockRouteOverrideOfflineQueue.js',
+  '/assets/js/utils/ShiftClock.js',
   '/assets/js/utils/CashCollectionOfflineQueue.js',
   '/assets/js/utils/RestockerIncidentOfflineQueue.js',
   '/assets/js/utils/SuggestionFormat.js',
@@ -93,6 +95,7 @@ const APP_SHELL_ASSETS = [
   '/assets/js/components/AssignSuggestionPanel.js',
   '/assets/js/components/AuditLogViewer.js',
   '/assets/js/components/ConnectionStateBanner.js',
+  '/assets/js/components/VgIcon.js',
   '/assets/js/components/CoordinatorAbsencesTab.js',
   '/assets/js/components/CoordinatorFleetTab.js',
   '/assets/js/components/CoordinatorPlanogramTab.js',

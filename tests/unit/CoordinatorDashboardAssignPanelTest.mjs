@@ -44,6 +44,7 @@ import { api } from '../../public/assets/js/api.js';
 import { CoordinatorDashboardView } from '../../public/assets/js/views/CoordinatorDashboardView.js';
 import { CoordinatorIncidentDetailModal } from '../../public/assets/js/components/CoordinatorIncidentDetailModal.js';
 import { AssignSuggestionPanel } from '../../public/assets/js/components/AssignSuggestionPanel.js';
+import { suggestionBadgeIcon } from '../../public/assets/js/utils/SuggestionFormat.js';
 
 let assertions = 0;
 let failures = 0;
@@ -91,7 +92,7 @@ const makeColdChainSuggestions = () => ({
     top_technician_id: 7,
     is_cold_chain_escalation: true,
     unattended_zone: false,
-    explanation: '🚨 Prioridad Sanitaria Art. II: Titular saturado; técnico de guardia 24/7 antepuesto para asegurar SLA < 4h.'
+    explanation: 'Prioridad Sanitaria Art. II: Titular saturado; técnico de guardia 24/7 antepuesto para asegurar SLA < 4h.'
   },
   ranked_technicians: [
     {
@@ -143,7 +144,7 @@ const makeOrdinarySuggestions = () => {
   const payload = makeColdChainSuggestions();
   payload.incident.is_cold_chain_risk = false;
   payload.recommendation.is_cold_chain_escalation = false;
-  payload.recommendation.explanation = '⭐ Sugerido por Zona: titular con mayor puntuación y carga equilibrada.';
+  payload.recommendation.explanation = 'Sugerido por Zona: titular con mayor puntuación y carga equilibrada.';
   payload.ranked_technicians[0].badges = ['RECOMENDADO', 'TITULAR_ZONA'];
   payload.ranked_technicians[0].score_breakdown.cold_chain_on_call_bonus = 0;
   return payload;
@@ -214,7 +215,8 @@ assert('1.1 El panel arranca sin sugerencia ni justificación', fresh.assignment
 const template = CoordinatorDashboardView.template;
 assert('1.2 La plantilla ofrece el botón directo del sugerido',
   AssignSuggestionPanel.template.includes('data-testid="assign-suggested"')
-    && AssignSuggestionPanel.template.includes('⚡ Asignar Sugerido')
+    && AssignSuggestionPanel.template.includes('Asignar Sugerido')
+    && AssignSuggestionPanel.template.includes('<VgIcon name="zap"')
     && template.includes('@dispatch="assignSuggestedTechnician"'));
 assert('1.3 La plantilla publica el banner de emergencia sanitaria', AssignSuggestionPanel.template.includes('data-testid="assign-sanitary-banner"')
   && AssignSuggestionPanel.template.includes('Prioridad Sanitaria Art. II')
@@ -230,6 +232,7 @@ assert('1.5 La plantilla conserva el motivo de urgencia y el bloque de error exi
 assert('1.6 La plantilla pinta el ranking con sus insignias y el aviso de zona desatendida',
   AssignSuggestionPanel.template.includes('data-testid="assign-ranking"')
     && AssignSuggestionPanel.template.includes('suggestionBadgeLabel(badge)')
+    && AssignSuggestionPanel.template.includes('suggestionBadgeIcon(badge)')
     && AssignSuggestionPanel.template.includes('data-testid="assign-unattended-warning"'));
 // Vestido de la fila del ranking: la geometría vive en la hoja de tokens, no en la plantilla.
 const designTokensCss = readFileSync(new URL('../../public/assets/css/design-tokens.css', import.meta.url), 'utf8');
@@ -282,13 +285,23 @@ assert('2.5 El banner sanitario se enciende con el escalado de frío',
     && panel.isUnattendedZone === false);
 assert('2.6 Elegir al sugerido no exige justificación adicional',
   panel.assignRequiresOverrideJustification === false && panel.assignOverrideJustificationValid === true);
-assert('2.7 Las insignias del motor se traducen al castellano',
-  panel.suggestionBadgeLabel('GUARDIA_24_7') === '🚨 Guardia 24/7'
+assert('2.7 Las insignias del motor se traducen al castellano sin emojis',
+  panel.suggestionBadgeLabel('GUARDIA_24_7') === 'Guardia 24/7'
     && panel.suggestionBadgeLabel('TITULAR_ZONA') === 'Titular de zona'
-    && panel.suggestionBadgeLabel('STOCK_COMPATIBLE') === '✅ Stock compatible'
-    && panel.suggestionBadgeLabel('STOCK_PARCIAL') === '⚠️ Stock parcial'
-    && panel.suggestionBadgeLabel('SIN_STOCK_COMPATIBLE') === '⚠️ Sin stock en furgoneta'
+    && panel.suggestionBadgeLabel('STOCK_COMPATIBLE') === 'Stock compatible'
+    && panel.suggestionBadgeLabel('STOCK_PARCIAL') === 'Stock parcial'
+    && panel.suggestionBadgeLabel('SIN_STOCK_COMPATIBLE') === 'Sin stock en furgoneta'
     && panel.suggestionBadgeLabel('DESCONOCIDA') === 'DESCONOCIDA');
+assert('2.7b El helper de icono asigna nombres VgIcon a las insignias',
+  suggestionBadgeIcon('RECOMENDADO') === 'star'
+    && suggestionBadgeIcon('GUARDIA_24_7') === 'zap'
+    && suggestionBadgeIcon('EN_CURSO_OTRA_SEDE') === 'clock'
+    && suggestionBadgeIcon('NO_DISPONIBLE') === 'ban'
+    && suggestionBadgeIcon('STOCK_COMPATIBLE') === 'check-circle'
+    && suggestionBadgeIcon('STOCK_PARCIAL') === 'alert-triangle'
+    && suggestionBadgeIcon('SIN_STOCK_COMPATIBLE') === 'alert-triangle'
+    && suggestionBadgeIcon('TITULAR_ZONA') === null
+    && suggestionBadgeIcon('DESCONOCIDA') === null);
 assert('2.8 El desglose explica la puntuación y la distancia de referencia',
   panel.suggestionBreakdown(panel.suggestedTechnician).includes('Guardia +100')
     && panel.suggestionBreakdown(panel.suggestedTechnician).includes('Afinidad +50')

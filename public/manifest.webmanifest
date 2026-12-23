@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#f9fafb",
-  "theme_color": "#2560ff",
+  "background_color": "#f8f7f5",
+  "theme_color": "#3e5673",
   "icons": [
     {
       "src": "/assets/icons/vendguard-icon-192.svg",

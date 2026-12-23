@@ -168,9 +168,10 @@ assert('1.7 La primera carga muestra el spinner (no silenciosa) y después lo re
 console.log('\n--- BLOQUE 2: Insignias y colores semánticos ---');
 
 const sites = tab.sites;
-assert('2.1 Sede crítica de perecederos usa el rojo de advertencia', tab.siteColor(sites[0]) === MARKER_COLORS.critical && MARKER_COLORS.critical === '#e02424');
-assert('2.2 Sede ordinaria usa el azul primario', tab.siteColor(sites[2]) === MARKER_COLORS.ordinary && MARKER_COLORS.ordinary === '#2560ff');
-assert('2.3 Sede exclusiva de preventivo usa el verde', tab.siteColor({ has_perishable_risk: false, total_incidents: 0, total_preventives: 2 }) === MARKER_COLORS.preventive && MARKER_COLORS.preventive === '#38bd7d');
+assert('2.1 Sede crítica de perecederos usa el token carmesí de gráficas', tab.siteColor(sites[0]) === MARKER_COLORS.critical && MARKER_COLORS.critical === 'var(--color-chart-crimson)');
+assert('2.2 Sede ordinaria usa el token pizarra de gráficas', tab.siteColor(sites[2]) === MARKER_COLORS.ordinary && MARKER_COLORS.ordinary === 'var(--color-chart-slate)');
+assert('2.3 Sede exclusiva de preventivo usa el token salvia de gráficas', tab.siteColor({ has_perishable_risk: false, total_incidents: 0, total_preventives: 2 }) === MARKER_COLORS.preventive && MARKER_COLORS.preventive === 'var(--color-chart-sage)');
+assert('2.3b La leyenda de sede sin asignar usa el token ocre de gráficas', MARKER_COLORS.unassigned === 'var(--color-chart-ochre)');
 assert('2.4 La insignia cuenta el total de máquinas pendientes de la sede', tab.sitePendingCount(sites[0]) === 2 && tab.sitePendingCount(sites[1]) === 2 && tab.sitePendingCount(sites[2]) === 1);
 
 const positions = tab.sites.map(site => tab.sitePosition(site));
@@ -377,17 +378,22 @@ assert('6.1 Plantilla: capa de teselas OSM bajo el overlay SVG territorial con m
   tmpl.includes('territorial-tile-layer') && tmpl.includes(':src="tile.url"') && tmpl.includes('territorial-map-overlay')
     && tmpl.includes('territorial-map-canvas') && tmpl.includes('territorial-marker'));
 assert('6.2 Plantilla: insignia con el recuento de averías por sede', tmpl.includes('sitePendingCount(site)') && tmpl.includes('territorial-marker-badge') && tmpl.includes('territorial-site-badge'));
-assert('6.3 Plantilla: distintivo multi-técnico con los nombres de operarios', tmpl.includes('is_multi_technician') && tmpl.includes('technicianNames(site)') && tmpl.includes('👥'));
+assert('6.3 Plantilla: distintivo multi-técnico con los nombres de operarios', tmpl.includes('is_multi_technician') && tmpl.includes('technicianNames(site)') && tmpl.includes('<VgIcon name="users"'));
 assert('6.4 Plantilla: filtro reactivo por técnico y casillas de severidad', tmpl.includes('filters.technician_id') && tmpl.includes('filters.is_critical_only') && tmpl.includes('filters.unassigned_only'));
 assert('6.5 Plantilla: acción disponible en las sedes que ofrecen asignación o consolidación', tmpl.includes('btn-assign-site') && tmpl.includes('siteActionLabel(site)') && tmpl.includes('handleSiteClick(site)'));
-assert('6.6 Plantilla: leyenda con los colores semánticos institucionales', tmpl.includes('background:#e02424') && tmpl.includes('background:#2560ff') && tmpl.includes('background:#38bd7d') && tmpl.includes('background:#f8b60f'));
+assert('6.6 Plantilla: leyenda con los tokens semánticos de gráficas', tmpl.includes('background: var(--color-chart-crimson)') && tmpl.includes('background: var(--color-chart-slate)') && tmpl.includes('background: var(--color-chart-sage)') && tmpl.includes('background: var(--color-chart-ochre)'));
 assert('6.7 Plantilla: marcadores accesibles con roles ARIA y etiquetas descriptivas', tmpl.includes('role="button"') && tmpl.includes('aria-label') && tmpl.includes('@keydown.enter.prevent="handleSiteClick(site)"'));
 assert('6.8 Plantilla: resumen territorial con sedes, tareas y críticas', tmpl.includes('territorial-summary') && tmpl.includes('multiTechnicianSiteCount'));
 assert('6.9 Plantilla: mensaje amistoso para un territorio sin actividad', tmpl.includes('No hay averías ni preventivos activos en el territorio.'));
 assert('6.10 Plantilla: atribución obligatoria de OpenStreetMap en el mapa territorial', tmpl.includes('OpenStreetMap') && tmpl.includes('territorial-map-attribution'));
 assert('6.11 Plantilla: la acción se oculta si la sede no tiene trabajo sin asignar ni es consolidable', tmpl.includes('v-if="isUnassignedSite(site) || isConsolidableSite(site)"'));
+assert('6.12 Plantilla: iconos VgIcon, cero emojis y cero hex Docker', tmpl.includes('<VgIcon name="map"') && tmpl.includes('<VgIcon name="refresh-cw"') && tmpl.includes('<VgIcon name="alert-triangle"') && tmpl.includes('<VgIcon name="map-pin"') && !/\p{Extended_Pictographic}/u.test(tmpl) && !/#[0-9a-fA-F]{3,8}\b/.test(tmpl));
 
 // =========================================================================
+assert('6.13 H-50-QA-04: el título del mapa usa <h2> semántico con el aspecto previo de <h5>',
+  tmpl.includes('<h2 class="fw-bold mb-0" style="display: inline-flex; align-items: center; gap: 6px; font-family: inherit; font-size: 0.83em; font-weight: 700; letter-spacing: normal; color: inherit;"><VgIcon name="map" size="md" /> Mapa Territorial de Averías</h2>')
+    && !tmpl.includes('<h5'));
+
 // BLOQUE 7: Zoom, gestos y reencuadre del territorio (RF-MAP-09, RNF-MAP-02)
 // =========================================================================
 console.log('\n--- BLOQUE 7: Zoom, gestos y reencuadre ---');
@@ -831,6 +837,47 @@ assert('9.9 Sin catálogo territorial el mapa sigue operativo y sin filtro de zo
 
 api.coordinator.getZones = previousGetZones;
 api.admin.getLocations = previousGetLocations;
+
+// =========================================================================
+// BLOQUE 10: H-47-UI-01 · Sede solo preventiva (sin modal vacío de asignación)
+// =========================================================================
+console.log('\n--- BLOQUE 10: Sede solo preventiva ---');
+
+const preventiveOnlySite = {
+  ...makeSites()[0],
+  total_incidents: 0,
+  total_preventives: 1,
+  has_unassigned: true,
+  is_multi_technician: false,
+  assigned_technicians: []
+};
+assert('10.1 Una sede solo preventiva no se marca como asignación de incidencias',
+  tab.isPreventiveOnlySite(preventiveOnlySite) === true
+    && tab.isUnassignedSite(preventiveOnlySite) === false);
+assert('10.2 Una sede con incidencias sin asignar sigue abriendo la asignación',
+  tab.isUnassignedSite(makeSites()[2]) === true
+    && tab.isPreventiveOnlySite(makeSites()[2]) === false);
+const preventiveTab = createTabInstance();
+preventiveTab.handlePreventiveClick(preventiveOnlySite);
+assert('10.3 Pulsar «Ver preventivo» emite open-preventive con la sede',
+  preventiveTab.emittedEvents.length === 1
+    && preventiveTab.emittedEvents[0].event === 'open-preventive'
+    && preventiveTab.emittedEvents[0].value.siteCode === 'SEDE-BCN-01');
+assert('10.4 Plantilla: botón Ver preventivo y modal de asignación solo cuando corresponde',
+  tmpl.includes('data-testid="btn-open-preventive-site"')
+    && tmpl.includes('handlePreventiveClick(site)')
+    && tmpl.includes('v-if="isPreventiveOnlySite(site)"')
+    && tmpl.includes('v-if="isUnassignedSite(site) || isConsolidableSite(site)"'));
+assert('10.5 El dashboard abre el listado de órdenes preventivas desde el mapa',
+  viewSource.includes('openPreventiveFromMap')
+    && viewSource.includes("activePreventiveSubTab = 'orders'")
+    && viewSource.includes('@open-preventive="openPreventiveFromMap"'));
+assert('10.6 H-50-QA-10: los filtros del mapa usan select tokenizado y casillas separadas',
+  (tmpl.match(/class="vg-select vg-territorial-select"/g) || []).length === 2
+    && (tmpl.match(/territorial-filter-check/g) || []).length === 2
+    && tmpl.includes('vg-territorial-filter-label')
+    && !tmpl.includes('form-select form-select-sm')
+    && !tmpl.includes('form-check-inline ms-2'));
 
 // =========================================================================
 // RESUMEN FINAL

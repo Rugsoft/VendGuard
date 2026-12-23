@@ -39,13 +39,13 @@ export const AUDIT_ACTION_GROUPS = Object.freeze({
 
 /** Badge palette of the design system, keyed by semantic tone. */
 const TONES = Object.freeze({
-  neutral: { bg: '#f1f5f9', color: '#334155', border: '#cbd5e1' },
-  success: { bg: '#dcfce7', color: '#15803d', border: '#86efac' },
-  danger: { bg: '#fee2e2', color: '#dc2626', border: '#fca5a5' },
-  warning: { bg: '#fef3c7', color: '#92400e', border: '#fde68a' },
-  info: { bg: '#e0f2fe', color: '#0369a1', border: '#7dd3fc' },
-  primary: { bg: '#e5f2fc', color: '#2560ff', border: '#bfdbfe' },
-  purple: { bg: '#f3e8ff', color: '#7e22ce', border: '#d8b4fe' }
+  neutral: { bg: 'var(--color-neutral-bg)', color: 'var(--color-slate)', border: 'var(--color-neutral-border)' },
+  success: { bg: 'var(--color-success-bg)', color: 'var(--color-success-text)', border: 'var(--color-success-border)' },
+  danger: { bg: 'var(--color-error-bg)', color: 'var(--color-error-text)', border: 'var(--color-error-border)' },
+  warning: { bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', border: 'var(--color-warning-border)' },
+  info: { bg: 'var(--color-info-bg)', color: 'var(--color-info-text)', border: 'var(--color-info-border)' },
+  primary: { bg: 'var(--color-primary-subtle)', color: 'var(--color-primary)', border: 'var(--color-primary)' },
+  purple: { bg: 'var(--color-pastel-lavender-bg)', color: 'var(--color-pastel-lavender-text)', border: 'var(--color-pastel-lavender-border)' }
 });
 
 /** Canonical Spanish label of every `audit_log.entity_type`. */
@@ -354,7 +354,7 @@ export const AUDIT_ACTION_CATALOG = Object.freeze([
   { code: 'UPDATE_TROUBLESHOOTING_GUIDE', label: 'Modificación de Guía de Diagnóstico', tone: 'neutral', group: 'guides' },
   { code: 'ACTIVATE_TROUBLESHOOTING_GUIDE', label: 'Reactivación de Guía de Diagnóstico', tone: 'success', group: 'guides' },
   { code: 'DEACTIVATE_TROUBLESHOOTING_GUIDE', label: 'Desactivación de Guía de Diagnóstico', tone: 'danger', group: 'guides' },
-  // Módulo 36: sinergia operativa reponedor ↔ SAT (`dispatch_level`, Nivel 1 y escalado).
+  // Módulo 36: sinergia operativa reponedor y SAT (`dispatch_level`, Nivel 1 y escalado).
   { code: 'START_L1_INCIDENT', label: 'Inicio de Intervención Nivel 1', tone: 'info', group: 'ticket' },
   { code: 'RESOLVE_L1_INCIDENT', label: 'Resolución de Avería Nivel 1', tone: 'success', group: 'ticket' },
   { code: 'DISPATCH_LEVEL_CHANGE', label: 'Cambio de Nivel Operativo (L1/L2)', tone: 'purple', group: 'ticket' },

@@ -1,18 +1,22 @@
 /**
  * VendGuard - ImagePreview Component (ImagePreview.js)
- * 
+ *
  * Secure image upload picker & validator (RNF-05).
  * - Enforces client-side 5 MB file size limit.
  * - Restricts formats strictly to JPG, JPEG, PNG, WEBP.
  * - Displays instant thumbnail preview and clear action.
  * - Preserves surrounding text form inputs in case of validation rejection (EARS 3.9).
+ * - M46 / D3 / QA-10: tokens «Estudio Cálido», primitivas M45 y VgIcon con 0 hex y 0 emojis.
  */
+
+import { VgIcon } from './VgIcon.js';
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export const ImagePreview = {
   name: 'ImagePreview',
+  components: { VgIcon },
   props: {
     modelValue: {
       type: [Object, null], // File object or null
@@ -110,7 +114,7 @@ export const ImagePreview = {
     }
   },
   template: `
-    <div class="vg-image-preview-container" style="margin-bottom: 16px;">
+    <div class="vg-image-preview-container" style="margin-bottom: var(--spacing-base);">
       <!-- Hidden file input -->
       <input
         :id="inputId"
@@ -123,29 +127,25 @@ export const ImagePreview = {
       <!-- Drop zone & Selector (when no image selected) -->
       <div
         v-if="!modelValue || !previewUrl"
+        class="vg-modal-section"
         :style="{
-          border: isDragging ? '2px dashed var(--color-primary, #2560ff)' : '2px dashed var(--color-hairline, #c8cfda)',
-          backgroundColor: isDragging ? 'var(--color-primary-subtle, #e5f2fc)' : '#fafbfc',
-          borderRadius: 'var(--radius-interactive, 4px)',
-          padding: '16px',
+          border: isDragging ? '2px dashed var(--color-primary)' : '2px dashed var(--color-hairline-soft)',
+          backgroundColor: isDragging ? 'var(--color-surface-1)' : 'var(--color-surface-card)',
+          padding: 'var(--spacing-base)',
           textAlign: 'center',
           cursor: 'pointer',
-          transition: 'all 0.15s ease'
+          transition: 'border-color 0.15s ease, background-color 0.15s ease'
         }"
         @dragover.prevent="isDragging = true"
         @dragleave.prevent="isDragging = false"
         @drop.prevent="onDrop"
         @click="$el.querySelector('#' + inputId).click()"
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--color-ink-muted, #6c7e9d); margin-bottom: 6px;" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-          <circle cx="8.5" cy="8.5" r="1.5"></circle>
-          <polyline points="21 15 16 10 5 21"></polyline>
-        </svg>
-        <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 13px; font-weight: 500; color: var(--color-slate, #2c333f);">
-          Adjuntar fotografía de la avería <span style="font-size: 11px; color: var(--color-ink-muted, #6c7e9d);">(opcional)</span>
+        <VgIcon name="camera" size="lg" />
+        <div style="font-family: var(--font-body); font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink-secondary); margin-top: var(--spacing-xs);">
+          Adjuntar fotografía de la avería <span style="font-size: var(--font-size-caption); color: var(--color-ink-muted);">(opcional)</span>
         </div>
-        <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; color: var(--color-ink-muted, #6c7e9d); margin-top: 2px;">
+        <div class="vg-inline-note" style="margin-top: var(--spacing-sm); font-size: var(--font-size-caption);">
           Arrastra una imagen o pulsa aquí · Máximo 5 MB (JPG, PNG o WebP)
         </div>
       </div>
@@ -153,19 +153,20 @@ export const ImagePreview = {
       <!-- Preview Mode (when image is selected) -->
       <div
         v-else
-        style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background-color: #ffffff; border: 1px solid var(--color-hairline, #c8cfda); border-radius: var(--radius-interactive, 4px); padding: 8px 12px;"
+        class="vg-modal-section"
+        style="display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md);"
       >
-        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+        <div style="display: flex; align-items: center; gap: var(--spacing-sm); min-width: 0;">
           <img
             :src="previewUrl"
             alt="Vista previa de fotografía de avería"
-            style="width: 48px; height: 48px; object-fit: cover; border-radius: 3px; border: 1px solid var(--color-hairline, #c8cfda);"
+            style="width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius-badge); border: 1px solid var(--color-hairline);"
           />
           <div style="min-width: 0;">
-            <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; font-weight: 600; color: var(--color-slate, #2c333f); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+            <div style="font-family: var(--font-body); font-size: var(--font-size-caption); font-weight: 600; color: var(--color-ink); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
               {{ modelValue.name }}
             </div>
-            <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 11px; color: var(--color-ink-muted, #6c7e9d);">
+            <div style="font-family: var(--font-body); font-size: var(--font-size-caption); color: var(--color-ink-muted);">
               {{ (modelValue.size / 1024).toFixed(0) }} KB · {{ modelValue.type }}
             </div>
           </div>
@@ -173,19 +174,20 @@ export const ImagePreview = {
 
         <button
           type="button"
-          class="vg-btn vg-btn-secondary"
-          style="padding: 4px 8px; height: 28px; font-size: 12px; color: #dc2626; border-radius: var(--radius-interactive, 4px);"
+          class="vg-btn vg-btn-danger-soft vg-btn-sm"
           @click.stop="removeImage"
           title="Eliminar foto seleccionada"
         >
-          Quitar foto
+          <VgIcon name="trash" size="sm" />
+          <span>Quitar foto</span>
         </button>
       </div>
 
       <!-- Error message -->
       <div
         v-if="errorMessage"
-        style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 6px 10px; border-radius: var(--radius-interactive, 4px); font-size: 12px; margin-top: 6px; font-family: var(--font-body, Inter, sans-serif);"
+        class="vg-inline-note"
+        style="background-color: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error-text); font-size: var(--font-size-caption); margin-top: var(--spacing-sm);"
         role="alert"
       >
         {{ errorMessage }}

@@ -34,8 +34,8 @@ declare(strict_types=1);
  *      Coordinación excluyen `order_type = 'USAGE_WEAR'`: lo mecánico no
  *      contamina el circuito sanitario ni el albarán externo.
  *
- * AISLAMIENTO: la suite usa la máquina 4 (`VEND-0301`, modelo *Sanden Vendo
- * G-Drink*), la 1 y la 3; crea sus propias reglas `fixture uwm06%`, lecturas
+ * AISLAMIENTO: la suite usa la máquina 4 (`VEND-0301`, modelo *FAS Perla
+ * Fast Cold*), la 1 y la 3; crea sus propias reglas `fixture uwm06%`, lecturas
  * `USR-2026-99NN`, volcados `DEX-2026-96NN`, visitas `MRV-2026-96NN` y órdenes
  * `UWM06-%`, y las purga en el `finally` con la ventana de purga del arnés.
  * No modifica ninguna fila maestra ni las reglas sembradas del Módulo 40.

@@ -25,9 +25,11 @@
  */
 
 import { api } from '../api.js';
+import { VgIcon } from './VgIcon.js';
 
 export const AdminLocationsTab = {
   name: 'AdminLocationsTab',
+  components: { VgIcon },
   data() {
     return {
       locations: [],
@@ -809,7 +811,7 @@ export const AdminLocationsTab = {
       <div class="admin-tab-header card mb-4">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
           <div>
-            <h3 class="h5 mb-1 text-primary fw-bold">🏢 Gestión y Catálogo de Sedes</h3>
+            <h2 class="h5 mb-1 text-primary fw-bold"><VgIcon name="building" /> Gestión y Catálogo de Sedes</h2>
             <p class="text-muted small mb-0">
               Alta, edición y control de sedes clientes. Cero borrado físico conforme a la Constitución (Art. III.1).
             </p>
@@ -820,7 +822,7 @@ export const AdminLocationsTab = {
               class="vg-btn vg-btn-primary"
               @click="openCreateModal"
             >
-              <span>➕</span>
+              <VgIcon name="plus" size="sm" />
               <span>Nueva Sede</span>
             </button>
           </div>
@@ -829,54 +831,51 @@ export const AdminLocationsTab = {
 
       <!-- Notificaciones de Éxito o Error -->
       <div v-if="successMessage" class="alert alert-success alert-dismissible fade show" role="alert">
-        <span>✅ {{ successMessage }}</span>
+        <span><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</span>
         <button type="button" class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close" @click="successMessage = ''" aria-label="Cerrar"></button>
       </div>
 
       <div v-if="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
-        <span>⚠️ {{ errorMessage }}</span>
+        <span><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
         <button type="button" class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close" @click="errorMessage = ''" aria-label="Cerrar"></button>
       </div>
 
       <!-- Barra de Filtros y Búsqueda -->
-      <div class="card mb-4 shadow-sm">
-        <div class="card-body">
-          <div class="row g-3 align-items-center">
-            <div class="col-md-5">
-              <div class="input-group">
-                <span class="input-group-text bg-white">🔍</span>
-                <input 
-                  type="text" 
-                  class="form-control" 
-                  placeholder="Buscar por código, nombre, dirección o contacto..."
-                  v-model="searchQuery"
-                  @input="loadLocations"
-                />
-                <button 
-                  v-if="searchQuery" 
-                  class="vg-btn vg-btn-secondary" 
-                  type="button" 
-                  @click="searchQuery = ''; loadLocations()"
-                >✕</button>
-              </div>
-            </div>
+      <div class="vg-card vg-admin-locations-filters">
+        <div class="vg-admin-locations-filters__row">
+          <div class="vg-admin-locations-filters__search">
+            <span class="vg-admin-locations-filters__icon" aria-hidden="true"><VgIcon name="search" size="sm" /></span>
+            <input
+              type="text"
+              id="admin-location-search"
+              class="vg-input vg-admin-locations-filters__input"
+              placeholder="Buscar sede o dirección..."
+              aria-label="Buscar sede o dirección"
+              v-model="searchQuery"
+              @input="loadLocations"
+            />
+            <button
+              v-if="searchQuery"
+              class="vg-btn vg-btn-secondary vg-btn-sm vg-admin-locations-filters__clear"
+              type="button"
+              @click="searchQuery = ''; loadLocations()"
+              aria-label="Limpiar búsqueda" title="Limpiar búsqueda"
+            ><VgIcon name="x" size="sm" /></button>
+          </div>
 
-            <div class="col-md-4">
-              <div class="d-flex align-items-center gap-2">
-                <label class="form-label mb-0 small text-muted text-nowrap">Estado:</label>
-                <select class="form-select form-select-sm" v-model="filterStatus" @change="loadLocations">
-                  <option value="all">Todas las Sedes</option>
-                  <option value="active">Solo Sedes Activas</option>
-                  <option value="inactive">Solo Sedes de Baja</option>
-                </select>
-              </div>
-            </div>
+          <div class="vg-admin-locations-filters__status">
+            <label for="admin-locations-status-filter" class="vg-label">Estado:</label>
+            <select id="admin-locations-status-filter" class="vg-select" v-model="filterStatus" @change="loadLocations">
+              <option value="all">Todas las Sedes</option>
+              <option value="active">Solo Sedes Activas</option>
+              <option value="inactive">Solo Sedes de Baja</option>
+            </select>
+          </div>
 
-            <div class="col-md-3 text-md-end text-muted small">
-              <span class="badge bg-light text-dark border">
-                Total: {{ summaryMetrics.total }} | Activas: {{ summaryMetrics.active }}
-              </span>
-            </div>
+          <div class="vg-admin-locations-filters__summary">
+            <span class="badge bg-light text-dark border">
+              Total: {{ summaryMetrics.total }} | Activas: {{ summaryMetrics.active }}
+            </span>
           </div>
         </div>
       </div>
@@ -884,16 +883,16 @@ export const AdminLocationsTab = {
       <!-- Tabla de Sedes -->
       <div class="card shadow-sm mb-4">
         <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
+          <table class="table table-hover align-middle mb-0 vg-admin-locations-table">
             <thead class="table-light text-secondary small text-uppercase">
               <tr>
-                <th scope="col" style="min-width: 130px;">Código</th>
-                <th scope="col" style="min-width: 220px;">Nombre y Dirección</th>
-                <th scope="col" style="min-width: 180px;">Contacto</th>
-                <th scope="col" style="min-width: 170px;">Zona operativa</th>
-                <th scope="col" class="text-center" style="min-width: 110px;">Máquinas</th>
-                <th scope="col" class="text-center" style="min-width: 100px;">Estado</th>
-                <th scope="col" class="text-end" style="min-width: 180px;">Acciones</th>
+                <th scope="col">Código</th>
+                <th scope="col">Nombre y Dirección</th>
+                <th scope="col">Contacto</th>
+                <th scope="col">Zona operativa</th>
+                <th scope="col" class="text-center">Máquinas</th>
+                <th scope="col" class="text-center">Estado</th>
+                <th scope="col" class="text-end">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -908,7 +907,7 @@ export const AdminLocationsTab = {
               <!-- Sin resultados -->
               <tr v-else-if="filteredLocations.length === 0">
                 <td colspan="7" class="text-center py-5 text-muted">
-                  <div class="mb-2 fs-3">🏢</div>
+                  <div class="mb-2"><VgIcon name="building" size="lg" /></div>
                   <p class="mb-0 fw-semibold">No se encontraron sedes coincidentes.</p>
                   <small>Modifique los filtros o registre una nueva sede.</small>
                 </td>
@@ -921,19 +920,19 @@ export const AdminLocationsTab = {
                   <span class="badge bg-dark font-monospace text-wrap">{{ loc.site_code }}</span>
                   <div v-if="loc.is_active && loc.has_access_code === false" class="mt-1">
                     <span class="badge bg-warning text-dark" title="La sede no tiene clave de centro emitida: no puede iniciar sesión en el portal">
-                      🔑 Pendiente de entrega
+                      <VgIcon name="key" size="sm" /> Pendiente de entrega
                     </span>
                   </div>
                 </td>
 
                 <!-- Nombre y Dirección -->
                 <td>
-                  <div class="fw-bold text-truncate" style="max-width: 280px;" :title="loc.name">{{ loc.name }}</div>
-                  <div class="small text-muted text-truncate" style="max-width: 280px;" :title="loc.address">
-                    📍 {{ loc.address }}
+                  <div class="fw-bold vg-admin-locations-table__text" :title="loc.name">{{ loc.name }}</div>
+                  <div class="small text-muted vg-admin-locations-table__text" :title="loc.address">
+                    <VgIcon name="map-pin" size="sm" /> {{ loc.address }}
                   </div>
                   <div v-if="loc.postal_code" class="small text-muted font-monospace" data-testid="location-postal-code">
-                    📮 CP {{ loc.postal_code }}
+                    <VgIcon name="mail" size="sm" /> CP {{ loc.postal_code }}
                   </div>
                   <div v-if="loc.sla_tier_label" class="mt-1" data-testid="location-sla-tier">
                     <span class="vg-chip">{{ loc.sla_tier_label }}</span>
@@ -942,11 +941,11 @@ export const AdminLocationsTab = {
 
                 <!-- Contacto -->
                 <td>
-                  <div v-if="loc.contact_name" class="small fw-semibold text-truncate" style="max-width: 180px;">
-                    👤 {{ loc.contact_name }}
+                  <div v-if="loc.contact_name" class="small fw-semibold vg-admin-locations-table__text" :title="loc.contact_name">
+                    <VgIcon name="user" size="sm" /> {{ loc.contact_name }}
                   </div>
                   <div v-if="loc.contact_phone" class="small text-muted font-monospace">
-                    📞 {{ loc.contact_phone }}
+                    <VgIcon name="phone" size="sm" /> {{ loc.contact_phone }}
                   </div>
                   <span v-if="!loc.contact_name && !loc.contact_phone" class="text-muted small fst-italic">Sin datos</span>
                 </td>
@@ -971,7 +970,7 @@ export const AdminLocationsTab = {
                     Sin Zona Asignada
                   </span>
                   <div v-if="loc.is_manual_override" class="small text-muted mt-1" data-testid="location-zone-forced">
-                    ⚙️ Forzada
+                    <VgIcon name="settings" size="sm" /> Forzada
                   </div>
                 </td>
 
@@ -1002,7 +1001,7 @@ export const AdminLocationsTab = {
                       title="Editar datos descriptivos de la sede"
                       @click="openEditModal(loc)"
                     >
-                      ✏️ Editar
+                      <VgIcon name="pencil" size="sm" /> Editar
                     </button>
 
                     <!-- Clave de centro (si está activa) -->
@@ -1013,7 +1012,7 @@ export const AdminLocationsTab = {
                       title="Reemitir la clave de centro (invalida la anterior)"
                       @click="openReissueModal(loc)"
                     >
-                      🔑 Clave
+                      <VgIcon name="key" size="sm" /> Clave
                     </button>
 
                     <!-- Reactivar (si está inactiva) -->
@@ -1026,7 +1025,7 @@ export const AdminLocationsTab = {
                       @click="reactivateLocation(loc)"
                     >
                       <span v-if="isReactivatingId === loc.id" class="spinner-border spinner-border-sm me-1" role="status"></span>
-                      <span>🔄 Reactivar</span>
+                      <span><VgIcon name="refresh-cw" size="sm" /> Reactivar</span>
                     </button>
 
                     <!-- Dar de Baja (si está activa) -->
@@ -1037,7 +1036,7 @@ export const AdminLocationsTab = {
                       title="Dar de baja lógica a la sede"
                       @click="openDeactivateModal(loc)"
                     >
-                      🗑️ Dar de baja
+                      <VgIcon name="trash" size="sm" /> Dar de baja
                     </button>
                   </div>
                 </td>
@@ -1052,7 +1051,7 @@ export const AdminLocationsTab = {
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-primary text-white">
-              <h5 class="modal-title fw-bold">➕ Alta de Nueva Sede</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="plus" /> Alta de Nueva Sede</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeCreateModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -1153,7 +1152,7 @@ export const AdminLocationsTab = {
                 <div class="mb-3">
                   <button type="button" class="vg-btn vg-btn-sm vg-btn-primary-outline" @click="geocodeAddress('create')" :disabled="isGeocodingCreate">
                     <span v-if="isGeocodingCreate" class="spinner-border spinner-border-sm me-1" role="status"></span>
-                    📍 Geocodificar dirección
+                    <VgIcon name="map-pin" size="sm" /> Geocodificar dirección
                   </button>
                   <div v-if="createErrors.geocode" class="text-danger small mt-1">{{ createErrors.geocode }}</div>
                   <div v-if="createSuggestion" class="alert alert-info py-2 small mt-2 mb-0">
@@ -1248,7 +1247,7 @@ export const AdminLocationsTab = {
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-secondary text-white">
-              <h5 class="modal-title fw-bold">✏️ Editar Sede</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="pencil" /> Editar Sede</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeEditModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -1261,7 +1260,7 @@ export const AdminLocationsTab = {
                 <div class="mb-3">
                   <label class="form-label small fw-bold">Código de Sede</label>
                   <div class="input-group">
-                    <span class="input-group-text bg-light text-muted">🔒</span>
+                    <span class="input-group-text bg-light text-muted"><VgIcon name="lock" size="sm" /></span>
                     <input 
                       type="text" 
                       class="form-control font-monospace bg-light" 
@@ -1361,7 +1360,7 @@ export const AdminLocationsTab = {
                 <div class="mb-3">
                   <button type="button" class="vg-btn vg-btn-sm vg-btn-primary-outline" @click="geocodeAddress('edit')" :disabled="isGeocodingEdit">
                     <span v-if="isGeocodingEdit" class="spinner-border spinner-border-sm me-1" role="status"></span>
-                    📍 Geocodificar dirección
+                    <VgIcon name="map-pin" size="sm" /> Geocodificar dirección
                   </button>
                   <div v-if="editErrors.geocode" class="text-danger small mt-1">{{ editErrors.geocode }}</div>
                   <div v-if="editSuggestion" class="alert alert-info py-2 small mt-2 mb-0">
@@ -1454,13 +1453,13 @@ export const AdminLocationsTab = {
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-danger text-white">
-              <h5 class="modal-title fw-bold">⚠️ Confirmar Baja Lógica de Sede</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="alert-triangle" /> Confirmar Baja Lógica de Sede</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeDeactivateModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
               <!-- Alerta bloqueante si contiene máquinas activas -->
               <div v-if="!canConfirmDeactivate" class="alert alert-danger d-flex align-items-start gap-2 mb-3">
-                <span class="fs-4">🛑</span>
+                <span><VgIcon name="ban" size="lg" /></span>
                 <div>
                   <h6 class="fw-bold mb-1">Operación Bloqueada por Integridad del Parque</h6>
                   <p class="small mb-0">{{ deactivateWarning }}</p>
@@ -1501,7 +1500,7 @@ export const AdminLocationsTab = {
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-primary text-white">
-              <h5 class="modal-title fw-bold">🔑 Reemitir Clave de Centro</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="key" /> Reemitir Clave de Centro</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeReissueModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -1537,7 +1536,7 @@ export const AdminLocationsTab = {
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-dark text-white">
-              <h5 class="modal-title fw-bold">🔑 Clave de Centro de {{ accessCodeSite }}</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="key" /> Clave de Centro de {{ accessCodeSite }}</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeAccessCodeModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body text-center">

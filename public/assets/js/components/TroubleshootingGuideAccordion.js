@@ -29,6 +29,8 @@
  * interpolación segura (sin `v-html`) y textos en castellano.
  */
 
+import { VgIcon } from './VgIcon.js';
+
 const STEP_STORAGE_PREFIX = 'vendguard:troubleshooting-guide-steps:';
 
 /** Secuencia por instancia para que varias tarjetas no repitan IDs DOM. */
@@ -55,6 +57,9 @@ function normalizeCategory(value) {
 
 export const TroubleshootingGuideAccordion = {
   name: 'TroubleshootingGuideAccordion',
+  components: {
+    VgIcon
+  },
   props: {
     /** Avería activa: aísla las casillas guardadas en el dispositivo (`C6`). */
     incidentId: {
@@ -361,8 +366,8 @@ export const TroubleshootingGuideAccordion = {
 
       const quantity = Number(part.van_stock_quantity ?? 0);
       return quantity > 0
-        ? `✅ En tu furgoneta: ${quantity} uds.`
-        : '⚠️ Sin stock en tu furgoneta';
+        ? `En tu furgoneta: ${quantity} uds.`
+        : 'Sin stock en tu furgoneta';
     },
 
     /** Tono del chip de stock: verde, ámbar, rojo o neutro sin cruce. */
@@ -406,7 +411,7 @@ export const TroubleshootingGuideAccordion = {
         role="alert"
         data-testid="guide-sanitary-warning"
       >
-        ❄️ <strong>Alerta sanitaria prioritaria:</strong> máquina de alimentos perecederos o avería de cadena de frío. Asegura el precinto y respeta el SLA crítico antes de cerrar la intervención.
+        <VgIcon name="snowflake" size="sm" /> <strong>Alerta sanitaria prioritaria:</strong> máquina de alimentos perecederos o avería de cadena de frío. Asegura el precinto y respeta el SLA crítico antes de cerrar la intervención.
       </div>
       <component
         :is="collapsible ? 'details' : 'div'"
@@ -420,7 +425,7 @@ export const TroubleshootingGuideAccordion = {
           :title="collapsible ? 'Desplegar o contraer las guías de diagnóstico' : null"
         >
           <span class="vg-guide-accordion__eyebrow">Guías rápidas de diagnóstico</span>
-          <h3 class="vg-guide-accordion__title">📖 {{ modelLabel() }}</h3>
+          <h2 class="vg-guide-accordion__title"><VgIcon name="book-open" size="sm" /> {{ modelLabel() }}</h2>
           <span class="vg-guide-accordion__header-meta">
             <span v-if="orderedGuides.length > 0" class="vg-chip" data-testid="guide-count">
               {{ orderedGuides.length }} {{ orderedGuides.length === 1 ? 'guía' : 'guías' }}
@@ -507,7 +512,7 @@ export const TroubleshootingGuideAccordion = {
               <span v-else-if="hasMultipleGuides && !showAllGuides" class="vg-guide-accordion__eyebrow">
                 Guía sugerida para esta avería
               </span>
-              <h4 class="vg-guide-accordion__guide-title">{{ guide.title }}</h4>
+              <h3 class="vg-guide-accordion__guide-title">{{ guide.title }}</h3>
             </div>
             <button
               v-if="hasMultipleGuides && showAllGuides"
@@ -527,12 +532,12 @@ export const TroubleshootingGuideAccordion = {
               class="vg-chip vg-chip-danger"
               data-testid="guide-cold-chip"
             >
-              ❄️ Cadena de frío
+              <VgIcon name="snowflake" size="sm" /> Cadena de frío
             </span>
           </div>
 
           <div v-if="(guide.error_codes || []).length > 0" class="vg-guide-accordion__codes">
-            <h5>Códigos de display</h5>
+            <h4>Códigos de display</h4>
             <ul>
               <li v-for="entry in guide.error_codes" :key="entry.code">
                 <span class="vg-chip">{{ entry.code }}</span>
@@ -562,7 +567,7 @@ export const TroubleshootingGuideAccordion = {
             class="vg-guide-accordion__parts"
             data-testid="guide-spare-parts"
           >
-            <h5>Repuestos recomendados</h5>
+            <h4>Repuestos recomendados</h4>
             <div class="vg-action-group">
               <span
                 v-for="part in guide.recommended_spare_parts"
@@ -581,7 +586,7 @@ export const TroubleshootingGuideAccordion = {
             class="vg-guide-accordion__cause"
             data-testid="guide-root-cause"
           >
-            <h5>Causa raíz sugerida</h5>
+            <h4>Causa raíz sugerida</h4>
             <p class="vg-guide-accordion__cause-name">
               <strong v-if="guide.suggested_root_cause.code">[{{ guide.suggested_root_cause.code }}]</strong>
               {{ guide.suggested_root_cause.name }}

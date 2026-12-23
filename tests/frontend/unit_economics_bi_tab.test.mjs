@@ -31,18 +31,29 @@ const TOKENS = {
   '--color-error': 'token-error',
   '--color-success-text': 'token-success',
   '--color-warning': 'token-warning',
+  '--color-chart-slate': 'token-chart-slate',
+  '--color-chart-sage': 'token-chart-sage',
+  '--color-chart-ochre': 'token-chart-ochre',
+  '--color-chart-lavender': 'token-chart-lavender',
+  '--color-chart-crimson': 'token-chart-crimson',
+  '--color-chart-neutral': 'token-chart-neutral',
+  '--color-chart-line': 'token-chart-line',
+  '--color-ink': 'token-ink',
+  '--color-ink-secondary': 'token-ink-secondary',
   '--color-ink-muted': 'token-muted',
   '--color-hairline': 'token-hairline',
+  '--color-hairline-soft': 'token-hairline-soft',
   '--color-surface-card': 'token-surface',
   '--font-body': 'token-font'
 };
 
 globalThis.document = { documentElement: {} };
+globalThis.getComputedStyle = () => ({
+  getPropertyValue: (name) => TOKENS[name] ?? ''
+});
 globalThis.window = {
   location: { search: '', href: 'http://localhost/' },
-  getComputedStyle: () => ({
-    getPropertyValue: (name) => TOKENS[name] ?? ''
-  })
+  getComputedStyle: globalThis.getComputedStyle
 };
 
 import { api } from '../../public/assets/js/api.js';
@@ -675,6 +686,8 @@ async function runTests() {
       && topChart?.config?.options?.scales?.x?.beginAtZero === true
       && topChart?.config?.data?.labels[0] === 'MAQ-002'
       && topChart?.config?.data?.datasets[0].data[0] === -25
+      && topChart?.config?.data?.datasets[0].backgroundColor === 'token-chart-crimson'
+      && topChart?.config?.data?.datasets[0].borderRadius === 6
   );
 
   FakeChart.instances = [];
@@ -687,6 +700,8 @@ async function runTests() {
     component.topRows.length === 1
       && bestChart?.config?.data?.labels[0] === 'MAQ-001'
       && bestChart?.config?.data?.datasets[0].data[0] === 80
+      && bestChart?.config?.data?.datasets[0].backgroundColor === 'token-chart-sage'
+      && bestChart?.config?.data?.datasets[0].borderRadius === 6
   );
 
   const emptyTop = buildInstance();
@@ -728,15 +743,59 @@ async function runTests() {
       && CoordinatorUnitEconomicsBiTab.template.includes('data-testid="ueb-chart-unavailable"')
   );
 
+  const throwing = buildInstance();
+  throwing.report = buildReport();
+  const previousPnl = {
+    stop: () => {},
+    destroy: () => { previousPnl.destroyed = true; }
+  };
+  throwing.pnlChartInstance = previousPnl;
+  class ThrowingChart {
+    constructor() {
+      throw new Error('Contexto 2D no disponible');
+    }
+  }
+  globalThis.window.Chart = ThrowingChart;
+  throwing.renderCharts();
+  assert(
+    '6.8b Un fallo de new Chart(...) activa chartUnavailable y limpia las instancias',
+    throwing.chartUnavailable === true
+      && previousPnl.destroyed === true
+      && throwing.pnlChartInstance === null
+      && throwing.topChartInstance === null
+  );
+
+  const unmounted = buildInstance();
+  unmounted.report = buildReport();
+  unmounted.isUnmounted = true;
+  FakeChart.instances = [];
+  unmounted.renderCharts();
+  assert(
+    '6.8c Un componente desmontado no instancia gráficos tras el await',
+    FakeChart.instances.length === 0
+  );
+
   globalThis.window.Chart = FakeChart;
   FakeChart.instances = [];
   component.renderCharts();
   const colored = FakeChart.instances[0];
   assert(
-    '6.9 Los colores salen de tokens computados, no de literales',
-    colored?.config?.data?.datasets[0].backgroundColor.includes('token-primary')
+    '6.9 Los colores P&L salen de ChartTheme.js, con radio 6px y markRaw',
+    colored?.config?.data?.datasets[0].backgroundColor[0] === 'token-chart-slate'
+      && colored?.config?.data?.datasets[0].backgroundColor[2] === 'token-chart-crimson'
+      && colored?.config?.data?.datasets[0].backgroundColor[4] === 'token-chart-crimson'
+      && colored?.config?.data?.datasets[0].borderRadius === 6
       && colored?.config?.options?.plugins?.tooltip?.backgroundColor === 'token-surface'
+      && colored?.config?.options?.plugins?.tooltip?.borderColor === 'token-hairline-soft'
+      && colored?.config?.options?.plugins?.tooltip?.titleColor === 'token-ink'
+      && colored?.config?.options?.plugins?.tooltip?.bodyColor === 'token-ink-secondary'
       && colored?.config?.options?.scales?.x?.ticks?.font?.family === 'token-font'
+      && colored?.config?.options?.scales?.x?.ticks?.color === 'token-muted'
+      && colored?.config?.options?.scales?.y?.beginAtZero !== true
+      && colored?.__v_skip === true
+      && !componentSource.includes('tokenColor(')
+      && !componentSource.includes('tokenFont(')
+      && componentSource.includes("from '../utils/ChartTheme.js'")
   );
 
   calls.length = 0;
@@ -795,7 +854,8 @@ async function runTests() {
   assert(
     '7.2 La sub-pestaña declara su testid y su etiqueta canónica',
     CoordinatorMetricsView.template.includes('data-testid="tab-unit-economics-bi"')
-      && CoordinatorMetricsView.template.includes('💹 Rentabilidad y Explotación')
+      && CoordinatorMetricsView.template.includes('Rentabilidad y Explotación')
+      && !CoordinatorMetricsView.template.includes('💹 Rentabilidad y Explotación')
   );
   assert(
     '7.3 La barra global de SAT se oculta en reposición y en rentabilidad',
@@ -820,7 +880,7 @@ async function runTests() {
   assert(
     '7.6 El Service Worker precachea el componente y sube la caché a v39',
     swSource.includes('/assets/js/components/CoordinatorUnitEconomicsBiTab.js')
-      && /const CACHE_NAME = 'vendguard-app-shell-v40'/.test(swSource)
+      && /const CACHE_NAME = 'vendguard-app-shell-v50'/.test(swSource)
   );
   assert(
     '7.7 El fichero precacheado existe en disco',
@@ -831,11 +891,12 @@ async function runTests() {
     !/#[0-9a-fA-F]{3,8}\b/.test(componentSource)
   );
   assert(
-    '7.9 El componente consume exclusivamente tokens de color, radio y tipografía',
+    '7.9 El componente consume exclusivamente tokens de color, radio y tipografía, con ChartTheme.js',
     componentSource.includes('var(--color-surface-card)')
       && componentSource.includes('var(--radius-card)')
       && componentSource.includes('var(--font-display)')
-      && componentSource.includes("'--font-body'")
+      && componentSource.includes("from '../utils/ChartTheme.js'")
+      && componentSource.includes('getChartThemeTokens()')
   );
   assert(
     '7.10 Los marcadores data-testid del contrato están presentes',
@@ -871,6 +932,19 @@ async function runTests() {
     '7.12 El componente no abre ventanas ni compone URLs de descarga',
     !/window\.open|exportCsvUrl/.test(componentSource)
       && componentSource.includes('api.downloadUnitEconomicsBiCsv')
+  );
+  assert(
+    '7.13 El componente no contiene emojis y sustituye los iconos por VgIcon',
+    !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(componentSource)
+      && componentSource.includes("from './VgIcon.js'")
+      && componentSource.includes('<VgIcon name="calendar"')
+      && componentSource.includes('<VgIcon name="globe"')
+      && componentSource.includes('<VgIcon name="snowflake"')
+      && componentSource.includes('<VgIcon name="ban"')
+      && componentSource.includes('<VgIcon name="shield-check"')
+      && componentSource.includes('<VgIcon name="coins"')
+      && componentSource.includes('<VgIcon name="alert-triangle"')
+      && componentSource.includes('<VgIcon name="eye"')
   );
 
   console.log('\n======================================================================');

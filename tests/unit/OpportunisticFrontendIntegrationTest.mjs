@@ -239,7 +239,7 @@ assert('3.2 La tarjeta temporal se rotula «Sede recién visitada»',
   TechnicianRouteView.template.includes('vg-recent-location-card')
   && TechnicianRouteView.template.includes('Sede recién visitada'));
 assert('3.3 El botón de la tarjeta y el de la parada comparten el rótulo del plan',
-  TechnicianRouteView.template.includes('➕ Otra máquina en esta sede')
+  TechnicianRouteView.template.includes('Otra máquina en esta sede')
   && TechnicianRouteView.template.includes('btn-opportunistic-other-machine'));
 assert('3.4 La tarjeta temporal se ofrece desde el catálogo en un toque',
   TechnicianRouteView.template.includes('btn-open-recent-location-catalog'));
@@ -259,6 +259,27 @@ assert('3.8 El resumen sanitario cuenta la parada perecedera pendiente',
   routeView.pendingCriticalSummary.count === 1 && routeView.pendingCriticalSummary.perishable_count === 1);
 assert('3.9 La plantilla avisa de la prioridad sanitaria de otra sede',
   TechnicianRouteView.template.includes('tech-cold-chain-route-warning'));
+const duplicatedRouteView = createRouteView({
+  incidents: [
+    ...sameLocationIncidents,
+    {
+      id: 99,
+      ticket_code: 'INC-2026-9901',
+      status: 'ASSIGNED',
+      urgency: 'CRITICAL',
+      category: 'TEMPERATURE_COLD',
+      description: 'Emergencia de frío en ruta.',
+      machine: { id: 50, code: 'MAQ-BCN-050', machine_type: 'PERISHABLE_FOOD' },
+      machine_type_snapshot: 'PERISHABLE_FOOD',
+      location: { id: 8, name: 'Centro Logístico Zona Franca', address: 'Zona Franca' }
+    }
+  ],
+  pendingCriticalStops: envelope.pending_critical_stops_other_locations
+});
+assert('3.8b H-50-QA-05: una parada crítica ya incluida en la ruta no se duplica en el aviso «en otra sede»',
+  duplicatedRouteView.pendingCriticalSummary.count === 0
+    && duplicatedRouteView.pendingCriticalRouteStops.length === 1
+    && duplicatedRouteView.pendingCriticalRouteStops[0].id === 99);
 assert('3.10 La ruta solo ofrece el modal cuando hay sedes habilitadas',
   routeView.canOpenOpportunistic === true && createRouteView().canOpenOpportunistic === false);
 
@@ -306,7 +327,8 @@ assert('4.1 La pestaña preventiva conserva la visita oportunista preventiva (EA
   && TechnicianPreventiveRouteTab.template.includes('btn-claim-order'));
 assert('4.1a La pestaña preventiva ofrece «Otra máquina en esta sede» en la inspección activa',
   TechnicianPreventiveRouteTab.template.includes('btn-preventive-opportunistic')
-  && TechnicianPreventiveRouteTab.template.includes('➕ Otra máquina en esta sede'));
+  && TechnicianPreventiveRouteTab.template.includes('Otra máquina en esta sede')
+  && !TechnicianPreventiveRouteTab.template.includes('➕ Otra máquina en esta sede'));
 assert('4.1b La pestaña preventiva pinta la tarjeta temporal de 30 min',
   TechnicianPreventiveRouteTab.template.includes('preventive-recent-location-card')
   && TechnicianPreventiveRouteTab.template.includes('Sede recién visitada (30 min)'));

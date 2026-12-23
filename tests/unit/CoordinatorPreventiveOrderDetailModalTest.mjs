@@ -291,7 +291,8 @@ assert('2.4 No assignment, reassignment, cancellation or inspection control insi
 assert('2.5 The only button labels are read-only affordances',
   />\s*Actualizar\s*</.test(TEMPLATE)
   && />\s*Reintentar\s*</.test(TEMPLATE)
-  && /🔍 Ver ficha de avería/.test(TEMPLATE));
+  && /Ver ficha de avería/.test(TEMPLATE)
+  && !/🔍/.test(TEMPLATE));
 
 // =============================================================================
 // GROUP 3: Computed projections
@@ -304,7 +305,7 @@ assert('3.1 Header falls back to the route identifier while the ficha loads',
   createInstance({ orderId: 'ORD-PREV-2026-0001' }).headerOrderCode === 'ORD-PREV-2026-0001');
 assert('3.2 Header shows the order code once loaded', instance.headerOrderCode === 'ORD-PREV-2026-0001');
 assert('3.3 Status badge is translated to Spanish',
-  instance.statusBadge.label === 'Completada' && instance.statusBadge.icon === '✅');
+  instance.statusBadge.label === 'Completada' && instance.statusBadge.vgIcon === 'check-circle');
 assert('3.4 Order type label resolves through the shared util',
   instance.orderTypeLabel === 'Ordinaria'
   && createInstance({ detail: { ...detailFixture, order: { ...detailFixture.order, order_type: 'MANUAL_EXTRA', order_type_label: null } } }).orderTypeLabel === 'Extraordinaria');
@@ -536,6 +537,40 @@ assert('8.11 An incident outside the loaded tray still opens by identifier',
 viewInstanceUnknown.openIncidentDetailFromPreventive(null);
 assert('8.12 A null identifier never opens the incident ficha',
   viewInstanceUnknown.selectedDetailIncident?.id === 999);
+
+// =============================================================================
+// GROUP 9: Paridad «Estudio Cálido» T-M45-06
+// =============================================================================
+console.log('\n--- Group 9: Estudio Cálido parity (T-M45-06) ---');
+
+const DETAIL_SOURCE = fs.readFileSync(
+  path.resolve(HERE, '../../public/assets/js/components/CoordinatorPreventiveOrderDetailModal.js'),
+  'utf8'
+);
+const DETAIL_EMOJI_RE = /\p{Extended_Pictographic}|★|✕|✓|✗|✘/u;
+const DETAIL_HEX_RE = /#[0-9a-fA-F]{3,8}\b/;
+
+assert('9.1 The modal registers VgIcon and consumes vgIcon from the shared util',
+  CoordinatorPreventiveOrderDetailModal.components?.VgIcon?.name === 'VgIcon'
+  && TEMPLATE.includes('statusBadge.vgIcon')
+  && TEMPLATE.includes('sanitaryBadge.vgIcon')
+  && TEMPLATE.includes('validityBadge.vgIcon')
+  && TEMPLATE.includes('resultBadge.vgIcon')
+  && TEMPLATE.includes('certificateBadge.vgIcon')
+  && TEMPLATE.includes('item.badge.vgIcon')
+  && !/\.icon\b/.test(TEMPLATE));
+
+assert('9.2 The ficha removes emojis and hex literals from its source',
+  !DETAIL_EMOJI_RE.test(DETAIL_SOURCE) && !DETAIL_HEX_RE.test(DETAIL_SOURCE),
+  `emojis=${(DETAIL_SOURCE.match(/\p{Extended_Pictographic}/gu) || []).join(',')} hex=${(DETAIL_SOURCE.match(/#[0-9a-fA-F]{3,8}\b/g) || []).slice(0, 5).join(',')}`);
+
+assert('9.3 The ficha uses VgIcon glyphs and shared empty-state/inline-note primitives',
+  TEMPLATE.includes('<VgIcon name="check-circle"')
+  && TEMPLATE.includes('<VgIcon name="alert-triangle"')
+  && TEMPLATE.includes('<VgIcon name="search"')
+  && TEMPLATE.includes('vg-empty-state')
+  && TEMPLATE.includes('vg-inline-note')
+  && (TEMPLATE.match(/<button\b[^>]*>/g) || []).every((tag) => /class="vg-btn/.test(tag)));
 
 // =============================================================================
 // Final result

@@ -38,8 +38,14 @@ import { join } from 'node:path';
 const PROJECT_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const ROOT = join(PROJECT_ROOT, 'public/assets/js');
 const TRIAGE_DOC = join(PROJECT_ROOT, 'specs/technical/auditoria_arquitectura_triage.md');
+const DESIGN_TOKENS_CSS = join(PROJECT_ROOT, 'public/assets/css/design-tokens.css');
+const STYLES_CSS = join(PROJECT_ROOT, 'public/assets/css/styles.css');
+const INDEX_HTML = join(PROJECT_ROOT, 'public/index.html');
 const EXCLUDED_DIR = 'vendor';
 const HEX_PATTERN = /#[0-9a-fA-F]{3,8}\b/g;
+const TABOO_HTML_REDS = Object.freeze(['#fff5f5', '#feb2b2', '#9b2c2c', '#fee2e2']);
+const JS_CEILING_RELATIVE = 'public/assets/js/components/OperationalZoneManagementTab.js';
+const JS_DEFAULT_ZONE_COLOR = "export const DEFAULT_ZONE_COLOR = '#3e5673';";
 
 /**
  * Techo congelado el 2026-10-20 con el contador medido en esa fecha: **2.269** literales.
@@ -59,8 +65,41 @@ const HEX_PATTERN = /#[0-9a-fA-F]{3,8}\b/g;
  * fuentes de lectura entran por token (`var(--color-…)`) y el componente móvil del
  * contador deja de declarar geometría en línea; el contador baja a **2.179** y el
  * techo lo acompaña.
+ *
+ * Séptimo tramo (15/12, Módulo 44 · T-EC-06): la superficie «Triaje y Avisos» migra
+ * sus banners, KPIs, filas y acciones a tokens CSS (`var(--color-…)`) y deja 0 hex
+ * en la superficie; el contador baja a **2.059** y el techo lo acompaña.
+ *
+ * Octavo tramo (16/12, Módulo 45 · T-M45-07): los 8 subcomponentes de Coordinación y
+ * gráficas (`CoordinatorIncidentDetailModal`, `CoordinatorSparePartsAnalyticsTab`,
+ * `CoordinatorSparePartsTab`, `AuditLogViewer`, `MetricBreakdownTable`, `MetricCards`,
+ * `ExecutiveReportModal` y `CoordinatorDashboardView`) migran a tokens CSS sin
+ * fallbacks hex; el contador baja a **903** y el techo lo acompaña.
+ *
+ * Noveno tramo (17/12, Módulo 46 · T-M46-05): los 3 últimos componentes con deuda
+ * hex del Portal de Sede (`IncidentReportModal`, `ImagePreview` y `ReopenTicketModal`)
+ * migran a tokens CSS y dejan los 12 archivos exclusivos de la sede en 0 hex; el
+ * contador baja a **531** y el techo lo acompaña.
+ *
+ * Décimo tramo (18/12, Módulo 47 · T-M47-06): `TechnicianRouteMapModal` resuelve sus
+ * 5 tonos de parada desde `--color-chart-*` vía `getComputedStyle` y deja el mapa SVG
+ * en 0 hex y 0 emojis; el contador baja a **48** y el techo lo acompaña.
+ *
+ * Undécimo tramo (21/12, Módulo 49 · T-M49-06): los 6 archivos públicos del canal
+ * ciudadano (`QrReportView`, `QrRefundRequestBlock`, `QrSanitaryQuarantineModal`,
+ * `QrSeasonalPauseNotice`, `QrInactiveMachineNotice` y `PublicRefundTrackingView`)
+ * migran a tokens CSS y `<VgIcon>` y quedan en 0 hex, con la guarda
+ * `PublicViewsZeroEmojiGuardTest`; el único literal restante es el `color_hex` de
+ * usuario de `OperationalZoneManagementTab.js` (dato, no deuda), el contador baja
+ * a **1** y el techo lo acompaña.
+ *
+ * Duodécimo y último tramo (22/12, Módulo 50 · T-M50-06): la consolidación cierra
+ * el contador en **1** literal JS (solo `DEFAULT_ZONE_COLOR = '#3e5673'`, dato y no
+ * deuda) con `CEILING = 1`; el trinquete vigila además `0` hex fuera de `:root` en
+ * `design-tokens.css` y `styles.css`, la ausencia de rojos Tailwind en
+ * `public/index.html` y la sincronía exacta con el acta de triaje §6 (`QA-8`).
  */
-const CEILING = 2179;
+const CEILING = 1;
 
 let assertions = 0;
 let failures = 0;
@@ -76,6 +115,60 @@ function assert(description, condition, details = '') {
     }
     failures++;
   }
+}
+
+/**
+ * Quita los comentarios CSS de bloque antes de escanear literales hex.
+ *
+ * @param {string} source
+ * @returns {string}
+ */
+function stripCssComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//g, ' ');
+}
+
+/**
+ * Devuelve el CSS situado fuera de los bloques `:root { ... }` (sin comentarios).
+ *
+ * @param {string} source
+ * @returns {string}
+ */
+function extractCssOutsideRoot(source) {
+  const css = stripCssComments(source);
+  const rootPattern = /:root\b\s*\{/g;
+  let output = '';
+  let lastIndex = 0;
+  let match;
+
+  while ((match = rootPattern.exec(css)) !== null) {
+    output += css.slice(lastIndex, match.index);
+    let cursor = match.index + match[0].length - 1;
+    let depth = 0;
+    for (; cursor < css.length; cursor++) {
+      if (css[cursor] === '{') depth++;
+      else if (css[cursor] === '}') {
+        depth--;
+        if (depth === 0) {
+          cursor++;
+          break;
+        }
+      }
+    }
+    lastIndex = cursor;
+    rootPattern.lastIndex = cursor;
+  }
+
+  output += css.slice(lastIndex);
+  return output;
+}
+
+/**
+ * @param {string} source
+ * @returns {string[]} rojos Tailwind heredados presentes en el HTML (en minúsculas)
+ */
+function findForbiddenHtmlReds(source) {
+  const lower = source.toLowerCase();
+  return TABOO_HTML_REDS.filter((hex) => lower.includes(hex));
 }
 
 console.log('======================================================================');
@@ -118,6 +211,9 @@ const filesAffected = Object.keys(perFile).length;
 
 console.log(`  Contador actual: ${total} literales hex en ${filesAffected} ficheros JS (techo ${CEILING}).\n`);
 
+const ceilingFileAbsolute = join(PROJECT_ROOT, JS_CEILING_RELATIVE);
+const ceilingFileSource = readFileSync(ceilingFileAbsolute, 'utf8');
+
 assert(
   '1.1 El escáner encuentra literales hex en el frontend (no está roto ni vacío)',
   total > 0 && filesAffected > 0,
@@ -130,19 +226,96 @@ assert(
   `contador=${total} > techo=${CEILING}. Usa var(--color-...) en el componente nuevo o baja el contador; subir el techo exige justificarlo en el commit.`
 );
 
-// El acta declara la cifra con separador de millar (2.466), así que se normaliza antes de
-// comparar: la comprobación debe sobrevivir a cualquier configuración regional del intérprete.
-const triageContent = readFileSync(TRIAGE_DOC, 'utf8');
 assert(
-  '1.3 El techo coincide con la cifra congelada en el acta de triaje (§6)',
-  triageContent.replace(/\./g, '').includes(String(CEILING)),
-  `El acta no declara ${CEILING}; actualiza specs/technical/auditoria_arquitectura_triage.md §6 junto con el techo.`
+  "1.3 El único literal hex JS permitido es DEFAULT_ZONE_COLOR = '#3e5673' en OperationalZoneManagementTab.js",
+  total === 1
+    && filesAffected === 1
+    && perFile[ceilingFileAbsolute] === 1
+    && ceilingFileSource.includes(JS_DEFAULT_ZONE_COLOR)
+    && !ceilingFileSource.includes("'#2560ff'"),
+  `total=${total}, ficheros=${Object.keys(perFile).join(', ')}`
+);
+
+// El acta declara la cifra congelada y el cierre M50 en §6. Se normaliza el separador de
+// millar para que la comprobación sobreviva a cualquier configuración regional del intérprete.
+const triageContent = readFileSync(TRIAGE_DOC, 'utf8');
+const triageNormalized = triageContent.replace(/\./g, '');
+assert(
+  '1.4 El techo JS y el cierre M50 coinciden con la cifra congelada en el acta de triaje §6 (QA-8)',
+  triageNormalized.includes(`CEILING = ${CEILING}`)
+    && triageContent.includes('Módulo 50 · T-M50-06')
+    && triageContent.includes('DEFAULT_ZONE_COLOR')
+    && triageContent.includes("'#3e5673'")
+    && triageContent.includes('hex fuera de `:root`')
+    && triageContent.includes('rojos Tailwind')
+    && triageContent.includes('GlobalUiZeroEmojiGuardTest.mjs'),
+  'El acta §6 debe declarar CEILING = 1, el cierre Módulo 50 · T-M50-06, DEFAULT_ZONE_COLOR \'#3e5673\', 0 hex fuera de `:root`, rojos Tailwind y GlobalUiZeroEmojiGuardTest.mjs.'
 );
 
 console.log('\n  Componentes con más deuda (candidatos naturales al refactor por tokens):');
 for (const [file, count] of Object.entries(perFile).sort((a, b) => b[1] - a[1]).slice(0, 5)) {
   console.log(`    ${String(count).padStart(4)} ${file.replace(PROJECT_ROOT, '').replace(/\\/g, '/')}`);
 }
+
+// ─── 2. Deuda cromática cero CSS fuera de :root ─────────────────────────────
+console.log('\n--- 2. Deuda cromática cero CSS fuera de :root (design-tokens.css y styles.css) ---\n');
+
+const designTokensCss = readFileSync(DESIGN_TOKENS_CSS, 'utf8');
+const designTokensStripped = stripCssComments(designTokensCss);
+const designTokensOutsideHex = extractCssOutsideRoot(designTokensCss).match(HEX_PATTERN) || [];
+
+assert(
+  '2.1 design-tokens.css declara :root y conserva 0 literales hex fuera de :root (ignorando comentarios)',
+  /:root\s*\{/.test(designTokensStripped) && designTokensOutsideHex.length === 0,
+  `hex fuera de :root=${designTokensOutsideHex.length}: ${[...new Set(designTokensOutsideHex)].slice(0, 6).join(', ')}`
+);
+
+const stylesCss = readFileSync(STYLES_CSS, 'utf8');
+const stylesOutsideHex = extractCssOutsideRoot(stylesCss).match(HEX_PATTERN) || [];
+
+assert(
+  '2.2 styles.css conserva 0 literales hex fuera de :root (ignorando comentarios)',
+  stylesOutsideHex.length === 0,
+  `hex fuera de :root=${stylesOutsideHex.length}: ${[...new Set(stylesOutsideHex)].slice(0, 6).join(', ')}`
+);
+
+const syntheticOutsideHex = extractCssOutsideRoot(
+  ':root { --color-demo: #ffffff; }\n/* #fff5f5 */\n.demo { color: #123456; border-color: #abcdef; }'
+).match(HEX_PATTERN) || [];
+const syntheticInsideOnly = extractCssOutsideRoot(
+  ':root { --color-demo: #ffffff; }\n.demo { color: var(--color-demo); }'
+).match(HEX_PATTERN) || [];
+
+assert(
+  '2.3 El detector CSS acepta hex dentro de :root y en comentarios, y detecta los hex fuera de :root',
+  syntheticOutsideHex.length === 2
+    && syntheticOutsideHex.includes('#123456')
+    && syntheticOutsideHex.includes('#abcdef')
+    && syntheticInsideOnly.length === 0,
+  `fuera=${JSON.stringify(syntheticOutsideHex)} dentro=${JSON.stringify(syntheticInsideOnly)}`
+);
+
+// ─── 3. Fallback de error de public/index.html ──────────────────────────────
+console.log('\n--- 3. Fallback de error de public/index.html sin rojos Tailwind ---\n');
+
+const indexHtml = readFileSync(INDEX_HTML, 'utf8');
+const lingeringReds = findForbiddenHtmlReds(indexHtml);
+
+assert(
+  '3.1 public/index.html no contiene los rojos Tailwind heredados (#fff5f5, #feb2b2, #9b2c2c, #fee2e2)',
+  lingeringReds.length === 0,
+  `rojos presentes: ${lingeringReds.join(', ')}`
+);
+
+const syntheticReds = findForbiddenHtmlReds(
+  '<body style="background: #FFF5F5; border: 1px solid #feb2b2; color: #9b2c2c;"><pre>#fee2e2</pre></body>'
+);
+
+assert(
+  '3.2 El detector HTML identifica los 4 rojos Tailwind en una muestra sintética',
+  TABOO_HTML_REDS.every((hex) => syntheticReds.includes(hex)),
+  `detectados=${syntheticReds.join(', ')}`
+);
 
 console.log('\n======================================================================');
 console.log(` Total Aserciones: ${assertions} | Exitosas: ${assertions - failures} | Fallidas: ${failures}`);

@@ -50,6 +50,8 @@
  * inglés, comentarios y mensajes al operario en castellano.
  */
 
+import { VgIcon } from './VgIcon.js';
+
 /** Nombre canónico del evento nativo que publica el estado de la conexión. */
 export const CONNECTION_STATUS_EVENT = 'vendguard:network-status';
 
@@ -115,6 +117,8 @@ function cancelTimeout(timerId) {
 export const ConnectionStateBanner = {
   name: 'ConnectionStateBanner',
 
+  components: { VgIcon },
+
   emits: ['retry'],
 
   data() {
@@ -146,9 +150,9 @@ export const ConnectionStateBanner = {
       return this.isDisconnected || this.isReconnected;
     },
 
-    /** Glifo del estado, decorativo para el lector de pantalla. */
-    stateIcon() {
-      return this.isDisconnected ? '⚠️' : '✅';
+    /** Icono del catálogo VgIcon para el estado, decorativo para el lector de pantalla. */
+    stateIconName() {
+      return this.isDisconnected ? 'alert-triangle' : 'check-circle';
     },
 
     /** Texto del aviso: el motivo del transporte manda; si no lo trae, el del sistema. */
@@ -375,7 +379,7 @@ export const ConnectionStateBanner = {
         data-testid="connection-state-notice"
         :style="noticeStyle"
       >
-        <span aria-hidden="true" data-testid="connection-state-icon">{{ stateIcon }}</span>
+        <span aria-hidden="true" data-testid="connection-state-icon"><VgIcon :name="stateIconName" size="sm" aria-hidden="true" /></span>
 
         <p data-testid="connection-state-message" :style="messageStyle">{{ noticeMessage }}</p>
 

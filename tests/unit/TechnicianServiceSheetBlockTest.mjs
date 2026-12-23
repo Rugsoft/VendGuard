@@ -177,6 +177,11 @@ assert('1.5 Los límites del bloque coinciden con el validador del servidor',
     && SERVICE_SHEET_LIMITS.MIN_ABSENCE_REASON === 10
     && SERVICE_SHEET_LIMITS.MIN_INK_PIXELS === 150,
   JSON.stringify(SERVICE_SHEET_LIMITS));
+assert('1.6 El bloque queda en 0 emojis y usa VgIcon para sus acciones',
+  !/[\p{Extended_Pictographic}★✕✓✗✘]/u.test(SOURCE)
+    && TechnicianServiceSheetBlock.components?.VgIcon?.name === 'VgIcon'
+    && TechnicianServiceSheetBlock.template.includes('<VgIcon'),
+  'quedan emojis o falta el registro de VgIcon');
 
 // ─── Grupo 2: Detección de tinta ──────────────────────────────────────────────
 console.log('\n--- Grupo 2: Tinta por luminancia (RF-01.6, RD-12) ---');

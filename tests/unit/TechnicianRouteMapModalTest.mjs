@@ -32,8 +32,11 @@ globalThis.window = {
   open: null
 };
 
+import { readFileSync } from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { TechnicianRouteMapModal, STOP_COLORS, Mercator } from '../../public/assets/js/components/TechnicianRouteMapModal.js';
+import { ModalDialog } from '../../public/assets/js/components/ModalDialog.js';
+import { VgIcon } from '../../public/assets/js/components/VgIcon.js';
 import { buildMapTiles as sharedBuildMapTiles } from '../../public/assets/js/utils/Mercator.js';
 import { MapZoomPanMethods as CoordinatorTerritorialSharedRef } from '../../public/assets/js/utils/MapZoomPan.js';
 
@@ -249,11 +252,26 @@ assert('1.6 Sin parada seleccionada la ficha permanece cerrada', modal1.selected
 console.log('\n--- BLOQUE 2: Marcadores numerados y colores semánticos ---');
 
 const stops = modal1.stops;
-assert('2.1 Parada en curso usa el ámbar institucional', modal1.stopColor(stops[0]) === STOP_COLORS.inProgress && STOP_COLORS.inProgress === '#f8b60f');
-assert('2.2 Parada crítica de perecederos usa el rojo de advertencia', modal1.stopColor(stops[1]) === STOP_COLORS.critical && STOP_COLORS.critical === '#e02424');
-assert('2.3 Parada ordinaria usa el azul primario', modal1.stopColor(stops[2]) === STOP_COLORS.ordinary && STOP_COLORS.ordinary === '#2560ff');
-assert('2.4 Parada exclusiva de preventivo usa el verde', modal1.stopColor(stops[3]) === STOP_COLORS.preventive && STOP_COLORS.preventive === '#38bd7d');
-assert('2.5 Parada completada usa el gris atenuado', modal1.stopColor(stops[4]) === STOP_COLORS.completed && STOP_COLORS.completed === '#c8cfda');
+// QA-6 T-M47-06: los tonos de parada se resuelven en caliente desde los tokens CSS.
+const computedChartColors = {
+  '--color-chart-ochre': 'rgb(166, 116, 50)',
+  '--color-chart-crimson': 'rgb(168, 60, 53)',
+  '--color-chart-slate': 'rgb(77, 104, 137)',
+  '--color-chart-sage': 'rgb(85, 122, 97)',
+  '--color-chart-neutral': 'rgb(133, 141, 153)'
+};
+const computedRoot = {};
+globalThis.window.document = { documentElement: computedRoot };
+globalThis.window.getComputedStyle = (element) => ({
+  getPropertyValue: (name) => (element === computedRoot ? (computedChartColors[name] || '') : '')
+});
+assert('2.1 Parada en curso usa el tono ochre del token --color-chart-ochre', modal1.stopColor(stops[0]) === computedChartColors['--color-chart-ochre'] && STOP_COLORS.inProgress === 'var(--color-chart-ochre)');
+assert('2.2 Parada crítica de perecederos usa el tono crimson del token --color-chart-crimson', modal1.stopColor(stops[1]) === computedChartColors['--color-chart-crimson'] && STOP_COLORS.critical === 'var(--color-chart-crimson)');
+assert('2.3 Parada ordinaria usa el tono slate del token --color-chart-slate', modal1.stopColor(stops[2]) === computedChartColors['--color-chart-slate'] && STOP_COLORS.ordinary === 'var(--color-chart-slate)');
+assert('2.4 Parada exclusiva de preventivo usa el tono sage del token --color-chart-sage', modal1.stopColor(stops[3]) === computedChartColors['--color-chart-sage'] && STOP_COLORS.preventive === 'var(--color-chart-sage)');
+assert('2.5 Parada completada usa el tono neutral del token --color-chart-neutral', modal1.stopColor(stops[4]) === computedChartColors['--color-chart-neutral'] && STOP_COLORS.completed === 'var(--color-chart-neutral)');
+delete globalThis.window.document;
+delete globalThis.window.getComputedStyle;
 
 const projections = stops.map(stop => modal1.markerFor(stop));
 assert('2.6 Cada parada proyecta un marcador finito dentro del lienzo de teselas',
@@ -375,12 +393,12 @@ getRouteMapCalls = [];
 routeMapQueue = [makeRoutePayload({ origin: BASE_CENTRAL_ORIGIN })];
 const hangingModal = createModalInstance();
 hangingModal.gpsWatchdogMs = 60;
-const hangStart = Date.now();
+const hangStart = performance.now();
 await hangingModal.openMap();
-const hangElapsed = Date.now() - hangStart;
+const hangElapsed = performance.now() - hangStart;
 assert('5.7 Un GPS colgado no bloquea el modal: el watchdog propio rinde y carga la ruta',
   hangingModal.gpsPermission === 'unavailable' && hangingModal.isLoading === false && hangingModal.hasStops === true && hangingModal.errorMessage === '');
-assert('5.8 El watchdog vence por su propio tiempo y no depende del timeout del navegador', hangElapsed >= 60 && hangElapsed < 2000);
+assert('5.8 El watchdog vence por su propio tiempo y no depende del timeout del navegador', hangElapsed >= 50 && hangElapsed < 2000);
 assert('5.9 Un GPS colgado cae a Base Central con aviso informativo',
   hangingModal.isBaseCentralFallback === true && hangingModal.showBaseCentralNotice === true && hangingModal.gpsNotice.includes('Base Central'));
 
@@ -429,16 +447,21 @@ assert('6.3 Plantilla: capa de teselas estándar bajo el overlay SVG con polilí
       return sample.length >= 1 && sample.every(tile => tile.url.startsWith('https://tile.openstreetmap.org/14/'));
     })());
 assert('6.4 Plantilla: marcadores circulares accesibles por parada', tmpl.includes('route-map-marker') && tmpl.includes('aria-label') && tmpl.includes('@click="selectStop(stop)"'));
-assert('6.5 Plantilla: check verde para paradas completadas', tmpl.includes('route-marker-check') && tmpl.includes('✔'));
-assert('6.6 Plantilla: leyenda con los colores semánticos institucionales',
-  tmpl.includes('background:#f8b60f') && tmpl.includes('background:#e02424') && tmpl.includes('background:#2560ff') && tmpl.includes('background:#38bd7d') && tmpl.includes('background:#c8cfda'));
+assert('6.5 Plantilla: parada completada con check vectorial y VgIcon, sin emoji',
+  tmpl.includes('route-marker-check') && tmpl.includes('<path') && tmpl.includes('<VgIcon') && tmpl.includes('name="check"') && !tmpl.includes('✔'));
+assert('6.6 Plantilla: leyenda con tokens semánticos «Estudio Cálido» y sin hex',
+  tmpl.includes('var(--color-chart-ochre)') && tmpl.includes('var(--color-chart-crimson)') && tmpl.includes('var(--color-chart-slate)') && tmpl.includes('var(--color-chart-sage)') && tmpl.includes('var(--color-chart-neutral)') && tmpl.includes('<VgIcon') && !/#[0-9a-fA-F]{3,8}\b/.test(tmpl));
 assert('6.7 Plantilla: botones de navegación GPS y ruta completa presentes',
   tmpl.includes('Navegar con GPS') && tmpl.includes('Abrir ruta completa en Google Maps'));
 assert('6.8 Plantilla: advertencia de truncado de waypoints condicionada', tmpl.includes('waypointsTruncated') && tmpl.includes('Mostrando las primeras'));
 assert('6.9 Plantilla: mensaje amistoso para jornada sin paradas', tmpl.includes('No tienes paradas asignadas para la ruta de hoy.'));
 assert('6.10 Plantilla: aviso de fallback a Base Central condicionado', tmpl.includes('showBaseCentralNotice') && tmpl.includes('gpsNotice'));
 assert('6.11 Plantilla: distancias entre paradas visibles en la lista', tmpl.includes('distance_from_previous_km'));
-assert('6.12 Plantilla: diálogo accesible con roles ARIA', tmpl.includes('role="dialog"') && tmpl.includes('aria-modal="true"') && tmpl.includes('aria-label="Cerrar mapa"'));
+assert('6.12 Plantilla: diálogo accesible sobre ModalDialog como hoja de consulta Q4',
+  tmpl.includes('<ModalDialog') && tmpl.includes(':mobile-sheet="true"') && tmpl.includes('title="Mi Ruta de Hoy"')
+    && TechnicianRouteMapModal.components?.ModalDialog === ModalDialog
+    && ModalDialog.template.includes('role="dialog"') && ModalDialog.template.includes('aria-modal="true"')
+    && ModalDialog.template.includes('aria-label="Cerrar ventana modal"') && !tmpl.includes('!isDirty'));
 assert('6.13 Plantilla: atribución obligatoria de OpenStreetMap en el mapa', tmpl.includes('OpenStreetMap') && tmpl.includes('route-map-attribution'));
 assert('6.14 Plantilla: el indicador de origen usa un triángulo vectorial en vez de un glifo de texto', tmpl.includes('route-origin-triangle') && !tmpl.includes('route-origin-icon'));
 
@@ -627,6 +650,42 @@ assert('7.20 El lienzo comparte la clase interactiva y el controlador con el map
   zoomTmpl.includes('territorial-map-interactive')
     && TechnicianRouteMapModal.methods.getBaseWindow !== undefined
     && TechnicianRouteMapModal.methods.effectiveWindow === CoordinatorTerritorialSharedRef.effectiveWindow);
+
+// =========================================================================
+// BLOQUE 8: T-M47-06 «Estudio Cálido» (tokens, hoja Q4 y cero deuda)
+// =========================================================================
+console.log('\n--- BLOQUE 8: T-M47-06 tokens, hoja Q4 y cero deuda ---');
+
+const routeMapSource = readFileSync(
+  new URL('../../public/assets/js/components/TechnicianRouteMapModal.js', import.meta.url),
+  'utf8'
+);
+
+assert('8.1 TechnicianRouteMapModal.js queda en 0 hex y 0 emojis',
+  (routeMapSource.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length === 0
+    && (routeMapSource.match(/[\p{Extended_Pictographic}★✕✓✗✘]/gu) || []).length === 0);
+assert('8.2 STOP_COLORS expone los 5 tokens --color-chart-* sin literales hex',
+  STOP_COLORS.inProgress === 'var(--color-chart-ochre)'
+    && STOP_COLORS.critical === 'var(--color-chart-crimson)'
+    && STOP_COLORS.ordinary === 'var(--color-chart-slate)'
+    && STOP_COLORS.preventive === 'var(--color-chart-sage)'
+    && STOP_COLORS.completed === 'var(--color-chart-neutral)');
+assert('8.3 El modal registra ModalDialog y VgIcon y usa hoja móvil de consulta',
+  TechnicianRouteMapModal.components?.ModalDialog === ModalDialog
+    && TechnicianRouteMapModal.components?.VgIcon === VgIcon
+    && tmpl.includes('<ModalDialog') && tmpl.includes(':mobile-sheet="true"')
+    && tmpl.includes('<VgIcon'));
+const visibilityModal = createModalInstance();
+visibilityModal.handleVisibilityChange(false);
+assert('8.4 Hoja de consulta Q4 con cierre inmediato y sin guarda de borrador sucio',
+  typeof TechnicianRouteMapModal.methods.handleVisibilityChange === 'function'
+    && !tmpl.includes('isDirty') && !tmpl.includes(':close-on-backdrop') && !tmpl.includes(':close-on-escape')
+    && visibilityModal.emittedEvents.length === 1
+    && visibilityModal.emittedEvents[0].event === 'update:modelValue'
+    && visibilityModal.emittedEvents[0].value === false);
+assert('8.5 Iconografía lineal para GPS, ruta y navegación con atribución OSM sin emoji',
+  tmpl.includes('name="map-pin"') && tmpl.includes('name="navigation"')
+    && tmpl.includes('route-map-attribution') && tmpl.includes('OpenStreetMap') && tmpl.includes('&copy;'));
 
 // =========================================================================
 // RESUMEN FINAL

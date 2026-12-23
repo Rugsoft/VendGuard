@@ -44,6 +44,7 @@ import { TechnicianVanStockPanel } from '../../public/assets/js/components/Techn
 const SOURCE_PATH = fileURLToPath(new URL('../../public/assets/js/components/TechnicianVanStockPanel.js', import.meta.url));
 const SOURCE = readFileSync(SOURCE_PATH, 'utf8');
 const HEX_PATTERN = /#[0-9a-fA-F]{3,8}\b/g;
+const EMOJI_PATTERN = /[\p{Extended_Pictographic}★✕✓✗✘]/u;
 
 let assertions = 0;
 let failures = 0;
@@ -64,7 +65,12 @@ function assert(description, condition, details = '') {
 /** Instancia vanilla: datos + métodos propios + `computed` como getters. */
 function createComponentInstance() {
   const component = Object.assign({}, TechnicianVanStockPanel);
-  const instance = Object.assign(component.data(), component.methods);
+  const instance = Object.assign(component.data(), component.methods, {
+    emitted: [],
+    $emit(event, payload) {
+      this.emitted.push({ event, payload });
+    }
+  });
 
   for (const [key, getter] of Object.entries(component.computed || {})) {
     Object.defineProperty(instance, key, {
@@ -254,6 +260,129 @@ assert(
 );
 
 // =========================================================================
+// BLOQUE 3-ter: Resumen @summary-updated (QA-7) y refresco no destructivo (Q2)
+// =========================================================================
+console.log('\n--- BLOQUE 3-ter: Resumen @summary-updated (QA-7) y refresco no destructivo (Q2) ---');
+
+const summaryPanel = createComponentInstance();
+api.technician.getVanStock = async () => ({
+  success: true,
+  data: {
+    technician_id: 7,
+    items: inventoryRows,
+    active_dispatched_order: {
+      id: 88,
+      order_code: 'RST-2026-0088',
+      total_dispatched_units: 2,
+      items: []
+    },
+    pending_workshop_deliveries: [{ id: 31 }],
+    pending_workshop_deliveries_count: 2
+  }
+});
+await summaryPanel.loadInventory();
+const loadSummary = summaryPanel.emitted.filter((entry) => entry.event === 'summary-updated').at(-1);
+assert(
+  '3.7 El componente declara y emite summary-updated al cargar con la orden activa y las entregas pendientes',
+  Array.isArray(TechnicianVanStockPanel.emits)
+    && TechnicianVanStockPanel.emits.includes('summary-updated')
+    && loadSummary?.payload?.active_dispatched_order?.id === 88
+    && loadSummary?.payload?.pending_workshop_deliveries_count === 2,
+  JSON.stringify(loadSummary)
+);
+
+const confirmSummaryPanel = createComponentInstance();
+let confirmPhase = 0;
+api.technician.getVanStock = async () => {
+  if (confirmPhase === 0) {
+    return {
+      success: true,
+      data: {
+        technician_id: 7,
+        items: inventoryRows,
+        active_dispatched_order: { id: 99, order_code: 'RST-2026-0099', total_dispatched_units: 1, items: [] },
+        pending_workshop_deliveries_count: 1
+      }
+    };
+  }
+  return {
+    success: true,
+    data: {
+      technician_id: 7,
+      items: inventoryRows,
+      active_dispatched_order: null,
+      last_confirmed_order: { order_code: 'RST-2026-0099', total_received_units: 1, items: [] },
+      pending_workshop_deliveries_count: 2
+    }
+  };
+};
+api.technician.confirmVanRestockOrder = async () => {
+  confirmPhase = 1;
+  return { success: true, data: { message: 'Carga confirmada.' } };
+};
+await confirmSummaryPanel.loadInventory();
+confirmSummaryPanel.emitted.length = 0;
+await confirmSummaryPanel.confirmActiveOrder();
+const confirmedSummary = confirmSummaryPanel.emitted.filter((entry) => entry.event === 'summary-updated').at(-1);
+assert(
+  '3.8 Tras confirmar la recepción se vuelve a emitir summary-updated con el estado actualizado',
+  confirmPhase === 1
+    && confirmedSummary?.payload?.active_dispatched_order === null
+    && confirmedSummary?.payload?.pending_workshop_deliveries_count === 2,
+  JSON.stringify(confirmedSummary)
+);
+
+const q2Panel = createComponentInstance();
+let q2Calls = 0;
+api.technician.getVanStock = async () => {
+  q2Calls++;
+  if (q2Calls === 1) {
+    return {
+      success: true,
+      data: {
+        technician_id: 7,
+        items: inventoryRows,
+        active_dispatched_order: { id: 77, order_code: 'RST-2026-0077', total_dispatched_units: 3, items: [] },
+        pending_workshop_deliveries_count: 1
+      }
+    };
+  }
+  throw new Error('Servidor no disponible');
+};
+await q2Panel.loadInventory();
+assert(
+  '3.9 Tras la primera carga correcta el panel deja de estar en carga inicial',
+  q2Panel.items.length === 3 && q2Panel.isLoading === false && q2Panel.isInitialLoading === false
+);
+await q2Panel.loadInventory();
+assert(
+  '3.10 Un refresco fallido conserva inventario, orden activa y aviso sin sustituir el contenido (Q2)',
+  q2Panel.items.length === 3
+    && q2Panel.technicianId === 7
+    && q2Panel.activeDispatchedOrder?.id === 77
+    && q2Panel.pendingWorkshopDeliveriesCount === 1
+    && q2Panel.errorMessage === 'Servidor no disponible'
+    && q2Panel.isLoading === false
+    && q2Panel.isInitialLoading === false,
+  JSON.stringify({ items: q2Panel.items.length, error: q2Panel.errorMessage })
+);
+
+let resolveInitialLoad;
+api.technician.getVanStock = () => new Promise((resolve) => { resolveInitialLoad = resolve; });
+const initialLoadingPanel = createComponentInstance();
+const initialLoadPromise = initialLoadingPanel.loadInventory();
+assert(
+  '3.11 Mientras no hay datos, la carga inicial mantiene isInitialLoading activo (Q2)',
+  initialLoadingPanel.isLoading === true && initialLoadingPanel.isInitialLoading === true
+);
+resolveInitialLoad({ success: true, data: { technician_id: 12, items: [] } });
+await initialLoadPromise;
+assert(
+  '3.12 Al terminar la carga inicial isInitialLoading se libera',
+  initialLoadingPanel.isLoading === false && initialLoadingPanel.isInitialLoading === false
+);
+
+// =========================================================================
 // BLOQUE 4: Solo lectura, mínimo privilegio y deuda cromática
 // =========================================================================
 console.log('\n--- BLOQUE 4: Solo lectura, mínimo privilegio y deuda cromática ---');
@@ -285,6 +414,20 @@ assert(
 assert(
   '4.6 El único botón declara un objetivo táctil de 44 px',
   /min-height:\s*44px/.test(SOURCE) && (SOURCE.match(/<button\b/g) || []).length === 2
+);
+assert(
+  '4.7 El panel no contiene emojis ejecutables',
+  !EMOJI_PATTERN.test(SOURCE),
+  (SOURCE.match(new RegExp(EMOJI_PATTERN.source, 'gu')) || []).join(',')
+);
+assert(
+  '4.8 El panel registra VgIcon y sustituye los emojis por iconos vectoriales',
+  TechnicianVanStockPanel.components?.VgIcon?.name === 'VgIcon'
+    && TEMPLATE.includes('<VgIcon')
+);
+assert(
+  '4.9 Los KPIs usan cifras tabulares para alinear la lectura móvil',
+  (TEMPLATE.match(/font-variant-numeric:\s*tabular-nums/g) || []).length >= 3
 );
 
 // =========================================================================

@@ -135,6 +135,41 @@ if (isset($statusData['location']['site_code'])) {
 }
 
 // =========================================================================
+// BLOQUE 2.5: Dictamen global con inspección pendiente y checklist sin falsos NO_CONFORME
+// =========================================================================
+echo "\n--- BLOQUE 2.5: Dictamen global con inspección pendiente y checklist ---\n";
+
+$reqGlobalPending = new Request('GET', '/api/site/certificates/global', [], [], ['Authorization' => 'Bearer ' . $siteToken]);
+$resGlobalPending = $router->dispatch($reqGlobalPending);
+$globalPendingData = json_decode($resGlobalPending->getBody(), true)['data'] ?? [];
+$assert("2.5.1 Dictamen global no declara CONFORME con inspección pendiente", ($globalPendingData['global_verdict'] ?? '') === 'CONFORME_CON_OBSERVACIONES');
+$pendingExplanation = (string)($globalPendingData['verdict_explanation'] ?? '');
+$assert("2.5.2 Explicación global menciona la inspección sanitaria inicial pendiente", str_contains($pendingExplanation, 'inspección sanitaria inicial pendiente'));
+$assert("2.5.2b Explicación global concuerda en singular y no usa «máquina(s)»", str_contains($pendingExplanation, '1 máquina tiene la inspección sanitaria inicial pendiente') && !str_contains($pendingExplanation, 'máquina(s)'));
+$pendingMachine = null;
+foreach ($globalPendingData['machines_breakdown'] ?? [] as $mb) {
+    if (($mb['code'] ?? '') === 'VEND-0102') {
+        $pendingMachine = $mb;
+        break;
+    }
+}
+$assert("2.5.3 VEND-0102 figura como PENDIENTE_INSPECCION en el desglose", $pendingMachine !== null && ($pendingMachine['verdict'] ?? '') === 'PENDIENTE_INSPECCION');
+
+$reqCertPending = new Request('GET', '/api/site/certificates/machine/VEND-0101', [], [], ['Authorization' => 'Bearer ' . $siteToken]);
+$reqCertPending->setRouteParams(['code' => 'VEND-0101']);
+$resCertPending = $router->dispatch($reqCertPending);
+$certPendingData = json_decode($resCertPending->getBody(), true)['data'] ?? [];
+$boilerItem = null;
+foreach ($certPendingData['inspected_items'] ?? [] as $item) {
+    if (($item['item_code'] ?? '') === 'BOILER_LEAK') {
+        $boilerItem = $item;
+        break;
+    }
+}
+$assert("2.5.4 BOILER_LEAK no aplicable se presenta como NO APLICABLE", $boilerItem !== null && ($boilerItem['status'] ?? '') === 'NO APLICABLE');
+$assert("2.5.5 Ningún ítem no aplicable se presenta como NO_CONFORME", $boilerItem !== null && ($boilerItem['status'] ?? '') !== 'NO_CONFORME');
+
+// =========================================================================
 // BLOQUE 3: Preparar certificado para pruebas (flujo completo conforme)
 // =========================================================================
 echo "\n--- BLOQUE 3: Preparación de certificado para VEND-0102 ---\n";
@@ -252,7 +287,27 @@ foreach ($globalQData['machines_breakdown'] ?? [] as $mb) {
         break;
     }
 }
-$assert("6.4 VEND-0101 aparece en breakdown con quarantine=true", $quarantineMachine !== null && ($quarantineMachine['quarantine'] ?? false) === true);// =========================================================================
+$assert("6.4 VEND-0101 aparece en breakdown con quarantine=true", $quarantineMachine !== null && ($quarantineMachine['quarantine'] ?? false) === true);
+
+// Verificar contrato SEASONAL_PAUSE (no 'BLUE') en el semáforo de sede
+$settingsRepo->updateSanitaryStatus($machine2->getId(), 'SEASONAL_PAUSE');
+$reqStatusPause = new Request('GET', '/api/site/sanitary-status', [], [], ['Authorization' => 'Bearer ' . $siteToken]);
+$resStatusPause = $router->dispatch($reqStatusPause);
+$pauseData = json_decode($resStatusPause->getBody(), true)['data'] ?? [];
+$pauseMachine = null;
+foreach ($pauseData['machines'] ?? [] as $pm) {
+    if (($pm['code'] ?? '') === 'VEND-0102') {
+        $pauseMachine = $pm;
+        break;
+    }
+}
+$assert(
+    "6.5 VEND-0102 en SEASONAL_PAUSE devuelve semaphore='SEASONAL_PAUSE' (no 'BLUE')",
+    $pauseMachine !== null && ($pauseMachine['semaphore'] ?? '') === 'SEASONAL_PAUSE' && ($pauseMachine['semaphore'] ?? '') !== 'BLUE',
+    'Obtenido: ' . json_encode($pauseMachine['semaphore'] ?? null)
+);
+
+// =========================================================================
 // BLOQUE 7: La cabecera X-Site-Code está retirada (hallazgo S-4)
 // =========================================================================
 

@@ -112,8 +112,8 @@ assert('1.1 isPendingInfo reconoce el estado PENDING_INFO en active_incident',
   cardInstance.isPendingInfo === true,
   `isPendingInfo=${cardInstance.isPendingInfo}`);
 
-assert('1.2 cardBorderColor adopta el borde técnico ámbar (#fde047)',
-  cardInstance.cardBorderColor === AMBER_TECHNICAL_TOKENS.border && cardInstance.cardBorderColor === '#fde047',
+assert('1.2 cardBorderColor adopta el borde técnico ámbar accesible como token CSS (--color-warning-text)',
+  cardInstance.cardBorderColor === AMBER_TECHNICAL_TOKENS.border && cardInstance.cardBorderColor === 'var(--color-warning-text)',
   `cardBorderColor=${cardInstance.cardBorderColor}`);
 
 assert('1.3 pendingInfoReasonLabel resuelve la etiqueta tipificada en castellano',
@@ -140,10 +140,10 @@ assert('1.6 Plantilla de MachineCard declara el contenedor vg-pending-info-banne
   cardTemplate.includes('data-testid="machine-card-pending-info-banner"'),
   'Se esperaba vg-pending-info-banner y data-testid="machine-card-pending-info-banner" en la plantilla.');
 
-assert('1.7 Banner incluye el titular informativo con el emoji de pausa',
+assert('1.7 Banner incluye el titular informativo con el icono VgIcon de pausa',
   cardTemplate.includes('Intervención en Pausa: El técnico necesita tu ayuda') &&
-  cardTemplate.includes('⏸️'),
-  'Se esperaba el encabezado canónico de pausa en el banner.');
+  cardTemplate.includes('<VgIcon name="pause-circle"'),
+  'Se esperaba el encabezado canónico de pausa con VgIcon pause-circle.');
 
 assert('1.8 Banner incluye el botón de 1 clic para aportar información',
   cardTemplate.includes('vg-pending-info-action-btn') &&
@@ -166,6 +166,15 @@ assert('1.11 Máquina en curso normal (IN_PROGRESS) no activa el banner de pausa
 
 assert('1.12 Máquina en garantía (RESOLVED) no activa el banner de pausa',
   buildCardInstance({ id: 205, code: 'VEND-0205', active_incident: { status: 'RESOLVED' } }).isPendingInfo === false);
+
+assert('1.13 El botón de respuesta usa el icono VgIcon message-square',
+  cardTemplate.includes('<VgIcon name="message-square"'),
+  'Se esperaba icono SVG lineal en el botón de respuesta.');
+
+assert('1.14 La plantilla de MachineCard no contiene emojis ni hex (T-M46-03)',
+  !/#[0-9a-fA-F]{3,8}\b/.test(cardSource) &&
+  !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(cardSource),
+  'MachineCard debe quedar con 0 hex y 0 emojis.');
 
 // ─── Grupo 2: Contrato Visual y Reactivo de LocationPortalView.js ─────────────
 console.log('\n--- Grupo 2: LocationPortalView.js con Máquinas Pausadas (RF-05.1, RF-05.2) ---');
@@ -220,6 +229,17 @@ assert('2.6 Pulsar la acción del banner global abre el modal de comentarios del
   portalInstance.activeCommentIncidentId === 501 &&
   portalInstance.activeCommentTicketCode === 'INC-2026-0501',
   `Estado: modal=${portalInstance.showCommentsModal}, ticket=${portalInstance.activeCommentTicketCode}`);
+
+assert('2.7 La alerta global usa VgIcon pause-circle y message-square (sin emojis)',
+  portalTemplate.includes('<VgIcon name="pause-circle"') &&
+  portalTemplate.includes('<VgIcon name="message-square"') &&
+  portalTemplate.includes('Intervención en Pausa: El servicio técnico requiere acceso o información'),
+  'Se esperaban iconos lineales en la alerta global de pausa.');
+
+assert('2.8 La plantilla de LocationPortalView no contiene emojis ni hex (T-M46-03)',
+  !/#[0-9a-fA-F]{3,8}\b/.test(portalSource) &&
+  !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(portalSource),
+  'LocationPortalView debe quedar con 0 hex y 0 emojis.');
 
 // ─── Grupo 3: Respeto a los Tokens de Diseño y Trinquete de Deuda (RNF-04) ────
 console.log('\n--- Grupo 3: Tokens de Diseño y Deuda de Colores (RNF-04) ---');

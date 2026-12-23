@@ -20,6 +20,7 @@
 
 import { api } from '../api.js';
 import { QrLabelModal } from './QrLabelModal.js';
+import { VgIcon } from './VgIcon.js';
 
 export const MACHINE_TYPES = [
   { value: 'HOT_DRINKS', label: 'Bebidas calientes (Café e infusiones)', isPerishable: false, badgeClass: 'bg-info text-dark' },
@@ -32,7 +33,8 @@ export const MACHINE_TYPES = [
 export const AdminMachinesTab = {
   name: 'AdminMachinesTab',
   components: {
-    QrLabelModal
+    QrLabelModal,
+    VgIcon
   },
   data() {
     return {
@@ -660,7 +662,7 @@ export const AdminMachinesTab = {
       <div class="admin-tab-header card mb-4">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
           <div>
-            <h3 class="h5 mb-1 text-primary fw-bold">🎰 Parque de Máquinas Dispensadoras</h3>
+            <h3 class="h5 mb-1 text-primary fw-bold"><VgIcon name="layout-grid" /> Parque de Máquinas Dispensadoras</h3>
             <p class="text-muted small mb-0">
               Alta, traslado, inspección sanitaria y control de bajas lógicas conforme a la Constitución VendGuard (Art. II y III).
             </p>
@@ -671,7 +673,7 @@ export const AdminMachinesTab = {
               class="vg-btn vg-btn-primary"
               @click="openCreateModal"
             >
-              <span>➕</span>
+              <VgIcon name="plus" size="sm" />
               <span>Nueva Máquina</span>
             </button>
           </div>
@@ -680,12 +682,12 @@ export const AdminMachinesTab = {
 
       <!-- Notificaciones de Éxito o Error -->
       <div v-if="successMessage" class="alert alert-success alert-dismissible fade show" role="alert">
-        <span>✅ {{ successMessage }}</span>
+        <span><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</span>
         <button type="button" class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close" @click="successMessage = ''" aria-label="Cerrar"></button>
       </div>
 
       <div v-if="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
-        <span>⚠️ {{ errorMessage }}</span>
+        <span><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
         <button type="button" class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close" @click="errorMessage = ''" aria-label="Cerrar"></button>
       </div>
 
@@ -696,11 +698,11 @@ export const AdminMachinesTab = {
             <!-- Búsqueda en tiempo real -->
             <div class="col-lg-4 col-md-6">
               <div class="input-group">
-                <span class="input-group-text bg-white">🔍</span>
+                <span class="input-group-text bg-white"><VgIcon name="search" size="sm" /></span>
                 <input 
                   type="text" 
                   class="form-control" 
-                  placeholder="Buscar código, modelo, sede, ala..."
+                  placeholder="Buscar máquina o sede..."
                   v-model="searchQuery"
                   @input="loadMachines"
                 />
@@ -709,7 +711,8 @@ export const AdminMachinesTab = {
                   class="vg-btn vg-btn-secondary" 
                   type="button" 
                   @click="searchQuery = ''; loadMachines()"
-                >✕</button>
+                  aria-label="Limpiar búsqueda" title="Limpiar búsqueda"
+                ><VgIcon name="x" size="sm" /></button>
               </div>
             </div>
 
@@ -736,11 +739,11 @@ export const AdminMachinesTab = {
             <div class="col-lg-3 col-md-6">
               <select class="form-select form-select-sm" v-model="filterType" @change="loadMachines">
                 <option value="">Todas las tipologías</option>
-                <option value="HOT_DRINKS">☕ Bebidas calientes</option>
-                <option value="COLD_DRINKS">🥤 Bebidas frías</option>
-                <option value="SNACKS">🥨 Snacks</option>
-                <option value="PERISHABLE_FOOD">🥪 Perecederos (SLA ≤ 4h)</option>
-                <option value="COMBO">🍱 Mixta / Combo</option>
+                <option value="HOT_DRINKS">Bebidas calientes</option>
+                <option value="COLD_DRINKS">Bebidas frías</option>
+                <option value="SNACKS">Snacks</option>
+                <option value="PERISHABLE_FOOD">Perecederos (SLA ≤ 4h)</option>
+                <option value="COMBO">Mixta / Combo</option>
               </select>
             </div>
           </div>
@@ -767,21 +770,21 @@ export const AdminMachinesTab = {
           </div>
 
           <div v-else-if="filteredMachines.length === 0" class="text-center py-5">
-            <span class="fs-1">🎰</span>
+            <span><VgIcon name="layout-grid" size="lg" /></span>
             <h5 class="mt-3 text-muted">No se encontraron máquinas</h5>
             <p class="text-muted small">Pruebe a cambiar los criterios de búsqueda o filtros.</p>
           </div>
 
           <div v-else class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 admin-machines-table">
               <thead class="table-light text-uppercase small text-muted">
                 <tr>
-                  <th scope="col" class="ps-3" style="width: 140px;">Código</th>
-                  <th scope="col" style="min-width: 180px;">Sede y Ubicación</th>
-                  <th scope="col" style="min-width: 150px;">Modelo Técnico</th>
-                  <th scope="col" style="min-width: 170px;">Tipología Sanitaria</th>
-                  <th scope="col" style="width: 140px;">Estado Operativo</th>
-                  <th scope="col" class="text-end pe-3" style="width: 220px;">Acciones</th>
+                  <th scope="col" class="ps-3">Código</th>
+                  <th scope="col">Sede y Ubicación</th>
+                  <th scope="col">Modelo Técnico</th>
+                  <th scope="col">Tipología Sanitaria</th>
+                  <th scope="col">Estado Operativo</th>
+                  <th scope="col" class="text-end pe-3 admin-actions-col">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -794,9 +797,10 @@ export const AdminMachinesTab = {
                         type="button" 
                         class="vg-btn vg-btn-sm vg-btn-ghost vg-btn-ghost-muted" 
                         title="Ver etiqueta QR"
+                        aria-label="Ver etiqueta QR"
                         @click="openQrModal(m)"
                       >
-                        📱
+                        <VgIcon name="qr-code" size="sm" />
                       </button>
                     </div>
                   </td>
@@ -814,7 +818,7 @@ export const AdminMachinesTab = {
                   <td>
                     <span class="fw-medium text-dark">{{ m.model }}</span>
                     <div v-if="m.notes" class="text-muted small text-truncate" style="max-width: 180px;" :title="m.notes">
-                      📝 {{ m.notes }}
+                      <VgIcon name="pencil" size="sm" /> {{ m.notes }}
                     </div>
                   </td>
 
@@ -825,7 +829,7 @@ export const AdminMachinesTab = {
                     </span>
                     <div v-if="m.is_perishable || m.machine_type === 'PERISHABLE_FOOD'" class="mt-1">
                       <span class="badge bg-danger-subtle text-danger border border-danger-subtle small fw-bold" title="Constitución Art. II: SLA <= 4.0h obligatorio para averías de refrigeración">
-                        ⚠️ SLA ≤ 4.0h (Art. II)
+                        <VgIcon name="alert-triangle" size="sm" /> SLA ≤ 4.0h (Art. II)
                       </span>
                     </div>
                   </td>
@@ -839,13 +843,13 @@ export const AdminMachinesTab = {
                     <!-- Estado con avería activa -->
                     <div v-else-if="m.has_active_ticket">
                       <span class="badge bg-danger" :title="'Incidencia activa: ' + (m.active_ticket_code || '')">
-                        ⚠️ Avería: {{ m.active_ticket_code }}
+                        <VgIcon name="alert-triangle" size="sm" /> Avería: {{ m.active_ticket_code }}
                       </span>
                     </div>
                     <!-- Estado en periodo de garantía de 48h -->
                     <div v-else-if="m.is_in_warranty">
                       <span class="badge bg-warning text-dark" title="En periodo de garantía de 48 horas tras resolución">
-                        🛡️ En Garantía 48h
+                        <VgIcon name="shield-check" size="sm" /> En Garantía 48h
                       </span>
                     </div>
                     <!-- Operativa normal -->
@@ -865,7 +869,7 @@ export const AdminMachinesTab = {
                           title="Editar modelo y notas"
                           @click="openEditModal(m)"
                         >
-                          ✏️ Editar
+                          <VgIcon name="pencil" size="sm" /> Editar
                         </button>
                         <button 
                           type="button" 
@@ -873,7 +877,7 @@ export const AdminMachinesTab = {
                           title="Trasladar a otra sede"
                           @click="openTransferModal(m)"
                         >
-                          🚚 Trasladar
+                          <VgIcon name="truck" size="sm" /> Trasladar
                         </button>
                         <button 
                           type="button" 
@@ -881,7 +885,7 @@ export const AdminMachinesTab = {
                           title="Dar de baja lógica"
                           @click="openDeactivateModal(m)"
                         >
-                          🚫 Baja
+                          <VgIcon name="ban" size="sm" /> Baja
                         </button>
                       </template>
 
@@ -893,7 +897,7 @@ export const AdminMachinesTab = {
                           title="Reactivación asistida"
                           @click="openReactivateModal(m)"
                         >
-                          🔄 Reactivar
+                          <VgIcon name="refresh-cw" size="sm" /> Reactivar
                         </button>
                       </template>
 
@@ -921,7 +925,7 @@ export const AdminMachinesTab = {
         <div class="modal-dialog modal-dialog-centered modal-lg">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-primary text-white">
-              <h5 class="modal-title fw-bold">➕ Alta de Máquina Dispensadora</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="plus" /> Alta de Máquina Dispensadora</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeCreateModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -980,18 +984,18 @@ export const AdminMachinesTab = {
                   <div class="col-md-6">
                     <label class="form-label small fw-bold">Tipología de Dispensación <span class="text-danger">*</span></label>
                     <select class="form-select" v-model="createForm.machine_type">
-                      <option value="HOT_DRINKS">☕ Bebidas calientes (Café e infusiones)</option>
-                      <option value="COLD_DRINKS">🥤 Bebidas frías</option>
-                      <option value="SNACKS">🥨 Snacks y no perecederos</option>
-                      <option value="PERISHABLE_FOOD">🥪 Alimentos Perecederos (SLA ≤ 4h)</option>
-                      <option value="COMBO">🍱 Mixta / Combinada</option>
+                      <option value="HOT_DRINKS">Bebidas calientes (Café e infusiones)</option>
+                      <option value="COLD_DRINKS">Bebidas frías</option>
+                      <option value="SNACKS">Snacks y no perecederos</option>
+                      <option value="PERISHABLE_FOOD">Alimentos Perecederos (SLA ≤ 4h)</option>
+                      <option value="COMBO">Mixta / Combinada</option>
                     </select>
                   </div>
 
                   <!-- Banner Informativo Sanitario Constitucional -->
                   <div v-if="createForm.machine_type === 'PERISHABLE_FOOD'" class="col-12">
                     <div class="alert alert-danger d-flex align-items-center gap-2 mb-0 py-2 small">
-                      <span class="fs-5">⚠️</span>
+                      <VgIcon name="alert-triangle" />
                       <div>
                         <strong>Alerta Sanitaria Constitucional (Art. II):</strong> Las averías de refrigeración en máquinas con alimentos perecederos tienen un tiempo máximo de resolución de <strong>4.0 horas</strong>.
                       </div>
@@ -1044,7 +1048,7 @@ export const AdminMachinesTab = {
         <div class="modal-dialog modal-dialog-centered modal-lg">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-primary text-white">
-              <h5 class="modal-title fw-bold">✏️ Editar Máquina: {{ editForm.code }}</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="pencil" /> Editar Máquina: {{ editForm.code }}</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeEditModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -1090,22 +1094,22 @@ export const AdminMachinesTab = {
                       v-model="editForm.machine_type"
                       :disabled="editForm.has_active_ticket || editForm.is_in_warranty"
                     >
-                      <option value="HOT_DRINKS">☕ Bebidas calientes</option>
-                      <option value="COLD_DRINKS">🥤 Bebidas frías</option>
-                      <option value="SNACKS">🥨 Snacks</option>
-                      <option value="PERISHABLE_FOOD">🥪 Alimentos Perecederos (SLA ≤ 4h)</option>
-                      <option value="COMBO">🍱 Mixta / Combinada</option>
+                      <option value="HOT_DRINKS">Bebidas calientes</option>
+                      <option value="COLD_DRINKS">Bebidas frías</option>
+                      <option value="SNACKS">Snacks</option>
+                      <option value="PERISHABLE_FOOD">Alimentos Perecederos (SLA ≤ 4h)</option>
+                      <option value="COMBO">Mixta / Combinada</option>
                     </select>
                     <div v-if="editErrors.machine_type" class="invalid-feedback small">{{ editErrors.machine_type }}</div>
                     <div v-if="editForm.has_active_ticket || editForm.is_in_warranty" class="form-text text-warning small">
-                      ⚠️ Tipología bloqueada: tiene avería activa o en garantía (EARS 2.5).
+                      <VgIcon name="alert-triangle" size="sm" /> Tipología bloqueada: tiene avería activa o en garantía (EARS 2.5).
                     </div>
                   </div>
 
                   <!-- Alerta Sanitaria en edición -->
                   <div v-if="editForm.machine_type === 'PERISHABLE_FOOD'" class="col-12">
                     <div class="alert alert-danger py-2 small mb-0">
-                      <strong>⚠️ Máquina de Perecederos (Art. II):</strong> Obligatoriedad de resolución de averías de frío en menos de 4.0h.
+                      <strong><VgIcon name="alert-triangle" size="sm" /> Máquina de Perecederos (Art. II):</strong> Obligatoriedad de resolución de averías de frío en menos de 4.0h.
                     </div>
                   </div>
 
@@ -1153,13 +1157,13 @@ export const AdminMachinesTab = {
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-warning text-dark">
-              <h5 class="modal-title fw-bold">🚚 Traslado Físico de Máquina: {{ transferForm.code }}</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="truck" /> Traslado Físico de Máquina: {{ transferForm.code }}</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-icon vg-btn-close" @click="closeTransferModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
               <!-- Alerta bloqueante si tiene averías abiertas o en garantía -->
               <div v-if="transferForm.has_active_ticket || transferForm.is_in_warranty" class="alert alert-danger d-flex align-items-start gap-2 mb-3">
-                <span class="fs-4">🛑</span>
+                <span><VgIcon name="ban" size="lg" /></span>
                 <div>
                   <h6 class="fw-bold mb-1">Traslado Bloqueado por Seguridad Operativa</h6>
                   <p class="small mb-0">
@@ -1242,13 +1246,13 @@ export const AdminMachinesTab = {
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-danger text-white">
-              <h5 class="modal-title fw-bold">⚠️ Confirmar Baja Lógica de Máquina</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="alert-triangle" /> Confirmar Baja Lógica de Máquina</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeDeactivateModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
               <!-- Alerta bloqueante si contiene averías activas -->
               <div v-if="!canConfirmDeactivate" class="alert alert-danger d-flex align-items-start gap-2 mb-3">
-                <span class="fs-4">🛑</span>
+                <span><VgIcon name="ban" size="lg" /></span>
                 <div>
                   <h6 class="fw-bold mb-1">Baja Bloqueada por Avería en Curso</h6>
                   <p class="small mb-0">{{ deactivateWarning }}</p>
@@ -1290,7 +1294,7 @@ export const AdminMachinesTab = {
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content border-0 shadow">
             <div class="modal-header bg-success text-white">
-              <h5 class="modal-title fw-bold">🔄 Reactivación Asistida: {{ reactivateForm.code }}</h5>
+              <h5 class="modal-title fw-bold"><VgIcon name="refresh-cw" /> Reactivación Asistida: {{ reactivateForm.code }}</h5>
               <button type="button" class="vg-btn vg-btn-ghost vg-btn-ghost-inverse vg-btn-icon vg-btn-close" @click="closeReactivateModal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -1300,7 +1304,7 @@ export const AdminMachinesTab = {
 
               <!-- Notificación si la sede original está inactiva -->
               <div v-if="!reactivateForm.is_original_location_active" class="alert alert-warning d-flex align-items-start gap-2 mb-3">
-                <span class="fs-4">⚠️</span>
+                <span><VgIcon name="alert-triangle" size="lg" /></span>
                 <div>
                   <h6 class="fw-bold mb-1">Sede Original Inactiva</h6>
                   <p class="small mb-0">

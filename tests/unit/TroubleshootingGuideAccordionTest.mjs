@@ -230,15 +230,15 @@ const [inStock, emptyStock, negativeStock, inactivePart] = cold.recommended_spar
 const technicianStock = makeContext();
 assert(
   '3.1 Un saldo positivo anuncia las unidades disponibles',
-  methods.stockLabel.call(technicianStock, inStock) === '✅ En tu furgoneta: 4 uds.'
+  methods.stockLabel.call(technicianStock, inStock) === 'En tu furgoneta: 4 uds.'
 );
 assert(
   '3.2 El saldo cero se declara como falta de stock',
-  methods.stockLabel.call(technicianStock, emptyStock) === '⚠️ Sin stock en tu furgoneta'
+  methods.stockLabel.call(technicianStock, emptyStock) === 'Sin stock en tu furgoneta'
 );
 assert(
   '3.3 El saldo negativo también se declara como falta de stock',
-  methods.stockLabel.call(technicianStock, negativeStock) === '⚠️ Sin stock en tu furgoneta'
+  methods.stockLabel.call(technicianStock, negativeStock) === 'Sin stock en tu furgoneta'
 );
 assert(
   '3.4 Una pieza desactivada se identifica como inactiva',
@@ -267,6 +267,14 @@ assert(
   '3.8 La pieza inactiva sigue marcada aunque el rol no cruce stock',
   methods.stockLabel.call(coordinatorStock, inactivePart) === 'Inactiva en catálogo'
     && methods.stockClass.call(coordinatorStock, inactivePart) === 'vg-chip-danger'
+);
+assert(
+  '3.9 El acordeón registra VgIcon y sustituye los emojis de plantilla',
+  Accordion.components?.VgIcon?.name === 'VgIcon'
+    && componentSource.includes('<VgIcon name="snowflake"')
+    && componentSource.includes('<VgIcon name="book-open"')
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(componentSource)
+    && !/#[0-9a-fA-F]{3,8}\b/.test(componentSource)
 );
 
 // =====================================================================

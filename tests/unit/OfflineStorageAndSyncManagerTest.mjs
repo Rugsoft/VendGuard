@@ -40,6 +40,7 @@
 
 import {
   MUTATION_STATUS,
+  OFFLINE_MESSAGES,
   OFFLINE_OPERATIONS,
   OFFLINE_PHOTO_MAX_COUNT,
   OFFLINE_PHOTO_MAX_SINGLE_BYTES,
@@ -1604,6 +1605,17 @@ assert(
   '14.7 Si el almacén rechaza el arriendo se degrada a «tab-only» y la tarea corre una vez',
   brokenRuns === 1 && brokenManager.lockMode === 'tab-only',
   JSON.stringify({ runs: brokenRuns, mode: brokenManager.lockMode })
+);
+
+assert(
+  '14.8 Los avisos de copia antigua y caducada no llevan emojis y conservan texto y umbrales (M50, RF-04.2)',
+  !/[\p{Extended_Pictographic}\u{2600}-\u{27BF}]/u.test(OFFLINE_MESSAGES.STALE_WARNING)
+    && !/[\p{Extended_Pictographic}\u{2600}-\u{27BF}]/u.test(OFFLINE_MESSAGES.EXPIRED_READONLY)
+    && !OFFLINE_MESSAGES.STALE_WARNING.includes('⚠')
+    && !OFFLINE_MESSAGES.EXPIRED_READONLY.includes('🔒')
+    && OFFLINE_MESSAGES.STALE_WARNING.includes('4 horas')
+    && OFFLINE_MESSAGES.EXPIRED_READONLY.includes('12 h'),
+  JSON.stringify({ stale: OFFLINE_MESSAGES.STALE_WARNING, expired: OFFLINE_MESSAGES.EXPIRED_READONLY })
 );
 
 console.log('\n======================================================================');

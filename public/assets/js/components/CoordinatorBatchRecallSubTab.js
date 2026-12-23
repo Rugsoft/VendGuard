@@ -22,6 +22,7 @@ import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
 import { BatchRecallExecutionModal } from './BatchRecallExecutionModal.js';
 import { BatchRecallReportModal } from './BatchRecallReportModal.js';
+import { VgIcon } from './VgIcon.js';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'Todos' },
@@ -94,7 +95,7 @@ function formatMoney(value) {
 
 export const CoordinatorBatchRecallSubTab = {
   name: 'CoordinatorBatchRecallSubTab',
-  components: { ModalDialog, BatchRecallExecutionModal, BatchRecallReportModal },
+  components: { ModalDialog, BatchRecallExecutionModal, BatchRecallReportModal, VgIcon },
   data() {
     return {
       filters: { ...EMPTY_FILTERS },
@@ -154,25 +155,25 @@ export const CoordinatorBatchRecallSubTab = {
           testid: 'batch-recall-kpi-active',
           label: 'Campañas activas',
           value: Number(this.kpis.active_campaigns || 0),
-          icon: '🚨'
+          vgIcon: 'alert-triangle'
         },
         {
           testid: 'batch-recall-kpi-machines',
           label: 'Máquinas en cuarentena',
           value: Number(this.kpis.quarantined_machines || 0),
-          icon: '🔒'
+          vgIcon: 'lock'
         },
         {
           testid: 'batch-recall-kpi-vans',
           label: 'Furgonetas / órdenes pendientes',
           value: Number(this.kpis.pending_van_targets || 0),
-          icon: '🚚'
+          vgIcon: 'truck'
         },
         {
           testid: 'batch-recall-kpi-loss',
           label: 'Pérdida estimada',
           value: formatMoney(this.kpis.total_estimated_loss_eur),
-          icon: '💶'
+          vgIcon: 'coins'
         }
       ];
     },
@@ -594,7 +595,7 @@ export const CoordinatorBatchRecallSubTab = {
     <section class="vg-batch-recall-console" data-testid="coordinator-batch-recall-subtab">
       <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
         <div style="min-width: 0;">
-          <h3 style="font-family: var(--font-display); font-size: 18px; margin: 0 0 4px 0;">🚨 Retiradas Sanitarias de Lotes</h3>
+          <h3 style="font-family: var(--font-display); font-size: 18px; margin: 0 0 4px 0;"><VgIcon name="alert-triangle" /> Retiradas Sanitarias de Lotes</h3>
           <p style="font-size: 12px; color: var(--color-ink-muted); margin: 0;">
             Doble radar, activación atómica y expediente APPCC sin importes expuestos a Sede (Art. V.4).
           </p>
@@ -608,8 +609,8 @@ export const CoordinatorBatchRecallSubTab = {
         >Actualizar</button>
       </header>
 
-      <div v-if="errorMessage" class="vg-alert vg-alert-error" role="alert" data-testid="batch-recall-error" style="margin-bottom: 10px;">⚠️ {{ errorMessage }}</div>
-      <div v-if="successMessage" class="vg-alert vg-alert-info" role="status" data-testid="batch-recall-success" style="margin-bottom: 10px;">✅ {{ successMessage }}</div>
+      <div v-if="errorMessage" class="vg-alert vg-alert-error" role="alert" data-testid="batch-recall-error" style="margin-bottom: 10px;"><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</div>
+      <div v-if="successMessage" class="vg-alert vg-alert-info" role="status" data-testid="batch-recall-success" style="margin-bottom: 10px;"><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</div>
 
       <div
         class="vg-batch-recall-kpis"
@@ -622,7 +623,7 @@ export const CoordinatorBatchRecallSubTab = {
           :data-testid="kpi.testid"
           style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); padding: 10px 12px; min-width: 0;"
         >
-          <div style="font-size: 11px; color: var(--color-ink-muted);">{{ kpi.icon }} {{ kpi.label }}</div>
+          <div style="font-size: 11px; color: var(--color-ink-muted);"><VgIcon :name="kpi.vgIcon" size="sm" /> {{ kpi.label }}</div>
           <div style="font-family: var(--font-display); font-size: 22px; font-weight: 700; margin-top: 2px; overflow-wrap: anywhere;">{{ kpi.value }}</div>
         </article>
       </div>
@@ -690,7 +691,7 @@ export const CoordinatorBatchRecallSubTab = {
               data-testid="batch-recall-activate"
               :disabled="!canActivate"
               @click="activateRecall"
-            >{{ isActivating ? 'Activando…' : '🚨 Activar retirada y cuarentena' }}</button>
+            ><VgIcon v-if="!isActivating" name="alert-triangle" size="sm" /> {{ isActivating ? 'Activando…' : 'Activar retirada y cuarentena' }}</button>
           </div>
         </div>
       </section>
@@ -795,7 +796,7 @@ export const CoordinatorBatchRecallSubTab = {
                       :data-testid="'batch-recall-execute-' + target.id"
                       :disabled="!canExecuteMachine"
                       @click="openMachineExecution(target)"
-                    >🚨 Retirar</button>
+                    ><VgIcon name="alert-triangle" size="sm" /> Retirar</button>
                     <span v-else style="font-size: 11px; color: var(--color-ink-muted);">{{ target.resolved_at ? formatDate(target.resolved_at) : '—' }}</span>
                   </td>
                 </tr>
@@ -826,14 +827,14 @@ export const CoordinatorBatchRecallSubTab = {
                       :disabled="!canExecuteVan(target)"
                       :title="canExecuteVan(target) ? 'Retirar la furgoneta de ' + (target.restocker_name_snapshot || 'su reponedor titular') : 'El objetivo no tiene un reponedor titular que pueda ejecutar la retirada'"
                       @click="openVanExecution(target)"
-                    >🚨 Retirar furgoneta</button>
+                    ><VgIcon name="alert-triangle" size="sm" /> Retirar furgoneta</button>
                     <button
                       v-else-if="target.target_type === 'LOADING_ORDER_ITEM' && target.status === 'PENDING'"
                       type="button"
                       class="vg-btn vg-btn-ghost-danger vg-btn-sm"
                       :data-testid="'batch-recall-purge-' + target.id"
                       @click="openPurge(target)"
-                    >🧹 Depurar línea</button>
+                    ><VgIcon name="trash" size="sm" /> Depurar línea</button>
                     <span v-else style="font-size: 11px; color: var(--color-ink-muted);">—</span>
                   </td>
                 </tr>
@@ -846,8 +847,8 @@ export const CoordinatorBatchRecallSubTab = {
           </p>
 
           <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px;">
-            <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" :data-testid="'batch-recall-detail-report'" @click="openReport(detailCampaign)">📄 Informe A4</button>
-            <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" :data-testid="'batch-recall-detail-csv'" @click="exportCsv(detailCampaign)">⬇️ CSV BOM</button>
+            <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" :data-testid="'batch-recall-detail-report'" @click="openReport(detailCampaign)"><VgIcon name="file-text" size="sm" /> Informe A4</button>
+            <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm" :data-testid="'batch-recall-detail-csv'" @click="exportCsv(detailCampaign)"><VgIcon name="download" size="sm" /> CSV BOM</button>
             <button v-if="detailCampaign?.status === 'ACTIVE'" type="button" class="vg-btn vg-btn-primary vg-btn-sm" data-testid="batch-recall-open-close" :disabled="!detailCanClose" :title="closeBlockedReason" @click="openClose">Cerrar campaña</button>
             <button v-if="detailCanCancel" type="button" class="vg-btn vg-btn-ghost-danger vg-btn-sm" data-testid="batch-recall-open-cancel" @click="openCancel">Anular por falsa alarma</button>
           </div>

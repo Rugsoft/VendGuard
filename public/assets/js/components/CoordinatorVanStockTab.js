@@ -46,6 +46,7 @@
 
 import { api } from '../api.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 import { formatDateTime } from '../utils/DateTimeFormat.js';
 
 /** Estados del formulario de ajuste de stock, para no repetir cadenas sueltas. */
@@ -100,7 +101,8 @@ export const CoordinatorVanStockTab = {
   name: 'CoordinatorVanStockTab',
 
   components: {
-    ModalDialog
+    ModalDialog,
+    VgIcon
   },
 
   data() {
@@ -855,7 +857,7 @@ export const CoordinatorVanStockTab = {
         class="vg-alert vg-alert-error"
         style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 16px;"
       >
-        <span>⚠️ {{ errorMessage }}</span>
+        <span><VgIcon name="alert-triangle" size="sm" /> {{ errorMessage }}</span>
         <button type="button" class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-danger" title="Cerrar el aviso" @click="errorMessage = ''">&times;</button>
       </div>
 
@@ -865,13 +867,13 @@ export const CoordinatorVanStockTab = {
         class="vg-alert"
         style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 16px; background-color: var(--color-success-bg); border: 1px solid var(--color-success); color: var(--color-success-text);"
       >
-        <span>✅ {{ successMessage }}</span>
+        <span><VgIcon name="check-circle" size="sm" /> {{ successMessage }}</span>
         <button type="button" class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-success" title="Cerrar el aviso" @click="successMessage = ''">&times;</button>
       </div>
 
       <!-- Controles: modo de lectura, filtro por furgoneta y alta -->
       <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
-        <div class="vg-action-group" role="tablist" aria-label="Vistas del stock de furgonetas">
+        <div class="vg-action-group vg-subtabs-scroll" role="tablist" aria-label="Vistas del stock de furgonetas">
           <button
             type="button"
             class="vg-btn vg-btn-tab"
@@ -879,7 +881,7 @@ export const CoordinatorVanStockTab = {
             data-testid="coord-van-stock-mode-alert"
             @click="setMode('alert')"
           >
-            ⚠️ Alertas
+            <VgIcon name="alert-triangle" size="sm" /> Alertas
           </button>
           <button
             type="button"
@@ -888,7 +890,7 @@ export const CoordinatorVanStockTab = {
             data-testid="coord-van-stock-mode-inventory"
             @click="setMode('inventory')"
           >
-            📦 Inventario completo
+            <VgIcon name="package" size="sm" /> Inventario completo
           </button>
           <button
             type="button"
@@ -897,7 +899,7 @@ export const CoordinatorVanStockTab = {
             data-testid="coord-van-stock-mode-orders"
             @click="setMode('orders')"
           >
-            🚚 Órdenes de Carga
+            <VgIcon name="truck" size="sm" /> Órdenes de Carga
           </button>
         </div>
 
@@ -927,7 +929,7 @@ export const CoordinatorVanStockTab = {
           data-testid="coord-van-stock-new"
           @click="openForm()"
         >
-          ＋ Declarar stock
+          <VgIcon name="plus" size="sm" /> Declarar stock
         </button>
       </div>
 
@@ -938,7 +940,7 @@ export const CoordinatorVanStockTab = {
         <header style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
           <div>
             <h3 style="margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 600; color: var(--color-ink);">
-              🚚 Órdenes de Carga de Furgoneta
+              <VgIcon name="truck" /> Órdenes de Carga de Furgoneta
             </h3>
             <p style="margin: 4px 0 0; font-family: var(--font-body); font-size: var(--font-size-body-sm); color: var(--color-ink-muted);">
               Propuesta de reposición, preparación en almacén y recepción móvil en un solo ciclo auditado.
@@ -952,7 +954,7 @@ export const CoordinatorVanStockTab = {
               :disabled="isGeneratingBatch"
               @click="generateBatch"
             >
-              {{ isGeneratingBatch ? 'Generando…' : '⚡ Generar lote' }}
+              <VgIcon v-if="!isGeneratingBatch" name="zap" size="sm" /> {{ isGeneratingBatch ? 'Generando…' : 'Generar lote' }}
             </button>
             <button
               type="button"
@@ -960,18 +962,18 @@ export const CoordinatorVanStockTab = {
               data-testid="coord-restock-order-create"
               @click="openOrderForm()"
             >
-              ＋ Nueva orden
+              <VgIcon name="plus" size="sm" /> Nueva orden
             </button>
           </div>
         </header>
 
         <div class="vg-alert vg-alert-error" v-if="ordersError" role="alert" data-testid="coord-restock-error" style="margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
-          <span>⚠️ {{ ordersError }}</span>
+          <span><VgIcon name="alert-triangle" size="sm" /> {{ ordersError }}</span>
           <button type="button" class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-danger" title="Cerrar el aviso" @click="ordersError = ''">&times;</button>
         </div>
 
         <div class="vg-alert" v-if="ordersSuccess" data-testid="coord-restock-success" style="margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background-color: var(--color-success-bg); border: 1px solid var(--color-success); color: var(--color-success-text);">
-          <span>✅ {{ ordersSuccess }}</span>
+          <span><VgIcon name="check-circle" size="sm" /> {{ ordersSuccess }}</span>
           <button type="button" class="vg-btn vg-btn-icon vg-btn-ghost vg-btn-ghost-success" title="Cerrar el aviso" @click="ordersSuccess = ''">&times;</button>
         </div>
 
@@ -1026,7 +1028,7 @@ export const CoordinatorVanStockTab = {
                     <td style="padding: 8px 10px; border-bottom: 1px solid var(--color-hairline-soft); color: var(--color-ink);">
                       <div style="font-weight: 600;">{{ proposal.technician_name }}</div>
                       <div v-if="hasRecipientAlert(proposal)" data-testid="coord-restock-absent-warning" style="margin-top: 4px; display: inline-block; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); font-size: var(--font-size-caption); font-weight: 700;">
-                        ⚠️ Destinatario actualmente ausente / inactivo
+                        <VgIcon name="alert-triangle" size="sm" /> Destinatario actualmente ausente / inactivo
                       </div>
                       <div v-else-if="!isRecipientInactive(proposal) && (proposal.items || []).length === 0" :data-testid="'coord-restock-proposal-covered-' + proposal.technician_id" class="vg-chip vg-chip-success" style="margin-top: 4px;">
                         Stock cubierto
@@ -1106,7 +1108,7 @@ export const CoordinatorVanStockTab = {
                     <td style="padding: 8px 10px; border-bottom: 1px solid var(--color-hairline-soft); color: var(--color-ink);">
                       <div style="font-weight: 600;">{{ order.technician_name }}</div>
                       <div v-if="isOpenOrder(order) && hasRecipientAlert(order)" :data-testid="'coord-restock-order-absent-' + order.id" style="margin-top: 4px; display: inline-block; padding: 2px 6px; border-radius: var(--radius-interactive); background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); font-size: var(--font-size-caption); font-weight: 700;">
-                        ⚠️ Destinatario actualmente ausente / inactivo
+                        <VgIcon name="alert-triangle" size="sm" /> Destinatario actualmente ausente / inactivo
                       </div>
                     </td>
                     <td style="padding: 8px 10px; border-bottom: 1px solid var(--color-hairline-soft);">
@@ -1225,7 +1227,7 @@ export const CoordinatorVanStockTab = {
             data-testid="coord-van-stock-form-error"
             style="margin-top: 12px; padding: 10px 12px; background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); border-radius: var(--radius-interactive); color: var(--color-error-text); font-family: var(--font-body); font-size: var(--font-size-body-sm);"
           >
-            ⚠️ {{ formError }}
+            <VgIcon name="alert-triangle" size="sm" /> {{ formError }}
           </div>
 
           <div class="vg-action-group" style="margin-top: 14px;">
@@ -1371,7 +1373,7 @@ export const CoordinatorVanStockTab = {
               data-testid="coord-restock-order-form-add-line"
               @click="addOrderLine"
             >
-              ＋ Añadir pieza
+              <VgIcon name="plus" size="sm" /> Añadir pieza
             </button>
           </div>
 
@@ -1421,7 +1423,7 @@ export const CoordinatorVanStockTab = {
           </div>
 
           <div v-if="orderFormError" role="alert" data-testid="coord-restock-order-form-error" class="vg-alert vg-alert-error" style="margin-top: 12px;">
-            ⚠️ {{ orderFormError }}
+            <VgIcon name="alert-triangle" size="sm" /> {{ orderFormError }}
           </div>
         </form>
 
@@ -1482,7 +1484,7 @@ export const CoordinatorVanStockTab = {
           </p>
 
           <div v-if="dispatchError" role="alert" data-testid="coord-restock-dispatch-error" class="vg-alert vg-alert-error" style="margin-top: 12px;">
-            ⚠️ {{ dispatchError }}
+            <VgIcon name="alert-triangle" size="sm" /> {{ dispatchError }}
           </div>
         </div>
 
@@ -1531,7 +1533,7 @@ export const CoordinatorVanStockTab = {
           </p>
 
           <div v-if="cancelOrderError" role="alert" data-testid="coord-restock-cancel-error" class="vg-alert vg-alert-error" style="margin-top: 12px;">
-            ⚠️ {{ cancelOrderError }}
+            <VgIcon name="alert-triangle" size="sm" /> {{ cancelOrderError }}
           </div>
         </div>
 
@@ -1604,7 +1606,7 @@ export const CoordinatorVanStockTab = {
           </section>
 
           <div v-if="isOpenOrder(pickingOrder) && hasRecipientAlert(pickingOrder)" class="vg-alert vg-alert-warning" data-testid="coord-picking-absent-warning">
-            ⚠️ Destinatario actualmente ausente / inactivo. La caja se prepara igualmente y se entrega a su incorporación.
+            <VgIcon name="alert-triangle" size="sm" /> Destinatario actualmente ausente / inactivo. La caja se prepara igualmente y se entrega a su incorporación.
           </div>
 
           <table class="vg-picking-sheet__table" data-testid="coord-picking-table">
@@ -1685,7 +1687,7 @@ export const CoordinatorVanStockTab = {
               :disabled="!pickingOrder"
               @click="printPickingSheet"
             >
-              🖨️ Imprimir A4
+              <VgIcon name="printer" size="sm" /> Imprimir A4
             </button>
           </div>
         </template>

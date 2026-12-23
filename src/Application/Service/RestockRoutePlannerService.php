@@ -657,6 +657,7 @@ final class RestockRoutePlannerService
             'machines' => [[
                 'machine_id' => (int)$machine['id'],
                 'machine_code' => (string)$machine['machine_code'],
+                'machine_model' => isset($machine['machine_model']) ? (string)$machine['machine_model'] : null,
                 'machine_type' => (string)$machine['machine_type'],
                 'schedule_id' => is_array($schedule) ? (int)$schedule['id'] : null,
                 'triggers' => $classification['triggers'],

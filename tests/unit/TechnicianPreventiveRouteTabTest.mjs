@@ -30,6 +30,7 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import { readFileSync } from 'node:fs';
 import { api } from '../../public/assets/js/api.js';
 import { TechnicianPreventiveRouteTab } from '../../public/assets/js/components/TechnicianPreventiveRouteTab.js';
 import { TechnicianRouteView } from '../../public/assets/js/views/TechnicianRouteView.js';
@@ -298,6 +299,65 @@ assert(
   '5.3 La vista propaga el modo sin conexión a los hijos que exigen red en vivo',
   (TechnicianRouteView.template.match(/:is-offline="isOfflineMode"/g) || []).length >= 2
 );
+
+console.log('\n--- BLOQUE 6: M47 T-M47-04 preventivo sin deuda cromática ni emojis ---');
+
+const preventiveSource = readFileSync(
+  new URL('../../public/assets/js/components/TechnicianPreventiveRouteTab.js', import.meta.url),
+  'utf8'
+);
+const routeSourceForGuards = readFileSync(
+  new URL('../../public/assets/js/views/TechnicianRouteView.js', import.meta.url),
+  'utf8'
+);
+
+assert('6.1 TechnicianPreventiveRouteTab.js queda en 0 hex y 0 emojis',
+  !/#[0-9a-fA-F]{3,8}\b/.test(preventiveSource)
+    && !/[\p{Extended_Pictographic}★✕✓✗✘]/u.test(preventiveSource));
+
+assert('6.2 La pestaña preventiva usa VgIcon, tokens y conserva sus testid operativos',
+  Array.isArray(TechnicianPreventiveRouteTab.components && Object.keys(TechnicianPreventiveRouteTab.components))
+    && TechnicianPreventiveRouteTab.components.VgIcon !== undefined
+    && TechnicianPreventiveRouteTab.components.ModalDialog !== undefined
+    && TechnicianPreventiveRouteTab.template.includes('<VgIcon')
+    && TechnicianPreventiveRouteTab.template.includes('var(--radius-card)')
+    && ['assigned-order-card', 'btn-claim-order', 'preventive-recent-location-card',
+      'btn-preventive-opportunistic', 'modal-usage-wear', 'usage-wear-badge',
+      'usage-wear-card-summary', 'btn-start-inspection', 'btn-open-checklist']
+      .every((testid) => TechnicianPreventiveRouteTab.template.includes(`data-testid="${testid}"`)));
+
+const scheduledChip = TechnicianPreventiveRouteTab.methods.getStatusChip('SCHEDULED');
+const expiredChip = TechnicianPreventiveRouteTab.methods.getStatusChip('EXPIRED');
+assert('6.3 Los chips de estado usan iconos lineales y tokens sin hex ni emojis',
+  scheduledChip.label === 'Programada'
+    && scheduledChip.icon === 'calendar'
+    && expiredChip.icon === 'alert-triangle'
+    && /^var\(--color-/.test(scheduledChip.bg)
+    && /^var\(--color-/.test(expiredChip.color));
+
+assert('6.4 El modal USAGE_WEAR se monta como hoja móvil ModalDialog con cierre protegido',
+  TechnicianPreventiveRouteTab.template.includes('<ModalDialog')
+    && TechnicianPreventiveRouteTab.template.includes(':mobile-sheet="true"')
+    && TechnicianPreventiveRouteTab.template.includes(':close-on-backdrop="!usageWearDraftIsDirty"')
+    && TechnicianPreventiveRouteTab.template.includes(':close-on-escape="!usageWearDraftIsDirty"'));
+
+const cleanWearVm = {
+  ...TechnicianPreventiveRouteTab.data(),
+  showUsageWearModal: true,
+  usageWearDecisions: { 1: { outcome: '', technician_notes: '' } }
+};
+const dirtyWearVm = {
+  ...TechnicianPreventiveRouteTab.data(),
+  showUsageWearModal: true,
+  usageWearDecisions: { 1: { outcome: 'DEFERRED', technician_notes: '' } }
+};
+assert('6.5 usageWearDraftIsDirty distingue dictamen vacío de borrador sucio',
+  TechnicianPreventiveRouteTab.computed.usageWearDraftIsDirty.call(cleanWearVm) === false
+    && TechnicianPreventiveRouteTab.computed.usageWearDraftIsDirty.call(dirtyWearVm) === true);
+
+assert('6.6 Se preserva el precinto preventivo offline Art. II en la vista de ruta',
+  routeSourceForGuards.includes('offline-preventive-seal-block')
+    && routeSourceForGuards.includes('offlineChecklistSealRequired'));
 
 console.log('\n======================================================================');
 if (failures === 0) {

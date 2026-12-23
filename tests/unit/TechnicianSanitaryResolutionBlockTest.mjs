@@ -24,8 +24,13 @@
  * Dogma Vanilla: ejecutable con `node` sin dependencias npm.
  */
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { TechnicianSanitaryResolutionBlock } from '../../public/assets/js/components/TechnicianSanitaryResolutionBlock.js';
 import { SANITARY_TEMPERATURE_RANGE } from '../../public/assets/js/utils/IncidentStatusPermissions.js';
+
+const SOURCE_PATH = fileURLToPath(new URL('../../public/assets/js/components/TechnicianSanitaryResolutionBlock.js', import.meta.url));
+const SOURCE = readFileSync(SOURCE_PATH, 'utf8');
 
 let assertions = 0;
 let failures = 0;
@@ -96,6 +101,12 @@ assert('1.4 El bloque publica las tres declaraciones exigidas por Art. II en su 
   template.includes('Temperatura real del recinto térmico')
     && template.includes('retirada y destrucción del stock perecedero')
     && template.includes('checklist de higienización sanitaria'));
+
+assert('1.5 El bloque queda en 0 emojis y sustituye el escudo por VgIcon',
+  !/[\p{Extended_Pictographic}★✕✓✗✘]/u.test(SOURCE)
+    && TechnicianSanitaryResolutionBlock.components?.VgIcon?.name === 'VgIcon'
+    && template.includes('<VgIcon')
+    && template.includes('shield-check'));
 
 // ─── Grupo 2: Matriz de validez ───────────────────────────────────────────────
 console.log('\n--- Grupo 2: Matriz de validez del bloque completo ---');

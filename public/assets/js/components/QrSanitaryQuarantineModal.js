@@ -12,10 +12,14 @@
  * - Dualismo Lingüístico: Lógica y propiedades en inglés; avisos y textos en español.
  */
 
+import { VgIcon } from './VgIcon.js';
 import { SANITARY_THERMAL_RISK_LABEL } from '../utils/IncidentStatusPermissions.js';
 
 export const QrSanitaryQuarantineModal = {
   name: 'QrSanitaryQuarantineModal',
+  components: {
+    VgIcon
+  },
   props: {
     machine: {
       type: Object,
@@ -38,6 +42,10 @@ export const QrSanitaryQuarantineModal = {
   computed: {
     alertTitle() {
       return this.alert?.title || 'MÁQUINA FUERA DE SERVICIO POR CONTROL HIGIÉNICO-SANITARIO';
+    },
+    /** Título visible con guiones no separables (U+2011) para no partir «HIGIÉNICO-SANITARIO» a 360 px. */
+    displayAlertTitle() {
+      return this.alertTitle.replace(/-/g, '\u2011');
     },
     alertMessage() {
       return this.alert?.message || 'Por imperativo del Artículo II de la Constitución (Seguridad Alimentaria), queda prohibida la adquisición y consumo de productos de esta unidad.';
@@ -69,18 +77,18 @@ export const QrSanitaryQuarantineModal = {
     <div
       class="qr-card qr-quarantine-card"
       data-testid="quarantine-card"
-      style="background-color: #fef2f2; border: 3px solid #dc2626; border-radius: var(--radius-card, 8px); padding: 24px 20px; box-shadow: 0 10px 15px -3px rgba(220, 38, 38, 0.25); text-align: center; margin-bottom: 24px;"
+      style="background-color: var(--color-error-bg); border: 2px solid var(--color-error-border); border-radius: var(--radius-card); padding: var(--spacing-lg) var(--spacing-base); box-shadow: var(--shadow-card); text-align: center; margin-bottom: var(--spacing-lg);"
     >
-      <!-- Prominent Stop Icon with Pulsing Effect -->
-      <div style="margin-bottom: 12px; display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background-color: #fee2e2; border: 2px solid #ef4444;">
-        <span style="font-size: 36px; line-height: 1;">🛑</span>
+      <!-- Prominent Stop Icon -->
+      <div style="margin-bottom: var(--spacing-md); display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: var(--radius-full); background-color: var(--color-surface-card); border: 2px solid var(--color-error-border); color: var(--color-error-text);">
+        <VgIcon name="ban" size="lg" />
       </div>
 
       <!-- Critical Red Badge -->
-      <div style="margin-bottom: 12px;">
+      <div style="margin-bottom: var(--spacing-md);">
         <span
           class="qr-quarantine-badge"
-          style="display: inline-block; background-color: #dc2626; color: #ffffff; font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 12px; border-radius: 20px;"
+          style="display: inline-block; background-color: var(--color-error-text); color: var(--color-surface-card); font-family: var(--font-display); font-size: var(--font-size-caption); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 12px; border-radius: var(--radius-badge);"
         >
           ALERTA SANITARIA · ARTÍCULO II
         </span>
@@ -90,51 +98,57 @@ export const QrSanitaryQuarantineModal = {
       <div
         class="qr-thermal-risk-chip"
         data-testid="quarantine-thermal-risk-badge"
-        style="display: block; background-color: var(--color-urgency-critical-bg); border: 2px solid var(--color-urgency-critical); border-radius: 6px; padding: 10px 12px; margin-bottom: 16px; font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 14px; font-weight: 800; color: var(--color-error-text); line-height: 1.35;"
+        style="display: flex; align-items: center; gap: var(--spacing-xs); background-color: var(--color-surface-card); border: 1px solid var(--color-error-border); border-radius: var(--radius-badge); padding: 10px 12px; margin-bottom: var(--spacing-md); font-family: var(--font-display); font-size: var(--font-size-body-sm); font-weight: 700; color: var(--color-error-text); line-height: 1.35; text-align: left;"
       >
-        🌡️ {{ thermalRiskLabel }}
+        <VgIcon name="thermometer" size="sm" />
+        <span>{{ thermalRiskLabel }}</span>
       </div>
 
       <!-- Alert Title -->
       <h2
         class="qr-quarantine-title"
         data-testid="quarantine-title"
-        style="font-family: var(--font-display, 'DM Sans', sans-serif); font-size: 19px; font-weight: 800; color: #991b1b; text-transform: uppercase; line-height: 1.3; margin: 0 0 12px 0;"
+        style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; color: var(--color-error-text); text-transform: uppercase; line-height: 1.3; margin: 0 0 var(--spacing-md) 0;"
       >
-        {{ alertTitle }}
+        {{ displayAlertTitle }}
       </h2>
 
       <!-- Mandatory Constitutional Warning Text (Art. II) -->
       <div
         class="qr-quarantine-notice-box"
         data-testid="quarantine-message"
-        style="background-color: #ffffff; border: 1px solid #fca5a5; border-radius: 6px; padding: 14px 16px; margin-bottom: 18px; text-align: left;"
+        style="background-color: var(--color-surface-card); border: 1px solid var(--color-error-border); border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: var(--spacing-md); text-align: left;"
       >
-        <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 14px; font-weight: 700; color: #b91c1c; margin: 0; line-height: 1.5;">
+        <p style="font-family: var(--font-body); font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-error-text); margin: 0; line-height: 1.5;">
           {{ alertMessage }}
         </p>
       </div>
 
       <!-- Prohibitions Callout -->
-      <div style="background-color: #fee2e2; border-radius: 6px; padding: 10px 14px; margin-bottom: 18px; font-family: var(--font-body, Inter, sans-serif); font-size: 12.5px; color: #7f1d1d; font-weight: 600;">
-        ⛔ Dispensación de productos y cobros bloqueados automáticamente por seguridad.
+      <div style="display: flex; align-items: flex-start; gap: var(--spacing-xs); background-color: var(--color-surface-card); border: 1px solid var(--color-error-border); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: var(--spacing-md); font-family: var(--font-body); font-size: var(--font-size-caption); color: var(--color-error-text); font-weight: 600; text-align: left;">
+        <VgIcon name="alert-triangle" size="sm" />
+        <span>Dispensación de productos y cobros bloqueados automáticamente por seguridad.</span>
       </div>
 
       <!-- Machine Identification Chip -->
       <div
         class="qr-machine-chip-card"
-        style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 14px; margin-bottom: 18px; text-align: left;"
+        style="background-color: var(--color-surface-card); border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: var(--spacing-md); text-align: left;"
       >
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-          <span style="font-family: monospace; font-size: 13px; font-weight: 700; color: #0f172a;">
-            [{{ machine?.code || 'VEND-CODE' }}] {{ machine?.model || '' }}
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-sm); margin-bottom: 4px;">
+          <span data-testid="quarantine-machine-code" style="font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--font-size-body-sm); font-weight: 700; color: var(--color-ink); white-space: nowrap;">
+            [{{ machine?.code || 'VEND-CODE' }}]
           </span>
-          <span style="font-size: 11px; font-weight: 700; color: #dc2626; background: #fee2e2; padding: 2px 6px; border-radius: 4px;">
+          <span style="font-size: var(--font-size-caption); font-weight: 700; color: var(--color-error-text); background-color: var(--color-error-bg); border: 1px solid var(--color-error-border); padding: 2px 6px; border-radius: var(--radius-badge); white-space: nowrap;">
             En Cuarentena
           </span>
         </div>
-        <div style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: #475569;">
-          📍 {{ location?.name || 'Sede' }} <span v-if="machine?.floor_wing">({{ machine.floor_wing }})</span>
+        <div data-testid="quarantine-machine-model" style="font-family: var(--font-body); font-size: var(--font-size-body-sm); font-weight: 600; color: var(--color-ink); margin-bottom: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+          {{ machine?.model || '' }}
+        </div>
+        <div style="display: flex; align-items: center; gap: 4px; font-family: var(--font-body); font-size: var(--font-size-caption); color: var(--color-ink-secondary);">
+          <VgIcon name="map-pin" size="sm" />
+          <span>{{ location?.name || 'Sede' }} <span v-if="machine?.floor_wing">({{ machine.floor_wing }})</span></span>
         </div>
       </div>
 
@@ -143,34 +157,33 @@ export const QrSanitaryQuarantineModal = {
         v-if="ticketCode"
         class="qr-incident-info-box"
         data-testid="quarantine-ticket-info"
-        style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 14px; margin-bottom: 20px; font-size: 12px; text-align: left;"
+        style="background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: var(--spacing-base); font-size: var(--font-size-caption); text-align: left;"
       >
-        <div style="color: #475569; font-weight: 600; margin-bottom: 2px;">
+        <div style="color: var(--color-ink-secondary); font-weight: 600; margin-bottom: 2px;">
           Incidencia técnica correctiva en curso:
         </div>
-        <div style="display: flex; align-items: center; justify-content: space-between;">
-          <strong style="font-family: monospace; font-size: 13px; color: #0369a1;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-sm);">
+          <strong data-testid="quarantine-ticket-code" style="font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--font-size-body-sm); color: var(--color-ink); white-space: nowrap;">
             {{ ticketCode }}
           </strong>
-          <span style="color: #15803d; font-weight: 700; font-size: 11px;">
+          <span style="color: var(--color-primary-dark); font-weight: 700; font-size: var(--font-size-caption);">
             {{ incidentStatusLabel }}
           </span>
         </div>
       </div>
 
       <!-- Reporting Block Clarification -->
-      <p style="font-family: var(--font-body, Inter, sans-serif); font-size: 12px; color: #64748b; margin: 0 0 20px 0; line-height: 1.4;">
+      <p style="font-family: var(--font-body); font-size: var(--font-size-caption); color: var(--color-ink-muted); margin: 0 0 var(--spacing-base) 0; line-height: 1.4;">
         No es necesario remitir un nuevo aviso: el servicio técnico ya ha sido movilizado con máxima urgencia.
       </p>
 
-      <!-- Action Button: la cuarentena sanitaria es una acción de riesgo, así que la
-           salida viste el tono destructivo del sistema con el peldaño a ancho completo. -->
+      <!-- Exit Button: secondary per K3 so crimson stays reserved for the Art. II alert. -->
       <button
         type="button"
-        class="vg-btn vg-btn-lg vg-btn-danger w-100"
+        class="vg-btn vg-btn-lg vg-btn-secondary w-100"
         @click="handleGoHome"
       >
-        Entendido / Salir
+        Ir a la portada de VendGuard
       </button>
     </div>
   `

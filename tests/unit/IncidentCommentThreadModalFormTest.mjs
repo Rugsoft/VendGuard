@@ -142,11 +142,18 @@ assert('1.5 La plantilla incluye radio buttons para INTERNAL y PUBLIC bajo v-if=
   template.includes('data-testid="incident-comment-privacy-public"') &&
   template.includes('v-if="showPrivacySelector"'));
 
-assert('1.6 La opción interna describe claramente el taller confidencial',
-  template.includes('🔒 Nota Interna de Taller (Confidencial)'));
+assert('1.6 La opción interna describe claramente el taller confidencial con VgIcon',
+  template.includes('<VgIcon name="lock"')
+    && template.includes('Nota Interna de Taller (Confidencial)'));
 
-assert('1.7 La opción pública describe claramente el mensaje para sede',
-  template.includes('🌐 Mensaje para Sede (Público)'));
+assert('1.7 La opción pública describe claramente el mensaje para sede con VgIcon',
+  template.includes('<VgIcon name="globe"')
+    && template.includes('Mensaje para Sede (Público)'));
+
+assert('1.8 El componente registra VgIcon y no conserva emojis ni hex',
+  IncidentCommentThreadModal.components?.VgIcon?.name === 'VgIcon'
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(componentSource)
+    && !/#[0-9a-fA-F]{3,8}\b/.test(componentSource));
 
 // ─── Grupo 2: Validación de Longitud y Contador Reactivo (RF-03.1) ───────────
 console.log('\n--- Grupo 2: Validación de Longitud y Contador Reactivo (RF-03.1) ---');

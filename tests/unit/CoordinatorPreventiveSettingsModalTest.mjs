@@ -31,6 +31,7 @@ globalThis.window = {
   location: { search: '', href: 'http://localhost/' }
 };
 
+import fs from 'fs';
 import { api } from '../../public/assets/js/api.js';
 import { CoordinatorPreventiveSettingsModal } from '../../public/assets/js/components/CoordinatorPreventiveSettingsModal.js';
 
@@ -227,6 +228,42 @@ modal.machineForm.seasonal_pause_reason = '';
 await modal.saveMachineConfig();
 assert('4.4 Desactivar pausa estacional envía is_seasonal_pause: false',
   apiMachineConfigUpdatedPayload?.payload?.is_seasonal_pause === false);
+
+// =========================================================================
+// BLOQUE 5: Paridad «Estudio Cálido» T-M45-06
+// =========================================================================
+console.log('\n--- BLOQUE 5: Paridad Estudio Cálido T-M45-06 ---');
+
+const settingsSource = fs.readFileSync(
+  new URL('../../public/assets/js/components/CoordinatorPreventiveSettingsModal.js', import.meta.url),
+  'utf8'
+);
+const settingsTemplate = CoordinatorPreventiveSettingsModal.template;
+const EMOJI_RE = /\p{Extended_Pictographic}|★|✕|✓|✗|✘/u;
+const HEX_RE = /#[0-9a-fA-F]{3,8}\b/;
+
+assert('5.1 CoordinatorPreventiveSettingsModal registra VgIcon y queda sin emojis ni hex',
+  CoordinatorPreventiveSettingsModal.components?.VgIcon?.name === 'VgIcon'
+  && settingsTemplate.includes('<VgIcon name="settings"')
+  && settingsTemplate.includes('<VgIcon name="shield-check"')
+  && settingsTemplate.includes('<VgIcon name="calendar-off"')
+  && !EMOJI_RE.test(settingsSource)
+  && !HEX_RE.test(settingsSource),
+  `emojis=${(settingsSource.match(/\p{Extended_Pictographic}/gu) || []).join(',')} hex=${(settingsSource.match(/#[0-9a-fA-F]{3,8}\b/g) || []).slice(0, 5).join(',')}`);
+
+assert('5.2 getTypeLabel devuelve etiquetas limpias sin emojis en las 5 tipologías',
+  ['PERISHABLE_FOOD', 'HOT_DRINKS', 'COLD_DRINKS', 'SNACKS', 'COMBO'].every((type) => {
+    const label = modal.getTypeLabel(type);
+    return typeof label === 'string' && label.length > 0 && !EMOJI_RE.test(label);
+  }));
+
+assert('5.3 La plantilla usa primitivas .vg-subtab-header/.vg-table-wrap/.vg-table/.vg-inline-note/.vg-modal-section',
+  settingsTemplate.includes('vg-subtab-header')
+  && settingsTemplate.includes('vg-table-wrap')
+  && settingsTemplate.includes('vg-table')
+  && settingsTemplate.includes('vg-inline-note')
+  && settingsTemplate.includes('vg-modal-section')
+  && (settingsTemplate.match(/<button\b[^>]*>/g) || []).every((tag) => /class="vg-btn/.test(tag)));
 
 console.log('\n======================================================================');
 if (failures === 0) {

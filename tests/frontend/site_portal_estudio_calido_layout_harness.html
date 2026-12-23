@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>VendGuard · sonda de layout M46 · Portal de Sede «Estudio Cálido»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/css/design-tokens.css">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/qr-print.css">
+  <link rel="stylesheet" href="/assets/css/metrics-print.css">
+  <link rel="stylesheet" href="/assets/css/service-sheet.css">
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100%; scrollbar-width: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    body { background: var(--color-canvas); font-family: var(--font-body); color: var(--color-slate); }
+    #app { min-width: 0; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import * as Vue from '/assets/js/vendor/vue.esm-browser.prod.js';
+    window.Vue = Vue;
+    window.__harnessReady = false;
+    window.__harnessState = {};
+    window.__requests = [];
+    window.__printCalls = 0;
+    window.print = () => { window.__printCalls += 1; };
+
+    try {
+      localStorage.removeItem('vendguard_session');
+    } catch (error) {
+      // El almacenamiento puede no estar disponible en modo privado.
+    }
+
+    const { store } = await import('/assets/js/store.js');
+
+    const location = {
+      id: 1,
+      site_code: 'SEDE-BCN-01',
+      name: 'Hospital del Mar - Edificio Central',
+      address: 'Passeig Marítim 25, Barcelona',
+      contact_name: 'Laura Sanitaria',
+      contact_email: 'conserjeria@hospital.example.test',
+      sla_tier: 'STANDARD',
+      sla_tier_label: 'Estándar'
+    };
+
+    const defaultMachines = [
+      {
+        id: 101,
+        code: 'VEND-0101',
+        model: 'Sanden Vendo G-Drink',
+        machine_type: 'PERISHABLE_FOOD',
+        floor_wing: 'Planta Baja - Urgencias',
+        sanitary_status: 'OK',
+        is_blocked_no_access: false,
+        active_incident: null
+      },
+      {
+        id: 102,
+        code: 'VEND-0102',
+        model: 'Necta Canto Touch',
+        machine_type: 'HOT_DRINKS',
+        floor_wing: 'Planta 1 - Sala Médica',
+        sanitary_status: 'OK',
+        is_blocked_no_access: false,
+        active_incident: {
+          id: 202,
+          ticket_code: 'INC-2026-0042',
+          status: 'IN_PROGRESS',
+          urgency: 'HIGH',
+          category: 'PAYMENT_SYSTEM',
+          sla_tier_label: 'Estándar',
+          sla_target_minutes: 480,
+          sla_target_at: '2026-12-17 18:00:00+01',
+          public_comments_count: 1,
+          has_previous_service_sheet: false,
+          pending_info_reason_category: null,
+          pending_info_reason_text: null,
+          opportunistic_mode: null,
+          assigned_technician_id: null
+        }
+      },
+      {
+        id: 103,
+        code: 'VEND-0103',
+        model: 'Fas Fast 1050',
+        machine_type: 'SNACKS',
+        floor_wing: 'Planta 2 - Cafetería',
+        sanitary_status: 'OK',
+        is_blocked_no_access: false,
+        active_incident: null
+      }
+    ];
+
+    const incidentOnlyMachines = [
+      defaultMachines[1],
+      {
+        ...defaultMachines[2],
+        active_incident: {
+          ...defaultMachines[1].active_incident,
+          id: 205,
+          ticket_code: 'INC-2026-0045',
+          public_comments_count: 0,
+          urgency: 'MEDIUM'
+        }
+      }
+    ];
+
+    const sanitaryStatus = {
+      location: {
+        site_code: location.site_code,
+        name: location.name,
+        address: location.address
+      },
+      global_status: 'CONDICIONADO',
+      has_quarantine_or_expired: true,
+      machines: [
+        {
+          code: 'VEND-0101',
+          model: 'Sanden Vendo G-Drink',
+          floor_wing: 'Planta Baja - Urgencias',
+          machine_type: 'PERISHABLE_FOOD',
+          semaphore: 'GREEN',
+          last_inspection_date: '2026-12-10T10:30:00Z',
+          last_temperature_celsius: 3.2,
+          valid_until: '2027-01-10',
+          certificate_status: 'VALID',
+          notice: null
+        },
+        {
+          code: 'VEND-0102',
+          model: 'Necta Canto Touch',
+          floor_wing: 'Planta 1 - Sala Médica',
+          machine_type: 'HOT_DRINKS',
+          semaphore: 'YELLOW',
+          last_inspection_date: null,
+          last_temperature_celsius: null,
+          valid_until: null,
+          certificate_status: null,
+          notice: 'Primera inspección sanitaria programada para el 19/12/2026.'
+        },
+        {
+          code: 'VEND-0103',
+          model: 'Fas Fast 1050',
+          floor_wing: 'Planta 2 - Cafetería',
+          machine_type: 'SNACKS',
+          semaphore: 'QUARANTINE',
+          last_inspection_date: '2026-11-01T08:00:00Z',
+          last_temperature_celsius: 6.8,
+          valid_until: null,
+          certificate_status: 'SUSPENDED',
+          notice: 'En cuarentena por revisión térmica (> 4.0 °C). No apta para consumo.'
+        }
+      ]
+    };
+
+    const individualCertificate = {
+      certificate_code: 'CERT-2026-0142',
+      status: 'VALID',
+      machine: {
+        code: 'VEND-0101',
+        model: 'Sanden Vendo G-Drink',
+        serial_number: 'SN-77889900',
+        machine_type: 'PERISHABLE_FOOD'
+      },
+      location: {
+        name: location.name,
+        address: location.address
+      },
+      inspector: {
+        name: 'Jordi Técnico Oficial',
+        operator_code: 'OP-02'
+      },
+      inspection_date: '2026-12-10T09:00:00Z',
+      valid_until: '2027-01-10',
+      temperature_measured: 3.2,
+      result: 'CONFORME',
+      inspected_items: [
+        { item: 'Caldera y Circuito Hidráulico', status: 'CONFORME' },
+        { item: 'Fuga activa en caldera o circuito hidráulico', status: 'NO APLICABLE' },
+        { item: 'Desinfección de Batidores', status: 'CONFORME' },
+        { item: 'Iluminación LED interior', status: 'OBSERVACIÓN' },
+        { item: 'Filtro de Purificación', status: 'CONFORME' }
+      ]
+    };
+
+    const globalCertificate = {
+      global_certificate_code: 'SEDE-BCN-01-SAN-2026-12',
+      location: {
+        site_code: location.site_code,
+        name: location.name,
+        address: location.address
+      },
+      issue_date: '2026-12-17T10:00:00Z',
+      global_verdict: 'CONDICIONADO',
+      verdict_explanation: 'El centro dispone de una máquina en cuarentena sanitaria sujeta a subsanación técnica obligatoria.',
+      machines_breakdown: [
+        {
+          code: 'VEND-0101',
+          machine_type: 'PERISHABLE_FOOD',
+          floor_wing: 'Planta Baja - Urgencias',
+          verdict: 'CONFORME',
+          quarantine: false,
+          detail: 'Inspección vigente hasta 2027-01-10.'
+        },
+        {
+          code: 'VEND-0103',
+          machine_type: 'SNACKS',
+          floor_wing: 'Planta 2 - Cafetería',
+          verdict: 'NO_CONFORME',
+          quarantine: true,
+          detail: 'Cuarentena sanitaria activa.'
+        }
+      ]
+    };
+
+    const refundsPayload = {
+      total: 2,
+      ready_for_pickup_total: 1,
+      refunds: [
+        {
+          id: 21,
+          incident_code: 'INC-2026-00101',
+          machine_code: 'VEND-0101',
+          claimant_name_anon: 'Laura S.',
+          claimed_amount: 2.5,
+          compensation_method: 'EN_MANO_SEDE',
+          status: 'DEPOSITED_AT_RECEPTION',
+          status_label: 'Efectivo en conserjería, listo para entrega',
+          ready_for_pickup: true,
+          created_at: '2026-12-15T10:15:00+01:00'
+        },
+        {
+          id: 22,
+          incident_code: 'INC-2026-00102',
+          machine_code: 'VEND-0102',
+          claimant_name_anon: 'Marc R.',
+          claimed_amount: 7.2,
+          compensation_method: 'TRANSFERENCIA_BANCARIA',
+          status: 'VERIFIED_PENDING_PAYMENT',
+          status_label: 'Verificado, pendiente de pago',
+          ready_for_pickup: false,
+          created_at: '2026-12-15T11:00:00+01:00'
+        }
+      ]
+    };
+
+    const historySummary = {
+      resolved_total: 12,
+      cancelled_total: 1,
+      sla_compliant_count: 9,
+      sla_breached_count: 3,
+      sla_compliance_pct: 75,
+      avg_net_mttr_seconds: 5400,
+      cold_chain_total: 4,
+      cold_chain_compliant_count: 3,
+      cold_chain_breached_count: 1,
+      cold_chain_compliance_pct: 75,
+      has_cold_chain_alert: true,
+      sat_resolved_total: 12,
+      signed_sheets_count: 8,
+      attested_absence_sheets_count: 2,
+      mixed_sla_tiers_in_month: false
+    };
+
+    const historyItems = [
+      {
+        incident_id: 301,
+        ticket_code: 'INC-SHV-0001',
+        machine_id: 101,
+        machine_code: 'VEND-0101',
+        machine_model: 'Sanden Vendo G-Drink',
+        machine_type: 'PERISHABLE_FOOD',
+        machine_is_active: true,
+        category: 'TEMPERATURE_COLD',
+        category_label: 'Cadena de frío',
+        urgency: 'HIGH',
+        status: 'RESOLVED',
+        status_label: 'Resuelta',
+        in_warranty_window: true,
+        dispatch_level: 'L2_SAT',
+        is_level1_restocker: false,
+        cancellation_notice: null,
+        technician_alias: 'Servicio Técnico Oficial · Operador #07',
+        sla_tier: 'STANDARD',
+        sla_tier_label: 'Estándar',
+        is_cold_chain_risk: true,
+        effective_sla_target_minutes: 240,
+        net_resolution_seconds: 5400,
+        sla_outcome: 'BREACHED',
+        created_at: '2026-12-03 08:00:00+01',
+        resolved_at: '2026-12-03 09:30:00+01',
+        closed_at: null,
+        cancelled_at: null,
+        effective_activity_at: '2026-12-03 09:30:00+01',
+        can_open_service_sheet: true,
+        has_current_service_sheet: true,
+        service_sheet_signed: true,
+        service_sheets_count: 1
+      }
+    ];
+
+    const threadFixture = {
+      incident: {
+        id: 202,
+        ticket_code: 'INC-2026-0042',
+        machine_code: 'VEND-0102',
+        machine_model: 'Necta Canto Touch',
+        location_name: location.name,
+        status: 'IN_PROGRESS',
+        is_sealed: false,
+        can_comment: true
+      },
+      comments: [
+        {
+          id: 1,
+          author_name: 'Servicio Técnico Oficial · Operador #07',
+          comment_text: 'Revisando el lector de pago. La sede puede responder por este hilo.',
+          created_at: '2026-12-16 10:00:00',
+          is_internal: false,
+          is_own_message: false,
+          photo_url: null
+        }
+      ],
+      pagination: {
+        has_more_before: false,
+        oldest_id: 1,
+        total_comments: 1
+      }
+    };
+
+    const jsonResponse = (payload) => new Response(JSON.stringify(payload), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+
+    const errorResponse = (status, code, message) => new Response(JSON.stringify({
+      success: false,
+      error: { code, message }
+    }), {
+      status,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    window.__harnessFlags = {
+      failMachines: false,
+      failSanitary: false,
+      delayMachineCertMs: 0,
+      rejectSiteLogin: false
+    };
+    window.__machinesPayload = null;
+    window.__harnessFixtures = { defaultMachines, incidentOnlyMachines, location };
+
+    window.fetch = async (input, init = {}) => {
+      const rawUrl = typeof input === 'string' ? input : input.url;
+      const parsed = new URL(rawUrl, window.location.origin);
+      const method = String(init.method || 'GET').toUpperCase();
+      let body = null;
+      if (typeof init.body === 'string') {
+        try { body = JSON.parse(init.body); } catch (error) { body = null; }
+      }
+      window.__requests.push({
+        url: parsed.pathname + parsed.search,
+        path: parsed.pathname,
+        method,
+        body
+      });
+
+      if (parsed.pathname === '/api/auth/site-login' && method === 'POST') {
+        if (window.__harnessFlags.rejectSiteLogin === true) {
+          return errorResponse(401, 'INVALID_SITE_CREDENTIALS', 'Código o clave no reconocidos. Contacte con el servicio técnico.');
+        }
+        const requestedCode = String(body?.site_code || location.site_code).trim().toUpperCase();
+        return jsonResponse({
+          success: true,
+          data: {
+            token: 'site_token_harness_m46',
+            location: { ...location, site_code: requestedCode }
+          }
+        });
+      }
+
+      if (parsed.pathname.startsWith('/api/locations/') && parsed.pathname.endsWith('/machines')) {
+        if (window.__harnessFlags.failMachines === true) {
+          return errorResponse(503, 'MACHINES_UNAVAILABLE', 'No se pudo actualizar el parque de máquinas. Se conservan los datos visibles.');
+        }
+        const payload = Array.isArray(window.__machinesPayload) ? window.__machinesPayload : defaultMachines;
+        return jsonResponse({ success: true, data: payload });
+      }
+
+      if (parsed.pathname === '/api/location/satisfaction-surveys/pending') {
+        return jsonResponse({ success: true, data: { items: [], pending_total: 0 } });
+      }
+
+      if (parsed.pathname === '/api/site/sanitary-status') {
+        if (window.__harnessFlags.failSanitary === true) {
+          return errorResponse(503, 'SANITARY_UNAVAILABLE', 'No se pudo refrescar el estado higiénico-sanitario.');
+        }
+        return jsonResponse({ success: true, data: sanitaryStatus });
+      }
+
+      if (parsed.pathname.startsWith('/api/site/certificates/machine/')) {
+        const delay = Number(window.__harnessFlags.delayMachineCertMs) || 0;
+        if (delay > 0) {
+          await wait(delay);
+        }
+        return jsonResponse({ success: true, data: individualCertificate });
+      }
+
+      if (parsed.pathname === '/api/site/certificates/global') {
+        return jsonResponse({ success: true, data: globalCertificate });
+      }
+
+      if (parsed.pathname === '/api/location/refunds' && method === 'GET') {
+        return jsonResponse({ success: true, data: refundsPayload });
+      }
+
+      if (parsed.pathname.startsWith('/api/location/incidents/') && parsed.pathname.endsWith('/comments')) {
+        return jsonResponse({ success: true, data: threadFixture });
+      }
+
+      if (parsed.pathname === '/api/site/service-history/sla-summary') {
+        const month = parsed.searchParams.get('month') || '2026-12';
+        return jsonResponse({
+          success: true,
+          data: {
+            month,
+            month_label: 'diciembre de 2026',
+            location,
+            summary: historySummary
+          }
+        });
+      }
+
+      if (parsed.pathname === '/api/site/service-history') {
+        const month = parsed.searchParams.get('month') || '2026-12';
+        const page = Number(parsed.searchParams.get('page') || '1');
+        return jsonResponse({
+          success: true,
+          data: {
+            filters: { month, page, per_page: 20 },
+            available_filters: {
+              machines: [
+                { id: 101, code: 'VEND-0101', model: 'Sanden Vendo G-Drink', is_active: true },
+                { id: 102, code: 'VEND-0102', model: 'Necta Canto Touch', is_active: true },
+                { id: 103, code: 'VEND-0103', model: 'Fas Fast 1050', is_active: false }
+              ],
+              available_months: [
+                { value: '2026-12', label: 'Diciembre 2026' },
+                { value: '2026-11', label: 'Noviembre 2026' }
+              ],
+              statuses: ['RESOLVED', 'CLOSED', 'CANCELLED'],
+              sla_outcomes: ['COMPLIANT', 'BREACHED', 'NOT_APPLICABLE']
+            },
+            pagination: { page, per_page: 20, total: historyItems.length, total_pages: 1 },
+            items: historyItems
+          }
+        });
+      }
+
+      if (parsed.pathname === '/api/site/service-history/sla-report') {
+        const month = parsed.searchParams.get('month') || '2026-12';
+        return jsonResponse({
+          success: true,
+          data: {
+            generated_at: '2026-12-17 10:00:00+01',
+            month,
+            month_label: 'diciembre de 2026',
+            location,
+            summary: historySummary,
+            by_machine: [
+              {
+                machine_id: 101,
+                machine_code: 'VEND-0101',
+                machine_model: 'Sanden Vendo G-Drink',
+                machine_type: 'PERISHABLE_FOOD',
+                machine_is_active: true,
+                resolved_count: 4,
+                compliant_count: 3,
+                breached_count: 1,
+                compliance_pct: 75,
+                avg_net_mttr_seconds: 5400,
+                cold_chain_breached_count: 1
+              }
+            ],
+            interventions_limit: 200,
+            interventions_total: 1,
+            interventions_truncated: false,
+            interventions: historyItems
+          }
+        });
+      }
+
+      return jsonResponse({ success: true, data: {} });
+    };
+
+    window.__harnessState = {
+      initialized: false,
+      error: null
+    };
+
+    try {
+      await import('/assets/js/app.js');
+      const deadline = Date.now() + 10000;
+      while (Date.now() < deadline && document.querySelector('.vg-location-portal') === null) {
+        await wait(50);
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      window.__harnessState = {
+        initialized: true,
+        authenticated: store.isSiteSession,
+        siteCode: store.state.location?.site_code || null,
+        loginForm: document.querySelector('#site-code-input') !== null,
+        tabs: document.querySelectorAll('.vg-location-portal-tabs .vg-btn').length,
+        error: null
+      };
+    } catch (error) {
+      console.error('VendGuard harness M46:', error?.message || error);
+      window.__harnessState = {
+        initialized: false,
+        error: error?.message || String(error)
+      };
+    }
+
+    window.__harnessReady = true;
+  </script>
+</body>
+</html>

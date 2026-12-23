@@ -15,8 +15,13 @@
  * Dogma Vanilla: Vue 3 Options API en módulos ESM nativos sin dependencias npm externas.
  */
 
+import { VgIcon } from './VgIcon.js';
+
 export const QrInactiveMachineNotice = {
   name: 'QrInactiveMachineNotice',
+  components: {
+    VgIcon
+  },
   props: {
     machine: {
       type: Object,
@@ -61,41 +66,42 @@ export const QrInactiveMachineNotice = {
     }
   },
   template: `
-    <div class="qr-card qr-inactive-notice-card" data-testid="inactive-machine-card" style="max-width: 520px; margin: 0 auto; text-align: center; border-radius: var(--radius-card, 8px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); background: #ffffff; padding: 2rem 1.5rem;">
+    <div class="qr-card qr-inactive-notice-card" data-testid="inactive-machine-card" style="width: 100%; min-width: 0; max-width: 520px; margin: 0 auto; text-align: center; border-radius: var(--radius-card); background-color: var(--color-surface-card); padding: var(--spacing-xl) var(--spacing-lg);">
       <!-- Icono e Indicador de Fuera de Servicio -->
-      <div class="qr-inactive-icon-wrap" style="width: 72px; height: 72px; margin: 0 auto 1.25rem; border-radius: 50%; background: #fff3cd; color: #856404; display: flex; align-items: center; justify-content: center; font-size: 2.25rem; border: 2px solid #ffeeba;">
-        ⏸️
+      <div class="qr-inactive-icon-wrap" style="width: 64px; height: 64px; margin: 0 auto var(--spacing-md); border-radius: var(--radius-full); background-color: var(--color-warning-bg); color: var(--color-warning-text); display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--color-warning-border);">
+        <VgIcon name="pause-circle" size="lg" />
       </div>
 
       <!-- Título Amigable -->
-      <h2 class="qr-card-title fw-bold text-dark mb-2" style="font-size: 1.4rem; letter-spacing: -0.02em;">
-        Máquina Fuera de Servicio
+      <h2 class="qr-card-title" style="font-family: var(--font-display); font-size: var(--font-size-heading-md); font-weight: 700; color: var(--color-ink); letter-spacing: -0.01em; margin: 0 0 var(--spacing-xs);">
+        Máquina fuera de servicio
       </h2>
-      <p class="text-muted small mb-3">
+      <p style="font-size: var(--font-size-body-sm); color: var(--color-ink-muted); margin: 0 0 var(--spacing-md);">
         Unidad temporalmente retirada del parque activo
       </p>
 
       <!-- Ficha Contextual de la Máquina Bloqueada -->
-      <div class="qr-inactive-chip mb-3 p-2 bg-light rounded text-start d-flex align-items-center justify-content-between" style="border: 1px solid #e9ecef;">
-        <div>
-          <span class="font-monospace fw-bold text-dark me-2">[{{ machine?.code || 'MÁQUINA' }}]</span>
-          <span class="text-secondary small">{{ machine?.model || '' }}</span>
-          <div v-if="locationName" class="text-muted small mt-1">
-            📍 {{ locationName }} {{ displayFloorWing }}
+      <div class="qr-inactive-chip" style="display: flex; align-items: flex-start; gap: var(--spacing-sm); text-align: left; background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); padding: var(--spacing-sm) var(--spacing-md); margin-bottom: var(--spacing-md);">
+        <div style="min-width: 0; flex: 1 1 auto;">
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+            <span data-testid="inactive-machine-code" style="font-family: var(--font-body); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--color-ink); white-space: nowrap;">[{{ machine?.code || 'MÁQUINA' }}]</span>
+            <span class="vg-badge vg-badge--warning" style="background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); flex-shrink: 0;">Inactiva</span>
           </div>
-        </div>
-        <div>
-          <span class="badge bg-secondary" style="font-size: 0.75rem;">Inactiva</span>
+          <div data-testid="inactive-machine-model" style="font-size: var(--font-size-body-sm); color: var(--color-ink-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ machine?.model || '' }}</div>
+          <div v-if="locationName" style="display: flex; align-items: center; gap: 4px; font-size: var(--font-size-caption); color: var(--color-ink-muted); margin-top: 4px;">
+            <VgIcon name="map-pin" size="sm" />
+            <span>{{ locationName }} {{ displayFloorWing }}</span>
+          </div>
         </div>
       </div>
 
       <!-- Mensaje Oficial de Explicación y Bloqueo de Reporte -->
-      <div class="alert alert-warning text-start mb-3" style="font-size: 0.9rem; line-height: 1.5;" data-testid="inactive-notice-message">
-        <div class="d-flex align-items-start gap-2">
-          <span>ℹ️</span>
+      <div class="qr-inactive-notice-box" data-testid="inactive-notice-message" style="background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-radius: var(--radius-sm); padding: var(--spacing-md); margin-bottom: var(--spacing-md); text-align: left; font-size: var(--font-size-body-sm); line-height: 1.5; color: var(--color-warning-text);">
+        <div style="display: flex; align-items: flex-start; gap: var(--spacing-sm);">
+          <VgIcon name="info" size="sm" />
           <div>
             <strong>Aviso de servicio:</strong>
-            <p class="mb-0 mt-1">
+            <p style="margin: 4px 0 0;">
               {{ message }}
             </p>
           </div>
@@ -103,30 +109,30 @@ export const QrInactiveMachineNotice = {
       </div>
 
       <!-- Banner de Bloqueo de Reportes -->
-      <div class="p-2 mb-4 rounded bg-light border text-muted small d-flex align-items-center justify-content-center gap-2">
-        <span>🔒</span>
+      <div class="qr-inactive-blocked-banner" style="display: flex; align-items: center; justify-content: center; gap: var(--spacing-xs); padding: var(--spacing-sm) var(--spacing-md); margin-bottom: var(--spacing-lg); background-color: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); color: var(--color-ink-muted); font-size: var(--font-size-caption);">
+        <VgIcon name="lock" size="sm" />
         <span>El formulario de averías está deshabilitado para esta máquina.</span>
       </div>
 
       <!-- Canales de Asistencia -->
-      <div v-if="effectivePhone" class="qr-support-box mb-3 small text-muted">
+      <div v-if="effectivePhone" class="qr-support-box" style="margin-bottom: var(--spacing-md); font-size: var(--font-size-body-sm); color: var(--color-ink-muted);">
         <span>Para incidencias de sede o consultas generales:</span>
-        <div class="mt-1">
-          <a :href="'tel:' + effectivePhone" class="vg-btn vg-btn-sm vg-btn-secondary">
-            📞 Llamar a Asistencia ({{ effectivePhone }})
+        <div style="margin-top: var(--spacing-sm);">
+          <a :href="'tel:' + effectivePhone" class="vg-btn vg-btn-lg vg-btn-primary w-100">
+            <VgIcon name="phone" size="sm" /> Llamar a asistencia ({{ effectivePhone }})
           </a>
         </div>
       </div>
 
       <!-- Acción Principal: Portada -->
-      <div class="mt-4">
-        <button 
-          type="button" 
-          class="vg-btn vg-btn-lg vg-btn-primary w-100" 
+      <div style="margin-top: var(--spacing-lg);">
+        <button
+          type="button"
+          class="vg-btn vg-btn-lg vg-btn-secondary w-100"
           @click="handleGoHome"
           data-testid="btn-inactive-home"
         >
-          Volver a la portada del servicio
+          Ir a la portada de VendGuard
         </button>
       </div>
     </div>

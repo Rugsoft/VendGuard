@@ -1,153 +1,139 @@
 ---
 version: alpha
-name: "Docker"
-website: "https://www.docker.com"
+name: "Estudio Cálido"
 description: >-
-  A developer-tools brand whose marketing site pairs a proprietary display family (Repro) with an Inter-based body system on a near-white canvas — the hero headline "A safer container ecosystem, for everyone" sits at 48px in weight 500, black ink on white, with a single electric-blue (#2560ff) voltage wiring every link, icon, CTA, and interactive state. The design avoids brand illustration and trusts a partner-logo wall and security-metric grid to carry visual weight. Corner rounding is deliberately conservative at 4–8px, echoing the technical rather than consumer positioning.
+  Sistema de diseño de VendGuard tras el Módulo 44 (Oleada 1): una paleta editorial
+  y nórdica de pasteles empolvados sobre un lienzo cálido (`#f8f7f5`), tarjetas
+  blancas puras con radio de 12px, barra lateral en lino (`#f5f1ec`) y un único
+  voltaje interactivo en azul pizarra profundo (`#3e5673`, contraste 7,54:1 sobre
+  blanco). La alerta sanitaria del Artículo II conserva máxima prominencia en
+  carmesí contenido (`#8c2d27` sobre `#fceceb`, borde `#c95b54`). La tipografía
+  combina DM Sans para titulares de 24–48px con Inter para cuerpo, etiquetas y
+  datos en cifras tabulares. Radios: 12px tarjetas, 8px controles interactivos y
+  6px insignias. Cero dependencias externas y cero emojis en la UI de Coordinación
+  (iconografía SVG lineal de 1,5px).
 
 seo:
-  title: "Docker Design System for React — electric blue on white, Repro + Inter, 17 components"
-  metaDescription: "Docker's marketing-site design system as a DESIGN.md file. Repro at 48px/500 for display, Inter for body, electric blue #2560ff wired to every interactive state, 4–8px conservative rounding, 16 color tokens, 17 components. For React, Next.js, and AI tools."
+  title: "VendGuard «Estudio Cálido» — Sistema de diseño pastel, azul pizarra y carmesí sanitario"
+  metaDescription: "Sistema visual «Estudio Cálido» de VendGuard: tokens CSS nativos, pasteles empolvados WCAG AA, azul pizarra #3e5673, carmesí Art. II #8c2d27 sobre #fceceb, DM Sans + Inter, radios 12/8/6px y escalera de botones .vg-btn."
   highlights:
-    - "Single electric-blue voltage — #2560ff wired to --buttonPrimaryBackground, --linkColor, --iconColor, and 30+ other CSS custom properties"
-    - "Two-family typography — Repro (proprietary) for display headings, Inter for body, labels, and nav links"
-    - "Conservative rounding — 4px on buttons and chips, 8px on cards; no generous pill scale, no 16px default"
-    - "Security-metric credibility layer — the hero section names CVE counts and partner logos rather than using decorative brand illustration"
-    - "High-frequency dark slate ink — #2c333f (644 occurrences) handles label, subhead, and copy roles simultaneously"
+    - "Voltaje interactivo único en azul pizarra profundo — #3e5673 con contraste 7,54:1 sobre blanco"
+    - "Lienzo cálido #f8f7f5, barra lateral lino #f5f1ec y tarjetas blancas con radio de 12px"
+    - "Pasteles empolvados WCAG AA: salvia, azul niebla, lavanda, arena y rosa arcilla/carmesí"
+    - "Carmesí de alto contraste reservado a la seguridad alimentaria del Artículo II"
+    - "Iconografía SVG lineal nativa (viewBox 0 0 24 24, trazo 1,5px) y cero emojis en Coordinación"
   tags:
-    - "Developer Tools & IDEs"
-    - "Backend, Database & DevOps"
-  lastUpdated: "2026-05-18"
-  author:
-    name: "Dov Azencot"
-    url: "https://x.com/dovazencot"
-  opening: |
-    Docker's marketing homepage is not trying to win a design award. The hero is a white surface with a black 48px headline ("A safer container ecosystem, for everyone"), a two-paragraph body explanation, and a side-panel screenshot showing "Hardened Images" with a metric counter. Below the fold: a partner-logo wall (Salesforce, Rakuten, HelloFresh, Adobe, Atlassian), a two-column security feature block, and a testimonial quote. The decorative budget is zero. Where Cloudflare fills the hero canvas with saturated orange and AWS runs spectral gradient thumbnails, Docker gives you a statement and gets out of the way. The entire chromatic system rests on one electric-blue (#2560ff) voltage wired to 30+ CSS custom properties — button fills, link colors, icon fills, tab borders, input focus rings, table accents — and a deep navy-to-dark-slate prose palette.
-
-    The typographic split is the system's most distinctive move: **Repro** (a proprietary display sans) carries the 24–48px headline tier at weight 500, while **Inter** carries everything below — body paragraphs at 16–18px, nav links at 14px, labels at 12–14px in weight 400–500. The display/body split means the two faces share weight and rhythm but differ in optical warmth. Repro reads slightly cooler and more geometric at large sizes; Inter reads neutral and trustworthy at small. The combination signals "product company with engineering discipline" without the austerity of a purely monospace system (Bun, Warp) or the editorial weight of a grotesk system (Cloudflare, Docker's own enterprise competitor VMware).
-
-    The radius story is binary-conservative: 4px on buttons and interactive chips, 8px on cards. No 12px, 16px, or pill tier. Every surface rounds just enough to not be sharp. This is the opposite of Spline's generous-soft 16px default or Cloudflare's binary small-step-plus-pill — Docker's rounding says "tool, not toy."
-  related:
-    - href: "/design"
-      title: "Browse all design systems"
-      description: "The full directory of DESIGN.md files on shadcn.io, with live mockups for each."
-    - href: "https://www.docker.com"
-      title: "Docker — official site"
-      description: "Docker's public marketing site — the source of truth for the live tokens captured in this file."
-    - href: "https://github.com/google-labs-code/design.md"
-      title: "The DESIGN.md specification"
-      description: "Google Labs' open spec for machine-readable design system files — the format this page is built on."
-  questions:
-    - id: "primary-color"
-      title: "What is Docker's primary brand color?"
-      answer: "Docker's single brand voltage is electric blue (#2560ff), wired into CSS as --buttonPrimaryBackground, --linkColor, --iconColor, --iconBorder, --highlightColor, --headlineHighlightedColor, --cardCTATextColor, --tabActiveAnimationColor, and 20+ more custom properties. It appears 29 times as a rendered color (12 text, 8 background, 9 border). The Docker whale logo uses a midnight navy (#00153c, wired as --logoColor), which never appears in the surface chrome — the logo color and the brand voltage are separate. Everything interactive on the page is #2560ff."
-    - id: "typography"
-      title: "What typefaces does Docker use, and what should I substitute?"
-      answer: "Docker runs two families: Repro (a proprietary display sans, sometimes listed as 'Repro, Helvetica, Arial, sans-serif') for the 24–48px headline tier at weight 500–700, and Inter for every body, label, nav, and button surface at 12–20px in weight 400–500. The display/body split is the system's most distinctive typographic move. For Repro, the closest open-source substitute is Geist or DM Sans at equivalent weights — both share Repro's slightly-condensed cap height at large sizes. For the Inter body tier, Inter is already open-source and requires no substitution."
-    - id: "dark-navy-usage"
-      title: "Why does Docker have so many navy / midnight tones in the CSS?"
-      answer: "The CSS exposes several deep navy values (--menuAltBackgroundColor: #002978, --tooltipBackground: #002978, --quoteHeadlineColor: #002978, --logoColor: #00153c) that don't appear in the captured marketing surface but are wired into the alternate-background nav variant and tooltip surfaces. The logo color (#00153c) is the Docker whale's classic midnight navy — present in the SVG mark but not in any structural surface. The electric blue (#2560ff) and the dark slate (#2c333f) are the only colors with high-frequency rendered usage; the navies are component-level accent tokens."
-    - id: "rounding-philosophy"
-      title: "What is Docker's corner-radius philosophy?"
-      answer: "Docker uses a deliberately conservative binary radius scale: 4px (7 occurrences — buttons, chips, input fields) and 8px (10 occurrences — cards, nav surfaces, larger UI panels). There is no 12 / 16 / 20px middle tier and no pill treatment on CTAs. The conservatism is intentional — Docker positions itself as a technical dev tool, and tight rounding signals tooling discipline rather than consumer warmth. For comparison, Cloudflare uses 3–8px plus a full pill; AWS uses 16px default plus 40px pill; Docker stops at 8px and never goes further."
-    - id: "use-in-project"
-      title: "Can I use this DESIGN.md to build a developer-tool marketing page?"
-      answer: "Yes — the file is designed to be fed into Claude, Cursor, or any AI tool that reads structured design tokens. The agent reproduces Docker's specific moves: white canvas with a single electric-blue voltage (#2560ff), Repro-like display sans at 48px / 500 for the hero headline, Inter for body and nav, conservative 4–8px rounding, and a security/credibility section rather than brand illustration. Token references resolve cleanly: {colors.primary} for the voltage, {typography.display-xl} for the hero, {rounded.sm} for cards, {rounded.xs} for buttons. The system is straightforward to clone because Docker doesn't use decorative chrome — every element has a structural purpose."
-
-mockups:
-  - "marketing-hero"
-  - "dashboard-card-grid"
+    - "VendGuard"
+    - "Sistema de Diseño"
+    - "Estudio Cálido"
+  lastUpdated: "2026-12-18"
 
 colors:
-  primary: "#2560ff"
-  primary-dark: "#003db5"
-  primary-hover: "#0d4df2"
-  ink: "#000000"
-  ink-slate: "#2c333f"
-  ink-secondary: "#434c5f"
-  ink-muted: "#6c7e9d"
-  canvas: "#f9fafb"
-  surface-1: "#efefef"
-  surface-2: "#e5f2fc"
-  hairline: "#c8cfda"
-  hairline-soft: "#a9b4c6"
-  error: "#ff5757"
-  error-bg: "#fddfdf"
-  warning: "#f8b60f"
-  success: "#38bd7d"
+  primary: "#3e5673"
+  primary-hover: "#31455e"
+  primary-dark: "#28384d"
+  primary-subtle: "#ebf0f6"
+  canvas: "#f8f7f5"
+  sidebar: "#f5f1ec"
+  sidebar-active: "#ede4dd"
+  surface-card: "#ffffff"
+  surface-1: "#f2efe9"
+  surface-2: "#ebf0f6"
+  hairline: "#e8e4de"
+  hairline-soft: "#d5cfc7"
+  ink: "#1f242d"
+  slate: "#1f242d"
+  ink-secondary: "#525b6b"
+  ink-muted: "#5e6776"
+  success-bg: "#eaf1ea"
+  success-border: "#c2d6c4"
+  success-text: "#35523d"
+  info-bg: "#ebf0f6"
+  info-border: "#c6d3e3"
+  info-text: "#364f6b"
+  lavender-bg: "#f0edf5"
+  lavender-border: "#d6cfe6"
+  lavender-text: "#4e4366"
+  warning-bg: "#f7efe2"
+  warning-border: "#e3cca8"
+  warning-text: "#785525"
+  error-bg: "#fceceb"
+  error-border: "#c95b54"
+  error-text: "#8c2d27"
+  danger: "#9e2f29"
+  danger-border: "#7d221d"
+  chart-slate: "#4d6889"
+  chart-sage: "#557a61"
+  chart-ochre: "#a67432"
+  chart-lavender: "#6f628c"
+  chart-crimson: "#a83c35"
+  chart-neutral: "#858d99"
+  chart-line: "#2f3947"
 
 typography:
   display-xl:
-    fontFamily: "Repro, Helvetica, Arial, sans-serif"
+    fontFamily: "DM Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: 48px
-    fontWeight: 500
-    lineHeight: 57.6px
-    letterSpacing: "-0.6px"
+    fontWeight: 600
+    lineHeight: 1.2
   display-lg:
-    fontFamily: "Repro, Helvetica, Arial, sans-serif"
+    fontFamily: "DM Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: 40px
-    fontWeight: 500
-    lineHeight: 48px
-    letterSpacing: "-0.5px"
+    fontWeight: 600
+    lineHeight: 1.2
   display-md:
-    fontFamily: "Repro, Helvetica, Arial, sans-serif"
+    fontFamily: "DM Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: 32px
-    fontWeight: 500
-    lineHeight: 38.4px
-    letterSpacing: "-0.4px"
+    fontWeight: 600
+    lineHeight: 1.2
   display-sm:
-    fontFamily: "Repro, Helvetica, Arial, sans-serif"
+    fontFamily: "DM Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: 24px
-    fontWeight: 500
-    lineHeight: 28.8px
-    letterSpacing: "-0.3px"
+    fontWeight: 600
+    lineHeight: 1.2
   heading-lg:
-    fontFamily: "Inter, Helvetica, Arial, sans-serif"
+    fontFamily: "DM Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: 20px
-    fontWeight: 500
-    lineHeight: 30px
-    letterSpacing: "-0.25px"
+    fontWeight: 600
+    lineHeight: 1.5
   heading-md:
-    fontFamily: "Inter, Helvetica, Arial, sans-serif"
+    fontFamily: "DM Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: 18px
-    fontWeight: 500
-    lineHeight: 25.2px
-    letterSpacing: "-0.225px"
+    fontWeight: 600
+    lineHeight: 1.4
   body-lg:
-    fontFamily: "Inter, Helvetica, Arial, sans-serif"
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: 18px
     fontWeight: 400
-    lineHeight: 25.2px
-    letterSpacing: "-0.225px"
+    lineHeight: 1.4
   body-md:
-    fontFamily: "Inter, Helvetica, Arial, sans-serif"
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: 16px
     fontWeight: 400
-    lineHeight: 22.4px
-    letterSpacing: "-0.2px"
+    lineHeight: 1.4
   body-sm:
-    fontFamily: "Inter, Helvetica, Arial, sans-serif"
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: 14px
     fontWeight: 400
-    lineHeight: 18.2px
-    letterSpacing: "-0.15px"
+    lineHeight: 1.3
   label-md:
-    fontFamily: "Inter, Helvetica, Arial, sans-serif"
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: 14px
     fontWeight: 500
-    lineHeight: 18.2px
-    letterSpacing: "-0.15px"
+    lineHeight: 1.3
   caption:
-    fontFamily: "Inter, Helvetica, Arial, sans-serif"
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     fontSize: 12px
     fontWeight: 500
-    lineHeight: 15.6px
-    letterSpacing: "-0.15px"
+    lineHeight: 1.3
 
 rounded:
   none: "0px"
   xs: "4px"
+  interactive: "8px"
   sm: "8px"
+  card: "12px"
+  badge: "6px"
   full: "9999px"
 
 spacing:
@@ -163,306 +149,210 @@ spacing:
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
-    textColor: "{colors.canvas}"
+    textColor: "#ffffff"
     typography: "{typography.label-md}"
-    rounded: "{rounded.xs}"
+    rounded: "{rounded.interactive}"
     padding: "8px 12px"
     height: "36px"
     borderColor: "{colors.primary-dark}"
   button-secondary:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.surface-card}"
+    textColor: "{colors.slate}"
     typography: "{typography.label-md}"
-    rounded: "{rounded.xs}"
+    rounded: "{rounded.interactive}"
     padding: "8px 12px"
     height: "36px"
-    borderColor: "{colors.hairline-soft}"
-  button-tertiary:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.primary}"
+    borderColor: "{colors.ink-muted}"
+  button-danger:
+    backgroundColor: "{colors.danger}"
+    textColor: "#ffffff"
     typography: "{typography.label-md}"
-    rounded: "{rounded.xs}"
+    rounded: "{rounded.interactive}"
     padding: "8px 12px"
     height: "36px"
-    borderColor: "transparent"
-  top-nav:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink-slate}"
-    typography: "{typography.label-md}"
-    rounded: "{rounded.none}"
-    padding: "20px 16px"
-    height: "58px"
-  nav-link:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink-slate}"
-    typography: "{typography.label-md}"
-    padding: "20px 16px"
-  hero-heading:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    typography: "{typography.display-xl}"
-    padding: "0px"
-  section-heading:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    typography: "{typography.display-lg}"
-    padding: "0px"
-  body-paragraph:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink-slate}"
-    typography: "{typography.body-lg}"
-  body-paragraph-muted:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink-muted}"
-    typography: "{typography.body-md}"
+    borderColor: "{colors.danger-border}"
   card:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink-slate}"
+    backgroundColor: "{colors.surface-card}"
+    textColor: "{colors.slate}"
     typography: "{typography.body-md}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.card}"
     padding: "24px"
     borderColor: "{colors.hairline}"
-  card-accent:
-    backgroundColor: "{colors.surface-2}"
-    textColor: "{colors.ink-slate}"
-    typography: "{typography.body-md}"
-    rounded: "{rounded.sm}"
-    padding: "24px"
+  badge:
+    backgroundColor: "{colors.surface-1}"
+    textColor: "{colors.ink-secondary}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.badge}"
+    padding: "3px 8px"
   text-input:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink-slate}"
-    typography: "{typography.body-md}"
-    rounded: "{rounded.xs}"
-    padding: "8px 12px"
-    height: "36px"
-    borderColor: "{colors.hairline-soft}"
-  tab-active:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.canvas}"
-    typography: "{typography.label-md}"
-    rounded: "{rounded.none}"
-    padding: "12px 0px 11px"
-    borderColor: "{colors.ink}"
-  tab-inactive:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink-muted}"
-    typography: "{typography.label-md}"
-    rounded: "{rounded.none}"
-    padding: "12px 0px 11px"
-    borderColor: "transparent"
-  logo-chip:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink-slate}"
-    rounded: "{rounded.sm}"
-    padding: "12px 20px"
-  footer:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink-muted}"
+    backgroundColor: "{colors.surface-card}"
+    textColor: "{colors.slate}"
     typography: "{typography.body-sm}"
-    padding: "48px 40px"
-    borderColor: "{colors.surface-1}"
+    rounded: "{rounded.interactive}"
+    padding: "8px 12px"
+    borderColor: "{colors.ink-muted}"
 ---
 
-## Overview
+## Visión general
 
-Docker's marketing homepage does not attempt to impress with color or decoration. **Single-Voltage Technical Credibility.** The hero is a white surface, a 48px Repro headline, a metric counter showing CVE reduction, and a partner-logo wall. Where Cloudflare announces its brand with a full-canvas orange hero and Vercel uses matte black, Docker uses white and lets the security numbers do the persuasion. The system is built around a single electric-blue voltage (#2560ff) wired to 30+ CSS custom properties — buttons, links, icons, focus rings, tab borders, table accents — making it visually consistent without being visually exciting. This is the same restraint discipline Stripe uses, but without Stripe's serif headlines or mesh gradients.
+**«Estudio Cálido»** sustituye al antiguo sistema Docker como fuente visual única de VendGuard (Módulo 44, Oleada 1). La interfaz abandona el azul eléctrico y los grises fríos para adoptar una atmósfera editorial y nórdica: un lienzo blanco cálido (`--color-canvas: #f8f7f5`), barra lateral en tono lino (`--color-sidebar: #f5f1ec`), tarjetas blancas puras con borde hairline (`--color-hairline: #e8e4de`) y un único voltaje interactivo en azul pizarra profundo (`--color-primary: #3e5673`).
 
-The two-family typography — Repro for 24–48px display, Inter for everything below — divides responsibility clearly: Repro signals brand identity at the moment of first contact (headline, section h2), Inter carries the reading work (body, labels, nav). Unlike Cloudflare, which uses FT Kunst Grotesk across all tiers, Docker's split acknowledges that a single display family optimized for large sizes is rarely optimal at 14px body.
+La paleta sobria nunca atenúa la prioridad sanitaria del Artículo II de la Constitución: las alertas de cadena de frío, las brechas SLA y las acciones destructivas conservan un carmesí de alto contraste (`--color-error-text: #8c2d27` sobre `--color-error-bg: #fceceb`, borde `--color-error-border: #c95b54`, botón peligro `#9e2f29` / `#7d221d`).
 
-**Conservative-technical rounding**: 4px buttons, 8px cards. No pill. No 16px default. The conservatism is a positioning signal — Docker's nearest peer in the dev-tools category, Kubernetes, uses 8px as its only radius; Docker's tighter 4px CTA matches the "tooling" register.
+**Características clave:**
 
-**Key Characteristics:**
-- Pure white canvas (`{colors.canvas}` — #f9fafb) with `{colors.surface-1}` (#efefef) for card and code-block backgrounds.
-- Single electric-blue voltage (`{colors.primary}` — #2560ff) across 29 rendered occurrences — the only chromatic brand element.
-- High-frequency dark-slate ink (`{colors.ink-slate}` — #2c333f, 644 occurrences) as the label, subhead, and copy workhorse.
-- Repro display family at 24–48px / weight 500–700; Inter body family at 12–20px / weight 400–500.
-- Conservative binary rounding: 4px buttons, 8px cards. No larger radius tier.
-- 8px base spacing. Section padding at 48×40px. Button at 8×12px.
-- Security-credibility positioning: partner-logo grid (Salesforce, Rakuten, HelloFresh, Adobe, Atlassian) and CVE-count metrics rather than decorative illustration.
-- Semantic color set fully declared: error red (#ff5757), warning amber (#f8b60f), success green (#38bd7d) — all zero occurrences on the captured marketing surface but live in CSS variables.
+- Superficie cálida: `--color-canvas: #f8f7f5`, `--color-sidebar: #f5f1ec`, ítem activo `--color-sidebar-active: #ede4dd`, tarjetas `--color-surface-card: #ffffff` y superficies secundarias `--color-surface-1: #f2efe9` / `--color-surface-2: #ebf0f6`.
+- Tintas legibles: `--color-ink` y `--color-slate: #1f242d`, secundaria `--color-ink-secondary: #525b6b` y apagada `--color-ink-muted: #5e6776` (contraste >= 4,5:1 también sobre `#f5f1ec`).
+- Voltaje interactivo único: `--color-primary: #3e5673` (hover `#31455e`, borde `#28384d`, sutil `#ebf0f6`), 7,54:1 sobre blanco.
+- Pasteles empolvados WCAG AA: Salvia (`#eaf1ea` / `#c2d6c4` / `#35523d`), Azul Niebla (`#ebf0f6` / `#c6d3e3` / `#364f6b`), Lavanda Grisácea (`#f0edf5` / `#d6cfe6` / `#4e4366`) y Arena Cálida (`#f7efe2` / `#e3cca8` / `#785525`).
+- Rosa Arcilla / carmesí frío (`#fceceb` / `#c95b54` / `#8c2d27`) reservado a alertas críticas SLA, cadena de frío y acciones destructivas.
+- Dos familias tipográficas: **DM Sans** para titulares de 24–48px e **Inter** para cuerpo, etiquetas y navegación de 12–20px, con `font-variant-numeric: tabular-nums` en cifras KPI, SLA y códigos de ticket.
+- Radios: `--radius-card: 12px` en tarjetas y paneles, `--radius-interactive: 8px` en botones, inputs, selectores e ítems de navegación, y `--radius-badge: 6px` en insignias.
+- Elevación: borde hairline en reposo y sombras muy sutiles solo en hover (`--shadow-card`, `--shadow-card-hover`, `--shadow-modal`).
+- Cero dependencias externas, cero paso de compilación y cero literales hexadecimales nuevos en plantillas JavaScript.
 
-## Colors
+## Colores
 
-### Brand
+### Marca y acción
 
-- **Primary** (`{colors.primary}` — #2560ff): frequency 29. Used as text (12), background (8), border (9). The single brand voltage — wired as `--buttonPrimaryBackground`, `--linkColor`, `--iconColor`, `--highlightColor`, `--headlineHighlightedColor`, `--tabActiveAnimationColor`, and 20+ more. Every interactive state on the page resolves to this blue.
-- **Primary Dark** (`{colors.primary-dark}` — #003db5): frequency 7, all border. The button's 1.5px border color wired as `--buttonPrimaryBorder`. Creates visible definition on the blue-fill CTA without a separate shadow.
-- **Primary Hover** (`{colors.primary-hover}` — #0d4df2): declared as `--tableHighlightBorderColor`. Slightly deeper than the primary voltage — used on hover/focus table row borders.
+- **Primary** (`#3e5673`): voltaje único de toda acción principal, enlace, foco y estado interactivo. Contraste 7,54:1 sobre blanco.
+- **Primary hover** (`#31455e`): oscurecimiento en hover de acciones primarias (9,80:1 con blanco).
+- **Primary dark** (`#28384d`): borde definido del botón primario.
+- **Primary subtle** (`#ebf0f6`): tinte sutil interactivo y anillo de foco suave.
+- **Peligro** (`#9e2f29` con borde `#7d221d`): relleno de las acciones destructivas (`vg-btn-danger`), 7,26:1 con texto blanco.
 
-### Text
+### Superficies
 
-- **Ink** (`{colors.ink}` — #000000): frequency 79. Used as text (42), border (35). Pure black — deployed on headlines and the heavy-contrast tab border. Wired across dozens of focus and active state variables.
-- **Ink Slate** (`{colors.ink-slate}` — #2c333f): frequency 644 — the dominant body tone. Used as text (343) and border (301). Wired as `--labelColor`, `--subheadColor`, `--copyColor`. The workhorse color: darker than typical body gray but not pure black.
-- **Ink Secondary** (`{colors.ink-secondary}` — #434c5f): frequency 0 (rendered), declared. Carries `--standardCopy`, `--menuLinkDescriptionColor`, disabled button text.
-- **Ink Muted** (`{colors.ink-muted}` — #6c7e9d): frequency 0 (rendered), declared. Secondary metadata text — input descriptions, placeholder values, card secondary labels.
+- **Canvas** (`#f8f7f5`): fondo cálido de la aplicación.
+- **Sidebar** (`#f5f1ec`) y **sidebar activa** (`#ede4dd`): barra lateral lino y su ítem activo.
+- **Surface card** (`#ffffff`): tarjetas, modales y barra superior.
+- **Surface 1** (`#f2efe9`): cajas resumen y cabeceras de tabla.
+- **Surface 2** (`#ebf0f6`): superficie destacada en azul niebla.
 
-### Surface
+### Tintas y bordes
 
-- **Canvas** (`{colors.canvas}` — #f9fafb): frequency 105. The near-white page floor and default card/button background. Not pure white — the slight off-white reading reduces glare on a page with zero decorative color.
-- **Surface-1** (`{colors.surface-1}` — #efefef): frequency 1. Code-block background, secondary section background. Wired as `--codeBoxBackgroundColor`, `--backgroundSecondary`.
-- **Surface-2** (`{colors.surface-2}` — #e5f2fc): light blue-tinted surface. Used for quote backgrounds and the nav mega-menu button fill. Wired as `--quoteBackground`, `--menuLinkButtonBackgroundColor`.
+- **Ink / Slate** (`#1f242d`): titulares, cuerpo y etiquetas.
+- **Ink Secondary** (`#525b6b`): texto secundario (6,07:1 sobre `#f5f1ec`).
+- **Ink Muted** (`#5e6776`): metadatos y encabezados de grupo (5,06:1 sobre `#f5f1ec`).
+- **Hairline** (`#e8e4de`) y **Hairline Soft** (`#d5cfc7`): bordes decorativos de tarjetas, tablas y separadores. Los bordes de controles activos y alertas usan tonos accesibles (>= 3:1), nunca estos filos.
 
-### Hairlines
+### Pasteles semánticos y Artículo II
 
-- **Hairline** (`{colors.hairline}` — #c8cfda): frequency 13, all border. Card outlines, table borders, tab toggle borders. The dominant separation color.
-- **Hairline Soft** (`{colors.hairline-soft}` — #a9b4c6): frequency 8, all border. Secondary button border, disabled input border, slider track.
+| Familia | Tokens | Fondo | Borde | Texto | Uso |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Salvia** | `--color-success*` | `#eaf1ea` | `#c2d6c4` | `#35523d` | `RESOLVED`, cumplimiento SLA, confirmación |
+| **Azul Niebla** | `--color-info*` | `#ebf0f6` | `#c6d3e3` | `#364f6b` | KPI Avisos Activos, `ASSIGNED` / `IN_PROGRESS`, información |
+| **Lavanda Grisácea** | `--color-pastel-lavender*` | `#f0edf5` | `#d6cfe6` | `#4e4366` | KPI Sin Asignar, estado `REGISTERED` |
+| **Arena Cálida** | `--color-warning*` | `#f7efe2` | `#e3cca8` | `#785525` | KPI Pend. Repuesto, `PENDING_INFO` / `PENDING_PARTS`, espera > 72 h |
+| **Rosa Arcilla / Carmesí** | `--color-error*` | `#fceceb` | `#c95b54` | `#8c2d27` | Alerta crítica SLA / cadena de frío (Art. II), urgencia `CRITICAL`, `REOPENED` |
+| **Botón peligro** | `--color-danger*` | `#9e2f29` | `#7d221d` | `#ffffff` | Acción destructiva o cancelación supervisada |
 
-### Semantic
+Las paletas de insignias (`BADGE_URGENCY_PALETTE`, `BADGE_STATUS_PALETTE` y `AMBER_TECHNICAL_TOKENS` en `public/assets/js/utils/IncidentStatusPermissions.js`) y los *fallbacks* de `IncidentBadge.js` consumen exclusivamente `var(--color-...)`: ningún componente JavaScript declara ya literales hexadecimales para estos estados.
 
-- **Error** (`{colors.error}` — #ff5757): declared as `--inputErrorBorder`, `--inputRequiredAsteriskColor`. Zero rendered occurrences on the marketing surface.
-- **Warning** (`{colors.warning}` — #f8b60f): declared as `--warningCopy`, `--warningIconFill`. Zero rendered occurrences.
-- **Success** (`{colors.success}` — #38bd7d): declared as `--successIconFill`, `--successCopy`. Zero rendered occurrences.
-- **Error Background** (`{colors.error-bg}` — #fddfdf): declared as `--dangerBackground`. Zero rendered occurrences.
+Los filos pastel de la tabla son decorativos; los bordes activos de controles y alertas usan tonos accesibles (>= 3:1): Ink Muted (`#5e6776`) en `.vg-input`, `.vg-select`, `.vg-textarea` y `.vg-btn-secondary`; Primary (`#3e5673`) en el borde activo de la barra lateral; y Warning Text (`#785525`) en el banner de espera prolongada, la insignia de pausa y los botones de aviso (`vg-btn-warning` y `vg-btn-warning-soft`).
 
-## Typography
+### Paleta de gráficas y visualización de datos (`--color-chart-*`, M45)
 
-### Font Families
+Los tonos pastel de fondo de tarjetas e insignias son demasiado claros para barras o líneas de datos. `design-tokens.css` declara 7 tokens dedicados `--color-chart-*` en la misma gama editorial empolvada de «Estudio Cálido», todos por encima del umbral WCAG 1.4.11 (`>= 3,0:1`) tanto sobre tarjetas blancas (`#ffffff`) como sobre el lienzo cálido (`#f8f7f5`). Son la fuente única de verdad: ningún archivo JavaScript de gráficas o mapas declara colores hex de respaldo.
 
-Two voices: **Repro** for the display tier (24–48px), carrying the editorial brand identity; **Inter** for the body tier (12–20px), carrying the reading work. The Repro fallback stack walks `Helvetica, Arial, sans-serif`; the Inter stack walks `Helvetica, Arial, sans-serif` identically — the two families share the same fallback, meaning in environments where neither is loaded the page degrades gracefully to system sans.
+| Token | Valor | vs `#ffffff` | vs `#f8f7f5` | Uso semántico |
+| :--- | :--- | :---: | :---: | :--- |
+| `--color-chart-slate` | `#4d6889` | 5,74:1 | 5,36:1 | Serie primaria, barras *vital few* Pareto, déficit/stockout BI, incidencias ordinarias en el Mapa |
+| `--color-chart-sage` | `#557a61` | 4,84:1 | 4,52:1 | Serie positiva / rentabilidad, cumplimiento preventivo en el Mapa |
+| `--color-chart-ochre` | `#a67432` | 4,07:1 | 3,80:1 | Merma comercial, caducidad, paradas sin asignar en el Mapa |
+| `--color-chart-lavender` | `#6f628c` | 5,52:1 | 5,16:1 | Serie categórica secundaria / desglose auxiliar |
+| `--color-chart-crimson` | `#a83c35` | 6,24:1 | 5,83:1 | **Art. II:** merma térmica APPCC, déficit vampiro (`< 0`), línea umbral 80/20, críticas en el Mapa |
+| `--color-chart-neutral` | `#858d99` | 3,35:1 | 3,13:1 | Barras *trivial many* Pareto, serie comparativa secundaria neutra |
+| `--color-chart-line` | `#2f3947` | 11,69:1 | 10,91:1 | Línea de `% acumulado` en Pareto y trazos de referencia de alta legibilidad |
 
-The split is sharper than Cloudflare's (which uses a single grotesk across all tiers) and more conventional than Spline's (which uses Spline Sans across all tiers). Docker uses one face to signal brand, one face to reduce eye-strain at reading sizes.
+El carmesí de gráficas (`--color-chart-crimson`) se reserva a la seguridad alimentaria del Artículo II, al déficit negativo y al umbral 80/20; el resto de series usan pizarra, salvia, ocre, lavanda o neutro. `ChartTheme.js` lee estos tokens vía `getComputedStyle` y `WcagContrastTest.mjs` (Grupo 7) verifica su contraste.
 
-### Hierarchy
+## Tipografía
 
-| Token | Size | Weight | Line Height | Letter Spacing | Use |
-|---|---|---|---|---|---|
-| `{typography.display-xl}` | 48px | 500 | 57.6px | -0.6px | Hero h1 ("A safer container ecosystem, for everyone") |
-| `{typography.display-lg}` | 40px | 500 | 48px | -0.5px | Section h2 |
-| `{typography.display-md}` | 32px | 500 | 38.4px | -0.4px | Sub-section h2 |
-| `{typography.display-sm}` | 24px | 500 | 28.8px | -0.3px | h2 card title |
-| `{typography.heading-lg}` | 20px | 500 | 30px | -0.25px | h4 feature-cell heading |
-| `{typography.heading-md}` | 18px | 500 | 25.2px | -0.225px | Sub-heading |
-| `{typography.body-lg}` | 18px | 400 | 25.2px | -0.225px | Hero sub-paragraph, lead copy |
-| `{typography.body-md}` | 16px | 400 | 22.4px | -0.2px | Default running text |
-| `{typography.body-sm}` | 14px | 400 | 18.2px | -0.15px | Nav links, captions |
-| `{typography.label-md}` | 14px | 500 | 18.2px | -0.15px | Button labels, tab labels, chips |
-| `{typography.caption}` | 12px | 500 | 15.6px | -0.15px | Small labels and metadata |
+- **DM Sans** (`--font-display`) para titulares y cifras de visualización: escala display `48 / 40 / 32 / 24px` con peso 600 y tracking ligeramente negativo.
+- **Inter** (`--font-body`) para cuerpo, etiquetas, botones y navegación: `20 / 18 / 16 / 14 / 12px`.
+- Las cifras de KPIs, tiempos SLA, contadores y códigos de ticket usan `font-variant-numeric: tabular-nums` para alinear dígitos entre filas.
+- La importación de ambas familias se mantiene mediante `@import` de Google Fonts en `public/assets/css/design-tokens.css`, sin librerías ni paquetes locales.
 
-### Principles
+## Radios, espaciado y elevación
 
-Repro display tops out at 48px / 500 in the hero. A 48px / 700 variant appears on `h2` section headings in the extraction — Docker uses bold weight selectively at the section level rather than the hero level. Inter body at 400 carries the reading register. The negative letter-spacing values (-0.15px to -0.6px) scale proportionally with font size — a standard optical correction that tightens the spacing as size increases.
+- `--radius-card: 12px`: tarjetas, paneles, modales y cajas KPI.
+- `--radius-interactive: 8px`: botones, inputs, selectores e ítems de barra lateral.
+- `--radius-badge: 6px`: insignias de estado y píldoras.
+- `--radius-sm: 8px`, `--radius-xs: 4px`, `--radius-full: 9999px`: escalas heredadas para compatibilidad con superficies de oleadas futuras.
+- Escala de espaciado base 8px: `6 / 8 / 12 / 20 / 24 / 32 / 40 / 48px`.
+- Sombras: `--shadow-card: 0 1px 2px rgba(31, 36, 45, 0.04)`, `--shadow-card-hover: 0 4px 12px rgba(31, 36, 45, 0.06)` y `--shadow-modal: 0 16px 36px rgba(31, 36, 45, 0.14)`. En reposo manda el borde hairline, no la sombra.
 
-### Note on Font Substitutes
+## Componentes base
 
-Repro is a proprietary display family. The closest open-source substitute is **DM Sans** at equivalent weights (the proportions match at 32–48px); **Geist** is another close option with slightly tighter cap height. Inter is already open-source and requires no substitution.
+**Tarjetas (`.vg-card`)** — fondo `--color-surface-card`, borde `1px solid var(--color-hairline)`, radio `--radius-card`, sombra sutil que se realza en hover.
 
-## Layout
+**Insignias (`.vg-badge`)** — radio `--radius-badge`, tipografía Inter 12px/600 y parejas pastel por urgencia y estado definidas arriba. `IncidentBadge.js` conserva su radio de 6px y sus *fallbacks* neutros con `--color-surface-1`, `--color-ink-secondary` y `--color-hairline`.
 
-### Spacing System
+**Controles de formulario (`.vg-input`, `.vg-select`, `.vg-textarea`)** — fondo blanco, borde `--color-ink-muted` (>= 3:1 sobre blanco), radio `--radius-interactive` y foco con borde `--color-primary` más halo `--color-primary-subtle`.
 
-- **Base unit:** 8px (60 occurrences — the dominant module).
-- **Tokens:** `{spacing.xs}` 6px · `{spacing.sm}` 8px · `{spacing.md}` 12px · `{spacing.base}` 20px · `{spacing.lg}` 24px · `{spacing.xl}` 32px · `{spacing.2xl}` 40px · `{spacing.3xl}` 48px.
-- **Section padding:** 48×40px on major editorial sections (from `6px 12px` button → `48px 40px` section: a 1:40 ratio).
-- **Button padding:** 8×12px — notably compact compared to Cloudflare (12×24px) or Spline (16×24px).
-- **Card padding:** 24px internal padding on content cards.
+**Banners (`.vg-alert`)** — contrato de color de tres piezas (fondo pastel, borde y texto de la misma familia); nunca reutilizan variantes de acción. El banner de espera prolongada y la insignia de pausa usan borde `--color-warning-text` (>= 3:1 sobre `--color-warning-bg`).
 
-### Grid & Container
+### Escalera de botones `.vg-btn` (aplicación VendGuard)
 
-- **Max content width:** ~1080px for the hero and feature sections.
-- **Hero layout:** left column (headline + body + CTA), right column (product screenshot/metric panel). Split roughly 55/45.
-- **Partner logo wall:** horizontal strip of 6–8 partner logos at uniform grayscale treatment below the hero.
-- **Feature grid:** 3-column grid for "Docker Scout," "Docker Build," "Docker Desktop" feature panels with `{rounded.sm}` 8px cards.
-- **Security section:** 2-column alternating layout — text block left or right, screenshot or metric visual on the opposite side.
+Cada botón de VendGuard lee su caja de una única escalera declarada en `public/assets/css/design-tokens.css`; no repite altura, relleno ni cuerpo en un `style` en línea:
 
-### Rhythm
+- `vg-btn-sm` — 30px de alto, etiqueta de 12px, relleno horizontal de 10px y 4px de separación icono-etiqueta. Acción de fila de tabla y chip de filtro.
+- `vg-btn` (sin modificador) — 36px, etiqueta de 14px, relleno de 12px y 6px de separación. Control estándar de barra de acciones y diálogos.
+- `vg-btn-lg` — 40px mínimo, etiqueta de 16px y relleno de 20px. Acción principal a ancho completo, como el envío de acceso.
 
-The page alternates between **editorial prose** (headline + 2-3 paragraph body, white canvas) and **proof-point grid** (logo wall, metric counter, partner testimonial). Unlike Cloudflare's alternating generous/dense bands, Docker's rhythm is more uniform — sections sit at approximately the same vertical cadence, with less dramatic density contrast between bands.
+Los tonos se declaran como variantes y se leen de los tokens semánticos:
 
-## Elevation
+- Canónicos: `vg-btn-primary`, `vg-btn-secondary`, `vg-btn-danger` y `vg-btn-warning`.
+- Tintes suaves: `vg-btn-neutral`, `vg-btn-info-soft`, `vg-btn-success-soft`, `vg-btn-warning-soft` y `vg-btn-danger-soft` (fondo pastel, texto accesible y borde de la versión clara; un tinte nunca usa como borde el color pleno; `vg-btn-warning-soft` declara `--color-warning-text` en reposo y hover para superar 3:1).
+- Contorno y fantasma: `vg-btn-primary-outline` y `vg-btn-ghost` con sus modificadores `vg-btn-ghost-danger`, `vg-btn-ghost-success`, `vg-btn-ghost-muted` e `vg-btn-ghost-inverse` (este último sobre cabeceras oscuras).
 
-The system uses **light shadow on interactive elements** rather than hairline-only:
+**Lectura frente a acción.** El ámbar de arena es, ante todo, un color de *lectura* (chip de SLA pausado, borde de fila en pausa, banner de espera prolongada). Solo llega a un botón cuando el botón es el paso cauteloso: `vg-btn-warning-soft` abre la cola de expedientes en espera de sede y `vg-btn-warning` viste los commits cautelosos. Las acciones destructivas usan `vg-btn-danger` o `vg-btn-danger-soft`, nunca ámbar.
 
-- **Card hover:** `{colors.canvas}` background shifts to a slightly elevated tone; shadow appears via CSS on `--cardBackgroundHover` / `--shadowColorHover` (`hsla(0,0%,100%,.25)`).
-- **Nav shadow:** `--shadowColor`: `hsla(0,0%,100%,.08)` — a very subtle white-glow for the nav bar on dark contexts.
-- **Focus outline:** `--buttonPrimaryFocusOutline`: `{colors.surface-2}` — the sky-blue focus ring on primary button focus states. Not visible on the resting marketing surface.
-- **Tooltip:** `--tooltipBackgroundColor`: `{colors.ink}` (#000000) — a pure-black tooltip fill.
+**Una sola vocabulario, no dos.** La antigua paleta heredada `.btn`, `.btn-primary`, `.btn-outline-*`, `.btn-sm`, `.btn-group`, `.btn-close`, `.btn-link` y `.qr-btn-block` permanece retirada del frontend y de las hojas; `LegacyButtonPaletteRetirementTest` impide su regreso.
 
-## Shapes
+**Geometría complementaria.** Cuatro componentes comparten la misma geometría: `vg-btn-icon` (cuadrado, sin relleno horizontal), `vg-btn-close` (glifo único de cierre para diálogos y avisos descartables), `vg-btn-tab` / `vg-btn-tab-active` (pestaña interna subrayada) y `vg-chip` / `vg-chip-danger` (contador que se lee como la ficha KPI contigua).
 
-The radius scale is **conservative-binary**: 4px for interactive elements, 8px for content surfaces.
+**Grupos de acciones (`vg-action-group` / `vg-row-actions`).** Todo grupo de botones de fila, barra o pestaña envuelve sus controles (`flex-wrap: wrap`, `max-width: 100%`) y cada botón conserva su ancho natural en una sola línea (`flex-shrink: 0`, `white-space: nowrap`). Una fila nunca depende de tener pocos controles.
 
-- `{rounded.none}` 0px — only for nav borders and inlined typography.
-- `{rounded.xs}` 4px — primary and secondary buttons, input fields, small chips. The tightest functional radius, used on all tap targets.
-- `{rounded.sm}` 8px — content cards, feature panels, nav mega-menu surfaces. The dominant card radius.
-- `{rounded.full}` 9999px — reserved for circular avatar marks and toggle switch thumbs; not used on any marketing-surface CTA.
+### Primitivas de paridad de subpestañas (M45)
 
-No 12 / 16 / 20px middle tier. No pill CTA. The entire button vocabulary — primary, secondary, tertiary — uses `{rounded.xs}` 4px. This is the sharpest CTA rounding in the dev-tools segment; even Kubernetes, which has a similarly technical aesthetic, uses 8px on its buttons. Docker's 4px is a deliberate signal.
+`styles.css` define un conjunto sobrio de clases reutilizables para las subpestañas internas y los modales de Coordinación, sin rediseñar el layout y con todos los valores tomados de los tokens:
 
-## Components
+- **Cabecera de subpestaña** — `.vg-subtab-header` es una fila flex que envuelve (`justify-content: space-between`, `align-items: flex-start`, `gap: var(--spacing-md)`, `margin-bottom: var(--spacing-base)`). `.vg-subtab-title` usa DM Sans 18px/600 en `--color-ink` con icono `<VgIcon>` alineado; `.vg-subtab-subtitle` usa Inter 14px en `--color-ink-secondary`; `.vg-subtab-actions` agrupa controles con `flex-wrap: wrap` y `gap: var(--spacing-sm)`.
+- **Tabla secundaria** — `.vg-table-wrap` aporta el contenedor con scroll horizontal, borde hairline, radio `--radius-card` y fondo `--color-surface-card`. `.vg-table` ocupa el 100 %, colapsa bordes, pinta la cabecera en `--color-surface-1`, separa filas con divisores horizontales hairline (sin rejillas verticales) y realza la fila en hover con `--color-canvas`. `.vg-num` aplica `font-variant-numeric: tabular-nums` y `white-space: nowrap` a importes, porcentajes, contadores y códigos.
+- **Estado vacío** — `.vg-empty-state` centra el contenido sobre `--color-surface-card` con borde discontinuo `--color-hairline-soft` y radio `--radius-card`. Sus piezas son `.vg-empty-state__icon` (icono `--color-ink-muted` sobre `--color-surface-1`, radio `--radius-interactive`), `.vg-empty-state__title` (DM Sans 18px en `--color-ink`), `.vg-empty-state__desc` (Inter 14px en `--color-ink-secondary`, ancho máximo 52ch) y `.vg-empty-state__action` (acciones agrupadas y centradas).
+- **Nota inline y sección de modal** — `.vg-inline-note` es una caja informativa sobre `--color-surface-1` con borde hairline; `.vg-modal-section` agrupa contenido de modal sobre `--color-surface-card` con borde hairline. Ambas usan radio `--radius-card` y texto Inter 14px.
 
-**`button-primary`** — Electric-blue `{colors.primary}` fill, canvas text, `{rounded.xs}` 4px radius, 8×12px padding, 36px height, 1.5px `{colors.primary-dark}` border. "Get Started" in the top nav is the canonical instance.
+Estas primitivas conviven con las guardas `.vg-triage-*` (Triaje y Avisos) y `.vg-action-group` / `.vg-row-actions` sin modificarlas.
 
-**`button-secondary`** — Canvas fill, ink text, `{rounded.xs}` 4px radius, 8×12px padding, 36px height, 1.5px `{colors.hairline-soft}` border. Used for secondary nav actions and "Learn more" card CTAs.
+## Iconografía y accesibilidad
 
-**`button-tertiary`** — Canvas fill, `{colors.primary}` text, no border, `{rounded.xs}` 4px. Ghost-button style for inline tertiary actions.
+- La UI de Coordinación en el alcance del Módulo 44 sustituye emojis por iconos SVG lineales nativos (`public/assets/js/components/VgIcon.js`, `viewBox="0 0 24 24"`, `stroke="currentColor"`, `stroke-width="1.5"`, `aria-hidden="true"`) en tamaños `sm` 15px, `md` 18px y `lg` 20px.
+- Contraste WCAG 2.1 AA: todo texto operativo sobre fondo claro o pastel alcanza >= 4,5:1; bordes activos e iconos informativos, >= 3:1. La suite `WcagContrastTest.mjs` resuelve los tokens `var(--color-*)` contra `design-tokens.css` y mide cada pareja de texto y los bordes activos (Grupo 6, >= 3:1).
+- Foco visible (`:focus-visible`), estado nunca comunicado solo por color y respeto a `prefers-reduced-motion: reduce` con transiciones de 150–200ms.
+- Objetivos táctiles de 44px en móvil y ausencia de desplazamiento horizontal de página en `1440×900`, `1280×720`, `768×1024` y `360×800`.
 
-**VendGuard application button ladder (`vg-btn` — the shipped application, not the captured marketing surface).** Every action button in VendGuard reads its box from one three-step ladder declared in `public/assets/css/design-tokens.css`, and each step takes its height, horizontal padding, label size and icon gap from the `--control-*` tokens instead of repeating them on the button:
+## Hacer y no hacer
 
-- `vg-btn-sm` — 30px height, 12px label, 10px padding, 4px icon gap. The action inside a table row and the filter chip: the densest tier, where a row must stay one line tall.
-- `vg-btn` (no size modifier) — 36px, 14px label, 12px padding, 6px gap. The standard control of an action bar and of a dialog, and the canonical button above.
-- `vg-btn-lg` — 40px, 16px label, 20px padding. A full-width primary action, such as the login submit.
+- **Haz** que todo color y radio entre por `var(--color-...)` / `var(--radius-...)` desde `design-tokens.css`.
+- **Haz** que un grupo de acciones envuelva sus botones con `vg-action-group` o `vg-row-actions`.
+- **Haz** que la alerta sanitaria de frío use el carmesí de alto contraste y mantenga su prominencia en cualquier tema claro.
+- **No** dejes que un botón declare su propia caja o un literal hexadecimal en línea; la geometría sale de los tokens `--control-*` y el color de una variante.
+- **No** uses el carmesí de alerta para decoración ni para acciones no destructivas.
+- **No** introduzcas dependencias externas, librerías de iconos por CDN, paso de compilación ni emojis en las plantillas de Coordinación del alcance M44.
+- **No** añadas píldoras ni radios de 16px: la escala es 12px tarjetas, 8px controles y 6px insignias.
 
-The tones: `vg-btn-primary`, `vg-btn-secondary`, `vg-btn-danger` and `vg-btn-warning` are canonical; the application adds `vg-btn-neutral` (soft slate secondary bar action), the soft tints `vg-btn-info-soft`, `vg-btn-success-soft`, `vg-btn-warning-soft` and `vg-btn-danger-soft` (semantic triplet background and text, border in its light version — a tint's border is never the full-strength colour, which would compete with the interactive blue), `vg-btn-primary-outline` (a primary action that must not compete with the real primary of its bar), and `vg-btn-ghost` with its `-danger`, `-success`, `-muted` and `-inverse` colours (a dismissal ✕ or an icon-only action; `-inverse` is the same ghost on a dark surface, such as the header of a dialog in interactive blue).
+## Ámbito por oleadas
 
-The warning tone is the one that asks for caution without being destructive: moving a machine that still carries an open incident, or reopening a repair inside its 48-hour warranty. Its solid form fills with the system amber and writes its label in slate ink (white on amber does not reach legibility), and its softened form is the same amber tint the alert cards and the amber chips already use, so a guarded action reads as the surface it sits on.
+El Módulo 44 (Oleada 1) implanta «Estudio Cálido» como sistema base unificado y rediseña la consola de Coordinación. Las vistas de *Portal de Sede*, *Técnico de Ruta*, *Reponedor* y páginas públicas heredan pasivamente los tokens CSS sin cambiar su estructura (Oleadas 2–5). Las tres hojas de impresión A4 (`qr-print.css`, `metrics-print.css`, `service-sheet.css`) permanecen intactas en blanco técnico para papel. La sub-oleada M45 ya está completada: se implantaron y certificaron el barrido interno de emojis de los 32 subcomponentes de Coordinación, la migración a tokens y `<VgIcon>` y las series de `Chart.js` con `ChartTheme.js`.
 
-**Reading versus action (coordinator panel, 2026-10-12).** Most of the amber here is a *reading*: the `⏸️ SLA pausado` chip, the amber left border of a paused row, the banner counting the files waiting more than 72 business hours, the tint of an internal comment, the out-of-catalogue chip, and the refund state that requires coordination's approval. Those surfaces report; they do not commission. The tone reaches a button only when the button *is* the cautious step. So: the panel's button that opens the queue of files waiting on the site wears `vg-btn-warning-soft` (it used to paint itself amber by hand from the banner's state token, so one card carried two definitions of the same amber), and the guarded commits wear `vg-btn-warning`. What deliberately stays out of amber: `▶️ Reanudar` (ending a pause is routine, so it keeps the primary voltage), the supervised cancellation by inactivity and the dismissal of a refund (`vg-btn-danger` / `vg-btn-danger-soft`, because they are destructive), and the affirmative action of a dialog whose caution is already written in an amber alert beside the field that decides it — the double approval of a refund amount, whose confirmation stays primary so the row action does not compete with the amber state chip next to it. The state token keeps dressing readings; a button dresses the variant. `CoordinatorButtonVariantsGuardTest` fails the battery if a panel or mobile button paints itself an amber tone again. Four components are built on the same geometry: `vg-btn-icon` (square, no horizontal padding), `vg-btn-close` (the shared ✕ glyph for a dialog or a dismissible alert — the button stays empty and the glyph arrives from the stylesheet, so no template reimplements it), `vg-btn-tab` plus `vg-btn-tab-active` (the underlined internal tab) and `vg-chip` plus `vg-chip-danger` (a counter that reads like the KPI tile beside it).
+La Oleada 2 (M46) cierra la implementación de diseño «Estudio Cálido» del Portal de Sede B2B en sus Bloques 1–3 (T-M46-01..T-M46-07): las 12 superficies exclusivas del Portal (`LocationPortalView.js`, `MachineCard.js`, `SiteSanitaryStatusTab.js`, `SanitaryCertificateModal.js`, `SiteGlobalCertificateModal.js`, `IncidentReportModal.js`, `ImagePreview.js`, `ReopenTicketModal.js`, `LocationRefundsTab.js`, `LocationServiceHistoryTab.js`, `SiteMonthlySlaReportModal.js` y `SatisfactionSurveyModal.js`; `PendingInfoPauseModal.js` queda excluido explícitamente por `QA-14`) quedan en `0` literales hex y `0` emojis ejecutables, con primitivas M45, `<VgIcon>`, tokens de `design-tokens.css` y la guarda automática `tests/unit/LocationPortalZeroEmojiGuardTest.mjs` (12 archivos exclusivos, sin consumo de `.icon` ni `MACHINE_TYPE_ICONS`). El trinquete `tests/unit/DesignTokenDebtRatchetTest.mjs` congela `CEILING <= 531` para la deuda cromática global del frontend. La impresión A4 mantiene intactas `service-sheet.css`, `qr-print.css` y `metrics-print.css` (`QA-11`) y añade en `styles.css` la regla `@media print` de `.vg-cert-printable-container`; la certificación Chromium multi-viewport y la batería global se completan en `T-M46-08` y `T-M46-09`.
 
-The ladder is not about tidiness. Before 2026-10-12 the panel carried five different heights (30, 32, 34, 36 and 38px) for the same action role and three label sizes (12, 13 and 14px), each declared inline on 104 of its 149 buttons: changing a row action meant 33 edits, and the same two actions looked different depending on which template painted them.
+La Oleada 3 (M47) implanta el rediseño mobile-first «Estudio Cálido» del Técnico de Ruta en sus 17 archivos activos (T-M47-01..T-M47-08): las superficies técnicas quedan en `0` literales hex y `0` emojis ejecutables con `<VgIcon>` y la guarda automática `tests/unit/TechnicianMobileZeroEmojiGuardTest.mjs` (17 archivos activos, incluidas `PendingInfoPauseModal.js` y `OfflineSyncTrayModal.js`), mientras el trinquete `tests/unit/DesignTokenDebtRatchetTest.mjs` congela `CEILING <= 48` para la deuda cromática global del frontend. La experiencia móvil se organiza como un shell de una mano con cabecera compacta de turno y red, barra inferior fija `< 768 px` de cuatro destinos (`Averías`, `Preventivo`, `Furgoneta` y `Más`) que pasa a barra superior en pantallas anchas, sección destacada «En curso ahora» para paradas `IN_PROGRESS` sin alterar el orden de dominio, banner sanitario Art. II siempre visible, tarjeta de parada podada en tres zonas, tira offline `44 px` de una línea con `<VgIcon>` y hojas móviles `92dvh` con pie pegado, inputs `>= 16 px`, protección de borrador sucio (`!isDirty`) en formularios y cierre inmediato en hojas de consulta. La impresión A4 mantiene intactas `service-sheet.css`, `qr-print.css` y `metrics-print.css`; la certificación Chromium multi-viewport y la batería global se completan en `T-M47-09` y `T-M47-10`.
 
-**One vocabulary, not two (2026-10-12).** The ladder is now the only button vocabulary in the frontend. A second, inherited palette — `.btn`, `.btn-primary`, `.btn-outline-*`, `.btn-sm`, `.btn-group`, `.btn-close`, `.btn-link` and the QR page's `.qr-btn-block`, with their own 36px height, their own hex per variant and the Bootstrap utilities they dragged along (`p-0`, `fw-bold`, `w-100`) — lived side by side with it, and each template chose between the two depending on who wrote it: the same «Cancelar» of a dialog, the same «Cerrar» of an alert and the same row action measured and painted differently on every screen, and a design change propagated to whichever screens happened to use the same prefix. The inherited palette was retired from the templates (`Admin*`, top bar, site portal, technician view, QR pages) and deleted from the stylesheet, and `LegacyButtonPaletteRetirementTest` fails the battery if a token of the retired prefix comes back to a template or to a sheet.
+La Oleada 4 (M48) implanta el rediseño mobile-first «Estudio Cálido» del Reponedor de Ruta en sus 2 archivos activos (`RestockerRouteView.js` y `RestockerRouteMapModal.js`) durante T-M48-01..T-M48-06: ambos quedan en `0` literales hex y `0` emojis UI ejecutables (todos los iconos entran por `<VgIcon>` y se conserva el `©` legal de atribución OpenStreetMap), vigilados por la guarda automática `tests/unit/RestockerMobileZeroEmojiGuardTest.mjs`, mientras el trinquete `tests/unit/DesignTokenDebtRatchetTest.mjs` congela `CEILING <= 48` para la deuda cromática global del frontend. El shell `.vg-restock-shell` organiza la operación con una cabecera compacta `~62 px` de turno y offline unificada, avisos Art. II transversales por encima de las 4 pestañas (`K3`), barra inferior fija `< 768 px` de cuatro destinos (`Ruta`, `Furgoneta`, `L1 / Máquinas` y `Más`) que pasa a barra superior en pantallas anchas, *bottom sheets* contextuales excluyentes (`••• Más`, `Turno` y `Sincronización sin conexión` tolerante a fallos parciales), 11 hojas inline `.vg-restock-modal-sheet` `92dvh` con escala `z-index` `60 < 80 < 90 < 95..98`, pila `Escape` LIFO, pie pegado, inputs `>= 16 px`, protección de borrador sucio (`is*Dirty`) y asistente de Visita In Situ Opción A (filtro `Todos` / «Con alerta / vacíos (N)», copy humano térmico preservando `'ABORTED_THERMAL_BREACH'`). `RestockerRouteMapModal.js` alinea sus marcadores y leyenda con `--color-chart-*` y adopta hoja móvil `92dvh`. La impresión A4 mantiene intactas `service-sheet.css`, `qr-print.css` y `metrics-print.css`; la certificación Chromium multi-viewport y la batería global se completan en `T-M48-07` y `T-M48-08`.
 
-**`top-nav`** — Canvas `{colors.canvas}` surface, slate `{colors.ink-slate}` link text in `{typography.label-md}` (14px / 500), 58px height, 20×16px nav-link padding. Houses the Docker whale logo, product nav (Products, Developers, Open Source, Pricing), and right-aligned "Sign in" + "Get Started" cluster.
+La Oleada 5 (M49) implanta el rediseño ciudadano «Estudio Cálido» de las vistas públicas QR + Tracking en sus 6 archivos públicos (`QrReportView.js`, `QrRefundRequestBlock.js`, `QrSanitaryQuarantineModal.js`, `QrSeasonalPauseNotice.js`, `QrInactiveMachineNotice.js` y `PublicRefundTrackingView.js`) durante T-M49-01..T-M49-07: los 6 archivos públicos quedan en `0` emojis UI ejecutables y `0` literales hex (todos los iconos entran por `<VgIcon>` sobre el catálogo congelado de `VgIcon.js` con sus `66` iconos, y se conserva el `©` legal del pie), vigilados por la guarda automática `tests/unit/PublicViewsZeroEmojiGuardTest.mjs` (que también veta el consumo de `.icon`/`MACHINE_TYPE_ICONS`), mientras el trinquete `tests/unit/DesignTokenDebtRatchetTest.mjs` congela `CEILING <= 1`. Las superficies se unifican bajo la cáscara pública `.vg-public-shell` (`max-width: 560px`, cabecera sticky de `52 px` con `shield-check`, `VendGuard` e insignia, pie discreto con `©`) y primitivas `.vg-public-*` de `design-tokens.css`, con la timeline vertical `.vg-public-timeline` cuyos nodos `pending`/`skipped` usan borde `--color-ink-muted` (`>= 3:1`, `QA-16`). La jerarquía ciudadana es «Acción Primero» en el Tracking (PIN de recogida en Salvia y rectificación de datos de pago en Arena antes del resumen), con recarga no destructiva (`Q3`), insignias pastel por estado, `watch(token)` y limpieza de temporizadores (`QA-17`), *skeleton* solo en carga inicial y blindaje Art. V.4 (sin `refund.iban` ni `refund.bizum_phone`). La impresión A4 mantiene intactas `service-sheet.css`, `qr-print.css` y `metrics-print.css`; la certificación Chromium multi-viewport y la batería global se completan en `T-M49-07`.
 
-**`nav-link`** — Transparent fill, slate ink, 14px / 500, 20×16px padding. Hover state not captured on the resting surface.
-
-**`hero-heading`** — Pure-black `{colors.ink}` text, `{typography.display-xl}` (48px / 500). Left-aligned on a white canvas with no background color — the hero is a typographic statement, not a visual scene.
-
-**`section-heading`** — Pure-black text, `{typography.display-lg}` (40px / 500) or `{typography.display-md}` (32px / 500) depending on section weight.
-
-**`body-paragraph`** — `{colors.ink-slate}` text at `{typography.body-lg}` (18px / 400) for lead paragraphs; `{typography.body-md}` (16px / 400) for running text.
-
-**`card`** — Canvas fill, `{colors.hairline}` 1px border, `{rounded.sm}` 8px radius, 24px padding. Default content card for the feature grid.
-
-**`card-accent`** — `{colors.surface-2}` (#e5f2fc) light-blue tinted fill, `{rounded.sm}` 8px. Used for highlighted feature tiles and the quote background.
-
-**`text-input`** — Canvas fill, ink-slate text, `{rounded.xs}` 4px radius, 8×12px padding, 36px height, 1px `{colors.hairline-soft}` border.
-
-**`tab-active`** — `{colors.ink}` (pure black) fill, canvas text, no radius, 12×0px padding. The active tab indicator in the product-feature tabbed panel uses a pure-black fill — a deliberate contrast against the blue button primary.
-
-**`tab-inactive`** — Transparent fill, `{colors.ink-muted}` text, no radius.
-
-**`logo-chip`** — Canvas fill, partner logo at `{rounded.sm}` 8px, 12×20px padding. All partner logos rendered in full color (unlike Cloudflare's monochrome-white logo wall or Spline's monochrome treatment).
-
-**`footer`** — Canvas fill, muted text, 48×40px padding, `{colors.surface-1}` top border. The footer continues the white canvas — no dark reversal like AWS's pitch-black footer.
-
-## Do's and Don'ts
-
-**Do** use `{colors.primary}` (#2560ff) for every interactive state — button fill, link color, icon fill, focus ring, tab border. The system's internal consistency depends on this voltage appearing exclusively as the interactive signal; splitting it into an accent fill AND a neutral interactive color creates ambiguity.
-
-**Do** keep the button radius at `{rounded.xs}` 4px for primary and secondary CTAs. Bumping to 8px blurs the distinction between buttons (4px) and cards (8px). Bumping to a pill loses the "tool, not toy" signal entirely.
-
-**Do** wrap a group of row actions with `vg-action-group` (left-aligned toolbars, tab strips and filter bars) or `vg-row-actions` (the right-aligned actions cell of a table row). A row must never depend on having few controls: when the width runs out the extra action drops to the next line and every button keeps its natural width on a single line (`flex-shrink: 0` plus `white-space: nowrap`). A label that breaks inside its own 30–36px button overflows the border and reads as a rendering fault, which is exactly what happened in the coordinator triage row on 2026-10-11 once the site pause added its resume action.
-
-**Don't** let a button declare its own box. Height, padding, label size and icon gap come from the ladder's tokens (`--control-height-*`, `--control-padding-*`, `--control-font-*`, `--control-gap-*`) through one of the size variants, and colour comes from a tone variant. Inline `style` on a panel or mobile button is reserved for placement (`position`, `top`/`right`) — where a floating control is anchored, never how it is drawn — and a `:style` binding may carry only a state-driven colour (a token object such as `pausedTokens.color`), never geometry and never a literal hex. `CoordinatorButtonVariantsGuardTest.mjs` enforces exactly that over the `Coordinator*.js` panel templates and the mobile restocker view (`RestockerRouteView.js`). Full-width and dialog-split actions use the `w-100`, `flex-grow-1` and `mt-*` layout utilities instead of declaring `width`, `flex` or `margin` on the button.
-
-**Do** use Repro (or a DM Sans substitute) only for the 24px+ display tier. Below 24px, Inter's optical warmth at small sizes outperforms Repro's geometric proportions; switching Repro into body text reduces readability.
-
-**Do** treat the testimonial or partner-logo section as a credibility anchor rather than a design moment. Docker's logo wall renders partner marks in full color (not monochrome) — each partner brand retains its own visual identity, signaling that Docker integrates with real enterprise stacks rather than absorbing them.
-
-**Don't** introduce a 16px or pill radius tier. The binary 4/8px scale is the system's shape signature; a 16px card or a pill CTA imports a consumer aesthetic that contradicts Docker's dev-tool positioning.
-
-**Don't** use `{colors.surface-2}` (#e5f2fc) as a hero background. It is a quote-background and nav-accent tone — applying it to the hero surface makes the page feel like a product highlight rather than an editorial statement.
-
-**Don't** use weight 700 in Repro above 48px. The largest captured instance at 700 weight is 48px on a section h2; the hero h1 uses 500. Inverting this — 700 on the hero, 500 on the section — breaks the hierarchy.
-
-**Don't** add a shadow to cards on the resting (non-hover) state. Docker's card system uses hairline borders, not shadows, for the resting elevation. Shadows appear only on hover — adding them to all cards makes the page feel webby rather than native-tool.
-
-## Known Gaps
-
-- **Hero illustration / screenshot:** the right-side panel in the captured hero shows a Docker-branded "Hardened Images" UI. The component renders as a screenshot rather than a tokenized component — its internal colors, typography, and layout are product-surface tokens not exposed on the marketing page.
-- **Hover and focus state matrix:** only the resting state is fully captured. Focus rings (`{colors.surface-2}` — the sky-blue `--buttonPrimaryFocusOutline` stop), disabled tints (`{colors.hairline}` on disabled button background), and active shadow states are declared in CSS but not rendered in the captured surface.
-- **Dark-variant nav:** CSS exposes `--menuAltBackgroundColor: #002978` (midnight navy) and `--menuAltCopyColor: hsla(0,0%,100%,.8)` for an alternate dark navigation state (likely the mega-menu or a sticky scroll variant). This surface is not represented in the resting capture.
-- **Mobile breakpoints:** the marketing page at desktop (1280px+) uses a two-column hero layout and a 3-up feature grid. Below 768px both collapse to single-column; responsive token overrides are not captured.
-- **Product surfaces (Docker Desktop, Docker Hub):** this DESIGN.md captures the marketing site only. Docker Desktop's Electron UI and Docker Hub's web dashboard each carry their own design systems distinct from the marketing surface.
-- **Animation:** section entries appear to animate on scroll (fade-in + translate); easing curves and duration values are not in the extracted static tokens.
+La Oleada 6 (M50) cierra la consolidación transversal «Estudio Cálido» durante T-M50-01..T-M50-07: `public/sw.js` sube a `vendguard-app-shell-v50`, `design-tokens.css` y `styles.css` quedan con `0` hex fuera de `:root`, el fallback de error de `public/index.html` viste el carmesí «Estudio Cálido», `OperationalZoneManagementTab.js` fija `DEFAULT_ZONE_COLOR = '#3e5673'` y el trinquete `tests/unit/DesignTokenDebtRatchetTest.mjs` congela `CEILING = 1` (único literal hex JS permitido: `DEFAULT_ZONE_COLOR`), `0` hex fuera de `:root` en CSS y la ausencia de rojos Tailwind en `public/index.html`, sincronizado con `specs/technical/auditoria_arquitectura_triage.md` §6 (`QA-8`). Los emojis compartidos salen de `ConnectionStateBanner.js` (con `<VgIcon>`) y `OfflineStorage.js`, y la guarda global `tests/unit/GlobalUiZeroEmojiGuardTest.mjs` certifica `0` emojis UI en `app.js`, las vistas, los componentes y `OfflineStorage.js` (solo se excluye el `©` legal y quedan fuera las tablas `.icon`/`MACHINE_TYPE_ICONS` legadas de `PreventiveLabels.js` e `IncidentStatusPermissions.js`). La cáscara `app.js` usa `.vg-profile-tab-btn` sin geometría inline, flash toast accesible (`role` + `.vg-btn-close`) y un único `<main>` por vista; las vistas ganan `aria-label` en sus filtros, un `<h1>` por superficie y `<h3>` en `MachineCard.js` (fin del salto `h2 → h4`); y `:focus-visible`, `prefers-reduced-motion` consolidado, ergonomía móvil `16px`/`44px` y `@media print` con `body` blanco completan la accesibilidad WCAG 2.1 AA sin tocar `qr-print.css`, `metrics-print.css` ni `service-sheet.css`.

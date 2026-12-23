@@ -78,7 +78,7 @@ $machines = $stmt->fetchAll();
 
 $hasPerishable = false;
 foreach ($machines as $m) {
-    if ($m['code'] === 'VEND-0101' && $m['machine_type'] === 'PERISHABLE_FOOD') {
+    if ($m['code'] === 'VEND-0101' && $m['machine_type'] === 'PERISHABLE_FOOD' && $m['model'] === 'FAS Perla Fast Cold') {
         $hasPerishable = true;
     }
 }
@@ -91,7 +91,7 @@ if (count($machines) >= 3) {
 }
 
 if ($hasPerishable) {
-    echo "3. Máquina VEND-0101 configurada con PERISHABLE_FOOD: [OK]\n";
+    echo "3. Máquina VEND-0101 configurada con PERISHABLE_FOOD y modelo FAS Perla Fast Cold: [OK]\n";
 } else {
     echo "3. Máquina PERISHABLE_FOOD no encontrada: [FALLO]\n";
     $failures++;

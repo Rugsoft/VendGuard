@@ -153,6 +153,12 @@ assert('1.3 Sin piezas el albarán dice «Sin sustitución de componentes»',
 assert('1.4 El componente no introduce literales hex en JavaScript (trinquete de tokens)',
   !/#[0-9a-fA-F]{3,8}\b/.test(MODAL_SOURCE));
 
+assert('1.4b El componente registra VgIcon y sustituye los emojis de su barra',
+  ServiceSheetModal.components?.VgIcon?.name === 'VgIcon'
+    && ServiceSheetModal.template.includes('<VgIcon name="printer"')
+    && ServiceSheetModal.template.includes('<VgIcon name="alert-triangle"')
+    && !/\p{Extended_Pictographic}|★|✕|✓|✗|✘/u.test(MODAL_SOURCE));
+
 {
   const client = new ApiClient();
   client.get = (path) => Promise.resolve(path);

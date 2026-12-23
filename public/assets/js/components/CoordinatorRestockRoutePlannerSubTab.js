@@ -26,6 +26,7 @@
 import { api } from '../api.js';
 import { formatDateTime } from '../utils/DateTimeFormat.js';
 import { ModalDialog } from './ModalDialog.js';
+import { VgIcon } from './VgIcon.js';
 
 const unwrap = (response) => (response && response.data !== undefined ? response.data : response);
 
@@ -115,7 +116,7 @@ const REASSIGNMENT_REASON_LABELS = {
 
 export const CoordinatorRestockRoutePlannerSubTab = {
   name: 'CoordinatorRestockRoutePlannerSubTab',
-  components: { ModalDialog },
+  components: { ModalDialog, VgIcon },
   data() {
     return {
       serviceDate: todayIso(),
@@ -655,7 +656,7 @@ export const CoordinatorRestockRoutePlannerSubTab = {
       <div class="vg-action-group" style="margin-bottom: 16px; flex-wrap: wrap; justify-content: space-between;">
         <div>
           <h3 style="margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading-lg); color: var(--color-ink-slate);">
-            🗺️ Planificador y Rutas
+            <VgIcon name="map" /> Planificador y Rutas
           </h3>
           <p style="margin: 4px 0 0; font-size: var(--font-size-caption); color: var(--color-ink-muted);">
             Tablero instantáneo de un único día, agendas versionadas y excepciones puntuales sin tocar la titularidad territorial.
@@ -671,29 +672,29 @@ export const CoordinatorRestockRoutePlannerSubTab = {
             @change="onServiceDateChange"
           />
           <button type="button" class="vg-btn vg-btn-secondary" data-testid="route-planner-refresh" @click="refreshAll">
-            {{ isLoadingDay ? 'Cargando…' : '↻ Actualizar' }}
+            <VgIcon v-if="!isLoadingDay" name="refresh-cw" size="sm" /> {{ isLoadingDay ? 'Cargando…' : 'Actualizar' }}
           </button>
           <button type="button" class="vg-btn vg-btn-primary" data-testid="route-planner-new-schedule" @click="openScheduleModal()">
-            ＋ Nueva agenda
+            <VgIcon name="plus" size="sm" /> Nueva agenda
           </button>
           <button type="button" class="vg-btn vg-btn-secondary" data-testid="route-planner-bulk" @click="openBulkModal">
-            ⚡ Alta masiva
+            <VgIcon name="zap" size="sm" /> Alta masiva
           </button>
         </div>
       </div>
 
       <div v-if="dayError" class="vg-alert vg-alert-error" role="alert" data-testid="route-planner-day-error" style="margin-bottom: 14px;">
-        ⚠️ {{ dayError }}
+        <VgIcon name="alert-triangle" size="sm" /> {{ dayError }}
       </div>
       <div v-if="futureLabel" class="vg-alert vg-alert-info" role="status" data-testid="route-planner-future-badge" style="margin-bottom: 14px;">
-        🗓️ {{ futureLabel }} · {{ serviceDate }}
+        <VgIcon name="calendar" size="sm" /> {{ futureLabel }} · {{ serviceDate }}
       </div>
       <div v-if="plannerOptionsError" class="vg-alert vg-alert-error" role="alert" data-testid="route-planner-options-error" style="margin-bottom: 14px;">
-        ⚠️ {{ plannerOptionsError }}
+        <VgIcon name="alert-triangle" size="sm" /> {{ plannerOptionsError }}
         <button type="button" class="vg-btn vg-btn-secondary vg-btn-sm ms-2" @click="loadPlannerOptions">Reintentar</button>
       </div>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px;" data-testid="route-planner-kpis">
+      <div class="vg-route-planner-kpis" data-testid="route-planner-kpis">
         <div class="vg-card" style="padding: 14px;">
           <div class="vg-label">Programadas</div>
           <div style="font-family: var(--font-display); font-size: var(--font-size-display-sm); color: var(--color-primary);">{{ kpis.scheduled_machines_count }}</div>
@@ -727,7 +728,7 @@ export const CoordinatorRestockRoutePlannerSubTab = {
       <section data-testid="route-planner-uncovered" style="margin-bottom: 18px;">
         <div class="vg-action-group" style="justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px;">
           <h4 style="margin: 0; font-family: var(--font-display); font-size: var(--font-size-heading-md); color: var(--color-ink-slate);">
-            ⚠️ Paradas sin cobertura hoy
+            <VgIcon name="alert-triangle" /> Paradas sin cobertura hoy
           </h4>
           <span class="vg-badge vg-badge-warning">{{ uncoveredStops.length }}</span>
         </div>
@@ -801,10 +802,10 @@ export const CoordinatorRestockRoutePlannerSubTab = {
               </div>
               <div class="vg-action-group" style="gap: 4px; flex-wrap: wrap;">
                 <button type="button" class="vg-btn vg-btn-secondary" :data-testid="'route-planner-skip-' + machine.machine_id" @click="openSkipModal(machine)">
-                  ⏭️ Omitir
+                  <VgIcon name="calendar-off" size="sm" /> Omitir
                 </button>
                 <button type="button" class="vg-btn vg-btn-secondary" :data-testid="'route-planner-reassign-' + machine.machine_id" @click="openReassignModal(machine)">
-                  🔁 Desviar
+                  <VgIcon name="refresh-cw" size="sm" /> Desviar
                 </button>
               </div>
             </div>
@@ -870,8 +871,8 @@ export const CoordinatorRestockRoutePlannerSubTab = {
           </h4>
           <span class="vg-badge vg-badge-neutral">{{ scheduleTotal }} máquinas</span>
         </div>
-        <div v-if="scheduleSuccess" class="vg-alert vg-alert-success" role="status" data-testid="route-planner-schedule-success" style="margin-bottom: 10px;">✅ {{ scheduleSuccess }}</div>
-        <div v-if="scheduleError" class="vg-alert vg-alert-error" role="alert" data-testid="route-planner-schedule-error" style="margin-bottom: 10px;">⚠️ {{ scheduleError }}</div>
+        <div v-if="scheduleSuccess" class="vg-alert vg-alert-success" role="status" data-testid="route-planner-schedule-success" style="margin-bottom: 10px;"><VgIcon name="check-circle" size="sm" /> {{ scheduleSuccess }}</div>
+        <div v-if="scheduleError" class="vg-alert vg-alert-error" role="alert" data-testid="route-planner-schedule-error" style="margin-bottom: 10px;"><VgIcon name="alert-triangle" size="sm" /> {{ scheduleError }}</div>
 
         <div class="vg-card" style="padding: 14px; margin-bottom: 10px;">
           <div class="vg-action-group" style="gap: 8px; flex-wrap: wrap; align-items: flex-end;">
@@ -895,7 +896,7 @@ export const CoordinatorRestockRoutePlannerSubTab = {
               </select>
             </div>
             <button type="button" class="vg-btn vg-btn-secondary" data-testid="route-planner-schedule-refresh" @click="loadSchedules">
-              {{ isLoadingSchedules ? 'Cargando…' : '↻ Filtrar' }}
+              <VgIcon v-if="!isLoadingSchedules" name="filter" size="sm" /> {{ isLoadingSchedules ? 'Cargando…' : 'Filtrar' }}
             </button>
           </div>
         </div>
@@ -947,7 +948,7 @@ export const CoordinatorRestockRoutePlannerSubTab = {
       </section>
 
       <ModalDialog v-model="showScheduleModal" :title="isEditingSchedule ? 'Versionar agenda' : 'Nueva agenda periódica'" subtitle="Cada cambio cierra la versión vigente e inserta una nueva fila inmutable (QA-2, Art. III.3)." size="lg">
-        <div v-if="scheduleFormError" class="vg-alert vg-alert-error" role="alert" data-testid="route-planner-schedule-form-error" style="margin-bottom: 12px;">⚠️ {{ scheduleFormError }}</div>
+        <div v-if="scheduleFormError" class="vg-alert vg-alert-error" role="alert" data-testid="route-planner-schedule-form-error" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ scheduleFormError }}</div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
           <div>
             <label class="vg-label" for="route-schedule-machine">Máquina</label>
@@ -994,7 +995,7 @@ export const CoordinatorRestockRoutePlannerSubTab = {
       </ModalDialog>
 
       <ModalDialog v-model="showBulkModal" title="Alta masiva de agendas" subtitle="Todo o nada: el lote se aplica en una única transacción y respeta overwrite_existing (RF-01.3.2)." size="lg">
-        <div v-if="bulkError" class="vg-alert vg-alert-error" role="alert" data-testid="route-planner-bulk-error" style="margin-bottom: 12px;">⚠️ {{ bulkError }}</div>
+        <div v-if="bulkError" class="vg-alert vg-alert-error" role="alert" data-testid="route-planner-bulk-error" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ bulkError }}</div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
           <div>
             <label class="vg-label" for="route-bulk-zone">Zona</label>
@@ -1067,7 +1068,7 @@ export const CoordinatorRestockRoutePlannerSubTab = {
       </ModalDialog>
 
       <ModalDialog v-model="showOverrideModal" :title="overrideTitle" subtitle="La excepción vive solo en la fecha indicada y queda auditada; la titularidad territorial no cambia (C1, Art. III.3)." size="md">
-        <div v-if="overrideError" class="vg-alert vg-alert-error" role="alert" data-testid="route-planner-override-error" style="margin-bottom: 12px;">⚠️ {{ overrideError }}</div>
+        <div v-if="overrideError" class="vg-alert vg-alert-error" role="alert" data-testid="route-planner-override-error" style="margin-bottom: 12px;"><VgIcon name="alert-triangle" size="sm" /> {{ overrideError }}</div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;">
           <div>
             <label class="vg-label">Máquina</label>
