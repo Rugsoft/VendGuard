@@ -599,6 +599,26 @@ async function pressEscape(surface) {
   });
 }
 
+async function pressTab(surface, shiftKey = false) {
+  const modifiers = shiftKey ? 8 : 0;
+  await surface.send('Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    key: 'Tab',
+    code: 'Tab',
+    windowsVirtualKeyCode: 9,
+    nativeVirtualKeyCode: 9,
+    modifiers
+  });
+  await surface.send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key: 'Tab',
+    code: 'Tab',
+    windowsVirtualKeyCode: 9,
+    nativeVirtualKeyCode: 9,
+    modifiers
+  });
+}
+
 async function measureDocument(surface) {
   return surface.evaluate(`(() => {
     const viewportWidth = document.documentElement.clientWidth;
@@ -2445,6 +2465,7 @@ async function runWideTableChecks(surface, viewport) {
 async function runDetailChecks(surface, viewport) {
   const selected = await selectSidebarTab(surface, viewport, 'incidents', 'tab-incidents');
   const rowsReady = await waitForCondition(surface, `document.querySelectorAll('tr.vg-incident-row').length === 4`);
+  const focusedTrigger = await focusSelector(surface, '[data-testid="btn-view-detail"]');
   const clicked = await clickSelector(surface, '[data-testid="btn-view-detail"]');
   const ready = await waitForCondition(surface, `(() => {
     const modal = document.querySelector('[data-testid="incident-detail-modal"]');
@@ -2486,6 +2507,68 @@ async function runDetailChecks(surface, viewport) {
       && state.rect.right <= viewport.width + 0.5,
     formatDetails(state)
   );
+  const modalFocus = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-detail-modal"]');
+    const active = document.activeElement;
+    return {
+      focusInsideModal: modal !== null && active !== null && modal.contains(active),
+      activeTestId: active && active.getAttribute ? (active.getAttribute('data-testid') || '') : ''
+    };
+  })()`);
+  assert(
+    `Detalle · ${viewport.id} al abrir mueve el foco al diálogo (H-50-QA-03)`,
+    focusedTrigger === true && clicked === true && ready === true && modalFocus.focusInsideModal === true,
+    formatDetails({ focusedTrigger, ...modalFocus })
+  );
+
+  const detailFocusableSelector = `a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])`;
+  const trapSetup = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-detail-modal"]');
+    if (!modal) return { ok: false };
+    const focusables = Array.from(modal.querySelectorAll(${JSON.stringify(detailFocusableSelector)}))
+      .filter((element) => !element.hidden && (typeof element.getClientRects !== 'function' || element.getClientRects().length > 0));
+    if (focusables.length < 2) return { ok: false, count: focusables.length };
+    window.__detailFocusables = focusables;
+    focusables[focusables.length - 1].focus();
+    return { ok: true, count: focusables.length };
+  })()`);
+  await pressTab(surface);
+  await sleep(50);
+  const tabWrap = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-detail-modal"]');
+    const list = window.__detailFocusables || [];
+    const active = document.activeElement;
+    return {
+      inside: modal !== null && active !== null && modal.contains(active),
+      firstFocused: list.length > 0 && active === list[0],
+      activeTestId: active && active.getAttribute ? (active.getAttribute('data-testid') || '') : ''
+    };
+  })()`);
+  const shiftSetup = await surface.evaluate(`(() => {
+    const list = window.__detailFocusables || [];
+    if (list.length < 2) return false;
+    list[0].focus();
+    return document.activeElement === list[0];
+  })()`);
+  await pressTab(surface, true);
+  await sleep(50);
+  const shiftWrap = await surface.evaluate(`(() => {
+    const modal = document.querySelector('[data-testid="incident-detail-modal"]');
+    const list = window.__detailFocusables || [];
+    const active = document.activeElement;
+    return {
+      inside: modal !== null && active !== null && modal.contains(active),
+      lastFocused: list.length > 0 && active === list[list.length - 1]
+    };
+  })()`);
+  assert(
+    `Detalle · ${viewport.id} atrapa Tab y Shift+Tab dentro del diálogo (H-50-QA-03)`,
+    trapSetup.ok === true
+      && tabWrap.inside === true && tabWrap.firstFocused === true
+      && shiftSetup === true && shiftWrap.inside === true && shiftWrap.lastFocused === true,
+    formatDetails({ trapSetup, tabWrap, shiftSetup, shiftWrap })
+  );
+
   await assertSurfaceClean(surface, viewport, 'Ficha de detalle');
 
   const closeClicked = await clickSelector(surface, '[data-testid="incident-detail-close"]');
@@ -2496,6 +2579,15 @@ async function runDetailChecks(surface, viewport) {
   assert(
     `Detalle · ${viewport.id} cierra la ficha y libera el scroll del fondo`,
     closeClicked === true && closed === true
+  );
+  const restoredFocus = await waitForCondition(surface, `(() => {
+    const trigger = document.querySelector('[data-testid="btn-view-detail"]');
+    return trigger !== null && document.activeElement === trigger;
+  })()`);
+  assert(
+    `Detalle · ${viewport.id} al cerrar devuelve el foco al disparador (H-50-QA-03)`,
+    restoredFocus === true,
+    formatDetails({ restoredFocus })
   );
 }
 

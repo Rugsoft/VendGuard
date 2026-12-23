@@ -1,0 +1,209 @@
+# Hallazgos · Pruebas manuales de navegador (UI/visual) — Módulo 50 · rama `re-design-polish-audit`
+
+- **Módulo:** 50 · Consolidación transversal «Estudio Cálido», deuda cromática cero y auditoría final WCAG 2.1 AA
+- **Especificación:** [`spec.md`](../specs/50-ui-redesign-estudio-calido-polish-audit/spec.md) (v1.1)
+- **Contrato técnico:** [`ui_redesign_estudio_calido_polish_audit_contract.md`](../specs/technical/ui_redesign_estudio_calido_polish_audit_contract.md)
+- **Sistema de diseño:** [`design.md`](design.md)
+- **Fecha de la corrida:** 2026-12-22
+- **Rama:** `re-design-polish-audit`
+- **HEAD de la corrida:** `75da0bce` · `docs(m50): resolve audit observations and track roadmap`
+- **Entorno:** app local `http://127.0.0.1:8000/` (servidor PHP de desarrollo) contra PostgreSQL local, base `vendguard_battery`, con semillas de demo (`seed_demo_history.php`, `seed_demo_map.php`).
+- **Alcance:** QA manual e interactivo con Chromium real vía CDP en `1440 × 900 px` y `360 × 800 px`, con eventos reales de ratón y teclado: Login (4 perfiles), Portal de Sede, Coordinación (las 14 pestañas + modal de detalle + drawer móvil), Técnico, Reponedor, QR público (estados `ACTIVE_INCIDENT`, `UNDER_WARRANTY`, `CAN_REPORT`, confirmación y bloque de reintegro), seguimiento público (`PublicRefundTrackingView`), banner offline y envío real de aviso en `VEND-1001`.
+- **Naturaleza:** acta de verificación manual sobre la aplicación ensamblada. No sustituye las suites automatizadas del M50 ni la matriz de trazabilidad. Las pruebas automáticas de la rama (`php tests/run_all.php`: 503 suites / 20 865 aserciones; runner Chromium 164/164) se cerraron antes de esta corrida con árbol limpio y no se reejecutaron aquí.
+- **Árbol:** esta corrida **no modificó código**. El envío real de demo creó la incidencia `#INC-2026-S4PK` (con solicitud de reintegro) sobre `VEND-1001` en la base local `vendguard_battery` (ver §5).
+- **Evidencias:** capturas PNG y volcados JSON en `C:\Users\Friki\AppData\Local\Temp\opencode\vg-qa\out` (`phase-a.json` … `phase-j.json`, `d*.png`, `m*.png`). Directorio temporal fuera del repositorio.
+- **Estado:** **H-50-QA-02** y **H-50-QA-03** quedan **Corregidos (2026-12-23)**; ver §7. **H-50-QA-01** (chatbot) queda omitido por indicación. El resto de hallazgos sigue **Abierto**.
+
+> Se registran **11 hallazgos agrupados** (3 de prioridad alta, 6 de prioridad media/media-alta y 2 de prioridad baja/mixta). Ninguno impide operar el flujo principal ni pierde datos. Los tres de mayor impacto son: el asistente de chat no carga (webhook externo 404), la bandeja de Triaje de Coordinación muestra «Ubicación no especificada» en todas las filas por un campo ausente en la API, y el modal de detalle de Coordinación no gestiona el foco del teclado.
+
+---
+
+## 1. Resumen ejecutivo
+
+| Orden | ID | Prioridad | Hallazgo | Estado |
+|---:|---|---|---|---|
+| 1 | **H-50-QA-01** | **Alta** | Asistente de chat caído en Técnico y Coordinación (webhook n8n 404 + consola sucia) | Abierto |
+| 2 | **H-50-QA-02** | **Alta** | Coordinación > Triaje muestra «Ubicación no especificada» en todas las filas (API omite `floor_wing`) | **Corregido (2026-12-23)** |
+| 3 | **H-50-QA-03** | **Alta** | Modal «Ver detalle» de Coordinación no mueve, atrapa ni restaura el foco | **Corregido (2026-12-23)** |
+| 4 | **H-50-QA-04** | **Media-alta** | Encabezados ausentes o con saltos de nivel en estados reales (QR, confirmación, login Coordinador, Técnico, Coordinación, Portal) | Abierto |
+| 5 | **H-50-QA-05** | **Media** | Técnico: doble banner de prioridad sanitaria contradictorio | Abierto |
+| 6 | **H-50-QA-06** | **Media** | Técnico desktop: filtros de ruta recortados sin indicador de desplazamiento | Abierto |
+| 7 | **H-50-QA-07** | **Media** | Login de Coordinador móvil incumple `16px` / `44px` en campos y botón | Abierto |
+| 8 | **H-50-QA-08** | **Media** | Drawer de navegación de Coordinación en móvil no mueve el foco al panel | Abierto |
+| 9 | **H-50-QA-09** | **Media** | Controles sin nombre accesible en pestañas de Coordinación y modal de detalle | Abierto |
+| 10 | **H-50-QA-10** | **Media-baja** | Pestañas de Coordinación: recortes de texto, huecos, bajo contraste de bordes y estilos heredados | Abierto |
+| 11 | **H-50-QA-11** | **Baja** | Detalles varios: transiciones con `prefers-reduced-motion`, foco tras login fallido, hover≈activo en sidebar y dato demo de máquina | Abierto |
+
+**Lectura de prioridades:** Alta = funcionalidad visible rota, dato operativo ausente en una vista principal o barrera de accesibilidad crítica; Media/Media-alta = incumplimiento del contrato M50 o defecto claro de uso; Media-baja = pulido visual/deuda; Baja = consistencia menor o dato de semilla.
+
+---
+
+## 2. Metodología
+
+1. Se verificó la app en `http://127.0.0.1:8000/` y los estados reales de máquina vía `GET /api/qr/scan/{code}`: `VEND-0101` (`ACTIVE_INCIDENT`), `VEND-0301` (`UNDER_WARRANTY`), `VEND-0601` y `VEND-0801` (`CAN_REPORT`), `VEND-1001` (`CAN_REPORT`, usado para el envío real).
+2. Se lanzó Chromium headless por CDP con contextos aislados y emulación de viewport/dispositivo (`1440 × 900` escritorio y `360 × 800` móvil), con `Input.dispatchMouseEvent` / `Input.insertText` para interacción real.
+3. Se recorrieron las 7 superficies del M50 y estados secundarios: login por rol y credenciales inválidas, QR válido/inválido/sin sede, seguimiento inválido y real, Portal de Sede (4 pestañas), Técnico (ruta, filtros, hoja «Más», móvil), Reponedor, Coordinación (14 pestañas + modal de detalle + drawer móvil + foco por `Tab`), y banner de red cortando las peticiones a `/api/*`.
+4. Para cada pantalla se auditó en DOM: `overflowPx`, número de `<main>`, presencia de `<h1>` y saltos de encabezado, controles sin nombre accesible, contraste de texto y bordes, objetivos táctiles `< 44px`, amputaciones (`clipped`), barras fijas, consola y red.
+5. El envío real se hizo en `VEND-1001` (sede WTC Almeda Park Cornellà): categoría «Fallo en medios de pago», descripción ≥ 5 caracteres, solicitud de reintegro 1,50 € por `EN_MANO_SEDE`. Se capturó ticket, PIN y enlace de seguimiento, y se recorrió el seguimiento en escritorio y móvil.
+6. **Nota de arnés:** la emulación `Network.emulateNetworkConditions` de CDP no bloqueó `fetch` servido por el Service Worker; el estado offline real se forzó con `Network.setBlockedURLs(['*/api/*'])`. El primer intento de abrir el drawer móvil de Coordinación pulsó el botón X de la sidebar fuera de pantalla (artefacto del script); se repitió con el botón hamburguesa visible y funcionó (ver H-50-QA-08). La captura `fullPage` del formulario QR mostraba el header sticky superpuesto; en viewport real el header no solapa contenido (`overlap: false`), por lo que no se reporta.
+
+---
+
+## 3. Hallazgos detallados
+
+### H-50-QA-01 · Alta · Abierto · Asistente de chat caído en Técnico y Coordinación
+
+- **Superficie:** Técnico (`/?tech=1`) y Coordinación (login de coordinación). Autenticado en ambos.
+- **Síntoma:** el widget del asistente no aparece. En consola: `Failed to load resource: net::ERR_FAILED` contra `https://rugsoft.app.n8n.cloud/webhook/a6c77576-7554-4138-8605-ea2f72c0505e/chat` y warning `VendGuard: el asistente no está disponible (webhook inalcanzable o CORS bloqueado).`
+- **Comprobación externa:** `curl -X POST` al mismo webhook devolvió **HTTP 404** (0,47 s).
+- **Referencias:** `public/assets/js/config/chatAssistant.js:45`; `public/assets/js/utils/n8nChat.js` (`probeChatWebhook` antes de cargar el bundle); montaje en `public/assets/js/app.js:100` para `Coordinator` y `Technician`.
+- **Impacto:** funcionalidad visible inexistente y consola sucia. Contradice el criterio M50 `EARS-05.3` / `CA-03` de `0` errores JS en la certificación Chromium (el runner actual usa fixtures que no ejercitan el webhook real).
+- **Evidencia:** `phase-c.json` (`technician.errors`, `coordinator.landing.errors`), `phase-d.json` (`chatWidget`), `phase-a.json` (`loginDesktop`). Capturas `d20-tech-route-desktop.png`, `d21-restocker-desktop.png` (sin widget).
+
+### H-50-QA-02 · Alta · Corregido (2026-12-23) · Coordinación > Triaje muestra «Ubicación no especificada» en todas las filas
+
+- **Superficie:** Coordinación > Triaje y Avisos (escritorio y móvil).
+- **Síntoma:** la segunda línea de la columna «Sede» muestra `Ubicación no especificada` en todas las filas, aunque la máquina sí tiene planta/ala: el modal de detalle del mismo aviso muestra `Ubicación física: Planta 0 - Accés Visitants` (`INC-MAPA-08`), y el técnico/QR muestran `Planta Baja - Urgencias` para `VEND-0101`.
+- **Causa observada:**
+  - `GET /api/coordinator/incidents` no devuelve `floor_wing` (claves del ítem revisadas; solo `location_id`, `location_name`, `location_site_code`, `machine_code`, `machine_model`, `machine_type`, etc.).
+  - `Incident::toArray()` (`src/Core/Domain/Model/Incident.php:1299-1367`) no incluye `machineFloorWing`, aunque el modelo lo hidrata (`Incident.php:125, 448-449, 715`) y el repositorio ya selecciona `m.floor_wing AS machine_floor_wing` (`src/Infrastructure/Repository/PdoIncidentRepository.php:699, 868, 908`).
+  - La plantilla lee `{{ inc.floor_wing || 'Ubicación no especificada' }}` (`public/assets/js/views/CoordinatorDashboardView.js:3139`); como el listado no trae `floor_wing`, siempre cae al fallback.
+  - El modal usa otro DTO que sí expone el dato (`CoordinatorIncidentDetailService.php:456` → `location.floor_zone`).
+- **Impacto:** la vista principal de triaje pierde la ubicación física de la máquina en la bandeja; el coordinador debe abrir el detalle para verla.
+- **Evidencia:** `phase-f.json` (`apiIncidentShape`, `modalA11y.modalInfo.rowLocation` / `locs`), `phase-d.json` (`apiIncidentShape`). Reproducción: iniciar sesión como coordinador y comparar la fila de `#INC-MAPA-08` con su modal «Ver detalle».
+
+### H-50-QA-03 · Alta · Corregido (2026-12-23) · Modal «Ver detalle» de Coordinación no gestiona el foco
+
+- **Superficie:** Coordinación > Triaje > botón «Ver detalle» (modal `CoordinatorIncidentDetailModal`), escritorio y móvil.
+- **Síntoma:** al abrir el modal, `document.activeElement` sigue siendo el botón «Ver detalle» de la fila, **detrás** del backdrop (`focusInsideModal: false`). Al pulsar `Tab` 8 veces, el foco recorre controles de la tabla de fondo (botones «Imprimir etiqueta QR», «Descartar incidencia», contador de comentarios, «Ver detalle» de otras filas), todos fuera del diálogo. Al cerrar con `Escape`, el foco termina en `btn-print-qr` (no vuelve al disparador).
+- **Lo que sí funciona:** el contenedor tiene `role="dialog"`, `aria-modal="true"`, `aria-labelledby="incident-detail-title"` (apunta a `#INC-MAPA-08`) y `tabindex="-1"`; `Escape` cierra el modal.
+- **Referencias:** `public/assets/js/components/CoordinatorIncidentDetailModal.js:1703-1720` (markup), `watch isOpen` 855-866 y `handleOpenState` 877-900 (solo alterna `body.style.overflow` y listener de `keydown`; no hay `focus()` inicial, trampa de foco ni restauración al cerrar).
+- **Impacto:** usuarios de teclado y lectores de pantalla pueden activar controles del fondo con el modal abierto; incumple el patrón de diálogo modal y `EARS-05.3` (foco visible/operable).
+- **Evidencia:** `phase-f.json` (`modalA11y.modalInfo`, `modalA11y.tabs`, `modalA11y.afterEsc`); `phase-d.json` (`coordDetailModal`). Captura `d32-coord-detail-modal.png`.
+
+### H-50-QA-04 · Media-alta · Abierto · Encabezados ausentes o con saltos de nivel en estados reales
+
+- **Superficie y detalle:**
+  1. **QR `ACTIVE_INCIDENT`** (`?qr=VEND-0101&site=SEDE-BCN-01`) y **QR `UNDER_WARRANTY`** (`?qr=VEND-0301&site=SEDE-BCN-01`): sin `<h1>`; el primer encabezado es `<h3>` («Esta máquina ya tiene un aviso abierto» / «Máquina reparada recientemente») → salto `0→3`, en escritorio y móvil. En cambio `CAN_REPORT` sí tiene `<h1>Notificar Avería o Incidencia</h1>`. Referencias: `public/assets/js/views/QrReportView.js` ~794 (`h3.qr-active-title`) y ~911 (`h3.qr-warranty-title`), ~831 (`h4`).
+  2. **Confirmación de aviso con reintegro** (`VEND-1001`, `#INC-2026-S4PK`): `<h1>¡Aviso Registrado con Éxito!</h1>` seguido de `<h3>Resguardo de tu solicitud de devolución</h3>` → salto `1→3`, en escritorio y móvil.
+  3. **Login de Coordinador** (antes de autenticar): `<h2>Panel de Coordinación</h2>` sin `<h1>` → salto `0→2`, en escritorio y móvil. Referencia: `public/assets/js/views/CoordinatorDashboardView.js:2316`.
+  4. **Técnico** (`Jordi Técnico Ruta BCN`): `<h1>` → títulos de máquina en `<h3>` («Sanden Vendo G-Drink», «Bianchi Gaia Espresso») → salto `1→3`, en escritorio y móvil.
+  5. **Coordinación:** Mapa Territorial `1→5` («Mapa Territorial de Averías» es `H5`); Administración `1→3` («Gestión y Catálogo de Sedes»); Ausencias `1→3` («Gestión de Ausencias y Turnos»).
+  6. **Portal de Sede > Histórico y Albaranes (móvil):** `H1` → `H3` «Histórico de actuaciones y SLA» → salto `1→3`.
+- **Requisito M50:** `EARS-02.4` y `EARS-05.3` (un `<h1>` semántico visible por superficie, sin saltos de nivel); el runner actual no recorre estos estados reales (`VEND-0101`/`VEND-0301`, confirmación, login Coordinador, Histórico móvil, Mapa/Administración/Ausencias), por lo que no lo detecta.
+- **Evidencia:** `phase-a.json` (`qrValidDesktop`, `qrMobile`), `phase-b.json` (`qrWarranty`), `phase-d.json` (`qrActiveDesktop`, `qrActiveMobile`, `qrWarrantyMobile`, `coordLogin`, `qrSubmit`), `phase-e.json` (`coordMobileLogin`), `phase-c.json` (`coordinator.tabs`), `phase-f.json` (`siteHistoryMobile`), `phase-g.json` (`auditAdmin`). Capturas `d30-qr-active-incident-desktop.png`, `m30-qr-active-mobile.png`, `m31-qr-warranty-mobile.png`, `d40-qr-confirmation-desktop.png`.
+
+### H-50-QA-05 · Media · Abierto · Técnico: doble banner de prioridad sanitaria contradictorio
+
+- **Superficie:** Técnico autenticado (`jordi.ruta@vendguard.internal`), escritorio y móvil.
+- **Síntoma:** se muestran dos avisos simultáneos por la misma incidencia crítica (`INC-MAPA-01`):
+  - Banner ámbar: «Prioridad sanitaria en otra sede (Art. II) — Tienes 1 parada(s) crítica(s) esperando (1 de comida perecedera)».
+  - Banner rojo: «1 parada(s) crítica(s) pendiente(s) en tu ruta — Ir a la parada».
+  «en otra sede» y «en tu ruta» se contradicen; el conteo y el destino son el mismo.
+- **Referencias:** `public/assets/js/views/TechnicianRouteView.js:4844-4846` y `4888`.
+- **Impacto:** ruido visual y mensaje contradictorio en la pantalla operativa del técnico; riesgo de interpretar que hay dos incidencias distintas.
+- **Evidencia:** `phase-c.json` (`technician.text`), captura `d20-tech-route-desktop.png`, `m34-tech-route-mobile.png`.
+
+### H-50-QA-06 · Media · Abierto · Técnico desktop: filtros de ruta recortados sin indicador de desplazamiento
+
+- **Superficie:** Técnico autenticado, escritorio `1440 × 900`.
+- **Síntoma:** la barra `.vg-tech-filter-strip` mide `696 px` de ancho visible con `897 px` de contenido; «Repuestos (0)» queda cortado a mitad y «En espera (0)» oculto. Tiene `overflow-x: auto`, pero `scrollbarH: 0` (barra superpuesta no visible) y no hay degradado ni flecha que indique que se puede desplazar.
+- **Contexto medido:** el shell `.vg-tech-shell.vg-technician-route` está limitado a `max-width: 720px` (contenido centrado en 1440), por lo que la barra queda angosta. En móvil `360 px` también hay scroll horizontal (`scrollWidth 897` vs `clientWidth 336`), correctamente desplazable por gesto.
+- **Referencias:** `public/assets/js/views/TechnicianRouteView.js:4745-4758`; `public/assets/css/styles.css:4708-4717` (`.vg-tech-filter-strip`).
+- **Impacto:** en escritorio los filtros «Repuestos» y «En espera» no se ven y no hay pista de que existan; el usuario puede creer que la ruta solo tiene tres filtros.
+- **Evidencia:** `phase-i` (medición directa: `scrollWidth 897`, `clientWidth 696`, botones `Repuestos`/`En espera` con `clippedRight: true`), `phase-d.json` (`techMobile.filterStrip`), captura `d20-tech-route-desktop.png`.
+
+### H-50-QA-07 · Media · Abierto · Login de Coordinador móvil incumple `16px` / `44px`
+
+- **Superficie:** Login de Coordinador a `360 × 800` (seleccionando «2. Coordinador» en el selector de perfil).
+- **Síntoma:** `#coord-email` y `#coord-password` miden `278 × 35 px` con `font-size: 14px`; el botón «Entrar al panel de triaje» mide `40 px` de alto. El login del Portal sí cumple (`#site-code-input`/`#access-code-input` a `16px`/`44px`; `select[data-testid=profile-view-select]` a `16px`/`44px`).
+- **Referencias:** `public/assets/js/views/CoordinatorDashboardView.js:2342-2360` (estilos del formulario de login de Coordinación).
+- **Requisito M50:** `EARS-03.1`, `EARS-03.2`, `EARS-05.3` y `D3` (campos móviles a `16px` y `min-height: 44px` para evitar auto-zoom en iOS y cumplir ergonomía táctil).
+- **Evidencia:** `phase-e.json` (`coordMobileLogin.audit.smallTargets`), `phase-f.json` (`coordLoginMobile`: email/pass `h:35, fs:14`, botón `h:40`), captura `m43-coord-login-mobile.png`.
+
+### H-50-QA-08 · Media · Abierto · Drawer de navegación de Coordinación en móvil no mueve el foco al panel
+
+- **Superficie:** Coordinación autenticada en móvil `360 × 800`, botón hamburguesa de la topbar.
+- **Síntoma:** al pulsar el botón «Abrir menú de navegación» (visible y clicable: `44 × 44 px`, sin superposición) el drawer sí se abre (`#coord-sidebar` pasa a `left: 0`, `aria-expanded="true"`, backdrop visible, `body.overflow: hidden`), pero el foco permanece en el botón hamburguesa de la topbar, que queda detrás del backdrop (z-index 50) y del drawer (z-index 60). No se mueve el foco al panel ni se advierte trampa de foco dentro del drawer.
+- **Lo que sí funciona:** abrir/cerrar drawer, navegar con clic real a «Reintegros» y «Administración» (cambia la pestaña, cierra el drawer, deja la sidebar en `left: -290`, foco al `<h1>` de la página), backdrop y bloqueo de scroll.
+- **Referencias:** `public/assets/js/views/CoordinatorDashboardView.js:780-860` (`openMobileDrawer`, `closeMobileDrawer`, `selectSidebarTab`); el foco solo se restaura al trigger al cerrar con Escape/backdrop, pero no se mueve al abrir.
+- **Impacto:** usuario de teclado/lector de pantalla que abre el menú sigue con el foco en un control tapado por el overlay; el siguiente `Tab` puede recorrer la página de fondo.
+- **Evidencia:** `phase-g.json` (`drawer.afterOpen`: `focusInDrawer: false`, `activeLabel: "Abrir menú de navegación"`, `drawer.afterClick`, `drawer.afterAdmin`). Capturas `m52-coord-drawer-open-real.png`, `m53-coord-reintegros-mobile.png`, `m54-coord-admin-mobile.png`.
+
+### H-50-QA-09 · Media · Abierto · Controles sin nombre accesible en pestañas de Coordinación y modal de detalle
+
+- **Superficie y controles detectados (sin `<label>`, `aria-label` ni `aria-labelledby`):**
+  - **Reintegros** (escritorio y móvil): `select[data-testid=refund-status-filter]` y `input[data-testid=refund-search]`.
+  - **Catálogo y Taller:** `spare-parts-search-input`, `spare-parts-category-filter`, `spare-parts-model-filter`.
+  - **Métricas y BI:** `<select>` de periodo («Ventana de Análisis»).
+  - **Administración:** `input.form-control` («Buscar sede o dirección…») y `select.form-select.form-select-sm` («Todas las Sedes / Solo Sedes Activas / …»).
+  - **Modal de detalle de incidencia:** `textarea[data-testid=comment-input]` (solo placeholder «Escribir comentario o nota técnica…»).
+- **Requisito M50:** `CA-03` y `EARS-05.3` (`0` controles sin nombre accesible en las 7 superficies).
+- **Impacto:** lectores de pantalla anuncian controles genéricos («cuadro de edición», «lista desplegable») sin propósito; además estos controles quedaron fuera del alcance de la auditoría automatizada actual.
+- **Evidencia:** `phase-c.json` (`coordinator.tabs[].audit.unnamed`), `phase-g.json` (`auditReintegros.unnamed`, `auditAdmin.unnamed`), `phase-d.json` (`coordDetailModal.audit.unnamed`), `phase-e.json` (`coordMobileModal.audit.unnamed`).
+
+### H-50-QA-10 · Media-baja · Abierto · Pestañas de Coordinación: recortes, huecos, bajo contraste de bordes y estilos heredados
+
+- **Superficie:** Coordinación, pestañas internas (escritorio y móvil donde aplique).
+- **Detalle observado:**
+  - **Reintegros:** placeholder del buscador recortado («Buscar por ticket, máquina, sede o afecta» con `max-width: 300px`); la card de filtros queda con un hueco vacío grande a la derecha.
+  - **Catálogo y Taller:** bordes de los 3 campos de filtro con contraste `1.27:1` sobre blanco (`lowBorder`, por debajo del `3:1` de WCAG 1.4.11); placeholder cortado («…denominación o fabricante..»); nombres/descripciones largas truncadas con elipsis («Cartucho Filtración Antical y Carbón Activo» → «…agua pota…», «Display LCD Gráfico 128×64 Azul» → «selección de us…»); botones «Editar» y «Desactivar» apilados verticalmente en cada fila.
+  - **Métricas y BI:** `<select>` de periodo con estilos inline heredados (`border: 1px solid var(--color-hairline); border-radius: 4px; font-size: 13px`) fuera del sistema «Estudio Cálido»; botón «Exportar CSV» visualmente cuadrado/desalineado frente a «Generar Informe Ejecutivo».
+  - **Administración:** estilos inline/Bootstrap heredados (`form-control`, `form-select form-select-sm`) y subbarra de submódulos ligeramente desalineada.
+  - **Mapa Territorial:** los checkboxes «Solo cadena de frío (críticas)» y «Solo sin asignar» quedan pegados al `<select>` sin espaciado tras él.
+  - **Modal de detalle:** `textarea[data-testid=comment-input]` con borde de contraste `1.55:1` sobre blanco.
+  - **Común:** en escritorio los ítems de la sidebar miden `32 px` de alto; el mínimo `44px` aplica a móvil (allí sí cumplen).
+- **Evidencia:** `phase-c.json` (auditorías de `Catálogo y Taller`, `Reintegros`, `Métricas y BI`, `Administración`, `Mapa Territorial`), `phase-g.json` (`auditReintegros`, `auditAdmin`), `phase-d.json` (`coordDetailModal.audit.lowBorder`). Capturas `d22-tab-reintegros.png`, `d22-tab-cat-logo-y-taller.png`, `d22-tab-m-tricas-y-bi.png`, `d22-tab-administraci-n.png`, `d22-tab-mapa-territorial.png`.
+
+### H-50-QA-11 · Baja · Abierto · Detalles varios de consistencia y accesibilidad menor
+
+1. **`prefers-reduced-motion: reduce` parcial en la cáscara de login:** con la preferencia activa, el `select.vg-input.vg-profile-tabs__select` y los botones `.vg-profile-tab-btn` conservan transiciones de `0.15s` (el resto de la cáscara sí queda neutralizado). Referencia: `design-tokens.css` / `styles.css` (bloque de login fuera del consolidado). Evidencia: `phase-a.json` (`globalDesktop.reduced.offenders`).
+2. **Login de sede con credenciales inválidas:** el mensaje «Código o clave no reconocidos. Contacte con el servicio técnico.» aparece correctamente, pero al terminar la petición `document.activeElement` es `BODY` (el foco no se mueve al mensaje de error ni al campo). Evidencia: `phase-j` (`invalidSite.activeTag: "BODY"`).
+3. **Sidebar de Coordinación — hover casi idéntico al activo:** `.vg-btn.vg-sidebar-item:hover:not(:disabled)` comparte fondo `rgb(237, 228, 221)` con `.is-active` y un borde gris pizarra casi igual al borde primario activo; si el puntero queda sobre un ítem anterior, dos entradas parecen activas a la vez (solo una tiene `.is-active`/`aria-current="page"` en DOM). Referencia: `public/assets/css/styles.css:3349-3363`. Evidencia: `phase-h.json`, captura `d22-tab-anal-tica-repuestos.png` (artefacto de hover, no doble `.is-active`).
+4. **Dato de semilla:** `VEND-0101` / `VEND-0301` muestran modelo «Sanden Vendo G-Drink» con el rótulo «Máquina de alimentos frescos» (posible desalineación de `seed_demo_map.php` entre modelo y tipo; no es un defecto de UI). Evidencia: `phase-a.json` (`qrValidDesktop.text`), `phase-d.json` (`qrActiveDesktop.text`).
+
+---
+
+## 4. Comprobaciones cerradas correctas
+
+- **Sin desbordamiento horizontal** (`overflowPx: 0`) en todas las vistas auditadas, escritorio y móvil.
+- **Consola:** `0` errores en flujos válidos, salvo el webhook del chat de H-50-QA-01. Los `401/404` registrados corresponden a pruebas intencionales de credenciales/tokens inválidos (login de sede/coordinador erróneos, QR inexistente, seguimiento inválido).
+- **QR público:** estado `CAN_REPORT` con formulario completo (`h1`, validación de descripción mínima, bloque de reintegro con 3 métodos, aviso > 10 €); `UNDER_WARRANTY` con acción de reapertura que convierte en formulario con `h1`; envío real correcto.
+- **Envío real `VEND-1001`:** creó `#INC-2026-S4PK`, confirmación con `h1`, resguardo de devolución (importe 1,50 €), PIN de recogida `3073` y enlace de seguimiento; el seguimiento público (`Pendiente de inspección técnica`) quedó limpio en escritorio y móvil (`h1`+`h2`, sin saltos, 0 overflow, 0 errores).
+- **Portal de Sede:** escritorio y móvil con `h1`, sin overflow, sin errores, 4 pestañas operativas; el único defecto es el salto `1→3` en «Histórico y Albaranes» móvil (H-50-QA-04).
+- **Reponedor:** escritorio y móvil limpios (`h1 Lucía Reponedora BCN`, `h2 Ruta de abastecimiento`, empty-state correcto, barra inferior fija).
+- **Coordinación:** las 14 pestañas renderizan `h1`, sin overflow y sin errores de consola; el modal de detalle tiene `role="dialog"`, `aria-modal`, `aria-labelledby` y cierra con `Escape` (el problema es el foco, H-50-QA-03).
+- **Banner de red:** bloqueando `*/api/*`, el aviso offline aparece («Error de conexión con el servidor… Reintentar», 61 px de alto) y al restablecer + pulsar «Reintentar» muestra «Conexión restablecida.» (36,6 px).
+- **Otros:** `@media print` con `body` blanco; Service Worker `vendguard-app-shell-v50` activo; `:focus-visible` visible en login; campos del login de Portal y selector de perfil a `16px`/`44px` en móvil; checkbox de «Histórico y Albaranes» con etiqueta de `328 × 44 px` (área táctil válida).
+
+---
+
+## 5. Nota de entorno y efectos secundarios
+
+- El envío real de demo creó la incidencia **`#INC-2026-S4PK`** (solicitud de reintegro 1,50 €, PIN `3073`) en la máquina **`VEND-1001`** (WTC Almeda Park Cornellà). `VEND-1001` quedó en estado `ACTIVE_INCIDENT` en la base local `vendguard_battery`. `VEND-0601` y `VEND-0801` siguen en `CAN_REPORT`.
+- No se modificó código ni se hicieron commits durante esta corrida. Las capturas y JSON quedan en el directorio temporal indicado en la cabecera (fuera del repositorio).
+
+## 6. Limitaciones de la corrida
+
+- No se probó en dispositivos físicos reales ni en Safari/Firefox; todo se ejecutó en Chromium headless por CDP.
+- De Coordinación se auditó el render y estados principales de las 14 pestañas y el modal de detalle, pero no flujos completos de asignación, resolución, preventivo, planogramas, cargas o Pareto.
+- De Técnico se probó la ruta, filtros, hoja «Más», banner y estados móviles; no el ciclo completo de intervención/resolución.
+- El diagnóstico del chat (H-50-QA-01) depende de un webhook externo caído; si vuelve a responder, procede retestear el asistente.
+- Las comprobaciones de contraste se hicieron con el algoritmo de luminancia relativa sobre colores calculados en DOM; los ratios citados son los medidos en el navegador.
+
+---
+
+## 7. Correcciones aplicadas y verificación (2026-12-23)
+
+| ID | Corrección | Pruebas de regresión |
+|---|---|---|
+| **H-50-QA-02** | `PdoIncidentRepository::findAll` selecciona `m.floor_wing AS machine_floor_wing` y `Incident::toArray()` publica `floor_wing`, que es el campo que consume la columna «Sede» de Triaje. | `CoordinatorIncidentsEndpointTest` 3.4, 3.10 y 6.4 (router y HTTP real: `floor_wing` coincide con la máquina). |
+| **H-50-QA-03** | `CoordinatorIncidentDetailModal` guarda el disparador, mueve el foco al diálogo al abrir (`ref="incidentDetailModal"`), atrapa `Tab`/`Shift+Tab` dentro del modal y restaura el foco al cerrar o desmontar. | `CoordinatorIncidentDetailModalTest.mjs` Grupo 24 (204/204); `CoordinatorEstudioCalidoLayoutBrowserRunner.mjs` (379/379 en 4 viewports: foco inicial, trampa de Tab y retorno al disparador). |
+
+**Verificación ejecutada (2026-12-23)**
+
+- `php tests/integration/CoordinatorIncidentsEndpointTest.php` → exit 0 (0 fallos), incluida la llamada HTTP real al servidor local.
+- `php tests/integration/CoordinatorEstudioCalidoLayoutBrowserTest.php` → 379/379 aserciones en 1440×900, 1280×720, 768×1024 y 360×800.
+- `node --test tests/unit/CoordinatorIncidentDetailModalTest.mjs` → 204/204 aserciones.
+- `node --test tests/unit/QrReportViewTest.mjs tests/unit/QrInactiveMachineNoticeTest.mjs` → verde (los cuatro puntos de M49 mencionados siguen cubiertos: `tel:` de `NOT_FOUND`, separación de filas, ficha de máquina inactiva y chevron de contacto).
+- App real en Chromium (360×800): Triaje con 24 filas, `0` textos «Ubicación no especificada» y `INC-MAPA-08` mostrando «Planta 0 - Accés Visitants»; el modal mueve el foco al diálogo, `Tab`/`Shift+Tab` no escapan y al cerrar el foco vuelve a «Ver detalle». También comprobados `tel:600111222` en `NOT_FOUND`, filas de detalle con 12 px de separación, chevron del desplegable de contacto y máquina inactiva con código y modelo en filas distintas.

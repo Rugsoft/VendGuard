@@ -231,7 +231,10 @@ foreach ($data3 as $item) {
 
 // 3.4 Verificar Incidencia 1 (CRITICAL, >60 min en espera -> SLA BREACHED: TRUE)
 $inc1Data = $indexed['INC-2026-SLA01'] ?? null;
-$assert("3.4 INC-2026-SLA01 presente en la respuesta", $inc1Data !== null);
+$assert("3.4 INC-2026-SLA01 presente en la respuesta con floor_wing de la máquina (H-50-QA-02)",
+    $inc1Data !== null
+    && ($inc1Data['floor_wing'] ?? null) === $mach1->getFloorWing()
+    && trim((string)($inc1Data['floor_wing'] ?? '')) !== '');
 if ($inc1Data !== null) {
     $assert("3.5 INC-2026-SLA01 urgencia es CRITICAL", $inc1Data['urgency'] === 'CRITICAL');
     $assert("3.6 INC-2026-SLA01 status es REGISTERED", $inc1Data['status'] === 'REGISTERED');
@@ -242,7 +245,10 @@ if ($inc1Data !== null) {
 
 // 3.10 Verificar Incidencia 3 (HIGH, >60 min en espera -> SLA BREACHED: FALSE)
 $inc3Data = $indexed['INC-2026-SLA03'] ?? null;
-$assert("3.10 INC-2026-SLA03 presente en la respuesta", $inc3Data !== null);
+$assert("3.10 INC-2026-SLA03 presente en la respuesta con floor_wing de la máquina (H-50-QA-02)",
+    $inc3Data !== null
+    && ($inc3Data['floor_wing'] ?? null) === $mach3->getFloorWing()
+    && trim((string)($inc3Data['floor_wing'] ?? '')) !== '');
 if ($inc3Data !== null) {
     $assert("3.11 INC-2026-SLA03 urgencia es HIGH", $inc3Data['urgency'] === 'HIGH');
     $assert("3.12 INC-2026-SLA03 minutos transcurridos >= 89 min", ($inc3Data['sla_minutes_elapsed'] ?? 0) >= 89);
@@ -381,7 +387,8 @@ if ($serverAvailable) {
             break;
         }
     }
-    $assert("6.4 HTTP real: INC-2026-SLA01 encontrada", $realSla01 !== null);
+    $assert("6.4 HTTP real: INC-2026-SLA01 encontrada con floor_wing de la máquina (H-50-QA-02)",
+        $realSla01 !== null && ($realSla01['floor_wing'] ?? null) === $mach1->getFloorWing());
     if ($realSla01 !== null) {
         $assert("6.5 HTTP real: sla_breached es true", ($realSla01['sla_breached'] ?? null) === true);
         $assert("6.6 HTTP real: sla_minutes_elapsed >= 74", ($realSla01['sla_minutes_elapsed'] ?? 0) >= 74);
