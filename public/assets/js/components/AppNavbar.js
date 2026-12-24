@@ -135,6 +135,7 @@ export const AppNavbar = {
   watch: {
     /** Al iniciar sesión o cambiar de operario de campo se refrescan las colas al instante (M51). */
     fieldSessionKey() {
+      this.offlineQueue = { pending: 0, syncing: 0, conflicts: 0, total: 0 };
       this.logoutBlockedMessage = '';
       this.refreshOfflineQueue();
     }

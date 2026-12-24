@@ -185,12 +185,18 @@ if (typeof AppNavbar.computed?.fieldSessionKey === 'function'
   let refreshed = 0;
   const watchCtx = {
     logoutBlockedMessage: 'stale alert',
+    offlineQueue: { pending: 2, syncing: 0, conflicts: 1, total: 3 },
     refreshOfflineQueue() { refreshed++; }
   };
   AppNavbar.watch.fieldSessionKey.call(watchCtx);
   assert(
-    '3.3 watch.fieldSessionKey clears stale alert and triggers refreshOfflineQueue()',
-    watchCtx.logoutBlockedMessage === '' && refreshed === 1
+    '3.3 watch.fieldSessionKey clears stale alert, resets offlineQueue and triggers refreshOfflineQueue()',
+    watchCtx.logoutBlockedMessage === ''
+      && watchCtx.offlineQueue.total === 0
+      && watchCtx.offlineQueue.pending === 0
+      && watchCtx.offlineQueue.conflicts === 0
+      && refreshed === 1,
+    JSON.stringify(watchCtx)
   );
 }
 
@@ -222,6 +228,35 @@ assert(
   '3.4 Stale refreshOfflineQueue() resolution is ignored after session change',
   raceCtx.offlineQueue.total === 0,
   JSON.stringify(raceCtx.offlineQueue)
+);
+
+// Overlapping field-to-field switch: RESTOCKER:7 (slow, total=5) -> RESTOCKER:8 (fast, total=1)
+let resolveUser7;
+const user7Promise = new Promise((resolve) => { resolveUser7 = resolve; });
+const switchCtx = {
+  isTechnicianSession: false,
+  isRestockerSession: true,
+  isFieldSession: true,
+  user: { id: 7, role: 'RESTOCKER' },
+  offlineQueue: { pending: 0, syncing: 0, conflicts: 0, total: 0 },
+  logoutBlockedMessage: '',
+  offlineRefreshGeneration: 0,
+  fieldQueueGuard: {
+    summarize(role, id) {
+      if (id === 7) return user7Promise;
+      return Promise.resolve({ pending: 1, syncing: 0, conflicts: 0, total: 1 });
+    }
+  }
+};
+const slowRead = AppNavbar.methods.refreshOfflineQueue.call(switchCtx);
+switchCtx.user = { id: 8, role: 'RESTOCKER' };
+await AppNavbar.methods.refreshOfflineQueue.call(switchCtx);
+resolveUser7({ pending: 5, syncing: 0, conflicts: 0, total: 5 });
+await slowRead;
+assert(
+  '3.5 Overlapping RESTOCKER:7 -> RESTOCKER:8 read keeps RESTOCKER:8 count',
+  switchCtx.offlineQueue.total === 1 && switchCtx.offlineQueue.pending === 1,
+  JSON.stringify(switchCtx.offlineQueue)
 );
 
 console.log('\n--- 4. Template badge visibility ---');

@@ -42,7 +42,7 @@ export function emitOfflineQueueChange(detail = {}) {
  * @param {string} listMethod
  * @param {string} clearMethod
  */
-function createLazyAdapter(name, loader, listMethod = 'list', clearMethod = 'clear') {
+export function createLazyAdapter(name, loader, listMethod = 'list', clearMethod = 'clear') {
   let instancePromise = null;
 
   const getInstance = () => {
@@ -59,11 +59,21 @@ function createLazyAdapter(name, loader, listMethod = 'list', clearMethod = 'cle
     name,
     async list(userId) {
       const instance = await getInstance();
-      return instance[listMethod](userId);
+      try {
+        return await instance[listMethod](userId);
+      } catch (error) {
+        instancePromise = null;
+        throw error;
+      }
     },
     async clear(userId) {
       const instance = await getInstance();
-      return instance[clearMethod](userId);
+      try {
+        return await instance[clearMethod](userId);
+      } catch (error) {
+        instancePromise = null;
+        throw error;
+      }
     }
   };
 }

@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import {
   FIELD_OFFLINE_QUEUE_EVENT,
   emitOfflineQueueChange,
+  createLazyAdapter,
   createDefaultFieldQueueAdapters,
   FieldOfflineQueueGuard
 } from '../../public/assets/js/utils/FieldOfflineQueueGuard.js';
@@ -227,6 +228,39 @@ assert(
   '4.2 FieldOfflineQueueGuard has no static top-level imports of the 6 queue modules',
   staticImports.every((line) => !/OfflineQueue\.js/.test(line) && !/OfflineStorage\.js/.test(line)),
   JSON.stringify(staticImports)
+);
+
+console.log('\n--- 5. Lazy adapter recovery after transient IndexedDB failure ---');
+
+let loadCount = 0;
+const flakyAdapter = createLazyAdapter('flaky', async () => {
+  loadCount++;
+  const attempt = loadCount;
+  return {
+    async list() {
+      if (attempt === 1) {
+        throw new Error('Transient IndexedDB open failure');
+      }
+      return [{ status: 'PENDING' }];
+    },
+    async clear() {}
+  };
+});
+
+let firstFailed = false;
+try {
+  await flakyAdapter.list(7);
+} catch {
+  firstFailed = true;
+}
+const recovered = await flakyAdapter.list(7);
+assert(
+  '5.1 createLazyAdapter resets cached instance when list() rejects so next call recovers',
+  firstFailed === true
+    && loadCount === 2
+    && Array.isArray(recovered)
+    && recovered.length === 1,
+  JSON.stringify({ firstFailed, loadCount, recovered })
 );
 
 console.log(`\nTotal: ${assertions} assertions, ${failures} failures`);
