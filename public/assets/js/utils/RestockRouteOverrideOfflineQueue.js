@@ -17,6 +17,8 @@
  * Dogma Vanilla: módulo ES nativo, sin dependencias externas.
  */
 
+import { emitOfflineQueueChange } from './FieldOfflineQueueGuard.js';
+
 export const RESTOCK_ROUTE_OVERRIDE_DB_NAME = 'vendguard-restock-route-overrides';
 export const RESTOCK_ROUTE_OVERRIDE_STORE = 'override_queue';
 export const RESTOCK_ROUTE_SNAPSHOT_STORE = 'route_snapshots';
@@ -127,6 +129,7 @@ export class RestockRouteOverrideOfflineQueue {
 
     if (this.memory !== null) {
       this.memory.set(clientMutationId, item);
+      emitOfflineQueueChange({ queue: 'restock_route_override', action: 'enqueue' });
       return item;
     }
 
@@ -134,6 +137,7 @@ export class RestockRouteOverrideOfflineQueue {
     const transaction = db.transaction(RESTOCK_ROUTE_OVERRIDE_STORE, 'readwrite');
     transaction.objectStore(RESTOCK_ROUTE_OVERRIDE_STORE).put(item);
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'restock_route_override', action: 'enqueue' });
 
     return item;
   }
@@ -182,6 +186,7 @@ export class RestockRouteOverrideOfflineQueue {
 
     if (this.memory !== null) {
       this.memory.delete(key);
+      emitOfflineQueueChange({ queue: 'restock_route_override', action: 'remove' });
       return;
     }
 
@@ -189,6 +194,7 @@ export class RestockRouteOverrideOfflineQueue {
     const transaction = db.transaction(RESTOCK_ROUTE_OVERRIDE_STORE, 'readwrite');
     transaction.objectStore(RESTOCK_ROUTE_OVERRIDE_STORE).delete(key);
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'restock_route_override', action: 'remove' });
   }
 
   /**
@@ -211,6 +217,7 @@ export class RestockRouteOverrideOfflineQueue {
         conflict_reason: String(reason || 'La omisión offline ya no puede aplicarse.')
       };
       this.memory.set(key, conflicted);
+      emitOfflineQueueChange({ queue: 'restock_route_override', action: 'markConflict' });
       return conflicted;
     }
 
@@ -229,6 +236,7 @@ export class RestockRouteOverrideOfflineQueue {
     const writeTransaction = db.transaction(RESTOCK_ROUTE_OVERRIDE_STORE, 'readwrite');
     writeTransaction.objectStore(RESTOCK_ROUTE_OVERRIDE_STORE).put(conflicted);
     await transactionComplete(writeTransaction);
+    emitOfflineQueueChange({ queue: 'restock_route_override', action: 'markConflict' });
 
     return conflicted;
   }
@@ -342,6 +350,7 @@ export class RestockRouteOverrideOfflineQueue {
         }
       }
       this.snapshots.delete(owner);
+      emitOfflineQueueChange({ queue: 'restock_route_override', action: 'clear' });
       return;
     }
 
@@ -354,6 +363,7 @@ export class RestockRouteOverrideOfflineQueue {
     }
     await transactionComplete(transaction);
     await this.invalidateSnapshot(owner);
+    emitOfflineQueueChange({ queue: 'restock_route_override', action: 'clear' });
   }
 
   /** @returns {Promise<IDBDatabase>} */

@@ -13,6 +13,8 @@
  * Dogma Vanilla: módulo ES nativo, sin dependencias externas.
  */
 
+import { emitOfflineQueueChange } from './FieldOfflineQueueGuard.js';
+
 export const RESTOCK_VISIT_DB_NAME = 'vendguard-restock-visits';
 export const RESTOCK_VISIT_STORE = 'visit_queue';
 export const RESTOCK_VISIT_PENDING = 'PENDING';
@@ -122,6 +124,7 @@ export class RestockVisitOfflineQueue {
 
     if (this.memory !== null) {
       this.memory.set(clientMutationId, item);
+      emitOfflineQueueChange({ queue: 'restock_visit', action: 'enqueue' });
       return item;
     }
 
@@ -129,6 +132,7 @@ export class RestockVisitOfflineQueue {
     const transaction = db.transaction(RESTOCK_VISIT_STORE, 'readwrite');
     transaction.objectStore(RESTOCK_VISIT_STORE).put(item);
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'restock_visit', action: 'enqueue' });
 
     return item;
   }
@@ -177,6 +181,7 @@ export class RestockVisitOfflineQueue {
 
     if (this.memory !== null) {
       this.memory.delete(key);
+      emitOfflineQueueChange({ queue: 'restock_visit', action: 'remove' });
       return;
     }
 
@@ -184,6 +189,7 @@ export class RestockVisitOfflineQueue {
     const transaction = db.transaction(RESTOCK_VISIT_STORE, 'readwrite');
     transaction.objectStore(RESTOCK_VISIT_STORE).delete(key);
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'restock_visit', action: 'remove' });
   }
 
   /**
@@ -206,6 +212,7 @@ export class RestockVisitOfflineQueue {
         conflict_reason: String(reason || 'La visita offline ya no puede aplicarse.')
       };
       this.memory.set(key, conflicted);
+      emitOfflineQueueChange({ queue: 'restock_visit', action: 'markConflict' });
       return conflicted;
     }
 
@@ -226,6 +233,7 @@ export class RestockVisitOfflineQueue {
     const writeTransaction = db.transaction(RESTOCK_VISIT_STORE, 'readwrite');
     writeTransaction.objectStore(RESTOCK_VISIT_STORE).put(conflicted);
     await transactionComplete(writeTransaction);
+    emitOfflineQueueChange({ queue: 'restock_visit', action: 'markConflict' });
 
     return conflicted;
   }
@@ -246,6 +254,7 @@ export class RestockVisitOfflineQueue {
           this.memory.delete(key);
         }
       }
+      emitOfflineQueueChange({ queue: 'restock_visit', action: 'clear' });
       return;
     }
 
@@ -257,6 +266,7 @@ export class RestockVisitOfflineQueue {
       store.delete(key);
     }
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'restock_visit', action: 'clear' });
   }
 
   /** @returns {Promise<IDBDatabase>} */
