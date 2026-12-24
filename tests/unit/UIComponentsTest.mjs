@@ -633,18 +633,22 @@ assert('6.4 AppNavbar renders compact profile controls for restocker sessions, a
     && /v-else-if="user"[\s\S]{0,400}class="vg-navbar__session"/.test(navbarTemplate));
 
 let restockerLogoutEmits = [];
+setInternalSession({ id: 4, name: 'Lucia', email: 'lucia@vendguard.internal', role: 'RESTOCKER' }, 'tok_r4');
 const restockerNavbarInstance = {
   isTechnicianSession: false,
+  isRestockerSession: true,
+  isFieldSession: true,
   offlineQueue: { pending: 2, syncing: 1, conflicts: 1, total: 4 },
   offlineStorage: null,
+  logoutBlockedMessage: '',
   user: { id: 4, role: 'RESTOCKER' },
   $emit: (evt) => restockerLogoutEmits.push(evt)
 };
 AppNavbar.methods.handleLogout.call(restockerNavbarInstance);
-assert('6.5 Q4: restocker logout is not blocked over the offline queues and still emits logout',
-  store.isAuthenticated === false
-    && restockerLogoutEmits.includes('logout')
-    && !restockerLogoutEmits.includes('logout-blocked'));
+assert('6.5 Q4 (M51): restocker logout is blocked when offline queues hold pending/conflict items',
+  store.isAuthenticated === true
+    && restockerLogoutEmits.includes('logout-blocked')
+    && !restockerLogoutEmits.includes('logout'));
 clearSession();
 
 const m48CssStart = cssSource.indexOf('M48 · T-M48-02');
