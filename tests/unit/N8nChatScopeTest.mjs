@@ -305,7 +305,7 @@ assert(
 assert(
   "4.6 El Service Worker precachea el módulo de configuración (shell cerrado)",
   swSource.includes('/assets/js/config/chatAssistant.js')
-    && /vendguard-app-shell-v50/.test(swSource)
+    && /vendguard-app-shell-v51/.test(swSource)
 );
 
 assert(
