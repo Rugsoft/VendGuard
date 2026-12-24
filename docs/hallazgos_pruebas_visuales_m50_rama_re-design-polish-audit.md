@@ -12,7 +12,7 @@
 - **Naturaleza:** acta de verificación manual sobre la aplicación ensamblada. No sustituye las suites automatizadas del M50 ni la matriz de trazabilidad. Las pruebas automáticas de la rama (`php tests/run_all.php`: 503 suites / 20 865 aserciones; runner Chromium 164/164) se cerraron antes de esta corrida con árbol limpio y no se reejecutaron aquí.
 - **Árbol:** esta corrida **no modificó código**. El envío real de demo creó la incidencia `#INC-2026-S4PK` (con solicitud de reintegro) sobre `VEND-1001` en la base local `vendguard_battery` (ver §5).
 - **Evidencias:** capturas PNG y volcados JSON en `C:\Users\Friki\AppData\Local\Temp\opencode\vg-qa\out` (`phase-a.json` … `phase-j.json`, `d*.png`, `m*.png`). Directorio temporal fuera del repositorio.
-- **Estado:** **H-50-QA-02**, **H-50-QA-03**, **H-50-QA-04**, **H-50-QA-05**, **H-50-QA-06**, **H-50-QA-07**, **H-50-QA-08**, **H-50-QA-09**, **H-50-QA-10** y **H-50-QA-11** quedan **Corregidos (2026-12-23)**; ver §7. **H-50-QA-01** (chatbot) queda omitido por indicación.
+- **Estado:** **H-50-QA-01** (2026-12-24, opt-in *fail-closed*), **H-50-QA-02**, **H-50-QA-03**, **H-50-QA-04**, **H-50-QA-05**, **H-50-QA-06**, **H-50-QA-07**, **H-50-QA-08**, **H-50-QA-09**, **H-50-QA-10** y **H-50-QA-11** quedan **Corregidos**; ver §7 y la enmienda `H-50-QA-01` en `specs/technical/chat_assistant_contracts.md`.
 
 > Se registran **11 hallazgos agrupados** (3 de prioridad alta, 6 de prioridad media/media-alta y 2 de prioridad baja/mixta). Ninguno impide operar el flujo principal ni pierde datos. Los tres de mayor impacto son: el asistente de chat no carga (webhook externo 404), la bandeja de Triaje de Coordinación muestra «Ubicación no especificada» en todas las filas por un campo ausente en la API, y el modal de detalle de Coordinación no gestiona el foco del teclado.
 
@@ -22,7 +22,7 @@
 
 | Orden | ID | Prioridad | Hallazgo | Estado |
 |---:|---|---|---|---|
-| 1 | **H-50-QA-01** | **Alta** | Asistente de chat caído en Técnico y Coordinación (webhook n8n 404 + consola sucia) | Abierto |
+| 1 | **H-50-QA-01** | **Alta** | Asistente de chat caído en Técnico y Coordinación (webhook n8n 404 + consola sucia) | **Corregido (2026-12-24)** |
 | 2 | **H-50-QA-02** | **Alta** | Coordinación > Triaje muestra «Ubicación no especificada» en todas las filas (API omite `floor_wing`) | **Corregido (2026-12-23)** |
 | 3 | **H-50-QA-03** | **Alta** | Modal «Ver detalle» de Coordinación no mueve, atrapa ni restaura el foco | **Corregido (2026-12-23)** |
 | 4 | **H-50-QA-04** | **Media-alta** | Encabezados ausentes o con saltos de nivel en estados reales (QR, confirmación, login Coordinador, Técnico, Coordinación, Portal) | **Corregido (2026-12-23)** |
@@ -51,13 +51,14 @@
 
 ## 3. Hallazgos detallados
 
-### H-50-QA-01 · Alta · Abierto · Asistente de chat caído en Técnico y Coordinación
+### H-50-QA-01 · Alta · Corregido (2026-12-24) · Asistente de chat caído en Técnico y Coordinación
 
 - **Superficie:** Técnico (`/?tech=1`) y Coordinación (login de coordinación). Autenticado en ambos.
 - **Síntoma:** el widget del asistente no aparece. En consola: `Failed to load resource: net::ERR_FAILED` contra `https://rugsoft.app.n8n.cloud/webhook/a6c77576-7554-4138-8605-ea2f72c0505e/chat` y warning `VendGuard: el asistente no está disponible (webhook inalcanzable o CORS bloqueado).`
 - **Comprobación externa:** `curl -X POST` al mismo webhook devolvió **HTTP 404** (0,47 s).
-- **Referencias:** `public/assets/js/config/chatAssistant.js:45`; `public/assets/js/utils/n8nChat.js` (`probeChatWebhook` antes de cargar el bundle); montaje en `public/assets/js/app.js:100` para `Coordinator` y `Technician`.
-- **Impacto:** funcionalidad visible inexistente y consola sucia. Contradice el criterio M50 `EARS-05.3` / `CA-03` de `0` errores JS en la certificación Chromium (el runner actual usa fixtures que no ejercitan el webhook real).
+- **Referencias:** `public/assets/js/config/chatAssistant.js`; `public/assets/js/utils/n8nChat.js`; `specs/technical/chat_assistant_contracts.md` §4.2.
+- **Causa:** `CHAT_ASSISTANT_DEFAULTS` nacía con `enabled: true` y una URL de webhook de tenant fija e inactiva, por lo que `probeChatWebhook()` fallaba en cada sesión de Coordinación y Técnico.
+- **Corrección (opt-in / *fail-closed*):** `CHAT_ASSISTANT_DEFAULTS` pasa a `enabled: false` y `webhookUrl: ''` (se retira la URL de `n8n.cloud` del repositorio). `resolveChatAssistantConfig()` solo activa el asistente cuando `window.VENDGUARD_CHAT_CONFIG` declara explícitamente `enabled: true` y una `webhookUrl` `https://` válida; en caso contrario `mountChatWidget()` desmonta y sale en silencio (`0` peticiones de red, `0` errores y `0` warnings en consola).
 - **Evidencia:** `phase-c.json` (`technician.errors`, `coordinator.landing.errors`), `phase-d.json` (`chatWidget`), `phase-a.json` (`loginDesktop`). Capturas `d20-tech-route-desktop.png`, `d21-restocker-desktop.png` (sin widget).
 
 ### H-50-QA-02 · Alta · Corregido (2026-12-23) · Coordinación > Triaje muestra «Ubicación no especificada» en todas las filas

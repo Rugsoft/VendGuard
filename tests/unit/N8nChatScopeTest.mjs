@@ -162,10 +162,15 @@ assert(
   appended.length === 0
 );
 
-// Con rol autorizado el módulo programa la carga del bundle remoto. En Node esa
+// Con rol autorizado y opt-in explícito el módulo programa la carga del bundle remoto. En Node esa
 // URL no es un especificador válido, así que la importación falla y el módulo lo
 // registra sin romper la sesión: es la prueba de que el rol sí pasó la guarda.
-globalThis.window.VENDGUARD_CHAT_CONFIG = { mountDelayMs: 0, loadTimeoutMs: 40 };
+globalThis.window.VENDGUARD_CHAT_CONFIG = {
+  enabled: true,
+  webhookUrl: 'https://hooks.example.com/webhook/test/chat',
+  mountDelayMs: 0,
+  loadTimeoutMs: 40
+};
 let warned = '';
 const originalWarn = console.warn;
 console.warn = (...args) => {
@@ -204,19 +209,38 @@ assert(
 );
 
 assert(
-  "3.2 La configuración declara hoja, bundle y webhook por defecto",
+  "3.2 La configuración nace desactivada y sin webhook de tenant por defecto (opt-in H-50-QA-01)",
   CHAT_ASSISTANT_DEFAULTS.styleHref.startsWith('https://')
     && CHAT_ASSISTANT_DEFAULTS.bundleUrl.startsWith('https://')
-    && CHAT_ASSISTANT_DEFAULTS.webhookUrl.startsWith('https://')
-    && CHAT_ASSISTANT_DEFAULTS.enabled === true
+    && CHAT_ASSISTANT_DEFAULTS.webhookUrl === ''
+    && CHAT_ASSISTANT_DEFAULTS.enabled === false
 );
 
+let defaultFetchCalls = 0;
+let defaultWarned = '';
+const savedFetch = globalThis.fetch;
+const savedWarn = console.warn;
+delete globalThis.window.VENDGUARD_CHAT_CONFIG;
+appended.length = 0;
+globalThis.fetch = async () => { defaultFetchCalls++; return { ok: true, status: 200 }; };
+console.warn = (...args) => { defaultWarned += args.map((a) => String(a)).join(' '); };
+unmountChatWidget();
+mountChatWidget('auth_token_de_prueba', { role: 'COORDINATOR' });
+await wait(40);
+globalThis.fetch = savedFetch;
+console.warn = savedWarn;
+
 assert(
-  "3.3 Sin sobrescrituras se usan los valores por defecto",
+  "3.3 Sin sobrescrituras usa defaults apagados y no lanza red ni avisos en consola",
   JSON.stringify(resolveChatAssistantConfig()) === JSON.stringify({ ...CHAT_ASSISTANT_DEFAULTS })
+    && defaultFetchCalls === 0
+    && defaultWarned === ''
+    && appended.length === 0,
+  JSON.stringify({ defaultFetchCalls, defaultWarned, appended: appended.length })
 );
 
 const overridden = resolveChatAssistantConfig({
+  enabled: true,
   webhookUrl: 'https://hooks.example.com/webhook/test/chat',
   bundleUrl: 'https://static.example.com/chat.bundle.es.js',
   styleHref: 'https://static.example.com/style.css',
@@ -225,8 +249,9 @@ const overridden = resolveChatAssistantConfig({
 });
 
 assert(
-  "3.4 Un despliegue puede reapuntar los tres destinos sin tocar el código",
-  overridden.webhookUrl === 'https://hooks.example.com/webhook/test/chat'
+  "3.4 Un despliegue puede activar y reapuntar los tres destinos sin tocar el código",
+  overridden.enabled === true
+    && overridden.webhookUrl === 'https://hooks.example.com/webhook/test/chat'
     && overridden.bundleUrl === 'https://static.example.com/chat.bundle.es.js'
     && overridden.styleHref === 'https://static.example.com/style.css'
     && overridden.loadTimeoutMs === 250
@@ -234,21 +259,27 @@ assert(
 );
 
 const insecure = resolveChatAssistantConfig({
+  enabled: true,
   webhookUrl: 'http://insecure.example.com/chat',
   bundleUrl: '/assets/js/vendor/local.js',
   loadTimeoutMs: 0
 });
 
 assert(
-  "3.5 Una configuración insegura o inválida degrada al valor por defecto",
-  insecure.webhookUrl === CHAT_ASSISTANT_DEFAULTS.webhookUrl
+  "3.5 Una configuración insegura o inválida falla en cerrado (enabled: false, webhook vacío)",
+  insecure.enabled === false
+    && insecure.webhookUrl === ''
     && insecure.bundleUrl === CHAT_ASSISTANT_DEFAULTS.bundleUrl
     && insecure.loadTimeoutMs === CHAT_ASSISTANT_DEFAULTS.loadTimeoutMs
 );
 
 assert(
-  "3.6 El asistente puede retirarse por completo con enabled: false",
-  resolveChatAssistantConfig({ enabled: false }).enabled === false
+  "3.6 Sin webhookUrl válida o con enabled: false el asistente permanece desactivado",
+  resolveChatAssistantConfig({ enabled: true }).enabled === false
+    && resolveChatAssistantConfig({
+      enabled: false,
+      webhookUrl: 'https://hooks.example.com/webhook/test/chat'
+    }).enabled === false
 );
 
 assert(
@@ -290,7 +321,12 @@ assert(
 );
 
 appended.length = 0;
-globalThis.window.VENDGUARD_CHAT_CONFIG = { mountDelayMs: 40, loadTimeoutMs: 40 };
+globalThis.window.VENDGUARD_CHAT_CONFIG = {
+  enabled: true,
+  webhookUrl: 'https://hooks.example.com/webhook/test/chat',
+  mountDelayMs: 40,
+  loadTimeoutMs: 40
+};
 unmountChatWidget();
 mountChatWidget('auth_token_de_prueba', { role: 'COORDINATOR' });
 unmountChatWidget();
@@ -309,10 +345,11 @@ assert(
 );
 
 assert(
-  "4.7 El webhook y el CDN solo aparecen en el módulo de configuración",
+  "4.7 Ningún módulo fija ya un webhook n8n.cloud y el CDN solo vive en chatAssistant.js",
   configSource.includes('cdn.jsdelivr.net')
-    && configSource.includes('n8n.cloud')
+    && !configSource.includes('n8n.cloud')
     && !widgetSource.includes('cdn.jsdelivr.net')
+    && !widgetSource.includes('n8n.cloud')
 );
 
 delete globalThis.window.VENDGUARD_CHAT_CONFIG;

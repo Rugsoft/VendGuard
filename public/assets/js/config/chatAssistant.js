@@ -14,7 +14,7 @@
  * Un despliegue puede sobrescribirlos sin recompilar nada:
  *
  *   window.VENDGUARD_CHAT_CONFIG = {
- *     enabled: false,                       // retira el asistente por completo
+ *     enabled: true,                        // opt-in explícito (H-50-QA-01)
  *     webhookUrl: 'https://…/webhook/…/chat',
  *     bundleUrl: 'https://…/chat.bundle.es.js',
  *     styleHref: 'https://…/style.css',
@@ -22,10 +22,10 @@
  *     mountDelayMs: 1200                    // retraso si no hay requestIdleCallback
  *   };
  *
- * Las sobrescrituras se validan: solo se aceptan URLs `https://` absolutas y
- * números positivos; lo que no cumple se descarta y se queda el valor por
- * defecto, de modo que una configuración rota degrada el asistente, nunca la
- * consola.
+ * Las sobrescrituras se validan en modo fail-closed: solo se aceptan URLs
+ * `https://` absolutas y números positivos. Sin `enabled: true` y una
+ * `webhookUrl` `https://` válida, el asistente permanece desactivado sin
+ * emitir peticiones de red ni avisos en consola.
  *
  * Cumple con specs/technical/chat_assistant_contracts.md §4.2.
  */
@@ -39,10 +39,10 @@
  * con el primer renderizado.
  */
 export const CHAT_ASSISTANT_DEFAULTS = Object.freeze({
-  enabled: true,
+  enabled: false,
   styleHref: 'https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css',
   bundleUrl: 'https://cdn.jsdelivr.net/npm/@n8n/chat/dist/chat.bundle.es.js',
-  webhookUrl: 'https://rugsoft.app.n8n.cloud/webhook/a6c77576-7554-4138-8605-ea2f72c0505e/chat',
+  webhookUrl: '',
   loadTimeoutMs: 8000,
   mountDelayMs: 1200
 });
@@ -66,6 +66,7 @@ export function resolveChatAssistantConfig(overrides = null) {
   const source = overrides && typeof overrides === 'object' ? overrides : {};
 
   const url = (key) => (isHttpsUrl(source[key]) ? source[key].trim() : CHAT_ASSISTANT_DEFAULTS[key]);
+  const webhookUrl = isHttpsUrl(source.webhookUrl) ? source.webhookUrl.trim() : '';
   const positive = (key) => {
     const value = Number(source[key]);
     return Number.isFinite(value) && value > 0 ? value : CHAT_ASSISTANT_DEFAULTS[key];
@@ -76,10 +77,10 @@ export function resolveChatAssistantConfig(overrides = null) {
   };
 
   return Object.freeze({
-    enabled: source.enabled === false ? false : CHAT_ASSISTANT_DEFAULTS.enabled,
+    enabled: source.enabled === true && webhookUrl !== '',
     styleHref: url('styleHref'),
     bundleUrl: url('bundleUrl'),
-    webhookUrl: url('webhookUrl'),
+    webhookUrl,
     loadTimeoutMs: positive('loadTimeoutMs'),
     mountDelayMs: delay()
   });
