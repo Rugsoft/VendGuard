@@ -22,6 +22,8 @@
  * Dogma Vanilla: módulo ES nativo, sin dependencias externas (Art. IV.3).
  */
 
+import { emitOfflineQueueChange } from './FieldOfflineQueueGuard.js';
+
 export const USAGE_WEAR_DB_NAME = 'vendguard-usage-wear';
 export const USAGE_WEAR_STORE = 'usage_wear_queue';
 export const USAGE_WEAR_PENDING = 'PENDING';
@@ -466,6 +468,7 @@ export class UsageWearOfflineQueue {
     };
 
     await this.put(item);
+    emitOfflineQueueChange({ queue: 'usage_wear', action: 'enqueue' });
 
     return item;
   }
@@ -550,6 +553,7 @@ export class UsageWearOfflineQueue {
 
     if (this.memory !== null) {
       this.memory.delete(key);
+      emitOfflineQueueChange({ queue: 'usage_wear', action: 'remove' });
       return;
     }
 
@@ -557,6 +561,7 @@ export class UsageWearOfflineQueue {
     const transaction = db.transaction(USAGE_WEAR_STORE, 'readwrite');
     transaction.objectStore(USAGE_WEAR_STORE).delete(key);
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'usage_wear', action: 'remove' });
   }
 
   /**
@@ -584,6 +589,7 @@ export class UsageWearOfflineQueue {
     };
 
     await this.put(conflicted);
+    emitOfflineQueueChange({ queue: 'usage_wear', action: 'markConflict' });
 
     return conflicted;
   }
@@ -704,6 +710,7 @@ export class UsageWearOfflineQueue {
           this.memory.delete(key);
         }
       }
+      emitOfflineQueueChange({ queue: 'usage_wear', action: 'clear' });
       return;
     }
 
@@ -715,6 +722,7 @@ export class UsageWearOfflineQueue {
       store.delete(key);
     }
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'usage_wear', action: 'clear' });
   }
 
   /** @returns {Promise<IDBDatabase>} */

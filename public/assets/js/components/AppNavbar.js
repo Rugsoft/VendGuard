@@ -16,6 +16,7 @@
 import { store } from '../store.js';
 import { OfflineStorage } from '../utils/OfflineStorage.js';
 import { OFFLINE_QUEUE_EVENT } from '../utils/OfflineSyncManager.js';
+import { FieldOfflineQueueGuard } from '../utils/FieldOfflineQueueGuard.js';
 import { VgIcon } from './VgIcon.js';
 
 export const AppNavbar = {
@@ -43,11 +44,15 @@ export const AppNavbar = {
   emits: ['logout', 'navigate-home', 'logout-blocked', 'switch-view', 'toggle-credentials'],
   data() {
     return {
-      /** Resumen de la cola del técnico para la guardia de salida (`EARS 06.1`). */
+      /** Resumen de las colas del rol de campo para la guardia de salida (M24 / M51). */
       offlineQueue: { pending: 0, syncing: 0, conflicts: 0, total: 0 },
       logoutBlockedMessage: '',
-      /** Adaptador de `IndexedDB`; solo se consulta para la sesión de técnico. */
-      offlineStorage: new OfflineStorage()
+      /** Adaptador de `IndexedDB` conservado por compatibilidad M24. */
+      offlineStorage: new OfflineStorage(),
+      /** Agregador unificado de colas de campo (Módulo 51, Q4). */
+      fieldQueueGuard: new FieldOfflineQueueGuard(),
+      /** Guarda generacional contra lecturas asíncronas obsoletas al cambiar de sesión. */
+      offlineRefreshGeneration: 0
     };
   },
   mounted() {
@@ -95,6 +100,12 @@ export const AppNavbar = {
       const role = store.state.user?.role;
       return role === 'TECHNICIAN' || role === 'RESTOCKER';
     },
+    /** Clave reactiva de la sesión de campo activa para refrescar colas sin recargar página. */
+    fieldSessionKey() {
+      if (!this.isFieldSession) return '';
+      const userId = Number(this.user?.id ?? 0);
+      return userId > 0 ? `${this.user.role}:${userId}` : '';
+    },
     /** Operaciones que impiden cerrar sesión: pendientes, en envío o en conflicto. */
     pendingOfflineCount() {
       return Math.max(0, Number(this.offlineQueue?.total) || 0);
@@ -121,6 +132,14 @@ export const AppNavbar = {
       return '/docs/guia_rapida_por_rol_a4.html';
     }
   },
+  watch: {
+    /** Al iniciar sesión o cambiar de operario de campo se refrescan las colas al instante (M51). */
+    fieldSessionKey() {
+      this.offlineQueue = { pending: 0, syncing: 0, conflicts: 0, total: 0 };
+      this.logoutBlockedMessage = '';
+      this.refreshOfflineQueue();
+    }
+  },
   methods: {
     /**
      * Guardia de salida (Módulo 24, `RF-06.1`, `EARS 06.1`).
@@ -133,8 +152,10 @@ export const AppNavbar = {
      */
     handleLogout() {
       const total = Math.max(0, Number(this.offlineQueue?.total) || 0);
+      const role = String(this.user?.role || (this.isTechnicianSession ? 'TECHNICIAN' : (this.isRestockerSession ? 'RESTOCKER' : ''))).trim().toUpperCase();
+      const isField = Boolean(this.isFieldSession || this.isTechnicianSession || this.isRestockerSession || role === 'TECHNICIAN' || role === 'RESTOCKER');
 
-      if (this.isTechnicianSession && total > 0) {
+      if (isField && total > 0) {
         const pending = Math.max(0, Number(this.offlineQueue?.pending) || 0);
         const conflicts = Math.max(0, Number(this.offlineQueue?.conflicts) || 0);
         this.logoutBlockedMessage = `No puedes cerrar sesión: ${total} operación(es) sin sincronizar `
@@ -144,12 +165,16 @@ export const AppNavbar = {
         return;
       }
 
-      // Limpieza de la copia local con la bandeja vacía (`EARS 06.5`). Se lanza
+      // Limpieza de la copia local con la bandeja vacía (EARS 06.5 / EARS-51.3). Se lanza
       // sin esperar: cerrar sesión no puede depender de la latencia del disco.
       try {
-        const technicianId = Number(this.user?.id ?? 0);
-        if (this.offlineStorage && technicianId > 0) {
-          Promise.resolve(this.offlineStorage.clearTechnician(technicianId)).catch(() => {});
+        const userId = Number(this.user?.id ?? 0);
+        if (userId > 0) {
+          if (this.fieldQueueGuard && typeof this.fieldQueueGuard.clearForRole === 'function') {
+            Promise.resolve(this.fieldQueueGuard.clearForRole(role, userId)).catch(() => {});
+          } else if (this.offlineStorage && typeof this.offlineStorage.clearTechnician === 'function') {
+            Promise.resolve(this.offlineStorage.clearTechnician(userId)).catch(() => {});
+          }
         }
       } catch (error) {
         // La sesión se cierra igualmente: el dato local ya no tiene utilidad
@@ -162,29 +187,42 @@ export const AppNavbar = {
     handleBrandClick() {
       this.$emit('navigate-home');
     },
-    /** Relee la cola del técnico autenticado (aislada por `technician_id`). */
+    /** Relee las colas del operario de campo autenticado (aisladas por rol e ID). */
     async refreshOfflineQueue() {
-      if (!this.isTechnicianSession) {
-        this.offlineQueue = { pending: 0, syncing: 0, conflicts: 0, total: 0 };
-        return;
-      }
+      const generation = (Number(this.offlineRefreshGeneration) || 0) + 1;
+      this.offlineRefreshGeneration = generation;
 
-      const technicianId = Number(this.user?.id ?? 0);
-      if (!(technicianId > 0)) {
+      const role = String(this.user?.role || (this.isTechnicianSession ? 'TECHNICIAN' : (this.isRestockerSession ? 'RESTOCKER' : ''))).trim().toUpperCase();
+      const isField = Boolean(this.isFieldSession || this.isTechnicianSession || this.isRestockerSession || role === 'TECHNICIAN' || role === 'RESTOCKER');
+      const userId = Number(this.user?.id ?? 0);
+
+      if (!isField || !(userId > 0)) {
+        this.offlineQueue = { pending: 0, syncing: 0, conflicts: 0, total: 0 };
+        this.logoutBlockedMessage = '';
         return;
       }
 
       try {
-        const items = await this.offlineStorage.listMutations(technicianId);
-        const count = (status) => items.filter((item) => item?.status === status).length;
-        this.offlineQueue = {
-          pending: count('PENDING'),
-          syncing: count('SYNCING'),
-          conflicts: count('CONFLICT'),
-          total: items.length
-        };
+        let summary;
+        if (this.fieldQueueGuard && typeof this.fieldQueueGuard.summarize === 'function') {
+          summary = await this.fieldQueueGuard.summarize(role, userId);
+        } else {
+          const items = await this.offlineStorage.listMutations(userId);
+          const count = (status) => items.filter((item) => item?.status === status).length;
+          summary = {
+            pending: count('PENDING'),
+            syncing: count('SYNCING'),
+            conflicts: count('CONFLICT'),
+            total: items.length
+          };
+        }
 
-        if (items.length === 0) {
+        if (generation !== this.offlineRefreshGeneration) {
+          return;
+        }
+
+        this.offlineQueue = summary;
+        if (summary.total === 0) {
           this.logoutBlockedMessage = '';
         }
       } catch (error) {
@@ -321,7 +359,7 @@ export const AppNavbar = {
           >
             <VgIcon name="log-out" size="sm" />
             <span
-              v-if="isTechnicianSession && pendingOfflineCount > 0"
+              v-if="(isTechnicianSession || isRestockerSession) && pendingOfflineCount > 0"
               data-testid="navbar-offline-queue-badge"
               style="display: inline-flex; align-items: center; gap: 4px; background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 1px 6px; font-family: var(--font-body); font-size: 11px; font-weight: 700;"
               :title="'Acciones pendientes de sincronizar: ' + pendingOfflineCount"
@@ -342,7 +380,7 @@ export const AppNavbar = {
         style="max-width: 1200px; margin: 0 auto; padding: 8px 16px 10px 16px;"
       >
         <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 8px 12px; font-family: var(--font-body); font-size: 12px; line-height: 1.4;">
-          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="alert-triangle" size="sm" /><span>{{ logoutBlockedMessage }}</span></span>
+          <span style="display: inline-flex; align-items: flex-start; gap: 6px;"><VgIcon name="alert-triangle" size="sm" style="flex-shrink: 0; margin-top: 2px;" /><span>{{ logoutBlockedMessage }}</span></span>
           <button
             type="button"
             style="background: none; border: none; color: var(--color-warning-text); font-size: 14px; cursor: pointer;"

@@ -12,6 +12,8 @@
  * Dogma Vanilla: módulo ES nativo, sin dependencias externas.
  */
 
+import { emitOfflineQueueChange } from './FieldOfflineQueueGuard.js';
+
 export const RESTOCKER_INCIDENT_DB_NAME = 'vendguard-restocker-incidents';
 export const RESTOCKER_INCIDENT_STORE = 'incident_queue';
 export const RESTOCKER_INCIDENT_PENDING = 'PENDING';
@@ -120,6 +122,7 @@ export class RestockerIncidentOfflineQueue {
 
     if (this.memory !== null) {
       this.memory.set(clientMutationId, item);
+      emitOfflineQueueChange({ queue: 'restocker_incident', action: 'enqueue' });
       return item;
     }
 
@@ -127,6 +130,7 @@ export class RestockerIncidentOfflineQueue {
     const transaction = db.transaction(RESTOCKER_INCIDENT_STORE, 'readwrite');
     transaction.objectStore(RESTOCKER_INCIDENT_STORE).put(item);
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'restocker_incident', action: 'enqueue' });
     return item;
   }
 
@@ -170,6 +174,7 @@ export class RestockerIncidentOfflineQueue {
 
     if (this.memory !== null) {
       this.memory.delete(key);
+      emitOfflineQueueChange({ queue: 'restocker_incident', action: 'remove' });
       return;
     }
 
@@ -177,6 +182,7 @@ export class RestockerIncidentOfflineQueue {
     const transaction = db.transaction(RESTOCKER_INCIDENT_STORE, 'readwrite');
     transaction.objectStore(RESTOCKER_INCIDENT_STORE).delete(key);
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'restocker_incident', action: 'remove' });
   }
 
   async markConflict(clientMutationId, reason) {
@@ -192,6 +198,7 @@ export class RestockerIncidentOfflineQueue {
         conflict_reason: String(reason || 'La operación offline ya no puede aplicarse.')
       };
       this.memory.set(key, conflicted);
+      emitOfflineQueueChange({ queue: 'restocker_incident', action: 'markConflict' });
       return conflicted;
     }
 
@@ -210,6 +217,7 @@ export class RestockerIncidentOfflineQueue {
     const writeTransaction = db.transaction(RESTOCKER_INCIDENT_STORE, 'readwrite');
     writeTransaction.objectStore(RESTOCKER_INCIDENT_STORE).put(conflicted);
     await transactionComplete(writeTransaction);
+    emitOfflineQueueChange({ queue: 'restocker_incident', action: 'markConflict' });
     return conflicted;
   }
 
@@ -221,6 +229,7 @@ export class RestockerIncidentOfflineQueue {
       for (const [key, item] of this.memory) {
         if (Number(item.restocker_id) === owner) this.memory.delete(key);
       }
+      emitOfflineQueueChange({ queue: 'restocker_incident', action: 'clear' });
       return;
     }
 
@@ -230,6 +239,7 @@ export class RestockerIncidentOfflineQueue {
     const keys = (await requestResult(store.index(BY_RESTOCKER).getAllKeys(owner))) ?? [];
     for (const key of keys) store.delete(key);
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'restocker_incident', action: 'clear' });
   }
 
   async open() {

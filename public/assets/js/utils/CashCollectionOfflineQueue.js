@@ -13,6 +13,8 @@
  * Dogma Vanilla: módulo ES nativo, sin dependencias externas.
  */
 
+import { emitOfflineQueueChange } from './FieldOfflineQueueGuard.js';
+
 export const CASH_COLLECTION_DB_NAME = 'vendguard-cash-collections';
 export const CASH_COLLECTION_STORE = 'cash_collection_queue';
 export const CASH_COLLECTION_PENDING = 'PENDING';
@@ -119,6 +121,7 @@ export class CashCollectionOfflineQueue {
 
     if (this.memory !== null) {
       this.memory.set(clientMutationId, item);
+      emitOfflineQueueChange({ queue: 'cash_collection', action: 'enqueue' });
       return item;
     }
 
@@ -126,6 +129,7 @@ export class CashCollectionOfflineQueue {
     const transaction = db.transaction(CASH_COLLECTION_STORE, 'readwrite');
     transaction.objectStore(CASH_COLLECTION_STORE).put(item);
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'cash_collection', action: 'enqueue' });
 
     return item;
   }
@@ -174,6 +178,7 @@ export class CashCollectionOfflineQueue {
 
     if (this.memory !== null) {
       this.memory.delete(key);
+      emitOfflineQueueChange({ queue: 'cash_collection', action: 'remove' });
       return;
     }
 
@@ -181,6 +186,7 @@ export class CashCollectionOfflineQueue {
     const transaction = db.transaction(CASH_COLLECTION_STORE, 'readwrite');
     transaction.objectStore(CASH_COLLECTION_STORE).delete(key);
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'cash_collection', action: 'remove' });
   }
 
   /**
@@ -203,6 +209,7 @@ export class CashCollectionOfflineQueue {
         conflict_reason: String(reason || 'La recaudación offline ya no puede aplicarse.')
       };
       this.memory.set(key, conflicted);
+      emitOfflineQueueChange({ queue: 'cash_collection', action: 'markConflict' });
       return conflicted;
     }
 
@@ -223,6 +230,7 @@ export class CashCollectionOfflineQueue {
     const writeTransaction = db.transaction(CASH_COLLECTION_STORE, 'readwrite');
     writeTransaction.objectStore(CASH_COLLECTION_STORE).put(conflicted);
     await transactionComplete(writeTransaction);
+    emitOfflineQueueChange({ queue: 'cash_collection', action: 'markConflict' });
 
     return conflicted;
   }
@@ -243,6 +251,7 @@ export class CashCollectionOfflineQueue {
           this.memory.delete(key);
         }
       }
+      emitOfflineQueueChange({ queue: 'cash_collection', action: 'clear' });
       return;
     }
 
@@ -254,6 +263,7 @@ export class CashCollectionOfflineQueue {
       store.delete(key);
     }
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'cash_collection', action: 'clear' });
   }
 
   /** @returns {Promise<IDBDatabase>} */

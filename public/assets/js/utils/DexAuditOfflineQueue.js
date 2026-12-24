@@ -24,6 +24,7 @@
  */
 
 import { inspectDexEnvelope } from './EvaDtsClientPreview.js';
+import { emitOfflineQueueChange } from './FieldOfflineQueueGuard.js';
 
 export const DEX_AUDIT_DB_NAME = 'vendguard-dex-audits';
 export const DEX_AUDIT_STORE = 'dex_audit_queue';
@@ -288,6 +289,7 @@ export class DexAuditOfflineQueue {
     };
 
     await this.put(item);
+    emitOfflineQueueChange({ queue: 'dex_audit', action: 'enqueue' });
 
     return item;
   }
@@ -372,6 +374,7 @@ export class DexAuditOfflineQueue {
 
     if (this.memory !== null) {
       this.memory.delete(key);
+      emitOfflineQueueChange({ queue: 'dex_audit', action: 'remove' });
       return;
     }
 
@@ -379,6 +382,7 @@ export class DexAuditOfflineQueue {
     const transaction = db.transaction(DEX_AUDIT_STORE, 'readwrite');
     transaction.objectStore(DEX_AUDIT_STORE).delete(key);
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'dex_audit', action: 'remove' });
   }
 
   /**
@@ -406,6 +410,7 @@ export class DexAuditOfflineQueue {
     };
 
     await this.put(conflicted);
+    emitOfflineQueueChange({ queue: 'dex_audit', action: 'markConflict' });
 
     return conflicted;
   }
@@ -548,6 +553,7 @@ export class DexAuditOfflineQueue {
           this.memory.delete(key);
         }
       }
+      emitOfflineQueueChange({ queue: 'dex_audit', action: 'clear' });
       return;
     }
 
@@ -559,6 +565,7 @@ export class DexAuditOfflineQueue {
       store.delete(key);
     }
     await transactionComplete(transaction);
+    emitOfflineQueueChange({ queue: 'dex_audit', action: 'clear' });
   }
 
   /** @returns {Promise<IDBDatabase>} */
