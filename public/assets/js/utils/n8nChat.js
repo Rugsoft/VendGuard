@@ -290,7 +290,7 @@ export function mountChatWidget(token, user = null) {
   }
 
   const config = resolveConfig();
-  if (!config.enabled) {
+  if (!config.enabled || !config.webhookUrl) {
     unmountChatWidget();
     return;
   }
