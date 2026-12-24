@@ -380,7 +380,7 @@ export const AppNavbar = {
         style="max-width: 1200px; margin: 0 auto; padding: 8px 16px 10px 16px;"
       >
         <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); color: var(--color-warning-text); border-radius: var(--radius-interactive); padding: 8px 12px; font-family: var(--font-body); font-size: 12px; line-height: 1.4;">
-          <span style="display: inline-flex; align-items: center; gap: 6px;"><VgIcon name="alert-triangle" size="sm" /><span>{{ logoutBlockedMessage }}</span></span>
+          <span style="display: inline-flex; align-items: flex-start; gap: 6px;"><VgIcon name="alert-triangle" size="sm" style="flex-shrink: 0; margin-top: 2px;" /><span>{{ logoutBlockedMessage }}</span></span>
           <button
             type="button"
             style="background: none; border: none; color: var(--color-warning-text); font-size: 14px; cursor: pointer;"

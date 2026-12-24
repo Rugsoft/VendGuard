@@ -262,10 +262,11 @@ assert(
 console.log('\n--- 4. Template badge visibility ---');
 
 assert(
-  '4.1 Template shows navbar-offline-queue-badge for both TECHNICIAN and RESTOCKER',
+  '4.1 Template shows navbar-offline-queue-badge for both TECHNICIAN and RESTOCKER and prevents alert icon shrinking',
   AppNavbar.template.includes('(isTechnicianSession || isRestockerSession) && pendingOfflineCount > 0')
-    && !AppNavbar.template.includes('v-if="isTechnicianSession && pendingOfflineCount > 0"'),
-  'Expected unified field session badge condition'
+    && !AppNavbar.template.includes('v-if="isTechnicianSession && pendingOfflineCount > 0"')
+    && AppNavbar.template.includes('<VgIcon name="alert-triangle" size="sm" style="flex-shrink: 0; margin-top: 2px;" />'),
+  'Expected unified field session badge condition and non-shrinking alert-triangle icon'
 );
 
 console.log(`\nTotal: ${assertions} assertions, ${failures} failures`);
