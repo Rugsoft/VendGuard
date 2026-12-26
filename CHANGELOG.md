@@ -4,6 +4,102 @@ Registro de los hitos de producto y de los módulos cerrados bajo el ciclo SDD.
 El proyecto no publica versiones semánticas independientes: cada entrada corresponde
 a un módulo funcional certificado por la batería global.
 
+## [Fase A Post-M50 · H-50-QA-01] · Asistente n8n Opt-In / Fail-Closed (PR #41) — 2026-12-24
+
+**Estado:** Cerrado · integrado en `main` (`feb568ce`).
+
+### Corregido
+
+- **`H-50-QA-01`:** `CHAT_ASSISTANT_DEFAULTS` pasa a `enabled: false` y `webhookUrl: ''`, retirando del repositorio la URL fija inactiva de `n8n.cloud`. `resolveChatAssistantConfig()` solo activa el asistente cuando `window.VENDGUARD_CHAT_CONFIG` declara `enabled: true` y una `webhookUrl` `https://` válida; en caso contrario `mountChatWidget()` sale en silencio (`0` peticiones de red, `0` errores y `0` warnings en Coordinación y Técnico).
+- Contrato enmendado en `specs/technical/chat_assistant_contracts.md` (§4.2 y `CA-06`), `N8nChatScopeTest.mjs` actualizado (`38/38`) y acta M50 marcada como resuelta.
+
+## [Módulo 51 · Q4] · Guardia Unificada de Cierre de Sesión Offline en Campo (PR #40) — 2026-12-24
+
+**Estado:** Cerrado · integrado en `main` (`e7105486`).
+
+### Añadido
+
+- Agregador acíclico `FieldOfflineQueueGuard.js` con carga dinámica perezosa (`createLazyAdapter`) y recuperación automática ante fallos transitorios de `IndexedDB`.
+- Emisión única de `vendguard:offline-queue-change` desde las 6 colas offline (`RestockVisit`, `CashCollection`, `RestockerIncident`, `RestockRouteOverride`, `DexAudit`, `UsageWear`).
+- Guardia reactiva unificada en `AppNavbar.js` para `RESTOCKER` (6 colas) y `TECHNICIAN` (`OfflineStorage` + `DexAudit` + `UsageWear`): badge en vivo, bloqueo de `Salir` sin descarte (Art. III), limpieza por rol (incluidos `route_snapshots`) en salida limpia (Art. V.4), reseteo en cambio de sesión (`watch.fieldSessionKey`) y guarda generacional anti-carrera.
+- Service Worker `vendguard-app-shell-v51` con `FieldOfflineQueueGuard.js` precacheado y las 10 suites de SW sincronizadas.
+
+### Corregido
+
+- En móvil (`360 × 800 px`), `flex-shrink: 0` en el icono `alert-triangle` del banner `navbar-offline-logout-blocked` para evitar su compresión con textos multilínea (`540ddc20`).
+
+### Certificación
+
+- Tres suites nuevas (`FieldOfflineQueueGuardTest.mjs`, `FieldOfflineQueueEventEmissionTest.mjs`, `AppNavbarFieldLogoutGuardTest.mjs`), actualización de `UIComponentsTest.mjs` §6.5 y verificación en Chromium real (`1440×900` y `360×800`).
+
+## [Rediseño «Estudio Cálido» · Módulos 44–50] · PRs #30–#39 — 2026-12-16 a 2026-12-23
+
+**Estado:** Cerrado · integrado en `main` mediante la PR épica #39 (`fa681a9d`).
+
+### Añadido y Rediseñado
+
+- **M44 · Oleada 1 (PR #30):** tokens base «Estudio Cálido» (`design-tokens.css`), `docs/design.md`, catálogo SVG lineal `VgIcon.js`, cáscara `.vg-coord-shell` y *Triaje y Avisos* (`sw.js` → `v41`).
+- **M45 · Oleada 1b (PR #31):** paridad «Estudio Cálido» en los 32 subcomponentes internos de Coordinación/Administración y paleta pastel accesible en gráficas `Chart.js`.
+- **M46 · Oleada 2 (PR #32):** rediseño del Portal de Sede B2B (`LocationPortalView.js`, 4 pestañas, `MachineCard.js`, histórico SLA y modales A4 con `@media print` intacto y segregación Art. V.4).
+- **M47 · Oleada 3 (PR #33):** rediseño móvil del Técnico de Ruta (`TechnicianRouteView.js`, preventiva, stock, métricas y modales con objetivos táctiles ≥ 44 px).
+- **Fixes operativos (PRs #34 y #35):** reloj de turno en vivo para Técnico/Reponedor, alta del workflow CI en GitHub Actions (`.github/workflows/ci.yml`), formato de fechas SLA, insignias de máquina y semáforo estacional en Sede.
+- **M48 · Oleada 4 (PR #36):** rediseño móvil del Reponedor (`RestockerRouteView.js`, visita in situ, picking frío, arqueo ciego sin importes Art. V.4, EVA-DTS/DEX, L1 y retiradas).
+- **M49 · Oleada 5 (PR #37):** rediseño ciudadano de vistas públicas (`QrReportView.js`, `PublicRefundTrackingView.js`) optimizadas para `360 × 800 px`.
+- **M50 · Oleada 6 (PR #38):** deuda cromática cero (`CEILING = 1` en `DesignTokenDebtRatchetTest.mjs`, `0` hex fuera de `:root`), `GlobalUiZeroEmojiGuardTest.mjs` (`0` emojis UI en 92 archivos), accesibilidad WCAG 2.1 AA, resolución de `H-50-QA-02`..`H-50-QA-11`, `sw.js` → `v50` y auditoría transversal en Chromium (`164/164`, `20/20`).
+
+## [Módulo 43] · Archivo Histórico de Actuaciones, SLA y Albaranes A4 en Portal de Sede (PR #29) — 2026-12-14
+
+**Estado:** Cerrado · integrado en `main` (`bab6bea3`).
+
+- Cuarta pestaña «Histórico y Albaranes» en `LocationPortalView.js` con listado paginado de `RESOLVED`/`CLOSED`/`CANCELLED`, filtros, visor/impresión A4 de albaranes (vigente e histórico) y modal `SiteMonthlySlaReportModal.js`.
+- Cuatro endpoints de solo lectura bajo `SiteAuthMiddleware`, proyección por lista blanca y auditoría `VIEW_SERVICE_SHEET` / `VIEW_SITE_SLA_REPORT`, sin DDL y con segregación Art. V.4.
+
+## [Módulo 42] · Cuenta de Explotación y Rentabilidad Real por Máquina y Sede (PR #28) — 2026-12-12
+
+**Estado:** Cerrado · integrado en `main` (`6f6e393b`).
+
+- Motor BI de solo lectura sin migraciones DDL: cruza ingresos arqueados (M35), costes de producto (M32/M34), mermas (M29/M34/M41), repuestos/taller (M06/M27), reintegros (M08) y referencia `.dex` (M39).
+- Sub-pestaña «Rentabilidad y Explotación» en Coordinación con 10 KPIs, semáforo de 4 estados, agregaciones por Máquina/Modelo/Sede/Zona, dos gráficos `Chart.js` y CSV UTF-8 BOM auditado.
+
+## [Módulo 41] · Alerta y Retirada Sanitaria Transversal de Lotes (PR #27) — 2026-12-11
+
+**Estado:** Cerrado · integrado en `main` (`4ef57688`).
+
+- Migración `038_haccp_batch_recall_quarantine.sql` (61 tablas, 67 tipos `ENUM`, Tablas 59–61 `batch_recall_*`), doble radar `DIRECT_LIVE_SLOT`/`MIXED_RECENT_LOAD`, cuarentena atómica con outbox `CRITICAL_SANITARY` y 16 endpoints REST.
+- Retirada unificada multi-campaña con Acta M29 `BATCH_RECALL`, depuración M33, bloqueo permanente de lote en M33/M34/M04, consola de Coordinación, Informe A4 sin importes y CSV UTF-8 BOM.
+
+## [Módulo 40] · Mantenimiento Preventivo por Desgaste Real (PR #26) — 2026-12-04
+
+**Estado:** Cerrado · integrado en `main` (`c4f9b7a0`).
+
+- Motor híbrido jerárquico de ciclos sin hardware IoT (`.dex` M39 → lectura manual → respaldo `UNIT` M34) con generación automática de órdenes `USAGE_WEAR`, escalonamiento anti-bucle y desacoplamiento total del ciclo sanitario M05 (Art. II).
+- Cola offline `UsageWearOfflineQueue.js`, 18 rutas REST y consola de Coordinación `CoordinatorUsageWearSubTab.js`.
+
+## [Módulo 39] · Auditoría Local EVA-DTS / `.dex` en Ruta (PR #25) — 2026-11-29
+
+**Estado:** Cerrado · integrado en `main` (`e96f54a0`).
+
+- Parser ASCII EVA-DTS determinista en PHP 8.2+ puro (Tablas 52–54, tipos #51–#55), importación desde técnico, reponedor y coordinación con vínculo a visita/recaudación/avería, anulación inmutable y cola offline `DexAuditOfflineQueue.js`.
+- Consola de Coordinación con KPIs, filtros, visor de líneas, exportación CSV y volcado del original.
+
+## [Módulo 38] · Cuadro de Mando de Reposición, Roturas y Mermas (PR #24) — 2026-11-25
+
+**Estado:** Cerrado · integrado en `main` (`efd18fb8`).
+
+- Sub-pestaña «Métricas de Carga y Reposición» de solo lectura sin DDL con 9 KPIs, dos gráficos `Chart.js`, tres tablas (disponibilidad, mermas comerciales vs. térmicas, rendimiento por reponedor) y exportación CSV UTF-8 BOM auditada.
+
+## [Módulo 37] · Planificador de Rutas Periódicas de Carga (PR #23) — 2026-11-23
+
+**Estado:** Cerrado · integrado en `main` (`ed4b3bfc`).
+
+- Tablas 50–51 (`machine_restock_schedules`, `restock_route_daily_overrides`) con versionado inmutable, motor DST-safe `Europe/Madrid` (FEFO/L1/agenda + Haversine), excepciones diarias justificadas, cola offline `RestockRouteOverrideOfflineQueue.js` y hoja móvil con mapa Web Mercator.
+
+## [Módulo 36] · Sinergia Operativa Reponedor ↔ Técnico SAT (PR #22) — 2026-11-20
+
+**Estado:** Cerrado · integrado en `main` (`2c4c7288`).
+
+- Tipos #43/#44 (`incident_dispatch_level`, `level1_issue_type`), pre-clasificación y resolución L1 sin repuestos ni albarán A4, escalado atómico al SAT con Nota Interna y foto ≤ 5 MB, Coincidencia en Sede bidireccional, cola offline `RestockerIncidentOfflineQueue.js` y triaje dual L1/SAT.
+
 ## [Módulo 35] · Recaudación de Efectivo, Tubos de Cambio y Arqueo en Cámara — 2026-11-17
 
 **Estado:** Cerrado · los seis hallazgos de la corrida E2E corregidos y certificados.
