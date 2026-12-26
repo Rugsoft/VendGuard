@@ -56,20 +56,20 @@ flowchart LR
 
 | Oleada | Módulo | Rama Sugerida | Superficie Objetivo | Estado Actual | Dependencias Previas | Impacto PWA / Guardas Clave |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Oleada 1** | **M44** | `re-design-coordinator` | Tokens base + `docs/design.md` + Cáscara y *Triaje y Avisos* de Coordinación | Implementada en `re-design-coordinator` (pendiente de PR a `new-design`) | Ninguna | `sw.js` → `v41`, `DesignTokensTest`, `Coordinator*GuardTest`, baja `CEILING` (`< 2179`) |
-| **Oleada 1b** | **M45** | `re-design-coordinator-subtabs` | 32 subcomponentes internos de Coordinación/Admin y series `Chart.js` | Pendiente de spec | **M44** integrada en `new-design` | `sw.js` → `v42`, limpieza masiva en `DesignTokenDebtRatchetTest.mjs` |
-| **Oleada 2** | **M46** | `re-design-site-portal` | `LocationPortalView.js` (4 pestañas), `MachineCard.js`, `LocationServiceHistoryTab.js` | Pendiente de spec | **M44** integrada en `new-design` | `sw.js` → `v43`, preserva `@media print` A4 y privacidad Art. V.4 |
-| **Oleada 3** | **M47** | `re-design-technician-mobile` | `TechnicianRouteView.js`, métricas, preventiva móvil y modales de cierre/offline | Pendiente de spec | **M44** integrada en `new-design` | `sw.js` → `v44`, objetivos táctiles `>= 44 px` y `OfflineSyncManager` intacto |
-| **Oleada 4** | **M48** | `re-design-restocker-mobile` | `RestockerRouteView.js`, visita in situ, arqueo ciego, DEX y L1 | Pendiente de spec | **M44** (y alineación con **M47**) | `sw.js` → `v45`, `CoordinatorButtonVariantsGuardTest.mjs` y `RestockerRouteView` |
-| **Oleada 5** | **M49** | `re-design-public-views` | `QrReportView.js` y `PublicRefundTrackingView.js` | Pendiente de spec | **M44** integrada en `new-design` | `sw.js` → `v46`, foco `360 × 800 px` y aviso térmico Art. II |
-| **Oleada 6** | **M50** | `re-design-polish-audit` | Consolidación transversal, deuda hex residual cero, CSS muerto y auditoría WCAG AA | Implementada en `re-design-polish-audit` (T-M50-01..T-M50-06; cierre global en T-M50-07) | **M44**–**M49** integradas en `new-design` | `sw.js` → `v50`, `GlobalUiZeroEmojiGuardTest.mjs`, `DesignTokenDebtRatchetTest.mjs` con `CEILING = 1` y certificación global de todas las superficies |
+| **Oleada 1** | **M44** | `re-design-coordinator` | Tokens base + `docs/design.md` + Cáscara y *Triaje y Avisos* de Coordinación | Integrada en `main` (PR #30 → PR #39) | Ninguna | `sw.js` → `v41`, `DesignTokensTest`, `Coordinator*GuardTest`, baja `CEILING` (`< 2179`) |
+| **Oleada 1b** | **M45** | `re-design-coordinator-subtabs` | 32 subcomponentes internos de Coordinación/Admin y series `Chart.js` | Integrada en `main` (PR #31 → PR #39) | **M44** integrada en `new-design` | `sw.js` → `v42`, limpieza masiva en `DesignTokenDebtRatchetTest.mjs` |
+| **Oleada 2** | **M46** | `re-design-site-portal` | `LocationPortalView.js` (4 pestañas), `MachineCard.js`, `LocationServiceHistoryTab.js` | Integrada en `main` (PR #32 → PR #39) | **M44** integrada en `new-design` | `sw.js` → `v43`, preserva `@media print` A4 y privacidad Art. V.4 |
+| **Oleada 3** | **M47** | `re-design-technician-mobile` | `TechnicianRouteView.js`, métricas, preventiva móvil y modales de cierre/offline | Integrada en `main` (PR #33 → PR #39) | **M44** integrada en `new-design` | `sw.js` → `v44`, objetivos táctiles `>= 44 px` y `OfflineSyncManager` intacto |
+| **Oleada 4** | **M48** | `re-design-restocker-mobile` | `RestockerRouteView.js`, visita in situ, arqueo ciego, DEX y L1 | Integrada en `main` (PR #36 → PR #39) | **M44** (y alineación con **M47**) | `sw.js` → `v45`, `CoordinatorButtonVariantsGuardTest.mjs` y `RestockerRouteView` |
+| **Oleada 5** | **M49** | `re-design-public-views` | `QrReportView.js` y `PublicRefundTrackingView.js` | Integrada en `main` (PR #37 → PR #39) | **M44** integrada en `new-design` | `sw.js` → `v46`, foco `360 × 800 px` y aviso térmico Art. II |
+| **Oleada 6** | **M50** | `re-design-polish-audit` | Consolidación transversal, deuda hex residual cero, CSS muerto y auditoría WCAG AA | Integrada en `main` (PR #38 → PR #39) | **M44**–**M49** integradas en `new-design` | `sw.js` → `v50`, `GlobalUiZeroEmojiGuardTest.mjs`, `DesignTokenDebtRatchetTest.mjs` con `CEILING = 1` y certificación global de todas las superficies |
 
 ---
 
 ## 4. Detalle por Oleada
 
 ### Oleada 1 · Módulo 44 — Sistema Base «Estudio Cálido» y Coordinación (Cáscara + Triaje)
-* **Estado:** Implementada en `re-design-coordinator` (pendiente de PR contra `new-design`).
+* **Estado:** Integrada en `main` (PR #30 → PR #39).
 * **Documentación:**
   * [`specs/44-ui-redesign-estudio-calido-coordinator/spec.md`](../specs/44-ui-redesign-estudio-calido-coordinator/spec.md)
   * [`specs/44-ui-redesign-estudio-calido-coordinator/plan.md`](../specs/44-ui-redesign-estudio-calido-coordinator/plan.md)
