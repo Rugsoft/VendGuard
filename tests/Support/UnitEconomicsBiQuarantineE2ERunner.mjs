@@ -79,6 +79,8 @@ function candidateBrowsers() {
     candidates.push(explicit.trim());
   }
 
+  const edgeCandidates = [];
+
   if (process.platform === 'win32') {
     for (const base of [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]) {
       if (typeof base !== 'string' || base === '') {
@@ -86,18 +88,19 @@ function candidateBrowsers() {
       }
       candidates.push(join(base, 'Google', 'Chrome', 'Application', 'chrome.exe'));
       candidates.push(join(base, 'Chromium', 'Application', 'chrome.exe'));
-      candidates.push(join(base, 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
+      edgeCandidates.push(join(base, 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
     }
   } else if (process.platform === 'darwin') {
     candidates.push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
     candidates.push('/Applications/Chromium.app/Contents/MacOS/Chromium');
-    candidates.push('/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge');
+    edgeCandidates.push('/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge');
   } else {
     candidates.push('/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser');
-    candidates.push('/usr/bin/microsoft-edge');
+    edgeCandidates.push('/usr/bin/microsoft-edge');
   }
 
   candidates.push(...playwrightChromiumCandidates());
+  candidates.push(...edgeCandidates);
 
   return candidates;
 }

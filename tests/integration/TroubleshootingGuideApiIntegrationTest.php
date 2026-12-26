@@ -150,7 +150,7 @@ try {
     $valveId = $partIds['VALV-ULKA-01'] ?? 0;
     $filterId = $partIds['FILT-AGUA-01'] ?? 0;
     $rootCauseOtherId = $rootCauseIds['RC-OTH-01'] ?? 0;
-    $sandenMachineId = (int)$pdo->query("SELECT id FROM machines WHERE code = 'VEND-0101'")->fetchColumn();
+    $perishableMachineId = (int)$pdo->query("SELECT id FROM machines WHERE code = 'VEND-0101'")->fetchColumn();
     $bianchiMachineId = (int)$pdo->query("SELECT id FROM machines WHERE code = 'VEND-0102'")->fetchColumn();
 
     if ($monId === 0 || $valveId === 0 || $filterId === 0 || $rootCauseOtherId === 0) {
@@ -663,20 +663,20 @@ try {
     );
 
     // La tipología sanitaria no puede depender de la query del cliente. Se crea
-    // una guía no fría para el modelo perecedero Sanden y se consulta sin
-    // `machine_type`: la base de datos debe seguir encendiendo el aviso.
+    // una guía no fría para el modelo perecedero FAS Perla Fast Cold (VEND-0101)
+    // y se consulta sin `machine_type`: la base de datos debe seguir encendiendo el aviso.
     $resPerishableGuide = $call('POST', '/api/coordinator/troubleshooting-guides', $createPayload([
-        'machine_model' => 'Sanden Vendo G-Drink',
+        'machine_model' => 'FAS Perla Fast Cold',
         'breakdown_type' => 'OTHER',
         'title' => 'Circuito hidráulico: guía no fría de una máquina perecedera',
     ]), $coordToken);
     $assert(
-        '4.16 Se prepara una guía no fría para el modelo perecedero Sanden',
+        '4.16 Se prepara una guía no fría para el modelo perecedero FAS Perla Fast Cold',
         $resPerishableGuide->getStatusCode() === 201
     );
 
     $resWithoutClientType = $call('GET', '/api/troubleshooting-guides/by-model', [], $techToken, [
-        'machine_model' => 'Sanden Vendo G-Drink',
+        'machine_model' => 'FAS Perla Fast Cold',
         'breakdown_type' => 'OTHER',
     ]);
     $withoutClientType = $data($resWithoutClientType);
@@ -690,9 +690,9 @@ try {
     );
 
     $resMachineAuthority = $call('GET', '/api/troubleshooting-guides/by-model', [], $techToken, [
-        'machine_model' => 'Sanden Vendo G-Drink',
+        'machine_model' => 'FAS Perla Fast Cold',
         'breakdown_type' => 'OTHER',
-        'machine_id' => $sandenMachineId,
+        'machine_id' => $perishableMachineId,
         'machine_type' => 'HOT_DRINKS',
     ]);
     $machineAuthorityGuide = $data($resMachineAuthority)['guides'][0] ?? [];
