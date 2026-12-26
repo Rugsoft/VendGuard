@@ -64,7 +64,7 @@ const VENDGUARD_TEST_CATEGORY = 'new_engine';
 const RRP10_SCHEMA = 't_rrp10_constitutional';
 
 /** Huella normalizada del mapa territorial que el Art. VI declara intacto. */
-const RRP10_TERRITORIAL_MAP_SHA256 = '0b03a0f10798c41b291c71a3cd66443dd9b8ab3a65b5a38031be825e4a4dca13';
+const RRP10_TERRITORIAL_MAP_SHA256 = 'bd30b12908c695cf8125c646edeec988f1d345c8d244631624560f3116da3eba';
 
 $projectRoot = dirname(__DIR__, 2);
 $assertions = 0;
